@@ -123,28 +123,29 @@ ends with no debt at all, having taken two strikes on its way — the squero's
 credit notes come due one season later and land on the same settlement as a
 family cambiale, and `paidAllNotesEver` is a flag that never clears once set.
 
-The §14.2 harness puts a rate on that. Over 30 runs a bot, seed `base`, the
-share that ends with every boat note paid:
+The §14.2 harness puts a rate on that, and the first reading of it was wrong in
+an instructive way. `cautious` sat at 0% against §14.3's 70-85%, and the
+obvious response — widen the band — was not the problem. §14.1 specifies four
+things about this bot and the code was doing two of them. The winter line was
+a transcription error: the guide says "always hauls out in winter" and the code
+refused the whole season, a quarter of the calendar. "Pays notes first" did not
+exist at all.
+
+Both are fixed. Over 40 runs a bot, seed `base`:
 
 | bot            | cleared every note | never overdue | bank seized |
 | -------------- | ------------------ | ------------- | ----------- |
-| cautious       | 0%                 | 0%            | 83%         |
-| greedy         | 7%                 | 10%           | 57%         |
-| traditionalist | 3%                 | 0%            | 70%         |
-| pro            | 50%                | 17%           | 43%         |
+| cautious       | 0% → **25%**       | 12.5%         | 83% → 47.5% |
+| traditionalist | 3% → **30%**       | 22.5%         | 70% → 35%   |
+| greedy         | 7% → 15%           | 10%           | 57% → 45%   |
+| pro            | 50% → **65%**      | 30%           | 43% → 27.5% |
 
-`cautious` fails §14.3's 70-85% outright, and it is worth saying plainly that
-this is a result rather than a gap. It sells 833 coins over three years against
-`pro`'s 1025 — it is not lazy, it is _short_: it earns 50-64 a season against
-30 of living costs plus a cambiale, so it borrows to cover the gap, and §6.1
-opened it 240 coins in debt before the first haul. The two-season cash reserve
-that keeps the yard solvent is exactly what stops it ever climbing out.
-
-The band stays. Loosening it to 60-75% would be a different band, not a truer
-one — `pro` has not been made to 60% either — and the alternative measurement,
-`paidAllNotesEver`, would pass the target by counting a family that defaulted
-and recovered as one that never fell behind. The full argument, and the two
-other fixes that were measured and rejected, are in `BALANCE_LOG.md`.
+The band still fails and still stays. `cautious` now sails 3.3 times a season
+instead of 2.8 and keeps 20 a season instead of 12.5, which is a real
+difference, but it cannot clear 240 coins of §6.1 opening debt in three years at
+that rate. That is the economy rather than the bot, and the number is now the
+bot's instead of a transcription error's. The full argument, including a third
+reading of "pays notes first" that measured worse, is in `BALANCE_LOG.md`.
 
 ## The far ground, measured
 

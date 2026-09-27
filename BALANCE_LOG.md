@@ -106,6 +106,63 @@ which is transcribed.
 100 by Era III. Whether Era I's terms mean a slow decline or the price coupling
 bites later is a question about the guide, not the code.
 
+## The cautious bot was not playing §14.1
+
+`cautiousPaysAllNotes` read 0% against a 70-85% target, and the first instinct
+was to widen the band. Measuring said otherwise. §14.1 specifies four things
+about this bot and the code was doing two of them:
+
+| §14.1 says                             | the code did                           |
+| -------------------------------------- | -------------------------------------- |
+| "always hauls out in winter"           | refused the whole season               |
+| "pays notes first"                     | did not exist                          |
+| "traditional repairs when cash allows" | kept, but the reserve ignored the debt |
+| "releases all S cards"                 | kept                                   |
+
+The winter line was a plain transcription error and it cost a quarter of the
+calendar. "Pays notes first" is now `boatDebtDue` in `economy.ts`, added to the
+yard's reserve: a household that mends nets with money already owed to the boat
+arrives at §5.12.3's settlement unable to pay, takes a strike, and compounds it.
+Reserving the note is what stops the repair from eating it.
+
+**Result**, 40 runs a bot, seed `base`:
+
+| bot            | cleared every note | never overdue | bank seized |
+| -------------- | ------------------ | ------------- | ----------- |
+| cautious       | 0% → **25%**       | 12.5%         | 83% → 47.5% |
+| traditionalist | 3% → **30%**       | 22.5%         | 70% → 35%   |
+| greedy         | 7% → 15%           | 10%           | 57% → 45%   |
+| pro            | 50% → **65%**      | 30%           | 43% → 27.5% |
+
+The band still fails, and the band stays. What changed is that the number is
+now the bot's rather than a transcription error's: `cautious` goes out 3.3 times
+a season instead of 2.8, earns 74 instead of 66, and keeps 20 a season instead
+of 12.5. What it cannot do is clear 240 coins of §6.1 opening debt in three
+years at that rate, and that is the economy, not the bot.
+
+A third reading of "pays notes first" was tried and rejected: refusing to mend
+at all when a note is due. It measured identically at 25% and pushed bank
+seizures back up to 63%, because a boat with a dead net cannot earn either. The
+reserve is the version that pays the note and keeps the net.
+
+**`economy.bots.sortiesPerSeason` deleted.** It was read by nothing. Whether the
+boat goes out is `shouldSail` on the forecast and `dayHoldsRoundTrip` on the
+crossing, and a quota would have been a third opinion the guide does not ask
+for.
+
+## Still open
+
+**The far ground.** `mezzo` and `largo` pay on paper and trap in practice. Three
+ways out, none built: the Era II engine (§5.16, already the guide's own answer),
+pair fishing (built, and not enough on its own), or editing §5.3.3's table,
+which is transcribed.
+
+**The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
+§5.6.3 makes a healthy ground bad for the fisher — `supply` is
+`1.25 − 0.5 × fleetCatch` — so a player who fishes well still pins the banks near
+100 by Era III. Whether Era I's terms mean a slow decline or the price coupling
+bites later is a question about the guide, not the code.
+
 **`cautiousPaysAllNotes` reads 0%, and the target stays where it is.** §14.3
 wants 70–85% of Era I runs to clear every boat note. Measured over 30 runs a
 bot, seed `base`:

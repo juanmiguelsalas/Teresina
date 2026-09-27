@@ -6,7 +6,7 @@ import {
   type SeaInput,
   type SeaStreams,
 } from '../../src/core/sea/sortie.js'
-import { createCampaignState } from '../../src/core/campaign/campaign.js'
+import { createCampaignState, visitSquero } from '../../src/core/campaign/campaign.js'
 import {
   chooseZone,
   shouldPair,
@@ -19,7 +19,7 @@ import { PAIR_SHARED_HOLD, PAIR_VALUE_SHARE, staminaPool } from '../../src/core/
 import { baseValue } from '../../src/core/sea/catch.js'
 import { sellAll } from '../../src/core/market.js'
 import { dayStreams } from '../../src/core/rng.js'
-import { settleSeason, updateBanks } from '../../src/core/economy.js'
+import { settleSeason, updateBanks, boatDebtDue } from '../../src/core/economy.js'
 import type {
   Action,
   BankGroup,
@@ -181,6 +181,103 @@ describe('§5.12.4 interest runs on money that is actually late', () => {
 
     settleSeason(state, { season: 'autumn', year: 1948 })
     expect(late.amount).toBeGreaterThan(afterStrike)
+  })
+})
+
+describe('§14.1: the three rules the cautious bot was not playing', () => {
+  const view = (state: GameState, profile = PROFILES.cautious): BotView => ({
+    state,
+    profile,
+    rng: dayStreams('probe', 0).events,
+    fleetRatio: 0.8,
+    visibleTension: 1,
+  })
+
+  // §14.1 verbatim: "always hauls out in winter". The code used to refuse the
+  // whole season, which is a fourth of the calendar and the season the guide
+  // names. It cost 16 points of a 70-85% target on its own.
+  it('hauls out in winter', () => {
+    const state = createCampaignState({ seed: 'probe', bot: 'cautious', years: 1 })
+    state.date.season = 'winter'
+    expect(shouldSail(view(state))).toBe(true)
+
+    // The forecast still governs it: a winter storm is still a reason to stay.
+    expect(shouldSail({ ...view(state), visibleTension: 4 })).toBe(false)
+  })
+
+  // §14.1 verbatim: "pays notes first". The settlement order of §5.12.3 is not
+  // the bot's to change; what the bot chooses is what it spends the money on.
+  it('reserves what the boat already owes before it mends anything', () => {
+    const state = createCampaignState({ seed: 'probe', bot: 'cautious', years: 1 })
+    state.notes = [
+      {
+        id: 'cambiale_1',
+        creditor: 'boat',
+        amount: 40,
+        issuedSeason: 'spring',
+        issuedYear: 1948,
+        dueInSeasons: 1,
+        interestPerSeason: 0.1,
+        strikes: 0,
+      },
+    ]
+    expect(boatDebtDue(state, 'summer', 1948)).toBe(40)
+    // A note that took a strike is still owed, and §5.12.5 keeps the interest
+    // running on it, so it counts at full until it is cleared.
+    state.notes[0]!.strikes = 1
+    state.notes[0]!.issuedYear = 1950
+    expect(boatDebtDue(state, 'spring', 1948)).toBe(40)
+  })
+
+  it('leaves the note money in the yard budget rather than spending it on nets', () => {
+    const withNote = (owed: number): number => {
+      const state = createCampaignState({ seed: 'probe', bot: 'cautious', years: 1 })
+      state.cash = 200
+      state.boat.condition.gear = 10 // below §5.8's replacement threshold
+      state.date.season = 'summer'
+      state.date.year = 1949
+      state.notes = [
+        {
+          id: 'cambiale_1',
+          creditor: 'boat',
+          amount: owed,
+          issuedSeason: 'spring',
+          issuedYear: 1948,
+          dueInSeasons: 1,
+          interestPerSeason: 0,
+          strikes: 0,
+        },
+      ]
+      visitSquero(state, PROFILES.cautious)
+      return state.cash
+    }
+
+    // §14.1 "pays notes first": 200 in hand and a 15-coin net. With the boat
+    // owing 150 of it, the yard may only have the rest, and 200 - 15 - 210 is
+    // negative, so the family banks instead of mending and keeps its net until
+    // it can. What the yard does not spend, the household has.
+    expect(withNote(150)).toBe(200)
+    // With nothing owed the same 200 buys the net outright, and 185 is left.
+    expect(withNote(0)).toBe(185)
+  })
+
+  it('does not count the household living note as a boat debt', () => {
+    // `addOverdue(state, 'family', ...)` is §5.12.3's unpaid living costs, and
+    // it is a household matter, not something the yard should reserve against.
+    const state = createCampaignState({ seed: 'probe', bot: 'cautious', years: 1 })
+    state.notes = [
+      {
+        id: 'cambiale_1',
+        creditor: 'family',
+        amount: 30,
+        issuedSeason: 'spring',
+        issuedYear: 1948,
+        dueInSeasons: 1,
+        interestPerSeason: 0.1,
+        strikes: 0,
+      },
+    ]
+    expect(boatDebtDue(state, 'summer', 1948)).toBe(0)
   })
 })
 

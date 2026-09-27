@@ -453,13 +453,7 @@
         "pro": 30
       },
       "minCashToTakeAdvance": 10,
-      "sortiesPerSeason": {
-        "cautious": 3,
-        "greedy": 6,
-        "traditionalist": 3,
-        "random": 3,
-        "pro": 4
-      }
+      "$sortiesNote": "There is no sortie cap. Whether the boat goes out is `shouldSail` on the forecast (§14.1) and `dayHoldsRoundTrip` on the crossing, and a bot that fishes the season out has done what the rules allowed. A per-season quota here would be a third opinion that the guide does not ask for: a family that cannot afford to stay in does not stay in because it has already been out three times."
     }
   },
   "bank": {

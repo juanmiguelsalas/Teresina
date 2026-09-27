@@ -184,8 +184,6 @@ export function shouldSail(view: BotView): boolean {
   if (visibleTension !== null && visibleTension >= profile.sailIfVisibleTensionBelow) {
     return false
   }
-  // §14.1 cautious: "always hauls out in winter". Not a sortie at all.
-  if (profile.cautiousZone && state.date.season === 'winter') return false
   return true
 }
 

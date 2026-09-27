@@ -48,6 +48,7 @@ import { ZONES } from '../sea/catch.js'
 import { sellAll, isSpoiled } from '../market.js'
 import {
   advanceSeason,
+  boatDebtDue,
   seedBoatNotes,
   settleSeason,
   takeLoan,
@@ -585,10 +586,13 @@ function daysInSeason(season: Season): number {
  * cannot pay is left with a dead net and no way to earn. Borrowing from the
  * squero is the guide's own answer, and it is a cambiale like any other.
  *
- * The reserve is `profile.cashReserveSeasons` of living costs. Mending the boat
- * with the money that pays the household is how a family ends up unable to
- * settle a season: §5.12.3 takes living costs before the cambiali, so cash spent
- * here is a strike on the note, and the strike compounds.
+ * The reserve is `profile.cashReserveSeasons` of living costs, plus whatever
+ * the boat already owes and has not paid. That second half is §14.1's cautious
+ * bot "pays notes first", and it is the rule that decides whether a family
+ * climbs out of §6.1's opening debt or compounds it: a household that mends nets
+ * with the money due on the boat arrives at §5.12.3's settlement unable to pay,
+ * takes a strike, and the strike compounds. Reserving the note is what stops
+ * the repair from eating it.
  */
 export function visitSquero(
   state: GameState,
@@ -599,7 +603,8 @@ export function visitSquero(
   )[0]
   if (!worst || worst.v >= SQUERO.repairToThreshold) return { coins: 0, credit: 0 }
 
-  const reserve = profile.cashReserveSeasons * livingCost(state.era)
+  const owed = boatDebtDue(state, state.date.season, state.date.year)
+  const reserve = profile.cashReserveSeasons * livingCost(state.era) + owed
   const mode: RepairMode = profile.quickRepairs ? 'quick' : 'traditional'
 
   if (worst.v < REPLACE_THRESHOLD) {

@@ -161,6 +161,29 @@ export function noteIsDue(note: Cambiale, season: Season, year: number): boolean
   return seasonsBetween(note.issuedSeason, note.issuedYear, season, year) >= note.dueInSeasons
 }
 
+/**
+ * What the household still owes on the boat, due this season or already late.
+ *
+ * §14.1's cautious bot "pays notes first", and the honest reading of that is
+ * not a change to the settlement — §5.12.3 already takes the cambiali in their
+ * order — but a rule about what the household is willing to spend on anything
+ * else. A family that mends nets with the money that is due to the boat arrives
+ * at the settlement unable to pay, takes a strike, and compounds it, so the
+ * reserve this returns is a note that has come due, not a season of living
+ * costs.
+ *
+ * Overdue notes count at full: a note that took a strike is still owed, and
+ * §5.12.5 keeps the interest running on it.
+ */
+export function boatDebtDue(state: GameState, season: Season, year: number): number {
+  let total = 0
+  for (const note of state.notes) {
+    if (note.creditor === 'family') continue
+    if (noteIsDue(note, season, year) || note.strikes > 0) total += note.amount
+  }
+  return total
+}
+
 const SEASON_ORDER: Season[] = ['spring', 'summer', 'autumn', 'winter']
 
 /**
