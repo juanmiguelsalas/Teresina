@@ -1,0 +1,92 @@
+{
+  "$comment": "Fishing zones, transcribed from §5.3.2 of TERESINA_DESIGN_GUIDE.md. The three fishing zones exist in every era; the clam beds are Era IV only (§5.19) and carry a `bed` field so the sea loop can reject them outside that era.",
+  "version": 1,
+  "zones": {
+    "sotto_costa": {
+      "distance": 1,
+      "drawPerHaul": 3,
+      "tier": "coastal",
+      "banks": [
+        "coastal"
+      ],
+      "name": "Sotto costa",
+      "text": "Close inshore, along the sandy bottom."
+    },
+    "mezzo": {
+      "distance": 2,
+      "drawPerHaul": 4,
+      "tier": "mixed",
+      "banks": [
+        "coastal",
+        "pelagic",
+        "offshore"
+      ],
+      "name": "Mezzo",
+      "text": "The middle ground. The most varied deck of the three."
+    },
+    "largo": {
+      "distance": 3,
+      "drawPerHaul": 5,
+      "tier": "offshore",
+      "banks": [
+        "offshore",
+        "pelagic"
+      ],
+      "name": "Largo",
+      "text": "Far out. Rare fish, long way home, and a wind that can change your mind."
+    },
+    "bed_uso": {
+      "distance": 1,
+      "drawPerHaul": 4,
+      "tier": "shellfish",
+      "banks": [
+        "shellfish"
+      ],
+      "bed": true,
+      "era": "e4",
+      "unit": "sack",
+      "name": "Bed: Uso",
+      "text": "A clam bed worked with a dredge."
+    },
+    "bed_cagnona": {
+      "distance": 1,
+      "drawPerHaul": 4,
+      "tier": "shellfish",
+      "banks": [
+        "shellfish"
+      ],
+      "bed": true,
+      "era": "e4",
+      "unit": "sack",
+      "name": "Bed: Cagnona",
+      "text": "A clam bed worked with a dredge."
+    },
+    "bed_torre": {
+      "distance": 2,
+      "drawPerHaul": 4,
+      "tier": "shellfish",
+      "banks": [
+        "shellfish"
+      ],
+      "bed": true,
+      "era": "e4",
+      "unit": "sack",
+      "name": "Bed: Torre",
+      "text": "A clam bed worked with a dredge."
+    },
+    "bed_fondo": {
+      "distance": 3,
+      "drawPerHaul": 5,
+      "tier": "shellfish",
+      "banks": [
+        "shellfish"
+      ],
+      "bed": true,
+      "era": "e4",
+      "deep": true,
+      "unit": "sack",
+      "name": "Bed: Fondo",
+      "text": "The deep bed. Smooth clam, and the longest run of any zone."
+    }
+  }
+}

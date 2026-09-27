@@ -1,0 +1,181 @@
+/**
+ * A headless policy: plays a whole sortie with no UI.
+ *
+ * This exists so the sea table can be run, measured and regression-tested as a
+ * loop rather than as a pile of functions. The simulation harness (§14.4) will
+ * swap in better policies; this one is deliberately simple and, more
+ * importantly, deterministic — it is a pure function of the state, so two runs
+ * of the same save take the same decisions.
+ *
+ * What it decides:
+ *   - haul while there is room, blocks and stamina
+ *   - keep the valuable fish first, because hold space is the scarce resource
+ *   - come home with a couple of blocks in hand
+ */
+import type { Action, EmittedEvent, GameState, ZoneId } from '../types.js'
+import { BLOCKS_PER_DAY, ZONES, hullPenalty } from './catch.js'
+import { travelCost } from './weather.js'
+import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.js'
+
+/**
+ * Blocks the policy keeps in hand beyond the bare cost of getting home.
+ *
+ * One, not two. The margin covers a wind that turns on the way back, and
+ * doubling it does not make the boat safer — it makes the policy turn around
+ * before it has fished at all, which throws away the day the forecast was
+ * supposed to inform.
+ */
+const DEFAULT_RESERVE = 1
+
+export interface PolicyOptions {
+  /** Work toward this zone, moving outward when the boat is already there. */
+  zone?: ZoneId
+  /** Extra blocks to keep in hand on top of the estimated cost of the run home. */
+  reserveBlocks?: number
+  /** Whether to throw crates overboard in a storm. */
+  lightenInStorm?: boolean
+}
+
+/** A rule that decides the next action from the state alone. */
+export type Policy = (state: GameState, context: SeaContext) => Action | null
+
+/**
+ * The default policy. Not clever, and deliberately so: a clever policy would
+ * hide bugs in the rules behind good decisions.
+ *
+ * The one thing it does think about is the way home, because that is the
+ * decision the forecast exists to inform (§4.2). A boat that hauls until the
+ * last block and then finds a garbino on the way back is not a hard day, it is
+ * a policy with no look-ahead: the guide's own return table says garbino costs
+ * two blocks per unit, and a player reading the sky would have turned around
+ * earlier.
+ */
+export const defaultPolicy: Policy = (state, _context) => {
+  const sortie = state.sortie
+  if (!sortie) return null
+  if (sortie.phase === 'arrived' || sortie.phase === 'sunk' || sortie.phase === 'stranded') {
+    return null
+  }
+
+  // A storm suspends everything until the choice is answered (§5.2.4).
+  if (sortie.pendingStorm) return { type: 'STORM_CHOICE', lighten: sortie.hold.length > 0 }
+
+  if (sortie.phase === 'outbound' || sortie.phase === 'return') return null
+
+  // A haul has been drawn and not yet resolved: keep what fits.
+  if (sortie.currentHaul && sortie.currentHaul.length > 0) {
+    return { type: 'SELECT_CATCH', keep: cardsToKeep(state) }
+  }
+
+  if (sortie.phase !== 'fishing') return { type: 'RETURN' }
+
+  const home = blocksHome(state)
+  // Strictly greater, not >=: arriving exactly on B7 is a legal landing.
+  const mustReturn =
+    sortie.block + home > BLOCKS_PER_DAY ||
+    sortie.stamina <= 1 ||
+    (state.boat.condition.gear ?? 0) <= 0 ||
+    sortie.noMoreHauls === true
+
+  return mustReturn ? { type: 'RETURN' } : { type: 'HAUL' }
+}
+
+/**
+ * How many blocks the run home is likely to take, plus a margin.
+ *
+ * Sized off the current wind rather than the worst case, because the wind is
+ * re-drawn on every block and a policy that assumes a garbino all day never
+ * leaves the harbour. The margin covers one turn of it.
+ */
+function blocksHome(state: GameState): number {
+  const sortie = state.sortie
+  if (!sortie) return 0
+  const perUnit = travelCost(sortie.prevailingWind, 'back', {
+    engine: false,
+    sailing: true,
+    sailPenaltyBlocks: 0,
+  }).blocks
+  return sortie.distanceFromPort * perUnit + DEFAULT_RESERVE
+}
+
+/** Keep the valuable fish first: hold space is the scarce resource, not fish. */
+function cardsToKeep(state: GameState): string[] {
+  const sortie = state.sortie
+  if (!sortie?.currentHaul) return []
+  const capacity = holdCapacity(state)
+  const { hold: penalty } = hullPenalty(state.boat.condition.hull ?? 100)
+  const room = Math.max(0, capacity - penalty - sortie.hold.length)
+
+  return [...sortie.currentHaul]
+    .filter((c) => c.card.kind === 'fish')
+    .sort((a, b) => valueOf(b) - valueOf(a))
+    .slice(0, room)
+    .map((c) => c.cardId)
+}
+
+const SIZE_VALUE: Record<string, number> = { S: 1, M: 3, L: 6 }
+
+function valueOf(hauled: { card: { kind: string; size?: string } }): number {
+  if (hauled.card.kind !== 'fish') return 0
+  return SIZE_VALUE[hauled.card.size ?? 'M'] ?? 1
+}
+
+export interface SortieRun {
+  state: GameState
+  emitted: EmittedEvent[]
+  actions: Action[]
+  /** True when the policy got the boat home. */
+  arrived: boolean
+  steps: number
+}
+
+/**
+ * Run a sortie from prep to arrival using a policy.
+ *
+ * A step cap, because a policy that loops is a bug in the policy, and an
+ * unbounded loop turns that into a hung simulation run rather than a failed
+ * assertion. At 8 blocks a day, 40 steps is generous for one day of fishing.
+ */
+export function runSortie(
+  input: SeaInput,
+  prep: Extract<Action, { type: 'PREP_SORTIE' }>,
+  options: PolicyOptions & { policy?: Policy; maxSteps?: number } = {},
+): SortieRun {
+  const maxSteps = options.maxSteps ?? 40
+  const policy = options.policy ?? defaultPolicy
+  const { state } = input
+  const emitted: EmittedEvent[] = []
+  const actions: Action[] = []
+
+  actions.push(prep)
+  emitted.push(...seaStep(input, prep).emitted)
+
+  let steps = 0
+  while (steps < maxSteps) {
+    const sortie = state.sortie
+    if (!sortie) break
+    if (sortie.phase === 'arrived' || sortie.phase === 'sunk' || sortie.phase === 'stranded') {
+      break
+    }
+
+    const action = policy(state, input.context)
+    if (!action) break
+
+    actions.push(action)
+    emitted.push(...seaStep(input, action).emitted)
+    steps += 1
+  }
+
+  return {
+    state,
+    emitted,
+    actions,
+    arrived: state.sortie?.phase === 'arrived',
+    steps,
+  }
+}
+
+/** Distance a zone sits from the port, for policies that compare options. */
+export function zoneDistance(zone: ZoneId): number {
+  return ZONES[zone].distance
+}

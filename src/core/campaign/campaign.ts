@@ -1,0 +1,638 @@
+/**
+ * The campaign loop.
+ *
+ * A sequence of days carrying one `GameState` forward: dawn, decide, sortie or
+ * land day, market, night; then, at the end of a season, the nine settlement
+ * steps of §5.12.3.
+ *
+ * This is the layer §14.4's quality gate needs and the sea table alone could
+ * not provide. Every target in §14.3 is a statement about a *campaign*: sortie
+ * length accumulates over a season, "pays all notes" is a season-settlement
+ * outcome, and the cash gap between two bots is a difference of final balances.
+ * None of them is measurable from a single day.
+ *
+ * Determinism holds across the whole campaign. A campaign is a pure function of
+ * (seed, bot), and the harness relies on that to compare two runs of the same
+ * configuration field by field.
+ */
+import {
+  DAYS_PER_SEASON,
+  MAX_CAMPAIGN_STEPS,
+  PROVISIONS,
+  SQUERO,
+  balanceSeasonDays,
+  livingCost,
+} from '../balance.js'
+import {
+  REPLACE_THRESHOLD,
+  repair,
+  repairOnCredit,
+  replaceComponent,
+  replaceOnCredit,
+  type RepairMode,
+} from '../squero.js'
+import { captureState, createStreams, dayIndex, dayStreams } from '../rng.js'
+import type {
+  Action,
+  CharacterId,
+  ComponentId,
+  EmittedEvent,
+  EraId,
+  GameState,
+  Season,
+  StoredCrate,
+  ZoneId,
+} from '../types.js'
+import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../sea/sortie.js'
+import { ZONES } from '../sea/catch.js'
+import { sellAll, isSpoiled } from '../market.js'
+import {
+  advanceSeason,
+  seedBoatNotes,
+  settleSeason,
+  takeLoan,
+  type SettlementReport,
+} from '../economy.js'
+import {
+  chooseZone,
+  nextAction,
+  shouldPair,
+  shouldSail,
+  visibleForecastTension,
+  type BotId,
+  type BotProfile,
+  type BotView,
+} from './bots.js'
+
+export const FISHING_ZONES: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
+
+/** §6.1 "Starting state (Spring 1948)". */
+const STARTING = {
+  cash: 25,
+  hold: 10,
+  partnership: 60,
+  recognition: 10,
+  knowledge: ['chioggia_blood', 'dove_and_angel'],
+  notes: { count: 10, amount: 24, creditor: 'family' },
+}
+
+/**
+ * A day is at most BLOCKS_PER_DAY actions plus prep and the arrival, so this
+ * only ever bites when a bot has a bug — and a bug must be a failure, not a
+ * hang, because the harness runs 10,000 campaigns.
+ */
+const MAX_DAY_ACTIONS = 24
+
+export interface CampaignOptions {
+  seed: string
+  bot: BotId
+  /** Chapter-years to play. Era I is 1948, 1952, 1956 with interludes. */
+  years: number
+  /** Cap on days, a safety net so a bot bug is a failure and not a hang. */
+  maxDays?: number
+  crew?: CharacterId[]
+  startingCash?: number
+}
+
+export interface DayRecord {
+  date: GameState['date']
+  sailed: boolean
+  zone?: ZoneId
+  blocks: number
+  hauls: number
+  crates: number
+  grossCoins: number
+  soldCoins: number
+  storms: number
+  endedAt: 'arrived' | 'sunk' | 'stranded'
+  /** Coins spent at the squero, and what it was spent on (§5.8). */
+  repairCoins: number
+  /** Borrowed from the yard rather than paid (§5.8 credit). */
+  repairCredit: number
+  repaired?: ComponentId
+  /** The visible forecast tension, which is what the bot decided on. */
+  visibleTension: number | null
+  /** Cash at the end of the day. A season's record only shows the total. */
+  cash: number
+}
+
+export interface SeasonRecord {
+  season: Season
+  year: number
+  days: number
+  sorties: number
+  /** What the hold was worth, crate count weighted — see runDay's ARRIVED. */
+  grossCoins: number
+  /** Coins the season took out: provisions, repairs, notes. */
+  spentCoins: number
+  /** Coins the season actually put in the pocket at the pescheria. */
+  earnedCoins: number
+  settlement: SettlementReport
+  endingCash: number
+  bankAfter: Record<string, number>
+}
+
+export interface CampaignResult {
+  seed: string
+  bot: BotId
+  finalCash: number
+  finalBank: Record<string, number>
+  /** No note is outstanding at the end of the campaign. §14.3 measures this. */
+  paidAllNotes: boolean
+  /** No note was ever overdue. A family that defaults and recovers is a
+   * different story from one that never falls behind, and §14.3 wants the
+   * second. */
+  paidAllNotesEver: boolean
+  /** How many times the boat sank across the campaign. §14.3 measures this. */
+  sinkings: number
+  totalSorties: number
+  totalGross: number
+  totalDays: number
+  bankSeized: number
+  days: DayRecord[]
+  seasons: SeasonRecord[]
+  /** Actions taken, for a golden replay. */
+  actions: Action[]
+  aborted?: string
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * §6.1 "Starting state (Spring 1948)", line by line.
+ *
+ * Every value here is the guide's, not a default. The campaign starts in debt:
+ * ten cambiali of 24 coins, one due each season, against 25 in cash. A family
+ * that fishes its way clear is the M1 exit criterion (§14.3), and it can only
+ * be tested against the balance the guide actually wrote down.
+ */
+export function createCampaignState(options: CampaignOptions): GameState {
+  const crew = options.crew ?? ['bepi', 'nina']
+  const state: GameState = {
+    version: 1,
+    seed: options.seed,
+    era: 'e1',
+    date: { year: 1948, season: 'spring', day: 1 },
+    phase: 'dawn',
+    cash: options.startingCash ?? STARTING.cash,
+    notes: [],
+    boat: {
+      // "All components 100 (gear 90)" — the gear is already worked in.
+      condition: { hull: 100, rigging: 100, sails: 100, paint: 100, gear: 90, engine: 100 },
+      hi: { hull: 100, rigging: 100, sails: 100, paint: 100 },
+      hold: STARTING.hold,
+      hasEngine: false,
+      hasIceBox: false,
+      hasRadio: false,
+      gearType: 'net',
+      fiberglass: false,
+      syntheticSails: false,
+    },
+    sail: {
+      baseColor: 'salt_white',
+      pattern: 'bands_2',
+      patternColor: 'ochre',
+      symbol: 'initials',
+      symbolColor: 'pitch_black',
+      symbolPosition: 'center',
+    },
+    recognition: STARTING.recognition,
+    family: { morale: 60, heir: { id: 'nina', seaCall: 0, shoreCall: 0 }, crew },
+    reputation: {
+      fleet: 50,
+      squero: 50,
+      pescheria: 50,
+      village: 50,
+      capitaneria: 50,
+      hoteliers: 50,
+    },
+    partnership: STARTING.partnership,
+    banks: { coastal: 85, pelagic: 80, offshore: 85 },
+    heirloom: 'penelo',
+    knowledge: { owner: [...STARTING.knowledge], taughtToHeir: [] },
+    contracts: [],
+    catchStore: [],
+    flags: {},
+    promises: {},
+    log: [],
+    // "1 scar (delivery)" — the boat has a history before the first sortie.
+    scars: [
+      {
+        id: 'scar_delivery',
+        era: 'prologue',
+        date: { year: 1948, season: 'spring', day: 1 },
+        component: 'hull',
+        region: 0,
+        cause: 'age',
+        severity: 'minor',
+        repair: 'none',
+        logRef: 'log_delivery_voyage',
+      },
+    ],
+    rng: createStreams(options.seed, dayIndex(1948, 'spring', 1)),
+  }
+  // "10 cambiali × 24 coins, one due each season from Summer 1948".
+  seedBoatNotes(state, {
+    count: STARTING.notes.count,
+    amount: STARTING.notes.amount,
+    creditor: STARTING.notes.creditor,
+    firstDue: 'summer',
+  })
+  return state
+}
+
+/**
+ * Play one campaign.
+ *
+ * A single loop over days, with a season settlement every time the calendar
+ * crosses a boundary. The day budget is checked twice: once as a day cap so a
+ * bot bug cannot run forever, and once as a step cap inside a single day.
+ */
+export function playCampaign(options: CampaignOptions, profile: BotProfile): CampaignResult {
+  const state = createCampaignState(options)
+  const maxDays = options.maxDays ?? options.years * 22 + 30
+
+  // §5.10's "up to 2 pair days per week", counted per campaign week. It is a
+  // rule about how often the boat may fish as a pair rather than a fact about
+  // the family, and §5.10 does not say it survives a save, so it lives beside
+  // the run and not on the state.
+  const pairDaysThisWeek = new Map<number, number>()
+
+  const result: CampaignResult = {
+    seed: options.seed,
+    bot: options.bot,
+    finalCash: state.cash,
+    finalBank: { ...state.banks },
+    paidAllNotes: false,
+    paidAllNotesEver: false,
+    sinkings: 0,
+    totalSorties: 0,
+    totalGross: 0,
+    totalDays: 0,
+    bankSeized: 0,
+    days: [],
+    seasons: [],
+    actions: [],
+  }
+
+  const crew = options.crew ?? (['bepi', 'nina'] as CharacterId[])
+  let season: Season = state.date.season
+  let year = state.date.year
+  let seasonGross = 0
+  let seasonSpent = 0
+  let seasonEarned = 0
+  let seasonDays = 0
+  let seasonSorties = 0
+  let paidAllNotesEver = true
+  let steps = 0
+
+  for (let day = 0; day < maxDays; day++) {
+    if (year - 1948 >= options.years) break
+    if (++steps > MAX_CAMPAIGN_STEPS) {
+      result.aborted = `exceeded ${MAX_CAMPAIGN_STEPS} steps`
+      break
+    }
+
+    const { year: y, season: s, day: d } = state.date
+    const index = dayIndex(y, s, d)
+    // The day is a pure function of (seed, date), so streams are rebuilt from
+    // the calendar rather than carried: replaying a date replays the day. The
+    // state captured at the end of the loop below is what a save would hold.
+    const streams = dayStreams(options.seed, index) as SeaStreams
+    const { context, forecast } = beginDay(state, streams)
+
+    const rng = streams.events.fork(`decide-${y}-${s}-${d}`)
+    const view: BotView = {
+      state,
+      profile,
+      rng,
+      fleetRatio: context.fleet.signal.ratio,
+      visibleTension: visibleForecastTension(forecast),
+    }
+
+    const record: DayRecord = {
+      date: { ...state.date },
+      sailed: false,
+      blocks: 0,
+      hauls: 0,
+      crates: 0,
+      grossCoins: 0,
+      soldCoins: 0,
+      storms: 0,
+      endedAt: 'arrived',
+      repairCoins: 0,
+      repairCredit: 0,
+      visibleTension: view.visibleTension,
+      cash: state.cash,
+    }
+    // Whether the pescheria was open when the boat came in. True on a land day
+    // and on any day the store held nothing but older catch.
+    let marketOpen = true
+
+    // The yard comes before the sea. §5.7.2 spends 3 gear points a haul, so a
+    // bot that fishes until the net is gone has no campaign left; the repair is
+    // a land slot spent before the decision, not a rescue after it.
+    const repaired = visitSquero(state, profile)
+    record.repairCoins = repaired.coins
+    record.repairCredit = repaired.credit
+    record.repaired = repaired.component
+    seasonSpent += repaired.coins
+
+    if (shouldSail(view)) {
+      const zone = chooseZone(view, FISHING_ZONES)
+      // §5.10: up to two pair days a week. The week is the campaign's own
+      // `dayIndex` week, so it survives a season that is six days and one that
+      // is four, and a bot cannot count it off the date.
+      const week = Math.floor(index / DAYS_PER_SEASON)
+      const paired = shouldPair(view, zone, pairDaysThisWeek.get(week) ?? 0)
+      if (paired) pairDaysThisWeek.set(week, (pairDaysThisWeek.get(week) ?? 0) + 1)
+      const prep: Action = {
+        type: 'PREP_SORTIE',
+        zone,
+        // §5.3.5: the pool is 4 + 2 a crew, and §5.10's partner is a crew. The
+        // pair boat sails with three, which is ten points of stamina against
+        // the eight of a solo sortie — and stamina is what a long day runs out
+        // of, not coins. Without this the shared hold is bought and the day is
+        // still lost to an exhausted crew on the way home.
+        crew: paired ? [...crew, 'tonino'] : crew,
+        paired,
+        provisions: profile.chaos > 0 && rng.chance(0.3) ? 'short' : 'standard',
+        fuel: 0,
+      }
+      seasonSpent += paySortieCosts(state, prep.provisions)
+      record.sailed = true
+      record.zone = zone
+
+      const run = runDay(state, streams, context, view, prep, result)
+      record.blocks = run.blocks
+      record.hauls = run.hauls
+      record.storms = run.storms
+      record.crates = run.crates
+      record.grossCoins = run.gross
+      record.endedAt = run.ended
+      marketOpen = run.beforeMarket
+      seasonSorties += 1
+      seasonGross += run.gross
+    } else {
+      // A land day. §4.3 has three action slots and the locations are not
+      // implemented; what matters for the economy is that the day happened and
+      // cost nothing but the opportunity. Nothing new to sell, and whatever is
+      // in the store is sold at dawn with the market open.
+      record.endedAt = 'arrived'
+    }
+
+    // The market runs once per day, on the same day the catch came in. A crate
+    // that missed the window is held and sold at the next dawn, which
+    // sellAll works out per crate rather than for the whole store.
+    if (state.catchStore.some((c) => !c.sold)) {
+      const sale = sellAll(state, {
+        era: state.era,
+        season: state.date.season,
+        supply: context.fleet.supply,
+        iceBox: state.boat.hasIceBox,
+        beforeMarket: marketOpen,
+        villageRep: state.reputation.village,
+        rng: streams.market,
+      })
+      record.soldCoins = sale.coins
+      seasonEarned += sale.coins
+    }
+
+    // The day is closed: the sale has been paid, so this is the money the
+    // household actually holds before the night.
+    record.cash = state.cash
+    result.days.push(record)
+    result.totalDays += 1
+    seasonDays += 1
+    if (record.endedAt === 'sunk') result.sinkings += 1
+    result.totalGross += record.soldCoins
+    state.sortie = undefined
+    // §13.8: the live generators go in the save, not the date. This is the
+    // state a resume would need to land on the same card.
+    state.rng = captureState(streams)
+
+    // Night → next day, and a settlement when the season turns. A winter is
+    // shorter than the other three (§5.1), so the rollover is the only place
+    // the calendar is not a plain +1.
+    if (d >= daysInSeason(season)) {
+      const settlement = settleSeason(state, { season, year })
+      if (settlement.overdueNotes > 0) paidAllNotesEver = false
+      if (settlement.seized) result.bankSeized += 1
+      result.seasons.push({
+        season,
+        year,
+        days: seasonDays,
+        sorties: seasonSorties,
+        grossCoins: seasonGross,
+        spentCoins: seasonSpent,
+        earnedCoins: seasonEarned,
+        settlement,
+        endingCash: state.cash,
+        bankAfter: { ...state.banks },
+      })
+      const advanced = advanceSeason(season, year)
+      season = advanced.season
+      year = advanced.year
+      seasonDays = 0
+      seasonSorties = 0
+      seasonGross = 0
+      seasonSpent = 0
+      seasonEarned = 0
+      state.date = { year, season, day: 1 }
+    } else {
+      state.date = { year, season, day: d + 1 }
+    }
+  }
+
+  // A campaign that ends mid-season still owes a settlement, or the last
+  // season's money never gets spent and the notes never come due.
+  if (seasonDays > 0) {
+    const settlement = settleSeason(state, { season, year })
+    if (settlement.overdueNotes > 0) paidAllNotesEver = false
+    if (settlement.seized) result.bankSeized += 1
+    result.seasons.push({
+      season,
+      year,
+      days: seasonDays,
+      sorties: seasonSorties,
+      grossCoins: seasonGross,
+      spentCoins: seasonSpent,
+      earnedCoins: seasonEarned,
+      settlement,
+      endingCash: state.cash,
+      bankAfter: { ...state.banks },
+    })
+  }
+
+  result.totalSorties = result.days.filter((d) => d.sailed).length
+  result.finalCash = state.cash
+  result.finalBank = { ...state.banks }
+  result.paidAllNotes = state.notes.length === 0
+  result.paidAllNotesEver = paidAllNotesEver
+  return result
+}
+
+// ---------------------------------------------------------------------------
+
+interface DayRun {
+  blocks: number
+  hauls: number
+  storms: number
+  crates: number
+  gross: number
+  ended: 'arrived' | 'sunk' | 'stranded'
+  /** §5.1: the boat was in before B7, so the pescheria took the catch. */
+  beforeMarket: boolean
+}
+
+function runDay(
+  state: GameState,
+  streams: SeaStreams,
+  context: SeaContext,
+  view: BotView,
+  prep: Action,
+  result: CampaignResult,
+): DayRun {
+  const input = { state, streams, context }
+  const run: DayRun = {
+    blocks: 0,
+    hauls: 0,
+    storms: 0,
+    crates: 0,
+    gross: 0,
+    ended: 'arrived',
+    beforeMarket: true,
+  }
+  // Mid-day the bot acts on the live day, not on the dawn snapshot.
+  const dayView: BotView = { ...view, rng: streams.events, state }
+
+  const apply = (action: Action): void => {
+    const { emitted } = seaStep(input, action)
+    result.actions.push(action)
+    tally(run, emitted)
+  }
+
+  apply(prep)
+  for (let i = 0; i < MAX_DAY_ACTIONS; i++) {
+    const sortie = state.sortie
+    if (!sortie) break
+    if (sortie.phase === 'arrived' || sortie.phase === 'sunk' || sortie.phase === 'stranded') break
+    const action = nextAction(dayView)
+    if (!action) break
+    try {
+      apply(action)
+    } catch {
+      // An illegal action from a bot is a bot bug, not a player one. Ending the
+      // day is the right response: the harness reports the rate, and one bad
+      // day does not invalidate the other 9,999 runs.
+      result.aborted = result.aborted ?? `illegal action ${action.type}`
+      break
+    }
+  }
+
+  run.blocks = state.sortie?.block ?? 0
+  run.ended = (state.sortie?.phase ?? 'arrived') as DayRun['ended']
+  if (run.ended !== 'arrived') run.beforeMarket = false
+  return run
+}
+
+function tally(run: DayRun, emitted: EmittedEvent[]): void {
+  for (const e of emitted) {
+    switch (e.type) {
+      case 'HAUL_DRAWN':
+        run.hauls += 1
+        break
+      case 'STORM':
+        run.storms += 1
+        break
+      case 'ARRIVED':
+        run.crates = e.crates
+        run.gross = e.crates
+        run.beforeMarket = e.beforeMarket
+        break
+      default:
+        break
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+function paySortieCosts(state: GameState, provisions: 'standard' | 'short'): number {
+  // §5.12.2: provisions 2 coins, or 0 for short rations. Hired sailors are not
+  // on this line because the bots sail with family; the rule exists in
+  // balance.json and the squero-era bots will pick it up.
+  const spent = provisions === 'standard' ? PROVISIONS.standard : PROVISIONS.short
+  state.cash -= spent
+  return spent
+}
+
+function daysInSeason(season: Season): number {
+  return balanceSeasonDays(season)
+}
+
+/**
+ * One visit to the yard (§5.8), the cheapest thing that keeps the boat fishing.
+ *
+ * The order is: anything under the replacement threshold is replaced, because
+ * under 20 the gear cannot haul at all; otherwise the most degraded component
+ * is topped back up to 70, traditional for a bot that cares about history and
+ * quick for one that would rather keep the day.
+ *
+ * Cash first, then the yard's own credit. The credit branch is the important
+ * one: §5.7.2's 3 points a haul against §5.8's 1.5 a point means a hard-working
+ * boat needs more mending than a season's gross on a bad day, and a family that
+ * cannot pay is left with a dead net and no way to earn. Borrowing from the
+ * squero is the guide's own answer, and it is a cambiale like any other.
+ *
+ * The reserve is `profile.cashReserveSeasons` of living costs. Mending the boat
+ * with the money that pays the household is how a family ends up unable to
+ * settle a season: §5.12.3 takes living costs before the cambiali, so cash spent
+ * here is a strike on the note, and the strike compounds.
+ */
+export function visitSquero(
+  state: GameState,
+  profile: BotProfile,
+): { coins: number; component?: ComponentId; credit: number } {
+  const worst = WORN_ORDER.map((c) => ({ c, v: state.boat.condition[c] ?? 100 })).sort(
+    (a, b) => a.v - b.v,
+  )[0]
+  if (!worst || worst.v >= SQUERO.repairToThreshold) return { coins: 0, credit: 0 }
+
+  const reserve = profile.cashReserveSeasons * livingCost(state.era)
+  const mode: RepairMode = profile.quickRepairs ? 'quick' : 'traditional'
+
+  if (worst.v < REPLACE_THRESHOLD) {
+    const done = replaceComponent(state, worst.c, reserve)
+    if (done) return { coins: done.coins, component: worst.c, credit: 0 }
+    // A new net is 15 coins where mending the same points back up to 70 is more
+    // than five times that, so an unaffordable replacement is not the cue to buy
+    // the expensive repair. It is the cue to borrow, and to do nothing if the
+    // yard will not lend.
+    const lent = replaceOnCredit(state, worst.c)
+    if (!lent) return { coins: 0, credit: 0 }
+    borrowFor(state, lent.credit)
+    return { coins: 0, component: worst.c, credit: lent.credit }
+  }
+
+  const points = SQUERO.repairToThreshold - worst.v
+  const paid = repair(state, { component: worst.c, points, mode, reserve })
+  if (paid) return { coins: paid.coins, component: worst.c, credit: 0 }
+
+  const lent = repairOnCredit(state, { component: worst.c, points, mode })
+  if (!lent) return { coins: 0, credit: 0 }
+  borrowFor(state, lent.credit)
+  return { coins: 0, component: worst.c, credit: lent.credit }
+}
+
+/** The yard's answer to a repair it cannot be paid for: a cambiale (§5.8). */
+function borrowFor(state: GameState, coins: number): void {
+  takeLoan(state, { creditor: 'squero', amount: coins, dueInSeasons: 1, interestPerSeason: 0 })
+}
+
+/** Worst-first, and the gear first among equals: without it nothing else helps. */
+const WORN_ORDER: ComponentId[] = ['gear', 'hull', 'rigging', 'sails', 'paint', 'engine']
+
+export type { SettlementReport }
+export { isSpoiled, ZONES }
+export type { EraId, StoredCrate }

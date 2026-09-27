@@ -1,0 +1,224 @@
+/**
+ * The squero (§5.8).
+ *
+ * The yard is the answer to wear. §5.7.2 charges the gear 3 points a haul, so a
+ * season of fishing spends the whole net — and without somewhere to replace it
+ * a campaign is arithmetically unwinnable from the second week on, whatever the
+ * player does. This module is therefore not a nicety: it is the other half of
+ * the wear rule, and the two have to be read together.
+ *
+ * Two things this does not do yet, both declared rather than faked:
+ *   - shipworm and the winter haul-out (§5.8) are a spring event hook, and the
+ *     event engine does not exist;
+ *   - historical integrity is not touched by a repair, which is the whole point
+ *     of the traditional/quick split and is implemented as a no-op on `hi`
+ *     rather than as a stub that pretends to lower it.
+ */
+import { BOAT, SQUERO } from './balance.js'
+import type { ComponentId, EraId, GameState } from './types.js'
+
+export type RepairMode = 'traditional' | 'quick'
+
+export interface RepairQuote {
+  /** Coins for `points` on `component`. */
+  coins: number
+  /** Days the boat is unavailable. Traditional work ties the boat up. */
+  days: number
+  /** A traditional repair leaves HI alone; a quick one costs it. */
+  hiLoss: number
+}
+
+/** §5.8: the master's multiplier rises era by era (Gigi, Dario, then home). */
+export function eraMultiplier(era: EraId): number {
+  return SQUERO.eraMultiplier[era] ?? 1
+}
+
+/**
+ * Price a repair.
+ *
+ * §5.8 quotes 1.5 coins a point traditional and 0.8 quick, ×1.0 to ×2.0 by era.
+ * A quick repair is 9% dearer per point than the traditional one but costs no
+ * days, which is the trade the guide is actually making: money against time,
+ * and against historical integrity.
+ */
+export function quoteRepair(
+  era: EraId,
+  mode: RepairMode,
+  component: ComponentId,
+  points: number,
+): RepairQuote {
+  const rate = mode === 'traditional' ? SQUERO.traditionalPerPoint : SQUERO.quickPerPoint
+  const days = mode === 'traditional' ? Math.max(1, Math.ceil(points / SQUERO.daysPerPoints)) : 0
+  // Era IV caps how much a yard will do in one season (§5.8).
+  const cap = era === 'e4' ? SQUERO.e4MaxPointsPerSeason : Number.POSITIVE_INFINITY
+  const done = Math.min(points, cap)
+  return {
+    coins: Math.round(rate * eraMultiplier(era) * done),
+    days,
+    hiLoss: mode === 'quick' ? Math.round(done * SQUERO.hiLossPerPoint) : 0,
+  }
+}
+
+/** §5.8: a new net is 15 coins and puts the gear back to 100. */
+export function netCost(era: EraId): number {
+  return Math.round(SQUERO.newNet * eraMultiplier(era))
+}
+
+/** The yard will not work below this, whatever the player can pay (§5.7.3). */
+export const REPLACE_THRESHOLD = SQUERO.replaceThreshold
+
+/**
+ * Mending on credit (§5.8).
+ *
+ * This is not a convenience. §5.7.2 spends 15 gear points on a full day of
+ * hauling and §5.8 charges 1.5 a point to put them back, so a working boat needs
+ * 20-odd coins of mending every second day. A family that has just paid living
+ * costs and a cambiale can easily be under that with a dead net and no way to
+ * earn: the boat cannot fish, so it can never repay. Credit is the only exit the
+ * guide offers, and without it a campaign has a terminal state no decision
+ * reaches — the run simply stops earning.
+ *
+ * The cambiale itself is written by the caller's economy module, because that is
+ * where notes live; this function only decides whether the yard would extend
+ * them, and mends the boat.
+ */
+export function repairOnCredit(
+  state: GameState,
+  input: { component: ComponentId; points: number; mode: RepairMode },
+): { credit: number; points: number } | null {
+  const current = state.boat.condition[input.component] ?? 100
+  const points = Math.min(input.points, 100 - current)
+  if (points <= 0) return null
+
+  const q = quoteRepair(state.era, input.mode, input.component, points)
+  if (q.coins <= 0 || squeroCreditAvailable(state) < q.coins) return null
+
+  state.boat.condition[input.component] = current + points
+  return { credit: q.coins, points }
+}
+
+/** Coins already owed to one creditor, so a limit is a running total. */
+function outstandingTo(state: GameState, creditor: string): number {
+  let sum = 0
+  for (const note of state.notes) {
+    if (note.creditor === creditor) sum += note.amount
+  }
+  return sum
+}
+
+/** How much more the yard will lend, whatever the repair is for. */
+export function squeroCreditAvailable(state: GameState): number {
+  return creditLimitFor(state) - outstandingTo(state, 'squero')
+}
+
+/**
+ * A new net on credit.
+ *
+ * The counterpart to `repairOnCredit` for a component that has fallen past the
+ * point where mending it back to 70 costs more than replacing it. A gear at 15
+ * needs 55 points back, which at 1.5 a point is 83 coins against a 15-coin net,
+ * so the expensive repair is not a cheaper way to avoid buying one.
+ */
+export function replaceOnCredit(
+  state: GameState,
+  component: ComponentId,
+): { credit: number } | null {
+  const current = state.boat.condition[component] ?? 100
+  if (current >= REPLACE_THRESHOLD) return null
+  const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
+  if (cost === undefined) return null
+  const total = Math.round(cost * eraMultiplier(state.era))
+  if (total > squeroCreditAvailable(state)) return null
+
+  state.boat.condition[component] = SQUERO.replaceTo
+  return { credit: total }
+}
+
+/**
+ * Apply a repair.
+ *
+ * Returns the coins spent, or null when the work is not possible: no cash, the
+ * component is already sound, or the yard is closed. A squero that silently
+ * repairs nothing is how a campaign ends with a dead boat and no explanation.
+ */
+export function repair(
+  state: GameState,
+  input: { component: ComponentId; points: number; mode: RepairMode; reserve?: number },
+): { coins: number; points: number; days: number } | null {
+  const current = state.boat.condition[input.component] ?? 100
+  const points = Math.min(input.points, 100 - current)
+  if (points <= 0) return null
+
+  const q = quoteRepair(state.era, input.mode, input.component, points)
+  // `reserve` is the money the caller is not willing to spend, which for a
+  // household is the season's living costs. A boat mended with the rent money
+  // is a boat that fishes beautifully and then cannot pay a cambiale.
+  if (state.cash - q.coins < (input.reserve ?? 0)) return null
+
+  state.cash -= q.coins
+  state.boat.condition[input.component] = current + points
+
+  // A traditional repair is invisible on the boat's history; a quick one is
+  // not, and the guide's whole point is that this is a real difference. Paint
+  // and gear are not historic fabric, so HI does not track them at all.
+  const hiKey = input.component as keyof GameState['boat']['hi']
+  if (q.hiLoss > 0 && hiKey in state.boat.hi) {
+    state.boat.hi[hiKey] = Math.max(0, state.boat.hi[hiKey] - q.hiLoss)
+  }
+  return { coins: q.coins, points, days: q.days }
+}
+
+/**
+ * Replace a component that has fallen below the threshold (§5.8).
+ *
+ * A replacement is the expensive answer: it puts the component to 90, not 100,
+ * and it is the only way back from under 20 where wear effects bite hardest.
+ */
+export function replaceComponent(
+  state: GameState,
+  component: ComponentId,
+  reserve = 0,
+): { coins: number; restored: number } | null {
+  const current = state.boat.condition[component] ?? 100
+  if (current >= REPLACE_THRESHOLD) return null
+  // Paint and engine are replaced by a different service, or not at all in
+  // Era I, so the table simply has no row for them.
+  const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
+  if (cost === undefined) return null
+  const total = Math.round(cost * eraMultiplier(state.era))
+  if (state.cash - total < reserve) return null
+
+  state.cash -= total
+  const restored = SQUERO.replaceTo - current
+  state.boat.condition[component] = SQUERO.replaceTo
+  return { coins: total, restored }
+}
+
+/** §5.8: the yard takes unpaid work up to its credit limit, as a cambiale. */
+export function creditLimitFor(state: GameState): number {
+  return Math.round(SQUERO.creditBase + (state.reputation.squero / 2) * SQUERO.creditPerRep)
+}
+
+/**
+ * What the yard would charge, and whether it is affordable right now.
+ *
+ * The bots ask this before deciding to sail, not after: a boat that cannot be
+ * repaired should stop going out, and the decision has to be makeable on the
+ * morning it is taken.
+ */
+export function canAffordRepair(state: GameState, component: ComponentId): boolean {
+  const current = state.boat.condition[component] ?? 100
+  if (current < REPLACE_THRESHOLD) {
+    const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
+    return cost !== undefined && state.cash >= Math.round(cost * eraMultiplier(state.era))
+  }
+  const points = Math.min(SQUERO.repairToThreshold - current, SQUERO.typicalRepairPoints)
+  if (points <= 0) return true
+  const q = quoteRepair(state.era, 'traditional', component, points)
+  // Cash or credit: the yard is the one place in the game that will lend
+  // against work in hand, so "can I afford this" is not only about coins.
+  if (state.cash >= q.coins) return true
+  return creditLimitFor(state) - outstandingTo(state, 'squero') >= q.coins
+}
+
+export { BOAT }

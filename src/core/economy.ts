@@ -1,0 +1,441 @@
+/**
+ * The economy (§5.12) and the fishing grounds (§5.5).
+ *
+ * Owns no RNG stream. Every number here is arithmetic on state the sea table
+ * and the market already produced, which is what makes a season settlement
+ * reproducible: two campaigns that fished the same water settle the same way.
+ *
+ * The settlement order in §5.12.3 is explicit and load-bearing — unpaid living
+ * costs become an overdue note *before* the cambiali are due, so a bad season
+ * compounds. Following it in a different order would quietly change who gets
+ * seized, and that is the target §14.3 measures.
+ */
+import { BANK, BOAT, ECONOMY, fleetPressure, livingCost, wearPerSeasonIdle } from './balance.js'
+import type { Cambiale, ComponentId, EmittedEvent, EraId, GameState, Season } from './types.js'
+
+export interface SettlementReport {
+  /** What the season cost and where it went, in the order §5.12.3 gives. */
+  steps: SettlementLine[]
+  livingPaid: number
+  notesPaid: number
+  interestCharged: number
+  /** True when every cambiale was settled in full. §14.3 measures this. */
+  paidAllNotes: boolean
+  /** Notes still outstanding, due or not. A ten-note book is ten until paid. */
+  outstandingNotes: number
+  /** Notes that took a strike this season. §14.3 measures this. */
+  overdueNotes: number
+  seized: boolean
+  bankAfter: Record<string, number>
+  net: number
+}
+
+export interface SettlementLine {
+  step: string
+  amount: number
+  detail?: string
+}
+
+// ---------------------------------------------------------------------------
+// Cambiali (§5.12.4)
+// ---------------------------------------------------------------------------
+
+export interface TakeLoanInput {
+  creditor: string
+  amount: number
+  /** Seasons until it is due. 1 for every Era I source. */
+  dueInSeasons: number
+  interestPerSeason: number
+}
+
+/**
+ * Note ids come from the notes already on the book, not from a module counter.
+ *
+ * A counter would be a second source of randomness living outside the save: load
+ * a game in a fresh session and the counter starts at zero again, so the same
+ * action produces `cambiale_1` twice. Two notes with the same id settle as one,
+ * and the campaign's balance silently diverges from the run that saved it.
+ * Scanning the book makes the id a function of state, which is the only place
+ * it can come from.
+ */
+function nextNoteId(state: GameState): string {
+  let max = 0
+  for (const note of state.notes) {
+    const n = Number.parseInt(note.id.replace(/^cambiale_/, ''), 10)
+    if (Number.isFinite(n) && n > max) max = n
+  }
+  return `cambiale_${max + 1}`
+}
+
+export function takeLoan(state: GameState, input: TakeLoanInput): Cambiale | null {
+  const limit = creditLimit(state, input.creditor)
+  if (limit <= 0) return null
+  if (input.amount > limit) return null
+  if (state.cash >= input.amount) return null // the guide's bots only borrow when short
+
+  const note: Cambiale = {
+    id: nextNoteId(state),
+    creditor: input.creditor,
+    amount: input.amount,
+    issuedSeason: state.date.season,
+    issuedYear: state.date.year,
+    dueInSeasons: input.dueInSeasons,
+    interestPerSeason: input.interestPerSeason,
+    strikes: 0,
+  }
+  state.notes.push(note)
+  state.cash += input.amount
+  return note
+}
+
+/**
+ * §6.1: the boat arrives carrying ten notes, one coming due each season from
+ * Summer 1948.
+ *
+ * Ten instruments, ten maturities, all issued on the same day — which is why
+ * they carry an explicit `due` rather than a term. A note due in summer 1948 is
+ * unpaid at that settlement, so it takes a strike; the summer 1949 note is not
+ * yet due and is untouched. That is the difference between a schedule and a
+ * cliff, and the guide is describing a schedule.
+ */
+export function seedBoatNotes(
+  state: GameState,
+  spec: { count: number; amount: number; creditor: string; firstDue?: Season },
+): Cambiale[] {
+  const first = spec.firstDue ?? 'summer'
+  const firstIndex = state.date.year * SEASON_ORDER.length + SEASON_ORDER.indexOf(first)
+  const made: Cambiale[] = []
+  for (let i = 0; i < spec.count; i++) {
+    const dueIndex = firstIndex + i
+    const note: Cambiale = {
+      id: nextNoteId(state),
+      creditor: spec.creditor,
+      amount: spec.amount,
+      issuedSeason: state.date.season,
+      issuedYear: state.date.year,
+      dueInSeasons: 0,
+      due: {
+        season: SEASON_ORDER[dueIndex % SEASON_ORDER.length]!,
+        year: Math.floor(dueIndex / SEASON_ORDER.length),
+      },
+      interestPerSeason: 0,
+      strikes: 0,
+    }
+    made.push(note)
+    state.notes.push(note)
+  }
+  return made
+}
+
+/** §5.12.4: the pescheria advance is 40; the squero's limit scales with rep. */
+export function creditLimit(state: GameState, creditor: string): number {
+  const c = ECONOMY.credit
+  switch (creditor) {
+    case 'pescheria':
+      return c.pescheria.limit
+    case 'squero':
+      return Math.round(c.squero.limitBase + (state.reputation.squero / 2) * c.squero.limitPerRep)
+    case 'partner':
+      return state.partnership === undefined || state.era === 'e3' || state.era === 'e4'
+        ? 0
+        : c.partner.limit
+    case 'bank':
+      return state.era === 'e1' || state.era === 'prologue' ? 0 : c.bank.limitMin
+    default:
+      return 0
+  }
+}
+
+/**
+ * Is this note payable at the settlement for `season`/`year`?
+ *
+ * `seasonsBetween(due, settlement)` is the settlement's index minus the due
+ * date's index: 0 on the due date, positive after, negative before. Payable at
+ * 0 or later, never before. Getting that sign wrong matures the whole book at
+ * the first settlement, because every future note reads as already due.
+ */
+export function noteIsDue(note: Cambiale, season: Season, year: number): boolean {
+  if (note.due) {
+    return seasonsBetween(note.due.season, note.due.year, season, year) >= 0
+  }
+  return seasonsBetween(note.issuedSeason, note.issuedYear, season, year) >= note.dueInSeasons
+}
+
+const SEASON_ORDER: Season[] = ['spring', 'summer', 'autumn', 'winter']
+
+/**
+ * A note is overdue once the season it fell due has been settled without it
+ * being paid, which is exactly when a strike was recorded. A note that took a
+ * strike stays overdue until it is cleared, so the rate keeps running on it.
+ */
+function isOverdue(note: Cambiale, season: Season, year: number): boolean {
+  return note.strikes > 0 && noteIsDue(note, season, year)
+}
+
+/** How many season boundaries sit between two points on the calendar. */
+export function seasonsBetween(from: Season, fromYear: number, to: Season, toYear: number): number {
+  const seasonsPerYear = SEASON_ORDER.length
+  const fromIndex = fromYear * seasonsPerYear + SEASON_ORDER.indexOf(from)
+  const toIndex = toYear * seasonsPerYear + SEASON_ORDER.indexOf(to)
+  return toIndex - fromIndex
+}
+
+/** The next season boundary, as the loop needs to step one settlement at a time. */
+export function advanceSeason(season: Season, year: number): { season: Season; year: number } {
+  const next = SEASON_ORDER.indexOf(season) + 1
+  if (next < SEASON_ORDER.length) return { season: SEASON_ORDER[next]!, year }
+  return { season: 'spring', year: year + 1 }
+}
+
+// ---------------------------------------------------------------------------
+// Season settlement (§5.12.3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Run the nine settlement steps, in the order the guide gives them.
+ *
+ * The order is the design. Living costs come first, so a family that cannot
+ * feed itself falls into an overdue note before the cambiali are even looked at;
+ * interest is charged after the payments, so interest on money never handed
+ * over this season is not charged; bank health moves after idle wear, so a
+ * winter in the yard is a season the grounds get back.
+ */
+export function settleSeason(
+  state: GameState,
+  previous: { season: Season; year: number },
+): SettlementReport {
+  const emitted: EmittedEvent[] = []
+  const steps: SettlementLine[] = []
+  const before = state.cash
+
+  // 1. Living costs.
+  const living = livingCost(state.era)
+  const livingPaid = Math.min(state.cash, living)
+  state.cash -= livingPaid
+  const livingShort = living - livingPaid
+  steps.push({ step: 'living', amount: -living, detail: `paid ${livingPaid} of ${living}` })
+  if (livingShort > 0) {
+    // §5.12.3: an unpaid amount becomes an overdue note with a strike.
+    addOverdue(state, 'family', livingShort, emitted)
+  }
+
+  // 2. Cambiali due this season.
+  let notesPaid = 0
+  let overdueNotes = 0
+  const due = state.notes.filter((n) => noteIsDue(n, previous.season, previous.year))
+  for (const note of due) {
+    const payable = Math.min(state.cash, note.amount)
+    state.cash -= payable
+    notesPaid += payable
+    note.amount -= payable
+    if (note.amount > 0.01) {
+      note.strikes += 1
+      overdueNotes += 1
+      emitted.push({ type: 'EVENT_FIRED', eventId: `note.missed.${note.creditor}` })
+    }
+  }
+  state.notes = state.notes.filter((n) => n.amount > 0.01)
+  steps.push({ step: 'cambiali', amount: -notesPaid, detail: `${due.length} due` })
+
+  // 3. Hotel payments. Era I has none; the step is here so the order is visible
+  //    rather than implied by its absence.
+  steps.push({ step: 'hotel', amount: 0, detail: 'no contracts in Era I' })
+
+  // 4. Interest on what is still owed. §5.12.4 calls this the *overdue* rate,
+  //    and it is overdue money that costs extra: a cambiale that has not come
+  //    due yet is a promise, not a debt, and charging it compounds a schedule
+  //    into a cliff — ten 24-coin notes would grow every season until paying
+  //    the one that was due was impossible.
+  let interest = 0
+  for (const note of state.notes) {
+    if (!isOverdue(note, previous.season, previous.year)) continue
+    const charge = note.amount * (ECONOMY.overdueInterestPerSeason || note.interestPerSeason)
+    note.amount += charge
+    interest += charge
+  }
+  steps.push({
+    step: 'interest',
+    amount: interest,
+    detail: `${(ECONOMY.overdueInterestPerSeason * 100).toFixed(0)}% on overdue`,
+  })
+
+  // 5. Idle wear. A boat that hauled out for the winter keeps its hull.
+  const hauledOut = state.flags.winterHaulOut === true
+  for (const [component, amount] of Object.entries(wearPerSeasonIdle())) {
+    if (component === 'hull' && hauledOut && BOAT.winterHaulOutCountersIdleHull) continue
+    if (amount === 0) continue
+    state.boat.condition[component as ComponentId] = clamp(
+      (state.boat.condition[component as ComponentId] ?? 100) + amount,
+      0,
+      100,
+    )
+  }
+  steps.push({
+    step: 'wear',
+    amount: 0,
+    detail: hauledOut ? 'hull spared: winter haul-out' : 'idle wear',
+  })
+
+  // 6. Bank health (§5.5.2).
+  const bankAfter = updateBanks(state, previous.season)
+  steps.push({ step: 'banks', amount: 0, detail: summarise(bankAfter) })
+
+  // 7. Reputation drifts 2 points toward 50.
+  for (const faction of Object.keys(state.reputation) as Array<keyof typeof state.reputation>) {
+    const value = state.reputation[faction]
+    state.reputation[faction] = value < 50 ? Math.min(50, value + 2) : Math.max(50, value - 2)
+  }
+  steps.push({ step: 'reputation', amount: 0, detail: 'each faction 2 toward 50' })
+
+  // 8. Family morale. No event engine yet, so this is the check and nothing else.
+  steps.push({ step: 'morale', amount: 0, detail: `morale ${state.family.morale}` })
+
+  // 9. Seizure, which is the consequence of step 2's strikes.
+  const seized = applySeizures(state, emitted)
+  if (seized) steps.push({ step: 'seizure', amount: 0, detail: 'a creditor took something' })
+
+  return {
+    steps,
+    livingPaid,
+    notesPaid,
+    interestCharged: interest,
+    paidAllNotes: state.notes.length === 0,
+    // Notes still on the book, not notes in arrears: a schedule of ten has
+    // nine left after the first settlement and nothing is wrong with that.
+    // Only a note that took a strike this season is overdue.
+    outstandingNotes: state.notes.length,
+    overdueNotes,
+    seized,
+    bankAfter,
+    net: state.cash - before,
+  }
+}
+
+function addOverdue(
+  state: GameState,
+  creditor: string,
+  amount: number,
+  emitted: EmittedEvent[],
+): void {
+  const existing = state.notes.find((n) => n.creditor === creditor && n.amount > 0)
+  if (existing) {
+    existing.amount += amount
+    existing.strikes += 1
+  } else {
+    state.notes.push({
+      id: nextNoteId(state),
+      creditor,
+      amount,
+      issuedSeason: state.date.season,
+      issuedYear: state.date.year,
+      dueInSeasons: 0,
+      interestPerSeason: ECONOMY.overdueInterestPerSeason,
+      strikes: 1,
+    })
+  }
+  emitted.push({ type: 'EVENT_FIRED', eventId: `overdue.${creditor}` })
+}
+
+/** §5.12.4: three strikes with one creditor and the player loses something. */
+function applySeizures(state: GameState, emitted: EmittedEvent[]): boolean {
+  let seized = false
+  const byCreditor = new Map<string, number>()
+  for (const note of state.notes) {
+    byCreditor.set(note.creditor, Math.max(byCreditor.get(note.creditor) ?? 0, note.strikes))
+  }
+  for (const [creditor, strikes] of byCreditor) {
+    if (strikes < ECONOMY.strikesBeforeSeizure) continue
+    seized = true
+    // The boat is never seized. The gear goes, because it is the cheapest thing
+    // that is both the boat's and not the family's history.
+    state.boat.condition.gear = 0
+    state.family.morale += ECONOMY.seizureMoraleCost
+    state.reputation[creditor as keyof typeof state.reputation] = Math.max(
+      0,
+      (state.reputation[creditor as keyof typeof state.reputation] ?? 50) +
+        ECONOMY.seizureCreditorRep,
+    )
+    for (const note of state.notes) {
+      if (note.creditor === creditor) note.strikes = 0
+    }
+    emitted.push({ type: 'EVENT_FIRED', eventId: `seizure.${creditor}` })
+  }
+  return seized
+}
+
+// ---------------------------------------------------------------------------
+// Bank health (§5.5.2)
+// ---------------------------------------------------------------------------
+
+/**
+ * health += natural − fleetPressure + playerNet, clamped 0-100.
+ *
+ * `playerNet` is the sum of the season's release and keep effects, accumulated
+ * by the sea loop into `flags.playerBankNet`. Collapse is sticky: a ground
+ * below 30 recovers at half rate, which is what makes a ruined bank take
+ * seasons rather than one good winter to come back.
+ */
+export function updateBanks(state: GameState, season: Season): Record<string, number> {
+  const pressure = fleetPressure(state.era)
+  // §5.5.3: the practice is adopted only with standing AND with the behaviour.
+  // Mockery (rep <= 30) needs no separate branch: it is already excluded,
+  // because 30 is below the 70 the bonus requires. Writing it as a second case
+  // would imply the two could interact, and they cannot.
+  const practice =
+    state.reputation.fleet >= BANK.practiceFleetRep &&
+    releaseShareThisSeason(state) >= BANK.practiceReleaseShare
+  const effectivePressure = practice ? pressure + BANK.practicePressureBonus : pressure
+
+  const net = (state.flags.playerBankNet ?? {}) as Record<string, number>
+  const out: Record<string, number> = {}
+
+  for (const group of ['coastal', 'pelagic', 'offshore'] as const) {
+    const before = state.banks[group]
+    // Collapse is sticky: below 30 the ground recovers at half rate.
+    const natural =
+      (season === 'winter' ? BANK.naturalWinter : BANK.naturalPerSeason) *
+      (before < BANK.collapseThreshold ? BANK.collapseMultiplier : 1)
+    const after = clamp(before + natural - effectivePressure + (net[group] ?? 0), 0, 100)
+    state.banks[group] = after
+    out[group] = after
+  }
+  // Every tally here is per season, so they are spent with it.
+  delete state.flags.playerBankNet
+  delete state.flags.smallReleased
+  delete state.flags.smallKept
+  return out
+}
+
+/**
+ * §5.5.3's gate: the share of the season's small fish that went back.
+ *
+ * A season with no small fish at all scores 0, not 1. The fleet adopts the
+ * practice because it watched boats do it, and a boat that never had the
+ * choice has shown nothing — handing out the bonus for an empty deck would
+ * make the reward for the behaviour cheaper than ignoring it.
+ */
+function releaseShareThisSeason(state: GameState): number {
+  const released = Number(state.flags.smallReleased ?? 0)
+  const kept = Number(state.flags.smallKept ?? 0)
+  const total = released + kept
+  return total > 0 ? released / total : 0
+}
+
+function summarise(banks: Record<string, number>): string {
+  return Object.entries(banks)
+    .map(([g, v]) => `${g} ${v.toFixed(0)}`)
+    .join(', ')
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+/** Era I's whole credit menu, for the bots to choose from. */
+export function availableCredit(state: GameState): string[] {
+  return ['pescheria', 'squero', 'partner', 'bank'].filter((c) => creditLimit(state, c) > 0)
+}
+
+export function eraLabel(era: EraId): string {
+  return era === 'prologue' ? 'Prologue' : `Era ${era.slice(1).toUpperCase()}`
+}

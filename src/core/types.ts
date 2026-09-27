@@ -1,0 +1,674 @@
+/**
+ * Core type definitions for Teresina.
+ *
+ * Transcribed from §13.3 of TERESINA_DESIGN_GUIDE.md, plus the supporting
+ * types the excerpt names but does not spell out (SpeciesId, Scar, Cambiale,
+ * RngStreams, EmittedEvent, …) which are defined here from their own sections.
+ *
+ * This module is the contract between three consumers, and it must stay
+ * dependency-free so all three can import it unchanged (§13.1):
+ *   - the browser app   (src/app)
+ *   - the rules core    (src/core/systems)
+ *   - the Node sim harness (sim)
+ *
+ * No DOM, no Date.now(), no Math.random() (§13.1).
+ */
+
+export type EraId = 'prologue' | 'e1' | 'e2' | 'e3' | 'e4' | 'epilogue'
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
+export type ComponentId = 'hull' | 'rigging' | 'sails' | 'paint' | 'gear' | 'engine'
+export type Faction = 'fleet' | 'squero' | 'pescheria' | 'village' | 'capitaneria' | 'hoteliers'
+export type ZoneId =
+  'sotto_costa' | 'mezzo' | 'largo' | 'bed_uso' | 'bed_cagnona' | 'bed_torre' | 'bed_fondo'
+
+/** Components that carry Historical Integrity. `gear` and `engine` do not (§5.7.1). */
+export type HiComponent = 'hull' | 'rigging' | 'sails' | 'paint'
+
+export interface GameDate {
+  year: number
+  season: Season
+  day: number
+  block?: number
+}
+
+export type Phase =
+  | 'dawn'
+  | 'forecast'
+  | 'decide'
+  | 'prep'
+  | 'sea'
+  | 'market'
+  | 'land'
+  | 'evening'
+  | 'night'
+  | 'settlement'
+  | 'interlude'
+  | 'handover'
+  | 'epilogue'
+
+// ---------------------------------------------------------------------------
+// Money
+// ---------------------------------------------------------------------------
+
+/** A promissory note (§0.3 cambiale). The game's debt instrument. */
+export interface Cambiale {
+  id: string
+  creditor: string
+  amount: number
+  issuedSeason: Season
+  issuedYear: number
+  /**
+   * Seasons from issue to maturity, for a note the player takes out (§5.12.4).
+   *
+   * Ignored when `due` is set. Both exist because the guide has two kinds of
+   * cambiale: one you borrow when short, which is a term, and the ten the boat
+   * arrives carrying, which are a schedule — one coming due each season from
+   * Summer 1948, so ten of them issued on the same day have ten different
+   * maturities and no single term can say that.
+   */
+  dueInSeasons: number
+  /** An explicit maturity, for a note that is part of a fixed schedule. */
+  due?: { season: Season; year: number }
+  /** Interest applied per season while overdue (§5.12.3 step 4). */
+  interestPerSeason: number
+  /** Missed payments with this creditor. 3 strikes triggers seizure (§5.12.4). */
+  strikes: number
+}
+
+export interface HotelContract {
+  id: string
+  hotelId: string
+  species: SpeciesId[]
+  cratesPerWeek: number
+  priceMod: number
+  seasons: Season[]
+  defaultRisk: number
+}
+
+// ---------------------------------------------------------------------------
+// The boat (§5.7)
+// ---------------------------------------------------------------------------
+
+export interface BoatState {
+  condition: Record<ComponentId, number>
+  hi: Record<HiComponent, number>
+  hold: number
+  hasEngine: boolean
+  hasIceBox: boolean
+  hasRadio: boolean
+  gearType: 'net' | 'dredge'
+  fiberglass: boolean
+  syntheticSails: boolean
+}
+
+export type ScarSeverity = 'minor' | 'major' | 'grave'
+export type ScarCause = 'storm' | 'debris' | 'leak' | 'collision' | 'event' | 'sinking' | 'age'
+export type ScarRepair = 'none' | 'traditional' | 'quick' | 'replaced'
+/** Region kinds map onto decal slots in the sprite layer stack (§10.4). */
+export type ScarRegion = 'hull' | 'sail' | 'bow' | 'rudder'
+
+/** A scar is never deleted (§5.7.5). A repair only changes its overlay. */
+export interface Scar {
+  id: string
+  era: EraId
+  date: GameDate
+  component: ComponentId
+  region: number
+  cause: ScarCause
+  severity: ScarSeverity
+  repair: ScarRepair
+  logRef: string
+}
+
+export type SqueroService =
+  | 'traditional_repair'
+  | 'quick_repair'
+  | 'haul_out'
+  | 'replace_component'
+  | 'new_net'
+  | 'repaint_sails'
+  | 'repaint_bow_art'
+  | 'engine_install'
+  | 'dredge_conversion'
+
+// ---------------------------------------------------------------------------
+// The family sail (§5.9)
+// ---------------------------------------------------------------------------
+
+export type SailPattern =
+  'none' | 'bands_2' | 'bands_3' | 'vertical_split' | 'diagonal' | 'quarters' | 'border'
+
+export type SailSymbol =
+  | 'cross'
+  | 'star'
+  | 'pentacle'
+  | 'sun_wheel'
+  | 'moon'
+  | 'heart'
+  | 'anchor'
+  | 'oculus'
+  | 'fish'
+  | 'initials'
+
+export type SailColorName =
+  | 'ochre'
+  | 'brick_red'
+  | 'pitch_black'
+  | 'salt_white'
+  | 'adriatic_blue'
+  | 'sail_blue'
+  | 'synthetic_red'
+  | 'synthetic_orange'
+  | 'synthetic_green'
+
+export interface SailDesign {
+  baseColor: SailColorName
+  pattern: SailPattern
+  patternColor: SailColorName
+  symbol: SailSymbol
+  symbolColor: SailColorName
+  symbolPosition: 'center' | 'upper' | 'lower'
+  /** Optional foresail variant (§5.9.1: both sails share a design). */
+  foresailVariant?: Partial<Omit<SailDesign, 'foresailVariant'>>
+}
+
+// ---------------------------------------------------------------------------
+// Sea and weather (§5.2, §5.3)
+// ---------------------------------------------------------------------------
+
+export type WindDirection = 'maestrale' | 'scirocco' | 'bora' | 'garbino' | 'calm'
+
+export interface Wind {
+  direction: WindDirection
+  /** 0-3. Calm is 0. */
+  strength: number
+}
+
+export type CatchSize = 'S' | 'M' | 'L'
+export type SpeciesId =
+  | 'mixed_fish'
+  | 'anchovy'
+  | 'sardine'
+  | 'cuttlefish'
+  | 'mantis_shrimp'
+  | 'red_mullet'
+  | 'hake'
+  | 'musky_octopus'
+  | 'squid'
+  | 'prawn'
+  | 'sole'
+  | 'turbot'
+  | 'striped_venus'
+  | 'smooth_clam'
+
+export type SpecialCardId =
+  'weed' | 'debris' | 'torn_net' | 'war_relic' | 'gull_thief' | 'lost_gear'
+
+/** A drawn catch card: either a fish (occupies a hold slot) or a special. */
+export type CatchCard =
+  | { kind: 'fish'; id: SpeciesId; size: CatchSize; bank: BankGroup }
+  | { kind: 'special'; id: SpecialCardId }
+
+export type BankGroup = 'coastal' | 'pelagic' | 'offshore' | 'shellfish'
+
+export type BuyerId = 'pescheria' | 'quay' | 'trattoria' | 'hotel' | 'wholesaler'
+
+/** A crate in the hold (fish) or a sack (dredge). */
+export interface SortieCrate {
+  cardId: string
+  species: SpeciesId
+  size: CatchSize
+  value: number
+}
+
+/** A crate waiting on land. Freshness decays per §5.6.4. */
+export interface StoredCrate extends SortieCrate {
+  caughtOn: GameDate
+  freshness: number
+  sold: boolean
+}
+
+/**
+ * `stranded` is not in the guide. §5.3.5 sends an exhausted crew home, but it
+ * does not say what happens to a crew that is exhausted and becalmed with no
+ * engine: the boat cannot sail and cannot make port. The sea loop ends the
+ * sortie there rather than inventing a sinking rule, and says so out loud.
+ */
+export type SortiePhase = 'outbound' | 'fishing' | 'return' | 'arrived' | 'stranded' | 'sunk'
+
+/**
+ * A storm that has triggered and is waiting on the §5.2.4 choices. The sortie
+ * is suspended until the player answers, so this is part of the save: closing
+ * the game on the "lighten the boat?" prompt must resume on that prompt.
+ */
+export interface PendingStorm {
+  /** D = 10 + 5 x S, before the lighten and escort halvings (§5.2.4.1). */
+  damage: number
+  wind: Wind
+  /** True when a haul block was interrupted, which moves 30% to gear. */
+  duringHaul: boolean
+  stormIndex: number
+}
+
+/**
+ * A card drawn in the current haul, with the id the player refers to it by.
+ *
+ * The id has to exist from the moment the card is drawn: §5.3.4 step 3 is a
+ * keep/release decision over the haul, so the player names cards that are not
+ * in the hold yet. Assigning ids at unload time would make the choice
+ * unaddressable.
+ */
+export interface HauledCard {
+  cardId: string
+  card: CatchCard
+}
+
+export interface SortieState {
+  zone: ZoneId
+  crew: string[]
+  paired: boolean
+  dayDeck: string[]
+  revealed: string[]
+  block: number
+  tension: number
+  prevailingWind: Wind
+  stamina: number
+  hold: SortieCrate[]
+  currentHaul?: HauledCard[]
+  stormsThisSortie: number
+  phase: SortiePhase
+  distanceLeft: number
+
+  // --- Added by src/core/sea, needed to make a sortie resumable -----------
+  // The fields above are the guide's §13.3 excerpt verbatim. These are the
+  // rest of the state the rules in §5.3 actually touch. A save taken at sea
+  // has to carry all of it or the resumed sortie diverges from the original.
+
+  /** Stamina ceiling for this sortie: 4 + 2 x crew (§5.3.5). */
+  staminaMax: number
+  provisions: 'standard' | 'short'
+  /** Fuel blocks bought for the sortie (§5.3.1, Era II+). */
+  fuel: number
+  /** Engine failure flips this and the rest of the sortie runs under sail. */
+  engineFailed?: boolean
+  /** Pending -1 draw penalty from a revealed `fog`, consumed by the next haul. */
+  fogPenalty?: number
+  pendingStorm?: PendingStorm
+  /** §5.2.4.6: after a storm no more hauls are allowed until the boat returns. */
+  noMoreHauls?: boolean
+  /** Set once the night-at-sea tension has been applied, so it is not doubled. */
+  nightAtSeaTensionApplied?: boolean
+  /** Crates deliberately thrown overboard by the player, for the log entry. */
+  jettisoned: number
+  haulsThisSortie: number
+  /** Distance already covered outbound, so travel is not restarted on resume. */
+  distanceOut: number
+  /**
+   * How far the boat currently is from the port, in zone distance units.
+   *
+   * A storm interrupts whatever the boat was doing and orders it home (§5.2.4.6),
+   * which means deciding the return leg from a position that may be mid-outbound.
+   * `distanceLeft` only describes the current leg, so it cannot answer that.
+   */
+  distanceFromPort: number
+  /**
+   * Cards already dealt from the day deck, kept so that exhausting the 14
+   * reshuffles the remaining 16 rather than continuing the sequence (§5.2.3).
+   */
+  consumed: string[]
+  /** Units travelled under sail, for the worn-sail block accumulator (§5.3.3). */
+  unitsUnderSail: number
+  /** A running tally so crate ids are unique within a day. */
+  cardCounter: number
+}
+
+// ---------------------------------------------------------------------------
+// Family, crew, inheritance (§5.11, §5.13)
+// ---------------------------------------------------------------------------
+
+export type CharacterId =
+  | 'bepi'
+  | 'lucia'
+  | 'nina'
+  | 'ivo'
+  | 'nonno_checco'
+  | 'remo'
+  | 'tonino'
+  | 'gianna'
+  | 'dario'
+  | 'franco'
+  | 'mirko'
+  | 'walter'
+  | 'sante'
+  | 'adela'
+  | 'ines'
+  | 'don_aldo'
+  | 'aldrovandi'
+  | 'serra'
+  | 'adelmo'
+  | 'marta'
+
+export interface HeirState {
+  id: CharacterId
+  seaCall: number
+  shoreCall: number
+}
+
+export type HeirType = 'born_to_sea' | 'dutiful' | 'reluctant'
+
+export interface FamilyState {
+  morale: number
+  heir: HeirState
+  heirType?: HeirType
+  crew: CharacterId[]
+}
+
+export interface KnowledgeState {
+  owner: string[]
+  taughtToHeir: string[]
+}
+
+export type HeirloomId = 'penelo' | 'bepi_knife' | 'saint_card' | 'ninas_ledger' | 'assunta_penelo'
+
+// ---------------------------------------------------------------------------
+// Logbook (§9.7)
+// ---------------------------------------------------------------------------
+
+export type LogOwner = 'bepi' | 'nina' | 'ivo' | 'marta' | 'system'
+
+export interface LogEntry {
+  id: string
+  owner: LogOwner
+  date: GameDate
+  era: EraId
+  templateKey: string
+  vars: Record<string, string | number>
+  /** Importance 3 entries surface as epilogue memories (§7.7). */
+  importance: 1 | 2 | 3
+}
+
+// ---------------------------------------------------------------------------
+// RNG (§13.5)
+// ---------------------------------------------------------------------------
+
+export const RNG_STREAMS = [
+  'weather',
+  'catch',
+  'events',
+  'market',
+  'fleet',
+  'interlude',
+  'npcSails',
+] as const
+
+export type RngStreamId = (typeof RNG_STREAMS)[number]
+
+/**
+ * sfc32 carries four 32-bit words of state. One number per stream is not
+ * enough to resume a generator exactly, and §3.4 requires that closing the
+ * game mid-sortie resumes on the same card.
+ */
+export type RngState = readonly [number, number, number, number]
+
+/** Live state of every stream, carried in the save file (§13.8). */
+export type RngStreams = { [K in RngStreamId]: RngState }
+
+// ---------------------------------------------------------------------------
+// Events (§5.15.1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Scratch state that does not deserve a named field.
+ *
+ * The §13.3 excerpt types this as `Record<string, boolean | number>`, which is
+ * too narrow for what the rules actually park here: a season's release/keep
+ * tally, the forecast the player was shown, a per-bank net delta. Widening the
+ * value type is better than casting at every call site, because a cast hides
+ * exactly the kind of shape error that would then reach the save file.
+ */
+export interface GameFlags {
+  [key: string]: boolean | number | string | string[] | Record<string, number> | undefined
+}
+
+/** A bag of resource deltas, e.g. a choice cost of `{ cash: 8, provisions: 1 }`. */
+export type Resources = Record<string, number>
+
+/**
+ * A condition over GameState, evaluated as JSON logic (§5.15.1).
+ * Kept as data so content authors never write code.
+ */
+export interface Condition {
+  all?: Condition[]
+  any?: Condition[]
+  not?: Condition
+  flag?: { key: string; equals: boolean | number }
+  rep?: { faction: Faction; gte?: number; lte?: number }
+  cash?: { gte?: number; lt?: number }
+  partnership?: { gte?: number; lt?: number }
+  component?: { id: ComponentId; lt?: number; gte?: number }
+  knowledge?: string
+  promise?: { id: string; is: 'open' | 'kept' | 'failed' }
+  /** Counts scars, optionally narrowed by any one field (§5.7.5). */
+  scars?: {
+    atLeast: number
+    component?: ComponentId
+    region?: ScarRegion
+    severity?: ScarSeverity
+    cause?: ScarCause
+  }
+}
+
+export interface Choice {
+  id: string
+  textKey: string
+  requires?: Condition
+  cost?: Resources
+  effects: Effect[]
+  followUp?: string
+  logKey?: string
+}
+
+export type GameEventKind = 'story' | 'calendar' | 'conditional' | 'random' | 'sea'
+
+export interface GameEvent {
+  id: string
+  era: EraId | 'any'
+  kind: GameEventKind
+  trigger: {
+    date?: {
+      year?: number
+      season?: Season
+      day?: number
+      month?: number
+      dayOfMonth?: number
+    }
+    condition?: Condition
+    phase: 'dawn' | 'land' | 'evening' | 'sea' | 'settlement' | 'handover'
+  }
+  weight?: number
+  once: boolean
+  cooldownSeasons?: number
+  scene: { textKey: string; art?: string; speaker?: CharacterId }
+  choices: Choice[]
+}
+
+// ---------------------------------------------------------------------------
+// Actions and effects (§13.4)
+// ---------------------------------------------------------------------------
+
+export type Action =
+  | { type: 'DECIDE'; goToSea: boolean }
+  | {
+      type: 'PREP_SORTIE'
+      zone: ZoneId
+      crew: string[]
+      paired: boolean
+      provisions: 'standard' | 'short'
+      fuel: number
+    }
+  | { type: 'HAUL' }
+  | { type: 'SELECT_CATCH'; keep: string[] }
+  | { type: 'MOVE_ZONE'; zone: ZoneId }
+  | { type: 'RETURN' }
+  | { type: 'STORM_CHOICE'; lighten: boolean }
+  | { type: 'USE_KNOWLEDGE'; id: string }
+  | { type: 'SELL'; allocations: { crateId: string; buyer: BuyerId }[] }
+  | { type: 'LAND_ACTION'; slot: 0 | 1 | 2; location: string; action: string }
+  | {
+      type: 'SQUERO'
+      service: SqueroService
+      component?: ComponentId
+      points?: number
+      mode?: 'traditional' | 'quick'
+    }
+  | { type: 'EDIT_SAIL'; design: SailDesign }
+  | { type: 'EVENT_CHOICE'; eventId: string; choiceId: string }
+  | {
+      type: 'HANDOVER'
+      pass: string[]
+      payNotes: string[]
+      heirloom?: HeirloomId
+      keepSail: boolean
+    }
+  | {
+      type: 'EPILOGUE_ASSIGN'
+      partId: string
+      option: 'conserve' | 'traditional' | 'faithful' | 'modern'
+    }
+  | { type: 'EPILOGUE_FINAL'; sail: string; memories: [string, string, string]; honest: boolean }
+  | { type: 'END_PHASE' }
+
+export type Effect =
+  | { kind: 'cash'; delta: number }
+  | { kind: 'rep'; faction: Faction; delta: number }
+  | { kind: 'morale'; delta: number }
+  | { kind: 'call'; heir: CharacterId; sea?: number; shore?: number }
+  | { kind: 'component'; id: ComponentId; delta: number }
+  | { kind: 'hi'; id: HiComponent; delta: number }
+  | { kind: 'scar'; component: ComponentId; severity: ScarSeverity; cause: ScarCause }
+  | { kind: 'knowledge'; add?: string; remove?: string }
+  | { kind: 'flag'; key: string; value: boolean | number }
+  | { kind: 'partnership'; delta: number }
+  | { kind: 'recognition'; delta: number }
+  | { kind: 'note'; creditor: string; amount: number; dueInSeasons: number }
+  | { kind: 'bank'; group: string; delta: number }
+  | { kind: 'loseDays'; days: number }
+  | { kind: 'log'; key: string; vars?: Record<string, string | number> }
+
+// ---------------------------------------------------------------------------
+// Epilogue (§7)
+// ---------------------------------------------------------------------------
+
+export type PartId =
+  | 'keel'
+  | 'frames'
+  | 'planking'
+  | 'deck_hatches'
+  | 'foremast'
+  | 'mainmast'
+  | 'rudder'
+  | 'foresail'
+  | 'mainsail'
+  | 'bow_dove'
+  | 'bow_angel'
+  | 'name_board'
+  | 'penelo'
+  | 'engine_dredge'
+
+export type PartOption = 'conserve' | 'traditional' | 'faithful' | 'modern'
+
+export interface Memory {
+  id: string
+  era: EraId
+  sourceType: 'scar' | 'handover' | 'event' | 'logbook' | 'sail'
+  sourceId: string
+  partIds: PartId[]
+  importance: 1 | 2 | 3
+  titleKey: string
+  textKey: string
+  art: string
+}
+
+// ---------------------------------------------------------------------------
+// Game state (§13.3)
+// ---------------------------------------------------------------------------
+
+export interface ClamBed {
+  biomass: number
+  capacity: number
+  closed: boolean
+}
+
+export interface GameState {
+  version: number
+  seed: string
+  era: EraId
+  date: GameDate
+  phase: Phase
+  cash: number
+  notes: Cambiale[]
+  boat: BoatState
+  sail: SailDesign
+  recognition: number
+  family: FamilyState
+  reputation: Record<Faction, number>
+  partnership?: number
+  banks: Record<'coastal' | 'pelagic' | 'offshore', number>
+  beds?: Record<string, ClamBed>
+  knowledge: KnowledgeState
+  heirloom?: HeirloomId
+  contracts: HotelContract[]
+  catchStore: StoredCrate[]
+  sortie?: SortieState
+  flags: GameFlags
+  promises: Record<string, 'open' | 'kept' | 'failed'>
+  log: LogEntry[]
+  scars: Scar[]
+  rng: RngStreams
+}
+
+/**
+ * Events emitted by `step` purely for presentation. The reducer stays pure and
+ * the UI drives animations from this list (e.g. CARD_REVEALED, STORM) —
+ * §13.4. Nothing in here may affect game state.
+ */
+export type EmittedEvent =
+  | { type: 'CARD_REVEALED'; cardId: string; block: number }
+  | { type: 'TENSION_CHANGED'; tension: number; delta: number }
+  | { type: 'STORM'; damage: number; wind: Wind }
+  | { type: 'SCAR_CREATED'; scar: Scar }
+  | { type: 'BOAT_SUNK' }
+  | { type: 'CARD_KEPT'; cardId: string }
+  | { type: 'CARD_RELEASED'; cardId: string }
+  | { type: 'EVENT_FIRED'; eventId: string }
+  | { type: 'PHASE_CHANGED'; phase: Phase }
+  | { type: 'MEMORY_UNLOCKED'; memoryId: string }
+  | { type: 'HANDOVER_COMPLETE'; era: EraId }
+  // --- Added by src/core/sea so the sortie is legible from the outside -----
+  // A headless loop that only mutates state is unauditable: the simulation
+  // harness needs to know what happened, and the UI needs to animate it.
+  | { type: 'FORECAST_READY'; top3: string[]; revealed: string[]; signal: FleetSignal }
+  | { type: 'TRAVEL'; direction: 'out' | 'back'; blocks: number; wind: Wind }
+  | { type: 'HAUL_DRAWN'; cards: CatchCard[]; block: number }
+  | { type: 'HAUL_ABORTED'; reason: string }
+  | { type: 'CARD_DISCARDED'; cardId: string; reason: string }
+  | { type: 'COMPONENT_DAMAGED'; component: ComponentId; amount: number }
+  | { type: 'GEAR_WORN'; gear: number }
+  | { type: 'LEAK'; stamina: number }
+  | { type: 'HOLD_FULL'; capacity: number }
+  | { type: 'NIGHT_AT_SEA'; block: number }
+  | { type: 'ARRIVED'; crates: number; beforeMarket: boolean }
+  | { type: 'FORCED_RETURN'; reason: string }
+  | { type: 'ENGINE_FAILED' }
+  | { type: 'BANK_SHIFT'; group: string; delta: number; health: number }
+
+/** §5.6.3 step 2: the fleet signal shown at dawn, in the player's words. */
+export interface FleetSignal {
+  ratio: number
+  text: string
+}
+
+export interface StepResult {
+  state: GameState
+  emitted: EmittedEvent[]
+}

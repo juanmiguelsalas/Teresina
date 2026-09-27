@@ -1,0 +1,81 @@
+{
+  "$comment": "The closed 12-colour palette from §10.2 of TERESINA_DESIGN_GUIDE.md. Single source of truth for palette-snap.ts, era-grade.ts, render-svg.ts and text-composite.ts. Nothing else may hard-code a hex.",
+  "version": 1,
+  "colors": [
+    { "name": "ochre", "hex": "#C8902E", "use": "Sails, UI accents", "minEra": "prologue" },
+    { "name": "brick_red", "hex": "#9E3B26", "use": "Sails, warnings", "minEra": "prologue" },
+    { "name": "pitch_black", "hex": "#1E1B18", "use": "Hull, text", "minEra": "prologue" },
+    { "name": "salt_white", "hex": "#EFE8DA", "use": "Paper, UI background", "minEra": "prologue" },
+    { "name": "adriatic_blue", "hex": "#3E6E86", "use": "Sea, calm states", "minEra": "prologue" },
+    { "name": "sail_blue", "hex": "#2F5D7C", "use": "Sails", "minEra": "e2" },
+    { "name": "sand", "hex": "#D9C49A", "use": "Beach, secondary UI", "minEra": "prologue" },
+    { "name": "warm_wood", "hex": "#8A5A34", "use": "Traditional repairs", "minEra": "prologue" },
+    { "name": "filler_grey", "hex": "#8C8C88", "use": "Quick repairs", "minEra": "prologue" },
+    { "name": "synthetic_red", "hex": "#D2362A", "use": "Synthetic sails only", "minEra": "e3" },
+    { "name": "synthetic_orange", "hex": "#E07A22", "use": "Synthetic sails only", "minEra": "e3" },
+    { "name": "synthetic_green", "hex": "#3F7F4A", "use": "Synthetic sails only", "minEra": "e3" }
+  ],
+  "$eras": "Era ordering used to evaluate minEra. Anything at or after minEra is allowed.",
+  "eraOrder": ["prologue", "e1", "e2", "e3", "e4", "epilogue"],
+  "syntheticOnly": ["synthetic_red", "synthetic_orange", "synthetic_green"],
+  "grading": {
+    "$comment": "§10.3. Applied by era-grade.ts offline and by PixiJS ColorMatrixFilter live on the world layer only — never over the UI.",
+    "prologue": {
+      "saturation": 0.55,
+      "tint": "#F2D8A7",
+      "tintAlpha": 0.12,
+      "contrast": 0,
+      "gamma": 1.0,
+      "mood": "Warm sepia"
+    },
+    "e1": {
+      "saturation": 0.55,
+      "tint": "#F2D8A7",
+      "tintAlpha": 0.12,
+      "contrast": 0,
+      "gamma": 1.0,
+      "mood": "Warm sepia"
+    },
+    "e2": {
+      "saturation": 1.15,
+      "tint": null,
+      "tintAlpha": 0,
+      "contrast": 0.1,
+      "gamma": 1.0,
+      "mood": "Saturated postcard"
+    },
+    "e3": {
+      "saturation": 0.9,
+      "tint": "#F4C9C0",
+      "tintAlpha": 0.1,
+      "contrast": 0,
+      "gamma": 0.95,
+      "mood": "Pastel hotel, lifted shadows"
+    },
+    "e4": {
+      "saturation": 0.6,
+      "tint": "#9BA08A",
+      "tintAlpha": 0.15,
+      "contrast": 0,
+      "gamma": 1.0,
+      "mood": "Murky, tired"
+    },
+    "epilogue": {
+      "saturation": 1.0,
+      "tint": null,
+      "tintAlpha": 0,
+      "contrast": 0,
+      "gamma": 1.0,
+      "mood": "Clean workshop light"
+    }
+  },
+  "fonts": {
+    "$comment": "§10.6. Open-licence Google Fonts. Licences must be verified before release (§16.2).",
+    "title": "IM Fell English",
+    "body": "EB Garamond",
+    "log_bepi": "Reenie Beanie",
+    "log_nina": "Caveat",
+    "log_ivo": "Patrick Hand",
+    "log_marta": "Kalam"
+  }
+}

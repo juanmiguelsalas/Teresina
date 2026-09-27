@@ -1,0 +1,91 @@
+/* Base shell. Colours come from the closed 12-colour palette in §10.2 of the
+   design guide. The UI layer stays neutral: era grading (§10.3) is applied to
+   the world layer in Pixi, never to the interface. */
+:root {
+  --ochre: #c8902e;
+  --brick-red: #9e3b26;
+  --pitch-black: #1e1b18;
+  --salt-white: #efe8da;
+  --adriatic-blue: #3e6e86;
+  --sail-blue: #2f5d7c;
+  --sand: #d9c49a;
+  --warm-wood: #8a5a34;
+  --filler-grey: #8c8c88;
+
+  --bg: var(--salt-white);
+  --ink: var(--pitch-black);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'EB Garamond', Georgia, serif;
+  /* §12.4 accessibility: text size 100-150% without breaking layout. */
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.5rem);
+}
+
+#root {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.title {
+  max-width: 44rem;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.title h1 {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 3.2em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.2em;
+  color: var(--pitch-black);
+}
+
+.tagline {
+  color: var(--adriatic-blue);
+  font-style: italic;
+  margin: 0 0 2.5em;
+}
+
+.milestone {
+  display: inline-block;
+  font-family: 'Kalam', cursive;
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sand);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.35em 1.2em;
+  margin: 0 0 1.5em;
+}
+
+.note {
+  color: var(--filler-grey);
+  font-size: 0.9em;
+  max-width: 30em;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* §10.7 / §12.4: honour the OS reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

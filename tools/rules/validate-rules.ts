@@ -1,0 +1,442 @@
+/**
+ * Rules content validation — part of `npm run content:check`.
+ *
+ * §13.6 makes content validation a build-time gate. The art half lives in
+ * tools/art/validate.ts; this is the rules half. It reads two kinds of file and
+ * they are deliberately different:
+ *
+ *   content/rules/*.json   IDENTITY — which cards and species exist
+ *   balance.json           COEFFICIENTS — how they behave, per §14.4
+ *
+ * Every check here exists because getting it wrong is silent. A season deck
+ * that sums to 29 instead of 30 does not throw: it just makes that season 3%
+ * gentler forever, and the §14.4 targets are then measured against a deck
+ * nobody remembers changing. The same is true of an ascending band table, which
+ * silently applies the wrong rule to every value in it.
+ *
+ *   npx tsx tools/rules/validate-rules.ts
+ *   npx tsx tools/rules/validate-rules.ts --strict
+ */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+const errors: string[] = []
+const warnings: string[] = []
+const strict = process.argv.includes('--strict')
+
+const fail = (m: string): void => void errors.push(m)
+const warn = (m: string): void => void warnings.push(m)
+
+function read<T>(...parts: string[]): T {
+  return JSON.parse(readFileSync(join(ROOT, ...parts), 'utf8')) as T
+}
+function readRules<T>(name: string): T {
+  return read<T>('content', 'rules', name)
+}
+
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const
+type Season = (typeof SEASONS)[number]
+const ERAS = ['prologue', 'e1', 'e2', 'e3', 'e4', 'epilogue'] as const
+const COMPONENTS = ['hull', 'rigging', 'sails', 'paint', 'gear', 'engine'] as const
+const WINDS = ['maestrale', 'scirocco', 'bora', 'garbino', 'calm'] as const
+
+// ---------------------------------------------------------------------------
+
+interface WeatherFile {
+  cards: Record<
+    string,
+    { wind: string | null; strength: number | null; tension: number; [k: string]: unknown }
+  >
+  seasonDecks: Record<Season, Record<string, number>>
+}
+
+interface SpeciesFile {
+  species: Record<
+    string,
+    {
+      zones: string[]
+      eras: string[]
+      bank: string
+      baseValue: number
+      weight: Record<string, number>
+      bestSeasons: Season[]
+    }
+  >
+}
+
+interface ZonesFile {
+  zones: Record<
+    string,
+    { distance: number; drawPerHaul: number; banks: string[]; bed?: boolean; era?: string }
+  >
+}
+
+interface BalanceFile {
+  season: { daysPerSeason: number; winterDays: number; seasons: string[]; epochYear: number }
+  day: {
+    blocksPerDay: number
+    dayDeckSize: number
+    forecastTop: number
+    forecastRevealed: number
+    tensionFloor: number
+  }
+  storm: {
+    triggerTension: number
+    squallTension: number
+    postStormTension: number
+    damageBase: number
+    damagePerStrength: number
+    scarThreshold: number
+    profiles: Record<string, Record<string, number | string>>
+  }
+  travel: {
+    calmProgress: number
+    out: Record<string, number>
+    back: Record<string, number>
+    sailsPenalty: Array<{ minCondition: number; perUnits: number }>
+    canSailMinCondition: number
+  }
+  catch: {
+    seasonWeight: { inSeason: number; outOfSeason: number }
+    seasonPrice: { inSeason: number; outOfSeason: number }
+    healthFloor: number
+    sizeTables: Array<Record<string, number>>
+    sizeValueMultiplier: Record<string, number>
+    specialCards: Record<string, { chance: number; eras?: string[] }>
+    lowHealthBonus: number
+    lowHealthThreshold: number
+    gearDrawPenalty: Array<{ minCondition: number; delta: number }>
+  }
+  zones: {
+    holdCapacity: Record<string, { fish: number; dredge: number }>
+    hullHoldPenalty: Array<{ minCondition: number; hold: number; leakChance: number }>
+  }
+  stamina: { poolBase: number; poolPerCrew: number }
+  fleet: {
+    size: Record<string, number>
+    thresholdMin: number
+    thresholdMax: number
+    supplyClamp: { min: number; max: number }
+  }
+  bank: { fleetPressure: Record<string, number> }
+  market: {
+    demand: Record<string, Record<string, number>>
+    freshness: Record<string, Record<string, number>>
+  }
+  economy: { livingPerSeason: Record<string, number> }
+  targets: {
+    sortieLength: { blocksMin: number; blocksMax: number; haulsMin: number; haulsMax: number }
+  }
+  limits: { maxSeaBlocks: number }
+}
+
+const weather = readRules<WeatherFile>('weather.json')
+const speciesFile = readRules<SpeciesFile>('species.json')
+const zonesFile = readRules<ZonesFile>('zones.json')
+const bal = read<BalanceFile>('balance.json')
+
+/**
+ * Assert a banded table descends. Every "condition X means Y" table in the
+ * guide is read by scanning for the first row the value clears, so an ascending
+ * table applies the wrong rule to every value and nothing complains.
+ */
+function checkBands<T extends { minCondition: number }>(label: string, table: T[]): void {
+  for (let i = 1; i < table.length; i++) {
+    if (table[i]!.minCondition >= table[i - 1]!.minCondition) {
+      fail(
+        `${label}: bands must descend, but ${table[i]!.minCondition} follows ${table[i - 1]!.minCondition}`,
+      )
+    }
+  }
+  if (table.length > 0 && table[0]!.minCondition !== 70 && label.includes('hullHoldPenalty')) {
+    warn(`${label}: top band starts at ${table[0]!.minCondition}, §5.3.5 breaks at 70`)
+  }
+}
+
+// --- weather identity (§5.2.1) ---------------------------------------------
+
+for (const [id, card] of Object.entries(weather.cards)) {
+  if (card.wind !== null) {
+    if (!(WINDS as readonly string[]).includes(card.wind)) {
+      fail(`weather card "${id}": unknown wind "${card.wind}"`)
+    }
+    if (card.strength === null) {
+      fail(`weather card "${id}": has a wind but no strength`)
+    } else if (card.strength < 0 || card.strength > 3) {
+      fail(`weather card "${id}": strength ${card.strength} outside 0-3`)
+    }
+  } else if (card.strength !== null) {
+    fail(`weather card "${id}": has a strength but no wind, so it cannot set the prevailing wind`)
+  }
+  if (!Number.isInteger(card.tension)) fail(`weather card "${id}": tension must be an integer`)
+}
+
+if (Object.keys(weather.cards).length !== 15) {
+  fail(`weather: ${Object.keys(weather.cards).length} cards, §5.2.1 lists 15`)
+}
+
+// --- season decks (§5.2.2) -------------------------------------------------
+
+const EXPECTED_TENSION: Record<Season, number> = {
+  spring: 0.6,
+  summer: 0.3,
+  autumn: 1.17,
+  winter: 1.3,
+}
+
+for (const season of SEASONS) {
+  const deck = weather.seasonDecks[season]
+  if (!deck) {
+    fail(`season deck "${season}" is missing`)
+    continue
+  }
+  const total = Object.values(deck).reduce((a, b) => a + b, 0)
+  if (total !== 30) fail(`season deck "${season}": ${total} cards, §5.2.2 specifies 30`)
+
+  for (const [id, count] of Object.entries(deck)) {
+    if (!weather.cards[id]) fail(`season deck "${season}" references unknown card "${id}"`)
+    if (!Number.isInteger(count) || count < 0) {
+      fail(`season deck "${season}/${id}": count ${count} is not a non-negative integer`)
+    }
+  }
+
+  // The guide quotes an expected tension per card. A drifted table still sums to
+  // 30 and still passes every structural check, so this is the only thing
+  // standing between a typo and three months of unexplained difficulty.
+  let sum = 0
+  for (const [id, count] of Object.entries(deck)) {
+    sum += (weather.cards[id]?.tension ?? 0) * count
+  }
+  const actual = total > 0 ? sum / total : 0
+  if (Math.abs(actual - EXPECTED_TENSION[season]) > 0.08) {
+    fail(
+      `season deck "${season}": mean tension ${actual.toFixed(3)}, §5.2.2 says ≈${EXPECTED_TENSION[season]}`,
+    )
+  }
+}
+
+// --- balance: storm (§5.2.4) -----------------------------------------------
+
+for (const [wind, profile] of Object.entries(bal.storm.profiles)) {
+  const resolved = Object.values(profile).reduce<number>(
+    (sum, share) => sum + (typeof share === 'number' ? share : share === 'ifHauling' ? 0.3 : 0),
+    0,
+  )
+  if (Math.abs(resolved - 1) > 1e-6) {
+    fail(`storm profile "${wind}": shares sum to ${resolved.toFixed(3)}, not 1`)
+  }
+  for (const component of Object.keys(profile)) {
+    if (!(COMPONENTS as readonly string[]).includes(component)) {
+      fail(`storm profile "${wind}": unknown component "${component}"`)
+    }
+  }
+  if (!(WINDS as readonly string[]).includes(wind)) {
+    fail(`storm profile "${wind}": not a wind the travel table knows`)
+  }
+}
+
+if (bal.storm.postStormTension >= bal.storm.triggerTension) {
+  fail(
+    `storm: post-storm tension ${bal.storm.postStormTension} is not below the trigger ${bal.storm.triggerTension}, so every storm repeats`,
+  )
+}
+if (bal.storm.squallTension >= bal.storm.triggerTension) {
+  fail(`storm: squall threshold ${bal.storm.squallTension} >= trigger ${bal.storm.triggerTension}`)
+}
+if (bal.storm.scarThreshold <= 0) fail('storm: scarThreshold must be positive')
+
+// --- balance: travel (§5.3.3) ----------------------------------------------
+
+for (const direction of ['out', 'back'] as const) {
+  const table = bal.travel[direction]
+  for (const wind of WINDS) {
+    if (typeof table[wind] !== 'number') fail(`travel ${direction}: no cost for "${wind}"`)
+    else if (table[wind]! < 1) {
+      fail(`travel ${direction}/${wind}: ${table[wind]} blocks, minimum is 1`)
+    }
+  }
+}
+checkBands('travel.sailsPenalty', bal.travel.sailsPenalty)
+
+/**
+ * The M1 finding, written as a check. With 8 blocks a day and bora costing 2
+ * blocks per unit outbound, a 3-unit zone is arithmetically impossible to
+ * complete and come back from on any bora day. The zone distances are content,
+ * so this compares them against the travel table and the day length rather than
+ * hard-coding either.
+ */
+for (const [zid, zone] of Object.entries(zonesFile.zones)) {
+  const worstOut = Math.max(...Object.values(bal.travel.out))
+  const worstBack = Math.max(...Object.values(bal.travel.back))
+  const roundTrip = zone.distance * (worstOut + worstBack)
+  if (roundTrip > bal.day.blocksPerDay) {
+    warn(
+      `zone "${zid}": ${zone.distance} units at the worst wind needs ${roundTrip} blocks of a ${bal.day.blocksPerDay}-block day, so it cannot be completed on rough days`,
+    )
+  }
+}
+
+// --- balance: catch (§5.4) -------------------------------------------------
+
+for (const [id, card] of Object.entries(bal.catch.specialCards)) {
+  if (card.chance <= 0 || card.chance >= 1) {
+    fail(`special card "${id}": chance ${card.chance}, must be strictly between 0 and 1`)
+  }
+  for (const era of card.eras ?? []) {
+    if (!(ERAS as readonly string[]).includes(era))
+      fail(`special card "${id}": unknown era "${era}"`)
+  }
+}
+
+let previous = Infinity
+for (const table of bal.catch.sizeTables) {
+  if (table.minHealth! >= previous) {
+    fail(`size table: bands must descend, ${table.minHealth} follows ${previous}`)
+  }
+  previous = table.minHealth!
+  const sum = table.S! + table.M! + table.L!
+  if (Math.abs(sum - 100) > 1e-6) fail(`size table at health ${table.minHealth}: S+M+L = ${sum}`)
+}
+if (previous !== 0) fail(`size table: lowest band starts at ${previous}, so health 0 has no row`)
+
+for (const [size, mult] of Object.entries(bal.catch.sizeValueMultiplier)) {
+  if (!['S', 'M', 'L'].includes(size)) fail(`size multiplier for unknown size "${size}"`)
+  if (mult <= 0) fail(`size multiplier "${size}": ${mult} is not positive`)
+}
+checkBands('catch.gearDrawPenalty', bal.catch.gearDrawPenalty)
+
+if (bal.catch.healthFloor <= 0) {
+  fail('catch.healthFloor must be positive, or a collapsed bank vanishes entirely')
+}
+
+// --- balance: zones and stamina -------------------------------------------
+
+for (const era of ERAS) {
+  const cap = bal.zones.holdCapacity[era]
+  if (!cap) fail(`hold capacity missing for era "${era}"`)
+  else if (cap.fish < 1 || cap.dredge < 1) fail(`hold capacity for "${era}" is not positive`)
+  if (!bal.fleet.size[era]) fail(`fleet size missing for era "${era}"`)
+  if (!bal.bank.fleetPressure[era]) fail(`fleet pressure missing for era "${era}"`)
+  if (!bal.economy.livingPerSeason[era]) fail(`living cost missing for era "${era}"`)
+  if (!bal.market.demand[era]) fail(`market demand missing for era "${era}"`)
+}
+checkBands('zones.hullHoldPenalty', bal.zones.hullHoldPenalty)
+
+if (bal.stamina.poolBase <= 0) fail('stamina.poolBase must be positive')
+if (bal.fleet.thresholdMax <= bal.fleet.thresholdMin) {
+  fail('fleet: thresholdMax must exceed thresholdMin')
+}
+if (bal.fleet.supplyClamp.min >= bal.fleet.supplyClamp.max) {
+  fail('fleet: supplyClamp min >= max')
+}
+
+// --- identity: zones (§5.3.2) ----------------------------------------------
+
+for (const [id, zone] of Object.entries(zonesFile.zones)) {
+  if (zone.distance < 1) fail(`zone "${id}": distance ${zone.distance}, minimum is 1`)
+  if (zone.drawPerHaul < 1) fail(`zone "${id}": drawPerHaul ${zone.drawPerHaul}, minimum is 1`)
+  if (zone.banks.length === 0) fail(`zone "${id}": no bank groups`)
+  if (zone.bed && !zone.era) fail(`zone "${id}": a clam bed must name the era it opens in`)
+  if (zone.era && !(ERAS as readonly string[]).includes(zone.era)) {
+    fail(`zone "${id}": unknown era "${zone.era}"`)
+  }
+}
+
+// --- identity: species (§5.4) ----------------------------------------------
+
+const zoneIds = new Set(Object.keys(zonesFile.zones))
+for (const [id, s] of Object.entries(speciesFile.species)) {
+  if (s.zones.length === 0) fail(`species "${id}": no zones`)
+  for (const z of s.zones) if (!zoneIds.has(z)) fail(`species "${id}": unknown zone "${z}"`)
+  for (const era of s.eras) {
+    if (!(ERAS as readonly string[]).includes(era)) fail(`species "${id}": unknown era "${era}"`)
+  }
+  if (s.eras.length === 0) fail(`species "${id}": appears in no era, so it is unreachable`)
+  if (s.baseValue <= 0) fail(`species "${id}": base value ${s.baseValue} is not positive`)
+  if (s.bestSeasons.length === 0)
+    fail(`species "${id}": no best seasons, so season weighting never applies`)
+
+  // The deck reads the weight by zone, so a species listed in `zones` but
+  // absent from `weight` can never be drawn and the omission is invisible.
+  for (const z of s.zones) {
+    const w = s.weight[z]
+    if (w === undefined) {
+      fail(
+        `species "${id}": listed in zone "${z}" but has no weight there, so it can never be drawn`,
+      )
+    } else if (w <= 0) {
+      fail(`species "${id}": weight ${w} in zone "${z}" makes it undrawable`)
+    }
+  }
+  for (const z of Object.keys(s.weight)) {
+    if (!s.zones.includes(z)) {
+      fail(`species "${id}": has a weight in zone "${z}" but is not listed there`)
+    }
+  }
+}
+
+for (const zid of Object.keys(zonesFile.zones)) {
+  const available = Object.entries(speciesFile.species).filter(
+    ([, s]) => s.zones.includes(zid) && (s.weight[zid] ?? 0) > 0,
+  )
+  if (available.length === 0) {
+    fail(`zone "${zid}": no drawable species, so a haul there produces nothing`)
+  }
+}
+
+// --- targets (§14.3) -------------------------------------------------------
+
+const t = bal.targets.sortieLength
+if (t.blocksMin >= t.blocksMax) fail('targets.sortieLength: blocksMin >= blocksMax')
+if (t.haulsMin >= t.haulsMax) fail('targets.sortieLength: haulsMin >= haulsMax')
+if (bal.day.blocksPerDay < t.blocksMax) {
+  fail(
+    `targets.sortieLength: wants up to ${t.blocksMax} blocks but a day only has ${bal.day.blocksPerDay}`,
+  )
+}
+
+// --- report -----------------------------------------------------------------
+
+console.log('rules check:')
+console.log(
+  `  content: ${Object.keys(weather.cards).length} weather cards, ` +
+    `${Object.keys(speciesFile.species).length} species, ${Object.keys(zonesFile.zones).length} zones`,
+)
+for (const season of SEASONS) {
+  const deck = weather.seasonDecks[season]
+  if (!deck) continue
+  let sum = 0
+  for (const [id, count] of Object.entries(deck)) {
+    sum += (weather.cards[id]?.tension ?? 0) * count
+  }
+  const total = Object.values(deck).reduce((a, b) => a + b, 0)
+  console.log(
+    `    ${season.padEnd(7)} ${String(total).padStart(2)} cards, mean tension ${(sum / Math.max(total, 1)).toFixed(2)}`,
+  )
+}
+console.log(
+  `  balance: day deck ${bal.day.dayDeckSize}, ${bal.day.blocksPerDay} blocks, ` +
+    `storm at tension ${bal.storm.triggerTension}, scar at ${bal.storm.scarThreshold} damage`,
+)
+console.log(
+  `  target: sortie length ${t.blocksMin}-${t.blocksMax} blocks, ${t.haulsMin}-${t.haulsMax} hauls (M1 exit criterion)`,
+)
+
+if (warnings.length) {
+  console.log(`\n${warnings.length} warning(s):`)
+  for (const w of warnings) console.log(`  ! ${w}`)
+}
+
+if (errors.length) {
+  console.error(`\n${errors.length} error(s):`)
+  for (const e of errors) console.error(`  x ${e}`)
+  process.exitCode = 1
+} else if (strict && warnings.length) {
+  console.error('\n--strict: warnings treated as errors')
+  process.exitCode = 1
+} else {
+  console.log('\nok')
+}

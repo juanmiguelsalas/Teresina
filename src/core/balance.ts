@@ -1,0 +1,210 @@
+/**
+ * The balance file, loaded once.
+ *
+ * §14.4: "Change numbers only in balance.json." §15.2 makes "all numbers in
+ * balance.json" an exit criterion for every layer. This module is the only
+ * place that file is read, so a rule that reaches around it and hard-codes a
+ * coefficient is visible in review rather than invisible at runtime.
+ *
+ * Content is deliberately not here. Which weather cards exist, which species
+ * live in which zone, the composition of a season deck: that is the guide's
+ * tables, transcribed, and it lives in content/rules/. What lives here is the
+ * part you tune.
+ */
+import balance from '../../balance.json' with { type: 'json' }
+import type { BankGroup, CatchSize, ComponentId, EraId, Season, WindDirection } from './types.js'
+
+export const BALANCE = balance
+
+// ---------------------------------------------------------------------------
+// Typed views
+//
+// The JSON is the source of truth, so these are assertions about its shape
+// rather than redefinitions of it. Casting through `unknown` is deliberate: it
+// keeps one copy of every number while still giving call sites a named type.
+// ---------------------------------------------------------------------------
+
+export interface BandedRule {
+  minCondition: number
+  [key: string]: number
+}
+
+/**
+ * A banded table keyed on `minHealth` rather than `minCondition`, because the
+ * size distribution is read from a bank group's health and everything else is
+ * read from a component's condition. Same descending-band rule, different
+ * column name, and conflating them would make one of the two unreadable.
+ */
+export interface HealthBand {
+  minHealth: number
+  [key: string]: number
+}
+
+export const DAY = balance.day
+export const SEASON = balance.season
+export const STORM = balance.storm
+export const TRAVEL = balance.travel
+export const CATCH = balance.catch
+export const ZONE_TUNING = balance.zones
+export const STAMINA = balance.stamina
+export const PROVISIONS = balance.provisions
+export const FLEET = balance.fleet
+export const MARKET = balance.market
+export const ECONOMY = balance.economy
+export const BANK = balance.bank
+export const BOAT = balance.boat
+export const LIMITS = balance.limits
+export const TARGETS = balance.targets
+export const SQUERO = balance.squero
+
+export const DAYS_PER_SEASON: number = balance.season.daysPerSeason
+export const WINTER_DAYS: number = balance.season.winterDays
+export const EPOCH_YEAR: number = balance.season.epochYear
+
+/** §5.1: a winter is shorter than the rest of the year. */
+export const balanceSeasonDays = (season: Season): number =>
+  season === 'winter' ? WINTER_DAYS : DAYS_PER_SEASON
+export const BLOCKS_PER_DAY: number = balance.day.blocksPerDay
+export const DAY_DECK_SIZE: number = balance.day.dayDeckSize
+export const FORECAST_TOP: number = balance.day.forecastTop
+export const FORECAST_REVEALED: number = balance.day.forecastRevealed
+export const TENSION_FLOOR: number = balance.day.tensionFloor
+export const STORM_TENSION: number = balance.storm.triggerTension
+export const SQUALL_TENSION: number = balance.storm.squallTension
+export const POST_STORM_TENSION: number = balance.storm.postStormTension
+export const SCAR_THRESHOLD: number = balance.storm.scarThreshold
+export const CALM_PROGRESS: number = balance.travel.calmProgress
+export const HEALTH_FLOOR: number = balance.catch.healthFloor
+
+/**
+ * What distance is worth in the catch deck (§5.4.2 step 1, plus one lever).
+ *
+ * A zone's own species weights are transcribed content and are left alone; this
+ * scales them by how far the boat had to sail. Not in the guide, in balance.json
+ * with the reasoning, and flat below distance 1 so a bed or a one-unit trip is
+ * unaffected.
+ */
+export const distanceWeight = (distance: number): number => {
+  const table = balance.zones.weightByDistance as unknown as Record<string, number>
+  return table[String(distance)] ?? 1
+}
+
+/**
+ * §5.10: two boats share one hold of 20 crates, you take half the sale value,
+ * and a storm does a quarter less damage to both.
+ *
+ * None of the three were in the code, all three are transcribed, and the hold
+ * is the one that decides whether the far ground is reachable at all.
+ */
+export const PAIR_SHARED_HOLD: number = balance.zones.pair.sharedHold
+export const PAIR_VALUE_SHARE: number = balance.zones.pair.valueShare
+export const PAIR_STORM_MULTIPLIER: number = balance.zones.pair.stormDamageMultiplier
+export const LOW_HEALTH_BONUS: number = balance.catch.lowHealthBonus
+export const LOW_HEALTH_THRESHOLD: number = balance.catch.lowHealthThreshold
+export const MAX_SEA_BLOCKS: number = balance.limits.maxSeaBlocks
+export const MAX_CAMPAIGN_STEPS: number = balance.limits.maxCampaignSteps
+
+// ---------------------------------------------------------------------------
+// Banded tables
+//
+// Every "component condition X means Y" table in the guide is a descending
+// band. Reading one is a lookup in the first row whose minCondition the value
+// clears, so the bands MUST descend: an ascending table silently applies the
+// wrong rule to every value, and no test would notice. validate-rules asserts
+// the ordering for all of them.
+// ---------------------------------------------------------------------------
+
+function band<T extends BandedRule>(table: readonly T[], value: number): T {
+  for (const row of table) {
+    if (value >= row.minCondition) return row
+  }
+  return table[table.length - 1]!
+}
+
+/** §5.5.2: fleet pressure for the era, on the three fish grounds. */
+export const fleetPressure = (era: EraId): number => {
+  const table = balance.bank.fleetPressure as unknown as Record<EraId, number>
+  return table[era] ?? table.e1
+}
+
+/** §5.7.2: wear charged once per sortie, on arrival. */
+export const wearPerSortie = (): Record<ComponentId, number> =>
+  balance.boat.wearPerSortie as unknown as Record<ComponentId, number>
+
+/** §5.7.2: wear charged per strength-3 card revealed. */
+export const wearPerStrength3 = (): Partial<Record<ComponentId, number>> =>
+  balance.boat.wearPerStrength3Card
+
+/** §5.7.2: wear charged at season settlement for a boat that did not work. */
+export const wearPerSeasonIdle = (): Record<ComponentId, number> =>
+  balance.boat.wearPerSeasonIdle as unknown as Record<ComponentId, number>
+
+export const travelBlocks = (direction: 'out' | 'back', wind: WindDirection): number =>
+  (balance.travel[direction] as Record<string, number>)[wind] ?? 1
+
+/** §5.3.3: extra blocks worn sails cost per N units travelled. */
+export const sailPenaltyPer = (condition: number): number =>
+  band(balance.travel.sailsPenalty, condition).perUnits
+
+export const canSail = (condition: number): boolean =>
+  condition >= balance.travel.canSailMinCondition
+
+/** §5.3.4 step 1: the draw penalty for tired gear. */
+export const gearDrawMod = (condition: number): number =>
+  band(balance.catch.gearDrawPenalty, condition).delta
+
+/** §5.4.2 step 2: the size distribution for a bank at this health. */
+export const sizeTable = (health: number): Record<CatchSize, number> => {
+  for (const row of balance.catch.sizeTables as readonly HealthBand[]) {
+    if (health >= row.minHealth) return row as unknown as Record<CatchSize, number>
+  }
+  const last = (balance.catch.sizeTables as readonly HealthBand[]).at(-1)!
+  return last as unknown as Record<CatchSize, number>
+}
+
+/** §5.3.5: hold space lost and leak chance for a tired hull. */
+export const hullPenalty = (condition: number): { hold: number; leakChance: number } => {
+  const row = band(balance.zones.hullHoldPenalty, condition)
+  return { hold: row.hold, leakChance: row.leakChance }
+}
+
+export const holdCapacity = (era: EraId, dredge: boolean): number => {
+  const caps = balance.zones.holdCapacity as unknown as Record<
+    EraId,
+    { fish: number; dredge: number }
+  >
+  const table = caps[era] ?? caps.e1
+  return dredge ? table.dredge : table.fish
+}
+
+export const staminaPool = (crewCount: number): number =>
+  balance.stamina.poolBase + balance.stamina.poolPerCrew * crewCount
+
+export const demand = (era: EraId, season: Season): number => {
+  const table = balance.market.demand as unknown as Record<EraId, Record<Season, number>>
+  return (table[era] ?? table.e1)[season]
+}
+
+/** §5.6.4: the freshness multiplier, 0 meaning spoiled. */
+export const freshness = (daysSinceCatch: number, iceBox: boolean): number => {
+  const table = iceBox ? balance.market.freshness.iceBox : balance.market.freshness.noIce
+  return (table as unknown as Record<string, number>)[String(daysSinceCatch)] ?? 0
+}
+
+export const buyerModifier = (buyer: string): number =>
+  balance.market.buyers[buyer as keyof typeof balance.market.buyers]?.modifier ?? 1
+
+export const buyerLimit = (buyer: string): number =>
+  balance.market.buyers[buyer as keyof typeof balance.market.buyers]?.limitPerDay ?? -1
+
+export const fleetSize = (era: EraId): number => {
+  const table = balance.fleet.size as unknown as Record<EraId, number>
+  return table[era] ?? table.e1
+}
+
+export const livingCost = (era: EraId): number => {
+  const table = balance.economy.livingPerSeason as unknown as Record<EraId, number>
+  return table[era] ?? 30
+}
+
+export const bankGroups: readonly BankGroup[] = ['coastal', 'pelagic', 'offshore'] as const
