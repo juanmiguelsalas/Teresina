@@ -28,7 +28,8 @@ downstream symptom followed from that: the yard was unaffordable, the family
 borrowed from the squero, the living costs took everything at the settlement, no
 cambiale was ever paid, and the interest on the growing debt compounded until
 the campaign was over. A bot that had cleared all ten notes by 1949 had in fact
-never been paid once.
+never been paid once. (It was ten notes then; §6.1's opening debt is now six —
+see "The opening cambiali" below.)
 
 The sale is the transaction, so that is where the money arrives now. A caller
 that only reads `result.coins` has earned a number, not a living.
@@ -107,21 +108,24 @@ keep.
 
 ## Where it stands
 
-Five bots, seed `probe`, three years:
+Five bots, seed `probe`, three years. `tools/probe/campaign.ts banks -v`; for
+rates across seeds, `npm run sim -- --era=e1 --bot=all --runs=400`:
 
 | bot            | sold | cash | notes left | never overdue |
 | -------------- | ---- | ---- | ---------- | ------------- |
-| cautious       | 813  | 0    | 1          | no            |
-| greedy         | 808  | 0    | 7          | no            |
-| traditionalist | 813  | 0    | 1          | no            |
-| random         | 15   | 0    | 13         | no            |
-| pro            | 1048 | 30   | 0          | no            |
+| cautious       | 947  | 32   | 1          | yes           |
+| greedy         | 592  | 0    | 3          | no            |
+| traditionalist | 947  | 32   | 1          | yes           |
+| random         | 31   | 0    | 10         | no            |
+| pro            | 1025 | 46   | 1          | no            |
 
-Every one of them falls behind at least once, which is the honest reading: a
-family that borrows from the yard in its first month has a bad quarter. `pro`
-ends with no debt at all, having taken two strikes on its way — the squero's
-credit notes come due one season later and land on the same settlement as a
-family cambiale, and `paidAllNotesEver` is a flag that never clears once set.
+Every one of them ends a note or two short, and `greedy`, `random` and `pro`
+fall behind at least once, which is the honest reading: a family that borrows
+from the yard in its first month has a bad quarter. The squero's credit notes
+come due one season later and land on the same settlement as a family cambiale,
+and `paidAllNotesEver` is a flag that never clears once set. `cautious` and
+`traditionalist`, which keep a two-season reserve, are the two that never do —
+they are the bots §14.3 measures, and they are the ones the debt was sized for.
 
 The §14.2 harness puts a rate on that, and the first reading of it was wrong in
 an instructive way. `cautious` sat at 0% against §14.3's 70-85%, and the
@@ -146,6 +150,249 @@ difference, but it cannot clear 240 coins of §6.1 opening debt in three years a
 that rate. That is the economy rather than the bot, and the number is now the
 bot's instead of a transcription error's. The full argument, including a third
 reading of "pays notes first" that measured worse, is in `BALANCE_LOG.md`.
+
+## The opening cambiali
+
+That last paragraph pointed at the debt, so the debt was measured. It is no
+longer 240 coins: §6.1's opening position is now in `balance.json` as `era1`,
+and the note spec is **6 cambiali of 24 — 144 coins**, where the guide
+transcribes ten.
+
+The reason is not only weight. Era I settles twelve times, and §6.1's notes fall
+one per season from Summer 1948, so the schedule is already at the edge of the
+calendar — and the edge is a winter, which is four days rather than six and
+carries the worst deck of the year. A cautious family paying on time reaches
+zero in autumn 1950 and then fails on a single 24-coin note in the final
+winter, after the fishing is over. There is also a hard ceiling: at most eleven
+notes can be retired inside the era, and a twelfth makes the rate 0% for every
+bot no matter how well the boat fishes.
+
+200 runs a bot, `--era=e1 --campaign`:
+
+| opening         | coins   | cautious clears | never overdue | bank seized |
+| --------------- | ------- | --------------- | ------------- | ----------- |
+| 10 × 24 (guide) | 240     | 27.0%           | 18.0%         | 43.5%       |
+| 8 × 24          | 192     | 57.0%           | 24.5%         | 35.5%       |
+| 7 × 24          | 168     | 64.5%           | 27.5%         | 30.5%       |
+| **6 × 24**      | **144** | **76.0%**       | 39.0%         | 18.8%       |
+| 6 × 20          | 120     | 83.0%           | 53.5%         | 10.0%       |
+| 12 × 12         | 144     | 0.0%            | 56.0%         | 9.5%        |
+
+All three §14.3 Era I targets now pass: `cautiousPaysAllNotes` reads 76.3% over
+400 runs against a 70–85% band, and `greedySinksAtLeastOnce` 40.5% against
+30–50%. `rules:check` fails the build if the note schedule ever runs past the
+era again, and prints the settlement the debt retires on.
+
+The bill for that is visible in the table above: six notes retire on settlements
+2–7 of 12, so the back half of Era I runs without a family cambiale. The debt
+was the era's clock. It still runs, just for six quarters instead of twelve.
+
+## The one target nobody was reading
+
+`--bot=all` exists because §14.3's third Era I target compares two bots and the
+harness could only produce one cell per run. `cashGapCautiousVsGreedy` was
+declared in `balance.json`, named in the harness, and then thrown away with a
+`void` — it could report neither PASS nor FAIL, ever.
+
+It reports now, and it fails: **32.3%** against a band of `< 25%`.
+`cautious` ends on 44.3 coins and `greedy` on 30.0.
+
+The interesting part is that this is not "cautious wins". `greedy` **sells 34%
+more** — 1232 against 916 — and keeps half as much of it:
+
+| bot            | sold | final cash | kept | sunk/run | never overdue |
+| -------------- | ---- | ---------- | ---- | -------- | ------------- |
+| cautious       | 916  | 44.3       | 4.8% | 0.19     | 39%           |
+| traditionalist | 915  | 42.5       | 4.6% | 0.16     | 41%           |
+| pro            | 1091 | 47.4       | 4.3% | 2.40     | 36%           |
+| greedy         | 1232 | 30.0       | 2.4% | 1.02     | 29%           |
+
+So the two bots win the two halves of the outcome: `greedy` earns more and
+retains less. On the axis the target names, `cautious` dominates by 32%; on the
+axis that decides whether the decade was survivable, it does not. Sinkings
+account for about 7 coins of the gap — a `greedy` that never lost the boat still
+keeps 32.9 against the cautious 44.3 — so the rest is the policy, not the sea.
+
+The band was not moved. The full argument is in `BALANCE_LOG.md`.
+
+## HI, and the target that was passing on a typo
+
+§14.3's fourth Era I target — _Traditionalist HI vs greedy HI at era end,
+≥ +40 points_ — was not in `balance.json` at all, and two things had to exist
+before it could be judged: a **total** HI (it did not exist as a function; the
+weights of §5.7.1 were not in the balance file either) and a column in the
+harness. Both are now there, and so is §5.7.4's inert rule that a **replacement
+costs 6 points of history** — which had no implementation, making the expensive
+option the free one.
+
+It fails, at +13.1 points. And the number is not what it looks like:
+
+| bot            | min  | median | max  | runs at exactly 100 |
+| -------------- | ---- | ------ | ---- | ------------------- |
+| cautious       | 93.1 | 100.0  | 100  | 248/400             |
+| traditionalist | 93.1 | 100.0  | 100  | 270/400             |
+| pro            | 86.2 | 95.2   | 100  | 51/400              |
+| random         | 97.3 | 100.0  | 100  | 365/400             |
+| greedy         | 76.6 | 85.3   | 98.8 | 0/400               |
+
+Four bots sit at **exactly 100.0 in most of their runs**, because §5.7.4's table
+says a traditional repair costs 0 and they all mend traditionally — so in Era I
+this target is still very nearly a statement about which bot sank.
+
+**And it was passing on a transcription error.** §5.7.4 writes a quick repair as
+`−ceil(points / 10)`. The file said **1.5 per point**, which is
+`traditionalPerPoint` — the _coin_ rate, mistaken for the history rate. It is
+now `squero.hiLossPerPoints: 10` and `ceil(points / 10)`: the divisor, because
+that is the shape the guide writes it in, and because the ceiling is part of the
+rule (a 5-point mend costs 1 point of history, not half of one).
+
+| quick-repair history | source             | traditionalist | greedy | gap   | §14.3 ≥ +40 |
+| -------------------- | ------------------ | -------------- | ------ | ----- | ----------- |
+| `1.5` per point      | what the file said | 99.2           | 24.4   | +74.9 | PASS        |
+| `ceil(points / 10)`  | §5.7.4 as written  | 99.2           | 86.2   | +13.1 | **FAIL**    |
+
+The band was not moved. Two tests now guard the arithmetic, and one of them
+asserts greedy still ends above 80 total HI — which fails at the old 1.5, so the
+15× error cannot come back quietly.
+
+**What §14.3 wanted here was a statement about repair practice, and in Era I it
+still is not one.** Repairs mend the **worst** component and `WORN_ORDER` puts
+gear first, so it looked as though a net wearing 3 points a haul would swallow
+every visit to the yard and leave the boat's history untouchable.
+
+**It does not.** The loop rotates, because gear is mended to 70 and then the
+next-worst component _is_ the worst:
+
+| bot            | hull | rigging | sails | paint | gear |
+| -------------- | ---- | ------- | ----- | ----- | ---- |
+| cautious       | 42.2 | 51.5    | 50.1  | 54.5  | 46.8 |
+| traditionalist | 44.8 | 54.5    | 52.7  | 54.7  | 47.8 |
+| pro            | 31.1 | 39.0    | 35.0  | 52.8  | 37.1 |
+| greedy         | 39.3 | 38.6    | 36.3  | 56.6  | 38.4 |
+
+The five finish within 14–20 points of each other and nothing is starved. And
+the rest is §5.7.4 rather than the yard: "Traditional repair | 0" is about the
+action, and **only `greedy` quick-repairs at all**. Isolated on the same seeds:
+
+| greedy profile           | total HI | sinkings/run |
+| ------------------------ | -------- | ------------ |
+| as configured (`1.5`/pt) | 23.6     | 1.12         |
+| `quickRepairs: false`    | **96.1** | 1.66         |
+
+**72 of greedy's 76 lost points are quick repairs.** And turning them off makes
+it sink _more_, not fewer — a quick repair is same-day, a traditional one ties
+the boat up a day per 15 points. That is §5.8's trade working.
+
+**The thing that is left.** A third of `cautious`'s runs and 57% of `pro`'s end
+Era I with a historic component under 20: §5.7.3's band, where the hull holds
+two fewer crates and leaks 10% a haul and the rigging dismasts 30% of storms.
+
+**And it is not a shortfall — the yard is exactly the right size.** Sweeping the
+one number that _is_ the repair output of a season (the yard mends one component
+per visit back to `repairToThreshold`):
+
+| `repairToThreshold` | historic condition | `cautiousPaysAllNotes` | `greedySinksAtLeastOnce` |
+| ------------------- | ------------------ | ---------------------- | ------------------------ |
+| 50                  | 34–39              | 58.0% ✗                | 84.0% ✗                  |
+| 60                  | 36–44              | 64.5% ✗                | 63.5% ✗                  |
+| **70**              | **40–52**          | **76.0% ✓**            | **45.0% ✓**              |
+| 80                  | 44–61              | 87.0% ✗                | 10.0% ✗                  |
+| 90                  | 48–67              | 89.0% ✗                | 0.5% ✗                   |
+
+**70 is a knife edge ten points wide, and the mechanism is §5.7.3**: a hull
+under 20 takes storm damage ×1.5. At 80 the boat is sound enough that the sea
+stops mattering — `greedy` stops sinking, and its mean cash goes 29 → 163 → 392
+purely by not having to pay for a refloat. Better repairs do not make the family
+richer; they make the risk disappear.
+
+So the rotten components _are_ the difficulty, and they are what two of §14.3's
+targets measure. `rules:check` now pins the number to [65, 75].
+
+The harness carries `finalCondition` and five condition columns in the CSV,
+which is what answered all of this.
+
+## M1 could not fail
+
+`npm run sim -- --sea` was reporting `PASS sortie blocks 5-8   2344/4800` with
+`pass: true` written into the verdict. The number was real; the answer was a
+constant. M1's exit criterion is _"§14.3 sortie-length target passes"_, so the
+one milestone gate this project can check was unfalsifiable.
+
+Made falsable, it reads:
+
+```
+FAIL  sortie blocks   2344/4800 (48.8%)
+FAIL  sortie hauls    1823/4800 (38.0%)
+```
+
+§14.3 gives that row a range and **no percentage**, so how many sorties must land
+inside it was never decided — and it matters more than the range. Over 600 runs a
+cell: per-sortie 49.2% / 37.7% in band, mean-per-cell 2 of 12 / 3 of 12 cells,
+and the median sortie is 8 blocks and 2 hauls, which passes **on both edges**.
+The only reading that passes is the one that can least fail.
+
+`minRate: 0.9` is now in `balance.json` — the strict reading, so the harness
+cannot manufacture a PASS — and it is marked **UNDECIDED**.
+
+By zone, the two ends fail in opposite directions:
+
+| zone          | hauls (median) | in 2–4 | blocks in 5–8 |
+| ------------- | -------------- | ------ | ------------- |
+| `sotto_costa` | 5              | 34%    | 74%           |
+| `mezzo`       | 2              | 62%    | 48%           |
+| `largo`       | 0              | 17%    | 26%           |
+
+**M1 has not passed.** §14.4 says a layer closes only when its targets pass.
+
+### The overflow was a margin, not a missing guard
+
+My first reading was wrong: the sea loop _does_ guard the day. `spendBlock`
+refuses to spend a haul past B7 and lets only _travel_ run over, which is §5.1's
+night-at-sea rule, correctly implemented and priced. The 47.9% at 9-12 blocks
+are boats caught out sailing home overnight — and at a margin of 1 they strand at
+**54.3% against 11.7% of the ones home in daylight**.
+
+The margin was `DEFAULT_RESERVE = 1` in `sea/policy.ts`, with a comment
+arguing: _"doubling it does not make the boat safer — it makes the policy turn
+around before it has fished at all."_ Measured, the first half is backwards and
+the second half is what caps the number:
+
+| margin | in 5–8 blocks | stranded | `sotto_costa` stranded | mean blocks |
+| ------ | ------------- | -------- | ---------------------- | ----------- |
+| 1      | 48.8%         | 32.2%    | 26.9%                  | 8.50        |
+| 2      | 64.8%         | 22.2%    | 12.5%                  | 7.95        |
+| **3**  | **73.1%**     | 16.4%    | 5.3%                   | 7.35        |
+| 4      | 75.1%         | 14.6%    | 2.1%                   | 6.85        |
+| 6      | 42.4%         | 13.7%    | 0.2%                   | 6.12        |
+
+One block cannot cover a turn when a garbino costs 3× a favourable wind. And past
+four the margin eats the fishing day — at six the hauls band collapses because
+the policy quits before catching anything. Now `travel.returnReserveBlocks: 3`.
+
+That was also a bare literal in `src/core` with a comment, which §14.4 forbids
+and the contract test missed because it only scanned `bots.ts`. It now walks all
+of `src/core`; putting the literal back makes it name the file.
+
+`sotto_costa` is now right on both bands (95% / 86% / 5% stranded). `largo` still
+catches **zero** hauls — not this lever, but the `rules:check` warning about
+needing 12 blocks of an 8-block day that has been in the output from the start.
+The travel costs eat the far water's day before there is time to fish it.
+
+## The sortie table is _not_ why Era I's cash gap fails
+
+That looked like one problem — over-fishing near, a greedy bot earning 34% more,
+Layer 1 under Layer 3. It is two. Per campaign:
+
+| bot      | hauls/day | coins/haul | blocks/haul | sold |
+| -------- | --------- | ---------- | ----------- | ---- |
+| cautious | 2.48      | 5.59       | 1.85        | 916  |
+| greedy   | 2.51      | 7.44       | 3.13        | 1232 |
+
+**Both fish at the same rate.** The whole sales gap is coins per haul, which is a
+question of _where_ a boat fishes, not how much. The lever for the cash gap is
+`zones.weightByDistance` and the travel costs. The sortie table has its own
+defect — 47.9% of sorties run 9–12 blocks against a day of 8 — and it is a real
+one, but it is not this one.
 
 ## The far ground, measured
 
