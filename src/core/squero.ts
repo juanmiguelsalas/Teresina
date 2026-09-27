@@ -55,7 +55,11 @@ export function quoteRepair(
   return {
     coins: Math.round(rate * eraMultiplier(era) * done),
     days,
-    hiLoss: mode === 'quick' ? Math.round(done * SQUERO.hiLossPerPoint) : 0,
+    // §5.7.4: "-ceil(points repaired / 10)". The ceiling is part of the rule and
+    // not a rounding detail — a 5-point mend costs a point of history, not
+    // half of one, and 0 would mean a quick mend was free and the
+    // traditional/quick trade did not exist.
+    hiLoss: mode === 'quick' ? Math.ceil(done / SQUERO.hiLossPerPoints) : 0,
   }
 }
 
@@ -131,6 +135,9 @@ export function replaceOnCredit(
   if (total > squeroCreditAvailable(state)) return null
 
   state.boat.condition[component] = SQUERO.replaceTo
+  // On credit or not, the plank in the boat is a new one. Charging the history
+  // only on the paid path would make borrowing a way to keep the original.
+  loseHistoryForReplacement(state, component)
   return { credit: total }
 }
 
@@ -191,7 +198,28 @@ export function replaceComponent(
   state.cash -= total
   const restored = SQUERO.replaceTo - current
   state.boat.condition[component] = SQUERO.replaceTo
+  loseHistoryForReplacement(state, component)
   return { coins: total, restored }
+}
+
+/**
+ * §5.7.4: "Traditional replacement | -6".
+ *
+ * A replacement puts a new plank where the original one was, and the boat's
+ * history is the list of what is still hers. The rule was transcribed and inert
+ * — `replaceComponent` and `replaceOnCredit` restored condition and left `hi`
+ * untouched, so a family could buy its way out of any HI loss by replacing
+ * instead of mending, which inverts the whole point of the traditional/quick
+ * split: the expensive option was also the one that cost nothing.
+ *
+ * Gear is a consumable and paint has no row in `replaceCost`, so for those the
+ * check simply does not fire.
+ */
+function loseHistoryForReplacement(state: GameState, component: ComponentId): void {
+  const hi = state.boat.hi as Partial<Record<ComponentId, number>>
+  const current = hi[component]
+  if (current === undefined) return
+  hi[component] = Math.max(0, current - SQUERO.hiLossPerReplace)
 }
 
 /** §5.8: the yard takes unpaid work up to its credit limit, as a cambiale. */

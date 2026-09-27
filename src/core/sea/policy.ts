@@ -13,6 +13,7 @@
  *   - come home with a couple of blocks in hand
  */
 import type { Action, EmittedEvent, GameState, ZoneId } from '../types.js'
+import { RETURN_RESERVE_BLOCKS } from '../balance.js'
 import { BLOCKS_PER_DAY, ZONES, hullPenalty } from './catch.js'
 import { travelCost } from './weather.js'
 import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.js'
@@ -20,12 +21,26 @@ import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.
 /**
  * Blocks the policy keeps in hand beyond the bare cost of getting home.
  *
- * One, not two. The margin covers a wind that turns on the way back, and
- * doubling it does not make the boat safer — it makes the policy turn around
- * before it has fished at all, which throws away the day the forecast was
- * supposed to inform.
+ * This read 1, on the reasoning that "doubling it does not make the boat safer
+ * — it makes the policy turn around before it has fished at all". Measured, the
+ * first half of that is wrong and the second is right, and the two of them
+ * bracket the number:
+ *
+ * | margin | sorties in §14.3's 5–8 | stranded |
+ * | ------ | ----------------------- | -------- |
+ * | 1      | 48.8%                    | 32.2%    |
+ * | 2      | 64.8%                    | 22.2%    |
+ * | 3      | 73.1%                    | 16.4%    |
+ * | 6      | 42.4%                    | 13.7%    |
+ *
+ * One block cannot cover a turn of the wind when a garbino at strength 3 costs
+ * three times a favourable wind, and the boat is out past B7 more than half the
+ * time without it. But the margin is a day spent not fishing, so past four the
+ * hauls band collapses instead — at 6 the policy returns before it has caught
+ * anything. Three is the widest safe day that still leaves the boat time to
+ * work, and it is read from `balance.json` because it is a number to tune.
  */
-const DEFAULT_RESERVE = 1
+const DEFAULT_RESERVE = RETURN_RESERVE_BLOCKS
 
 export interface PolicyOptions {
   /** Work toward this zone, moving outward when the boat is already there. */

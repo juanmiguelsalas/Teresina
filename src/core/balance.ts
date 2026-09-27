@@ -12,7 +12,15 @@
  * part you tune.
  */
 import balance from '../../balance.json' with { type: 'json' }
-import type { BankGroup, CatchSize, ComponentId, EraId, Season, WindDirection } from './types.js'
+import type {
+  BankGroup,
+  CatchSize,
+  ComponentId,
+  EraId,
+  HiComponent,
+  Season,
+  WindDirection,
+} from './types.js'
 
 export const BALANCE = balance
 
@@ -57,9 +65,29 @@ export const LIMITS = balance.limits
 export const TARGETS = balance.targets
 export const SQUERO = balance.squero
 export const ENGINE = balance.engine
+export const ERA1 = balance.era1
+/** §6.1 seeds the notes from Summer 1948; the JSON cannot narrow a string literal on its own. */
+export const FIRST_DUE_SEASON: Season = balance.era1.notes.firstDue as Season
 
 /** §5.16: 1 coin a block at sea with the engine running. */
 export const FUEL_PER_BLOCK: number = balance.engine.fuelPerBlock
+
+/**
+ * §5.7.4: "Total HI is the weighted average (weights in §5.7.1)."
+ *
+ * It did not exist as a function. HI was tracked per component, spent and lost
+ * correctly, and then never added up — which is fine until something asks what
+ * the boat is worth, and §14.3 does: "Traditionalist HI vs greedy HI at era end
+ * | ≥ +40 points" is a statement about a total.
+ *
+ * Gear and engine have no weight because they are not the boat's original
+ * fabric (§5.7.1), and `hi` holds only the four that are, so a component added
+ * to that record is a compile error rather than a silent change of denominator.
+ */
+export function totalHi(hi: Record<HiComponent, number>): number {
+  const w = balance.boat.hiWeights
+  return hi.hull * w.hull + hi.rigging * w.rigging + hi.sails * w.sails + hi.paint * w.paint
+}
 
 /** §5.7.3: failure chance per sortie is `max(0, (60 − engine)/100)`. */
 export const ENGINE_FAILURE_BASE: number = balance.engine.failureBase
@@ -75,6 +103,12 @@ export const EPOCH_YEAR: number = balance.season.epochYear
 export const balanceSeasonDays = (season: Season): number =>
   season === 'winter' ? WINTER_DAYS : DAYS_PER_SEASON
 export const BLOCKS_PER_DAY: number = balance.day.blocksPerDay
+/**
+ * §14.4: a number the rules turn on lives in `balance.json`. This one was a
+ * bare `1` in `sea/policy.ts` with a comment arguing for it, and the comment
+ * was half wrong — see the table there and `BALANCE_LOG.md`.
+ */
+export const RETURN_RESERVE_BLOCKS: number = balance.travel.returnReserveBlocks
 export const DAY_DECK_SIZE: number = balance.day.dayDeckSize
 export const FORECAST_TOP: number = balance.day.forecastTop
 export const FORECAST_REVEALED: number = balance.day.forecastRevealed

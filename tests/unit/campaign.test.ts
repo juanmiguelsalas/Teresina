@@ -9,6 +9,7 @@ import {
 import {
   createCampaignState,
   paySortieCosts,
+  playCampaign,
   visitSquero,
 } from '../../src/core/campaign/campaign.js'
 import { installEngine } from '../../src/core/squero.js'
@@ -21,7 +22,14 @@ import {
   type BotProfile,
   type BotView,
 } from '../../src/core/campaign/bots.js'
-import { PAIR_SHARED_HOLD, PAIR_VALUE_SHARE, staminaPool } from '../../src/core/balance.js'
+import {
+  ERA1,
+  PAIR_SHARED_HOLD,
+  PAIR_VALUE_SHARE,
+  TARGETS,
+  staminaPool,
+  totalHi,
+} from '../../src/core/balance.js'
 import { baseValue } from '../../src/core/sea/catch.js'
 import { sellAll } from '../../src/core/market.js'
 import { dayStreams } from '../../src/core/rng.js'
@@ -572,5 +580,143 @@ describe('§5.16, the engine', () => {
     // A sailing boat pays only the provisions.
     expect(paySortieCosts(state, 'standard')).toBe(2)
     expect(state.cash).toBe(93)
+  })
+})
+
+describe('§5.7.2: the yard does not spend the whole season on the net', () => {
+  // The fear this guards against is a real one and it was measured false. The
+  // repair loop mends the single worst component, and `WORN_ORDER` lists gear
+  // first among equals, so it looked as though a net wearing 3 points a haul
+  // would swallow every visit and leave hull, rigging and sails to rot
+  // unheeded — and since gear carries no HI, the boat's history would be
+  // immune to everything the family did to it.
+  //
+  // It does not happen: gear wears fastest, so it is mended to 70, and then the
+  // next-worst component is, and the loop rotates. The era-end conditions come
+  // out within a few points of each other.
+  //
+  // The tolerance is deliberately loose. This is not a balance target and it
+  // does not encode where the numbers should be — it asserts the *shape* of the
+  // failure, which is a net held at 70 while the hull rots, not a reading of the
+  // balance. The measured spreads are 14-20 points across four bots at 200
+  // runs; 35 catches the bug and survives the sampling noise of 60.
+  it('leaves the five components within a few points of each other', () => {
+    for (const bot of ['cautious', 'traditionalist', 'pro', 'greedy'] as const) {
+      const runs = Array.from({ length: 60 }, (_, i) =>
+        playCampaign({ seed: `yard-spread-${bot}-${i}`, bot, years: 3 }, PROFILES[bot]),
+      )
+      const mean = (c: keyof (typeof runs)[number]['finalCondition']): number =>
+        runs.reduce((a, r) => a + r.finalCondition[c], 0) / runs.length
+      const values = (['hull', 'rigging', 'sails', 'paint', 'gear'] as const).map(mean)
+      const spread = Math.max(...values) - Math.min(...values)
+      const where = `${bot}: ${values.map((v) => v.toFixed(1)).join('/')}`
+      expect(spread, `the yard left the components apart — ${where}`).toBeLessThan(35)
+      // The other half of the shape: a component rotted to nothing while the
+      // rest are fine is the same bug wearing a different hat.
+      for (const [i, v] of values.entries()) {
+        expect(v, `${where}: component ${i} rotted through the era`).toBeGreaterThan(5)
+      }
+    }
+  })
+
+  // The other half of the story, and the reason the first half does not need
+  // fixing: only one bot quick-repairs at all. §5.7.4 puts a traditional repair
+  // at 0 points of history, so for the other four there is no quick-repair HI
+  // to become visible — the number is small because the rule says so, not
+  // because the yard is busy elsewhere.
+  it('spends history only where §5.7.4 says a repair spends it', () => {
+    const meanHi = (id: 'cautious' | 'traditionalist' | 'pro' | 'random' | 'greedy'): number => {
+      const runs = Array.from({ length: 60 }, (_, i) =>
+        playCampaign({ seed: `yard-hi-${id}-${i}`, bot: id, years: 3 }, PROFILES[id]),
+      )
+      return runs.reduce((a, r) => a + totalHi(r.finalHi), 0) / runs.length
+    }
+    // Greedy is the only profile with `quickRepairs`, and the only one whose HI
+    // is anywhere near spent. The other four mend traditionally and keep the
+    // boat whole, which is §5.7.4's traditional/quick split working as written.
+    for (const id of ['cautious', 'traditionalist', 'pro', 'random'] as const) {
+      expect(PROFILES[id].quickRepairs, `${id} quick-repairs`).toBe(false)
+      expect(meanHi(id), `${id} loses almost no history`).toBeGreaterThan(85)
+    }
+    expect(PROFILES.greedy.quickRepairs).toBe(true)
+    // Greedy is below all four — it is the only one whose repairs cost history.
+    for (const id of ['cautious', 'traditionalist', 'pro', 'random'] as const) {
+      expect(meanHi('greedy'), 'greedy spends what the others keep').toBeLessThan(meanHi(id))
+    }
+    // And §5.7.4's ceiling makes that penalty small: 20 points mended quickly
+    // costs 2 points of history, not 30. This bound is also the guard against
+    // the coefficient going back to 1.5, which read as a PASS and was a
+    // transcription error — at 1.5 greedy ends near 24 and this fails.
+    expect(meanHi('greedy'), 'greedy spends its history').toBeGreaterThan(80)
+  })
+})
+
+describe('§6.1, the opening cambiali', () => {
+  const open = () => createCampaignState({ seed: 'probe', bot: 'cautious', years: 3 })
+
+  it('opens with the debt the balance names, to family, one per season from summer', () => {
+    const state = open()
+    expect(state.notes).toHaveLength(ERA1.notes.count)
+    for (const note of state.notes) {
+      expect(note.amount).toBe(ERA1.notes.amount)
+      expect(note.creditor).toBe(ERA1.notes.creditor)
+    }
+    // §6.1 "one due each season from Summer 1948", so the first note is one
+    // season in and every note after it one season later.
+    const due = state.notes.map((n) => `${n.due?.year}-${n.due?.season}`)
+    expect(due).toEqual([
+      '1948-summer',
+      '1948-autumn',
+      '1948-winter',
+      '1949-spring',
+      '1949-summer',
+      '1949-autumn',
+    ])
+  })
+
+  // This is the constraint the guide's "10 cambiali" was quietly violating, and
+  // it is arithmetic rather than balance. Era I settles 12 seasons and the notes
+  // start one season in, so a family can retire at most 11 of them; at 12 the
+  // last note comes due after the era is over and *no* run can ever clear them,
+  // whatever the boat earns. §14.3 measures a rate, so a target measured against
+  // an unreachable debt is not a hard game, it is a broken instrument.
+  it('retires every opening note inside the era, not after it', () => {
+    const seasons = playCampaign({ seed: 'probe', bot: 'cautious', years: 3 }, PROFILES.cautious)
+      .seasons.length
+    const firstDue = ['spring', 'summer', 'autumn', 'winter'].indexOf(ERA1.notes.firstDue)
+    const lastDue = firstDue + ERA1.notes.count - 1
+    expect(
+      lastDue,
+      `the last of ${ERA1.notes.count} notes comes due on settlement ${lastDue + 1} of ${seasons}: it can never be paid`,
+    ).toBeLessThan(seasons)
+  })
+
+  // The regression itself. §6.1 transcribed literally - 10 cambiali of 24 -
+  // clears every note in 27% of cautious campaigns against §14.3's 70-85%, and
+  // the sweep that chose 6 x 24 is in BALANCE_LOG.md. The seeds are fixed on
+  // purpose: this asserts the balance moved to where it was measured, so it is a
+  // golden test and not a statistical one. See docs/CAMPAIGN.md.
+  it('lands the two §14.3 Era I rates inside their bands', () => {
+    const runs = 120
+    for (const bot of ['cautious', 'greedy'] as const) {
+      const results = Array.from({ length: runs }, (_, i) =>
+        playCampaign({ seed: `debt-band-e1-${bot}-${i}`, bot, years: 3 }, PROFILES[bot]),
+      )
+      const rate = results.filter((r) => r.paidAllNotes).length / runs
+      if (bot === 'cautious') {
+        const band = TARGETS.era1.cautiousPaysAllNotes
+        expect(rate, 'cautious clears every note').toBeGreaterThanOrEqual(band.min)
+        expect(rate, 'cautious clears every note').toBeLessThanOrEqual(band.max)
+      } else {
+        const band = TARGETS.era1.greedySinksAtLeastOnce
+        const sank = results.filter((r) => r.sinkings > 0).length / runs
+        expect(sank, 'greedy sinks at least once').toBeGreaterThanOrEqual(band.min)
+        expect(sank, 'greedy sinks at least once').toBeLessThanOrEqual(band.max)
+        // The debt is what makes the band mean something: a cautious family
+        // that never falls behind and one that is foreclosed on are the two
+        // ends of §14.3, and flattening the gap flattens the target.
+        expect(rate, 'greedy clears every note').toBeLessThan(0.85)
+      }
+    }
   })
 })

@@ -1,6 +1,33 @@
 {
   "$comment": "Every tunable number in the game. §14.4: change numbers only in this file. §15.2 makes it an exit criterion for every layer. Content — which weather cards exist, which species live where — is in content/rules/ and is NOT tuned here; this file holds the coefficients, thresholds, probabilities, capacities and costs that decide how the game plays.",
   "version": 1,
+  "era1": {
+    "$note": "§6.1 'Starting state (Spring 1948)', transcribed. This is the opening position of every Era I campaign, so it is tuning like any other number: the opening debt is the tightest lever in the game and it is the one §14.3's cautious-pays-all-notes band is measured against.",
+    "$debtNote": "The guide writes '10 cambiali x 24 coins, one due each season from Summer 1948'. Transcribed verbatim it clears every note in 27% of cautious campaigns against §14.3's 70-85% band, because Era I is 12 seasons and the notes run one per season from Summer 1948: 10 notes is already the most the schedule can retire, 11 drops to 17%, and 12 is impossible by construction (the last note comes due after the era ends). The last payment also lands in a winter - 4 days, the worst deck of the year. 6 x 24 = 144 coins is the only shape in the sweep that lands mid-band. This is a deliberate departure from §6.1; see BALANCE_LOG.md.",
+    "cash": 25,
+    "hold": 10,
+    "partnership": 60,
+    "recognition": 10,
+    "boatCondition": {
+      "hull": 100,
+      "rigging": 100,
+      "sails": 100,
+      "paint": 100,
+      "gear": 90,
+      "engine": 100
+    },
+    "hi": { "hull": 100, "rigging": 100, "sails": 100, "paint": 100 },
+    "banks": { "coastal": 85, "pelagic": 80, "offshore": 85 },
+    "reputation": {
+      "fleet": 50,
+      "squero": 50,
+      "pescheria": 50,
+      "village": 50,
+      "capitaneria": 50,
+      "hoteliers": 50
+    },
+    "notes": { "count": 6, "amount": 24, "creditor": "family", "firstDue": "summer" }
+  },
   "season": {
     "daysPerSeason": 6,
     "winterDays": 4,
@@ -61,6 +88,8 @@
   },
   "travel": {
     "$note": "§5.3.3, blocks per distance unit. `calmProgress` is what a becalmed block achieves: nothing.",
+    "$reserveNote": "Blocks the sea policy keeps in hand beyond the bare cost of getting home, so that a wind which turns on the way back does not strand the boat. It read 1, on the stated reasoning that 'doubling it does not make the boat safer - it makes the policy turn around before it has fished at all'. Measured, that is half wrong: at 1, 2 and 3 blocks the stranding rate is 32.2%, 22.2% and 16.4%, so more margin is very much safer. The other half is right and is what sets the ceiling - too much margin and the boat quits before it has fished. The sweep is in BALANCE_LOG.md.",
+    "returnReserveBlocks": 3,
     "calmProgress": 0,
     "out": {
       "maestrale": 1,
@@ -455,15 +484,8 @@
       "partner": 0,
       "bank": 5
     },
-    "$botNote": "The bots of §14.1 need starting cash and a policy for notes. These are the levers they read; they are not rules, and a player never sees them.",
+    "$botNote": "The bots of §14.1 need a floor on cash and a policy for notes. These are the levers they read; they are not rules, and a player never sees them. Their opening cash is `era1.cash` for all of them - a per-bot purse was here and nothing read it.",
     "bots": {
-      "startingCash": {
-        "cautious": 30,
-        "greedy": 30,
-        "traditionalist": 30,
-        "random": 30,
-        "pro": 30
-      },
       "minCashToTakeAdvance": 10,
       "$sortiesNote": "There is no sortie cap. Whether the boat goes out is `shouldSail` on the forecast (§14.1) and `dayHoldsRoundTrip` on the crossing, and a bot that fishes the season out has done what the rules allowed. A per-season quota here would be a third opinion that the guide does not ask for: a family that cannot afford to stay in does not stay in because it has already been out three times."
     }
@@ -489,6 +511,8 @@
   },
   "boat": {
     "$note": "§5.7.2. Wear is per SORTIE and per HAUL, not per block: a boat that spends four blocks fighting a storm is not more worn than one that spends four blocks fishing. The strength-3 row is the exception — it is charged per CARD revealed, because that is what the blow actually was.",
+    "$hiNote": "§5.7.1's 'Counts for HI' weights, transcribed. §5.7.4 defines total HI as their weighted average, and gear and engine are not historic fabric, so they have no weight. These were transcribed and unread until §14.3's traditionalist-vs-greedy HI target needed a total; `rules:check` fails if they stop summing to 1, because a total HI of 130 or 70 would still look like a number.",
+    "hiWeights": { "hull": 0.45, "rigging": 0.2, "sails": 0.15, "paint": 0.2 },
     "wearPerSeasonIdle": {
       "hull": -2,
       "rigging": 0,
@@ -539,10 +563,12 @@
   "targets": {
     "$comment": "§14.3, verbatim. The harness reads these and reports pass/fail; nothing hard-codes a target.",
     "sortieLength": {
+      "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target. How many sorties must land inside it before the target has been met is therefore undecided, and it is worth more than the range itself: measured over 600 runs a cell, per-sortie 49.2% of blocks and 37.7% of hauls are in band, the mean per cell is in band for 2 of 12 cells on blocks and 3 of 12 on hauls, and the median sortie is 8 blocks and 2 hauls - in band, and sitting exactly on the top and bottom edges. The reading that passes is the one that can least fail, which is why `minRate` is set to the strict reading here and not to something that would have produced a PASS. UNDECIDED: see BALANCE_LOG.md.",
       "blocksMin": 5,
       "blocksMax": 8,
       "haulsMin": 2,
-      "haulsMax": 4
+      "haulsMax": 4,
+      "minRate": 0.9
     },
     "era1": {
       "cautiousPaysAllNotes": {
@@ -555,6 +581,10 @@
       },
       "cashGapCautiousVsGreedy": {
         "max": 0.25
+      },
+      "$hiNote": "§14.3's fourth Era I target, transcribed: 'Traditionalist HI vs greedy HI at era end | >= +40 points'. Points, not a proportion, and read off `boat.hiWeights`. It is a difference and not a ratio: the target is that the careful boat keeps 40 points of history the reckless one does not, and the two HI values are both out of 100 so a ratio would answer a different question.",
+      "traditionalistHiVsGreedyHi": {
+        "min": 40
       }
     }
   },
@@ -563,7 +593,10 @@
     "traditionalPerPoint": 1.5,
     "quickPerPoint": 0.8,
     "daysPerPoints": 15,
-    "hiLossPerPoint": 1.5,
+    "$hiNote": "§5.7.4: 'Quick repair | -ceil(points repaired / 10)'. Stored as the divisor, not as a per-point coefficient, because that is the shape the guide writes it in and the ceiling is part of the rule: a 5-point mend costs 1, not 0. This read 1.5 per point until the §14.3 HI target was transcribed - that is `traditionalPerPoint`, the *coin* rate, mistaken for the history rate, and it made a 20-point mend cost 30 points of history instead of 2. See BALANCE_LOG.md.",
+    "hiLossPerPoints": 10,
+    "$replaceHiNote": "§5.7.4: 'Traditional replacement - 6'. The modern replacement's -20 is an Era III+ service and there is no caller for it, so only the squero's is transcribed. Gear is a consumable and paint has no row in `replaceCost`, so for those this is a no-op by construction, not by accident.",
+    "hiLossPerReplace": 6,
     "newNet": 15,
     "replaceThreshold": 20,
     "replaceTo": 90,

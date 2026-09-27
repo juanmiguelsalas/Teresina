@@ -17,6 +17,8 @@
  */
 import {
   DAYS_PER_SEASON,
+  ERA1,
+  FIRST_DUE_SEASON,
   FUEL_PER_BLOCK,
   MAX_CAMPAIGN_STEPS,
   PROVISIONS,
@@ -40,6 +42,7 @@ import type {
   EmittedEvent,
   EraId,
   GameState,
+  HiComponent,
   Season,
   StoredCrate,
   ZoneId,
@@ -69,14 +72,9 @@ import {
 
 export const FISHING_ZONES: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
 
-/** §6.1 "Starting state (Spring 1948)". */
+/** §6.1 "Starting state (Spring 1948)". The numbers are in balance.json; the ids are not. */
 const STARTING = {
-  cash: 25,
-  hold: 10,
-  partnership: 60,
-  recognition: 10,
   knowledge: ['chioggia_blood', 'dove_and_angel'],
-  notes: { count: 10, amount: 24, creditor: 'family' },
 }
 
 /**
@@ -140,6 +138,20 @@ export interface CampaignResult {
   bot: BotId
   finalCash: number
   finalBank: Record<string, number>
+  /**
+   * §5.7.4's per-component historical integrity at the end of the campaign.
+   * §14.3 reads it as a total, and the total needs the four, because a hull at
+   * 40 and a hull at 100 can average to the same figure once the other three
+   * are counted.
+   */
+  finalHi: Record<HiComponent, number>
+  /**
+   * §5.7.1's six component conditions at the end of the campaign. Gear and
+   * engine are in here alongside the four that carry HI, because the harness
+   * needs to see what the yard was spending its season on: a boat can end the
+   * era with a perfect net and a hull that has rotted the whole way through.
+   */
+  finalCondition: Record<ComponentId, number>
   /** No note is outstanding at the end of the campaign. §14.3 measures this. */
   paidAllNotes: boolean
   /** No note was ever overdue. A family that defaults and recovers is a
@@ -177,13 +189,13 @@ export function createCampaignState(options: CampaignOptions): GameState {
     era: 'e1',
     date: { year: 1948, season: 'spring', day: 1 },
     phase: 'dawn',
-    cash: options.startingCash ?? STARTING.cash,
+    cash: options.startingCash ?? ERA1.cash,
     notes: [],
     boat: {
       // "All components 100 (gear 90)" — the gear is already worked in.
-      condition: { hull: 100, rigging: 100, sails: 100, paint: 100, gear: 90, engine: 100 },
-      hi: { hull: 100, rigging: 100, sails: 100, paint: 100 },
-      hold: STARTING.hold,
+      condition: { ...ERA1.boatCondition },
+      hi: { ...ERA1.hi },
+      hold: ERA1.hold,
       hasEngine: false,
       hasIceBox: false,
       hasRadio: false,
@@ -199,18 +211,11 @@ export function createCampaignState(options: CampaignOptions): GameState {
       symbolColor: 'pitch_black',
       symbolPosition: 'center',
     },
-    recognition: STARTING.recognition,
+    recognition: ERA1.recognition,
     family: { morale: 60, heir: { id: 'nina', seaCall: 0, shoreCall: 0 }, crew },
-    reputation: {
-      fleet: 50,
-      squero: 50,
-      pescheria: 50,
-      village: 50,
-      capitaneria: 50,
-      hoteliers: 50,
-    },
-    partnership: STARTING.partnership,
-    banks: { coastal: 85, pelagic: 80, offshore: 85 },
+    reputation: { ...ERA1.reputation },
+    partnership: ERA1.partnership,
+    banks: { ...ERA1.banks },
     heirloom: 'penelo',
     knowledge: { owner: [...STARTING.knowledge], taughtToHeir: [] },
     contracts: [],
@@ -234,12 +239,15 @@ export function createCampaignState(options: CampaignOptions): GameState {
     ],
     rng: createStreams(options.seed, dayIndex(1948, 'spring', 1)),
   }
-  // "10 cambiali × 24 coins, one due each season from Summer 1948".
+  // §6.1 "cambiali × 24 coins, one due each season from Summer 1948". The
+  // guide says ten; `era1.notes` says six, which is what the sweep in
+  // BALANCE_LOG.md measured, and the count and amount live there so the sweep
+  // could move them without touching this file.
   seedBoatNotes(state, {
-    count: STARTING.notes.count,
-    amount: STARTING.notes.amount,
-    creditor: STARTING.notes.creditor,
-    firstDue: 'summer',
+    count: ERA1.notes.count,
+    amount: ERA1.notes.amount,
+    creditor: ERA1.notes.creditor,
+    firstDue: FIRST_DUE_SEASON,
   })
   return state
 }
@@ -266,6 +274,8 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     bot: options.bot,
     finalCash: state.cash,
     finalBank: { ...state.banks },
+    finalHi: { ...state.boat.hi },
+    finalCondition: { ...state.boat.condition },
     paidAllNotes: false,
     paidAllNotesEver: false,
     sinkings: 0,
@@ -472,6 +482,8 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   result.totalSorties = result.days.filter((d) => d.sailed).length
   result.finalCash = state.cash
   result.finalBank = { ...state.banks }
+  result.finalHi = { ...state.boat.hi }
+  result.finalCondition = { ...state.boat.condition }
   result.paidAllNotes = state.notes.length === 0
   result.paidAllNotesEver = paidAllNotesEver
   return result
