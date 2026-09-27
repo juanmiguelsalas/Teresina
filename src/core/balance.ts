@@ -56,6 +56,16 @@ export const BOAT = balance.boat
 export const LIMITS = balance.limits
 export const TARGETS = balance.targets
 export const SQUERO = balance.squero
+export const ENGINE = balance.engine
+
+/** §5.16: 1 coin a block at sea with the engine running. */
+export const FUEL_PER_BLOCK: number = balance.engine.fuelPerBlock
+
+/** §5.7.3: failure chance per sortie is `max(0, (60 − engine)/100)`. */
+export const ENGINE_FAILURE_BASE: number = balance.engine.failureBase
+
+/** §5.3.3: any wind under engine is 1 block a unit, and calm stops mattering. */
+export const ENGINE_PER_UNIT: number = balance.engine.blocksPerUnit
 
 export const DAYS_PER_SEASON: number = balance.season.daysPerSeason
 export const WINTER_DAYS: number = balance.season.winterDays

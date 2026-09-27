@@ -14,7 +14,7 @@
  *     of the traditional/quick split and is implemented as a no-op on `hi`
  *     rather than as a stub that pretends to lower it.
  */
-import { BOAT, SQUERO } from './balance.js'
+import { BOAT, ENGINE, SQUERO } from './balance.js'
 import type { ComponentId, EraId, GameState } from './types.js'
 
 export type RepairMode = 'traditional' | 'quick'
@@ -219,6 +219,43 @@ export function canAffordRepair(state: GameState, component: ComponentId): boole
   // against work in hand, so "can I afford this" is not only about coins.
   if (state.cash >= q.coins) return true
   return creditLimitFor(state) - outstandingTo(state, 'squero') >= q.coins
+}
+
+/**
+ * §5.16: fit the engine. 180 coins, and the two options trade time against the
+ * boat's rigging history.
+ *
+ * The guide's careful option is the squero at 5 days and rigging HI −5, the
+ * quick one a mechanic at 2 days and HI −10 (§5.7.4). That is the same shape as
+ * every other commission in §5.8, and the same trade: a family short on days
+ * pays in the boat's history instead.
+ *
+ * The engine is Era II, so `prelude` and the three Era I years cannot fit one —
+ * §5.16's title says so and the campaign starts in 1948. The function says so
+ * too rather than accepting an install the era rules forbid.
+ */
+export function installEngine(
+  state: GameState,
+  mode: 'careful' | 'quick' = 'careful',
+  reserve = 0,
+): { coins: number; days: number; hiLoss: number } | null {
+  if (state.era === 'prologue' || state.era === 'e1') return null
+  if (state.boat.hasEngine) return null
+
+  const total = ENGINE.installCost
+  if (state.cash - total < reserve) return null
+
+  const days = mode === 'careful' ? ENGINE.carefulInstallDays : ENGINE.quickInstallDays
+  const hiLoss = mode === 'careful' ? ENGINE.carefulRiggingHiCost : ENGINE.quickRiggingHiCost
+
+  state.cash -= total
+  state.boat.hasEngine = true
+  // §5.16: an engine condition is its own thing, and it starts whole. The
+  // failure chance of §5.7.3 reads it, so a fresh install fails rarely and a
+  // worn one fails often — which is the whole reason to maintain it.
+  state.boat.condition.engine = 100
+  state.boat.hi.rigging = Math.max(0, (state.boat.hi.rigging ?? 100) - hiLoss)
+  return { coins: total, days, hiLoss }
 }
 
 export { BOAT }

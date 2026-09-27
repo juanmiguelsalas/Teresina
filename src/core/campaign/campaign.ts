@@ -17,6 +17,7 @@
  */
 import {
   DAYS_PER_SEASON,
+  FUEL_PER_BLOCK,
   MAX_CAMPAIGN_STEPS,
   PROVISIONS,
   SQUERO,
@@ -57,6 +58,7 @@ import {
 import {
   chooseZone,
   nextAction,
+  fuelToBuy,
   shouldPair,
   shouldSail,
   visibleForecastTension,
@@ -358,9 +360,11 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
         crew: paired ? [...crew, 'tonino'] : crew,
         paired,
         provisions: profile.chaos > 0 && rng.chance(0.3) ? 'short' : 'standard',
-        fuel: 0,
+        // §5.16: 1 coin a block with the engine running, bought for the leg the
+        // forecast cannot vouch for. A boat without one sails, as it always has.
+        fuel: fuelToBuy(view, zone),
       }
-      seasonSpent += paySortieCosts(state, prep.provisions)
+      seasonSpent += paySortieCosts(state, prep.provisions, prep.fuel)
       record.sailed = true
       record.zone = zone
 
@@ -559,11 +563,21 @@ function tally(run: DayRun, emitted: EmittedEvent[]): void {
 
 // ---------------------------------------------------------------------------
 
-function paySortieCosts(state: GameState, provisions: 'standard' | 'short'): number {
+export function paySortieCosts(
+  state: GameState,
+  provisions: 'standard' | 'short',
+  fuel = 0,
+): number {
   // §5.12.2: provisions 2 coins, or 0 for short rations. Hired sailors are not
   // on this line because the bots sail with family; the rule exists in
   // balance.json and the squero-era bots will pick it up.
-  const spent = provisions === 'standard' ? PROVISIONS.standard : PROVISIONS.short
+  //
+  // §5.16: fuel is 1 coin a block bought before the boat leaves, not a running
+  // cost charged as it is spent. That is the whole shape of the rule — the
+  // family decides how much of the crossing to pay for in advance, and can
+  // always choose to sail instead.
+  const spent =
+    (provisions === 'standard' ? PROVISIONS.standard : PROVISIONS.short) + fuel * FUEL_PER_BLOCK
   state.cash -= spent
   return spent
 }

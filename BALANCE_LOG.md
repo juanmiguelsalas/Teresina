@@ -93,12 +93,51 @@ on `dayHoldsRoundTrip` and in `docs/CAMPAIGN.md`.
 
 ---
 
+## §5.16, the engine
+
+The far ground has been unreachable for the whole of this log, and the reason
+has been arithmetic rather than tuning. A sail-only boat crossing to `largo`
+needs 3 blocks out and 9 home at the dearest rate §5.3.3 allows — a garbino at
+strength 3 — against a day of 8 (§5.1). Fourteen blocks do not fit in eight, so
+`dayHoldsRoundTrip` rejects the zone unconditionally and correctly. The only
+lever the design offers is §5.16: under engine the crossing is 1 block a unit
+whatever the wind, calm included, which makes the round trip 3 + 2 + 3 = 8 and
+fits the day exactly.
+
+The travel and failure rules were already in the sea loop — `engineRunning`,
+`travelCost`'s engine branch, and §5.7.3's per-sortie failure chance. What was
+missing was the purchase: an install the family chooses and fuel it buys. Both
+are now, in `balance.json` under `engine` and read through `balance.ts`.
+
+`installEngine` refuses before Era II, because §5.16 is titled "Engine and fuel
+(Era II+)" and the campaign opens in 1948. The two install options are the
+guide's own trade — careful at 5 days and rigging HI −5, quick at 2 days and
+HI −10 — the same shape as every other commission in §5.8.
+
+`fuelToBuy` buys fuel for the return leg and not for the run out, which is the
+same asymmetry as `dayHoldsRoundTrip` and for the same reason: the forecast
+describes the start of the day and the trip home happens at the end of it. It
+is also §5.16's own rule — "the player may sail instead when wind allows, to
+save fuel" — which is the whole tension in buying an engine at all.
+
+**Result.** A greedy-profile bot in Era II chooses `mezzo` without an engine and
+`largo` with one. The far ground stops being unreachable content and becomes a
+purchase: 180 coins, 5 days, a quarter of the boat's rigging history, and 1 coin
+a block after that. The engine does not make the far water safe, it makes it
+possible.
+
+`blocksPerUnit` is a balance number rather than a literal in `bots.ts`, which
+the §15.2 contract test enforced on its own the first time the file was read.
+
 ## Still open
 
-**The far ground.** `mezzo` and `largo` pay on paper and trap in practice. Three
-ways out, none built: the Era II engine (§5.16, already the guide's own answer),
-pair fishing (built, and not enough on its own), or editing §5.3.3's table,
-which is transcribed.
+**The far ground.** Now reachable, and the ways there are the three the guide
+offers: the engine (§5.16, built), pair fishing (§5.10, built), and a cheaper
+crossing (not built — it would mean editing a transcribed table). Neither of the
+first two is enough on its own in Era I, and that is correct: a sail-only boat
+with a partner's hold is a tie, and a motored boat is Era II. What is still
+unmeasured is a bot that reaches Era II, buys the engine, and plays three years
+of it — the harness runs Era I.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is
@@ -150,12 +189,51 @@ boat goes out is `shouldSail` on the forecast and `dayHoldsRoundTrip` on the
 crossing, and a quota would have been a third opinion the guide does not ask
 for.
 
+## §5.16, the engine
+
+The far ground has been unreachable for the whole of this log, and the reason
+has been arithmetic rather than tuning. A sail-only boat crossing to `largo`
+needs 3 blocks out and 9 home at the dearest rate §5.3.3 allows — a garbino at
+strength 3 — against a day of 8 (§5.1). Fourteen blocks do not fit in eight, so
+`dayHoldsRoundTrip` rejects the zone unconditionally and correctly. The only
+lever the design offers is §5.16: under engine the crossing is 1 block a unit
+whatever the wind, calm included, which makes the round trip 3 + 2 + 3 = 8 and
+fits the day exactly.
+
+The travel and failure rules were already in the sea loop — `engineRunning`,
+`travelCost`'s engine branch, and §5.7.3's per-sortie failure chance. What was
+missing was the purchase: an install the family chooses and fuel it buys. Both
+are now, in `balance.json` under `engine` and read through `balance.ts`.
+
+`installEngine` refuses before Era II, because §5.16 is titled "Engine and fuel
+(Era II+)" and the campaign opens in 1948. The two install options are the
+guide's own trade — careful at 5 days and rigging HI −5, quick at 2 days and
+HI −10 — the same shape as every other commission in §5.8.
+
+`fuelToBuy` buys fuel for the return leg and not for the run out, which is the
+same asymmetry as `dayHoldsRoundTrip` and for the same reason: the forecast
+describes the start of the day and the trip home happens at the end of it. It
+is also §5.16's own rule — "the player may sail instead when wind allows, to
+save fuel" — which is the whole tension in buying an engine at all.
+
+**Result.** A greedy-profile bot in Era II chooses `mezzo` without an engine and
+`largo` with one. The far ground stops being unreachable content and becomes a
+purchase: 180 coins, 5 days, a quarter of the boat's rigging history, and 1 coin
+a block after that. The engine does not make the far water safe, it makes it
+possible.
+
+`blocksPerUnit` is a balance number rather than a literal in `bots.ts`, which
+the §15.2 contract test enforced on its own the first time the file was read.
+
 ## Still open
 
-**The far ground.** `mezzo` and `largo` pay on paper and trap in practice. Three
-ways out, none built: the Era II engine (§5.16, already the guide's own answer),
-pair fishing (built, and not enough on its own), or editing §5.3.3's table,
-which is transcribed.
+**The far ground.** Now reachable, and the ways there are the three the guide
+offers: the engine (§5.16, built), pair fishing (§5.10, built), and a cheaper
+crossing (not built — it would mean editing a transcribed table). Neither of the
+first two is enough on its own in Era I, and that is correct: a sail-only boat
+with a partner's hold is a tie, and a motored boat is Era II. What is still
+unmeasured is a bot that reaches Era II, buys the engine, and plays three years
+of it — the harness runs Era I.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

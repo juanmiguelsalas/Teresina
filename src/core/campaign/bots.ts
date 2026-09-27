@@ -27,6 +27,8 @@
 import type { Rng } from '../rng.js'
 import {
   BLOCKS_PER_DAY,
+  ENGINE_PER_UNIT,
+  FUEL_PER_BLOCK,
   MIN_FISHING_BLOCKS,
   PAIR_DAYS_PER_WEEK,
   PAIR_FARTHEST,
@@ -336,6 +338,28 @@ export function blocksHome(state: GameState, profile: BotProfile): number {
 }
 
 /**
+ * How many fuel blocks to buy for a sortie, and whether to run the engine at all.
+ *
+ * §5.16 lets the player "sail instead when wind allows, to save fuel", which is
+ * the whole tension in the rule: the engine is 1 block a unit whatever the wind,
+ * but it costs 1 coin a block and it wears. Running it on a maestrale day
+ * spends fuel to do what the sails were already doing.
+ *
+ * So the engine is bought for the return leg, where the wind is the unknown,
+ * and not for the run out, where the bot can read the forecast. That is the
+ * same asymmetry as `dayHoldsRoundTrip`, and for the same reason: the forecast
+ * describes the start of the day, not the trip home.
+ */
+export function fuelToBuy(view: BotView, zone: ZoneId): number {
+  const state = view.state
+  if (!state.boat.hasEngine) return 0
+  const distance = ZONES[zone]?.distance ?? 1
+  // Enough to get home under engine (1 a unit, §5.16), which is the leg the
+  // forecast cannot vouch for. Out is under sail, which is free.
+  return distance * FUEL_PER_BLOCK
+}
+
+/**
  * The dearest a return block can be: a garbino (2 a unit) at strength 3 (+1).
  * A zone that cannot be afforded home at this rate is not a bolder option, it
  * is the one that ends the day at sea.
@@ -407,7 +431,9 @@ export function chooseZone(view: BotView, options: ZoneId[]): ZoneId {
   let best = reachable[0]!
   for (const zone of reachable) {
     const distance = ZONES[zone]!.distance
-    const affordable = dayHoldsRoundTrip(zone) || (pairPossible && distance === PAIR_FARTHEST)
+    const affordable =
+      dayHoldsRoundTrip(zone, view.state.boat.hasEngine) ||
+      (pairPossible && distance === PAIR_FARTHEST)
     if (affordable && appetite * 3 >= distance) best = zone
   }
   return best
@@ -460,12 +486,17 @@ export function shouldPair(view: BotView, zone: ZoneId, weekPairDays: number): b
  * which is a real constraint of §5.1 and §5.3.3 rather than a tuning knob, and
  * the reason §5.10's shared hold is the design's own answer to it.
  */
-function dayHoldsRoundTrip(zone: ZoneId): boolean {
+function dayHoldsRoundTrip(zone: ZoneId, hasEngine: boolean): boolean {
   const distance = ZONES[zone]?.distance ?? 1
   // Out is the cheap direction and home is the dear one, so the return rate is
   // what the plan has to survive.
-  return (
-    distance * TRAVEL_OUT_PER_UNIT + MIN_FISHING_BLOCKS + distance * worstBlocksPerUnit <=
-    BLOCKS_PER_DAY
-  )
+  //
+  // §5.16: under engine the return is 1 block a unit whatever the wind, calm
+  // included. That is the design's own answer to the far ground, and the reason
+  // the filter has a second form: at 1 a unit, largo is 3 out + 2 to fish + 3
+  // home = 8, which fits the day exactly. At the sail rate it is 14 and no day
+  // is long enough. The engine does not make the far ground safe, it makes it
+  // possible, and it costs 1 coin a block to run.
+  const back = hasEngine ? ENGINE_PER_UNIT : worstBlocksPerUnit
+  return distance * TRAVEL_OUT_PER_UNIT + MIN_FISHING_BLOCKS + distance * back <= BLOCKS_PER_DAY
 }

@@ -6,9 +6,15 @@ import {
   type SeaInput,
   type SeaStreams,
 } from '../../src/core/sea/sortie.js'
-import { createCampaignState, visitSquero } from '../../src/core/campaign/campaign.js'
+import {
+  createCampaignState,
+  paySortieCosts,
+  visitSquero,
+} from '../../src/core/campaign/campaign.js'
+import { installEngine } from '../../src/core/squero.js'
 import {
   chooseZone,
+  fuelToBuy,
   shouldPair,
   shouldSail,
   PROFILES,
@@ -453,5 +459,118 @@ describe('§5.10, the partner boat', () => {
     // But the hold is not bought for nothing: `largo` leaves 2 blocks of
     // fishing and 2 hauls cannot fill 20, so the pair does not reach it.
     expect(pick({ ...PROFILES.pro, pairsWithTonino: true })).not.toBe('largo')
+  })
+})
+
+describe('§5.16, the engine', () => {
+  const ZONES: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
+  const era2 = (): GameState => {
+    const state = createCampaignState({ seed: 'probe', bot: 'greedy', years: 1 })
+    state.era = 'e2'
+    state.cash = 500
+    return state
+  }
+  const pick = (state: GameState) =>
+    chooseZone(
+      {
+        state,
+        profile: PROFILES.greedy,
+        rng: dayStreams('probe', 0).events,
+        fleetRatio: 1,
+        visibleTension: 1,
+      },
+      ZONES,
+    )
+
+  // §5.16 is titled "Engine and fuel (Era II+)". Installing one in Era I is not
+  // a purchase a family can make, and the guide is not ambiguous about it.
+  it('cannot be installed before Era II', () => {
+    const state = createCampaignState({ seed: 'probe', bot: 'greedy', years: 1 })
+    state.era = 'e1'
+    state.cash = 500
+    expect(installEngine(state)).toBeNull()
+    expect(state.boat.hasEngine).toBe(false)
+  })
+
+  // §5.16: "Install cost 180 coins", careful 5 days HI −5, quick 2 days HI −10.
+  it('prices the install and the two options against the boat history', () => {
+    const state = era2()
+    const done = installEngine(state, 'careful')!
+    expect(done.coins).toBe(180)
+    expect(done.days).toBe(5)
+    expect(done.hiLoss).toBe(5)
+    expect(state.cash).toBe(320)
+    expect(state.boat.hasEngine).toBe(true)
+    expect(state.boat.hi.rigging).toBe(95)
+    // A fresh engine is whole, so §5.7.3's failure chance is 0.
+    expect(state.boat.condition.engine).toBe(100)
+  })
+
+  it('trades rigging history for days on the quick install', () => {
+    const state = era2()
+    const done = installEngine(state, 'quick')!
+    expect(done.days).toBe(2)
+    expect(done.hiLoss).toBe(10)
+    expect(state.boat.hi.rigging).toBe(90)
+  })
+
+  it('refuses a second engine and an install the family cannot spare', () => {
+    const state = era2()
+    expect(installEngine(state, 'careful')).not.toBeNull()
+    expect(installEngine(state, 'careful')).toBeNull() // already fitted
+
+    const poor = era2()
+    poor.cash = 200
+    expect(installEngine(poor, 'careful', 100)).toBeNull()
+    expect(poor.boat.hasEngine).toBe(false)
+  })
+
+  // The point of the whole rule. At the sail rate largo is 3 out + 2 to fish +
+  // 9 home = 14 blocks against a day of 8 (§5.1), so no filter that budgets
+  // honestly will ever let a boat go there. §5.16's engine is 1 a unit, which
+  // makes it 3 + 2 + 3 = 8, and the far ground becomes a choice.
+  it('is what makes the far ground reachable at all', () => {
+    const sailing = era2()
+    const motored = era2()
+    installEngine(motored, 'careful')
+
+    expect(pick(sailing)).not.toBe('largo')
+    expect(pick(motored)).toBe('largo')
+  })
+
+  // §5.16: "1 coin per block at sea with the engine running; the player may
+  // sail instead when wind allows, to save fuel". The fuel is bought for the
+  // return, which the forecast cannot vouch for, and not for the run out.
+  it('buys fuel for the leg home and charges for it', () => {
+    const state = era2()
+    installEngine(state, 'careful')
+    const view: BotView = {
+      state,
+      profile: PROFILES.greedy,
+      rng: dayStreams('probe', 0).events,
+      fleetRatio: 1,
+      visibleTension: 1,
+    }
+    expect(fuelToBuy(view, 'sotto_costa')).toBe(1)
+    expect(fuelToBuy(view, 'mezzo')).toBe(2)
+    expect(fuelToBuy(view, 'largo')).toBe(3)
+
+    // A boat with no engine sails, and buys nothing.
+    const sailOnly = era2()
+    expect(fuelToBuy({ ...view, state: sailOnly }, 'largo')).toBe(0)
+  })
+
+  // The fuel is money the household does not have, and §5.12.3 charges living
+  // costs before the cambiali, so buying a crossing out of the note is a strike
+  // waiting to happen. The cost has to be charged, not merely chosen.
+  it('charges the fuel before the boat leaves', () => {
+    const state = createCampaignState({ seed: 'probe', bot: 'greedy', years: 1 })
+    state.cash = 100
+    // 2 for provisions (§5.12.2) and 3 blocks of fuel at 1 (§5.16).
+    expect(paySortieCosts(state, 'standard', 3)).toBe(5)
+    expect(state.cash).toBe(95)
+    // A sailing boat pays only the provisions.
+    expect(paySortieCosts(state, 'standard')).toBe(2)
+    expect(state.cash).toBe(93)
   })
 })

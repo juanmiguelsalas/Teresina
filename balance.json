@@ -385,6 +385,18 @@
     },
     "$demandNote": "prologue runs on Era I numbers (it is 1948); the epilogue runs on Era IV. validate-rules asserts every EraId has a row, because a missing row means a silent fallback to e1 and the epilogue being balanced as if it were 1948."
   },
+  "engine": {
+    "$note": "§5.16, Era II+. The travel and failure rules were already in the sea loop (engineRunning, travelCost's engine branch, §5.7.3's per-sortie failure chance), so what is missing is the purchase: an install the family can choose, and fuel it has to buy before every sortie. The engine is the design's own answer to the far ground, and the campaign measurement says it is needed: 8 blocks of day against 3 units each way (§5.1, §5.3.3) leaves a sail-only boat 2 blocks to fish at largo, which no hold can be filled with. `installDays` is what separates the careful squero option from the quick mechanic, and it is the same shape of trade as every other commission in §5.8.",
+    "installCost": 180,
+    "carefulInstallDays": 5,
+    "quickInstallDays": 2,
+    "carefulRiggingHiCost": 5,
+    "quickRiggingHiCost": 10,
+    "fuelPerBlock": 1,
+    "failureBase": 60,
+    "blocksPerUnit": 1,
+    "$blocksPerUnitNote": "§5.3.3: any wind, with the engine running, is 1 block a unit, and calm has no effect. This is the number that makes the far ground reachable: at 1 a unit largo is 3 out + 2 to fish + 3 home = 8, which fits a day (§5.1) exactly, and at the sail rate it is 14 and no day is long enough. The engine does not make the far water safe, it makes it possible, and fuelPerBlock is what it costs."
+  },
   "economy": {
     "$note": "§5.12. Coins have constant purchasing power across eras; lire are cosmetic only.",
     "lireRate": {
