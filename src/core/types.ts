@@ -660,6 +660,7 @@ export type EmittedEvent =
   | { type: 'ARRIVED'; crates: number; beforeMarket: boolean }
   | { type: 'FORCED_RETURN'; reason: string }
   | { type: 'ENGINE_FAILED' }
+  | { type: 'FUEL_SPENT'; coins: number; fuel: number; block: number }
   | { type: 'BANK_SHIFT'; group: string; delta: number; health: number }
 
 /** §5.6.3 step 2: the fleet signal shown at dawn, in the player's words. */

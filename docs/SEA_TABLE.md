@@ -9,6 +9,15 @@ same sweep under its older name. `npm run rules:check` validates the tables the
 loop is driven by, and `npm run sim -- --era=e1 --bot=<bot> --runs=2000` is the
 campaign harness of §14.2, which hangs the §14.3 targets off `balance.json`.
 
+**`--engine` fits §5.16's engine and fuels it**, which is the only way to
+measure the far ground: `largo` is 3 blocks out and 3 back, so a sail-only boat
+has nothing left to fish with and records 0.00 hauls in every season. The flag
+exists because `makeState` hardcoded `hasEngine: false` and `fuel: 0`, so until
+it was added every sea cell in the harness was a sail-only boat and the engine —
+the design's own answer to the far water — was unmeasurable. It is fuelled
+generously on purpose: the question is what the hull can do, not whether the
+family can afford the diesel.
+
 ## What is implemented
 
 | Section                                                            | Where                                  |
@@ -125,6 +134,22 @@ risk, and as built it is simply worse. The candidates, in order of how little
 design they disturb: more blocks per day, a cheaper bora outbound, or base
 weights that make the far zones pay. **Your call.**
 
+**There is a fourth candidate, and it is the guide's own.** §5.16's engine is
+"1 block per unit regardless of wind" both ways, which turns `largo` from 3 out
+
+- 3 back + margin into 3 + 3 exactly — six blocks and two to fish. Measured with
+  `npm run sim -- --sea --engine`, spring goes from **0.00 to 1.43 hauls**. It
+  was in the rules and inert: `blocksHome` sized the run home with `engine: false`
+  hardcoded, so the one function that decides whether to turn around never saw it.
+  That is fixed, and the fuel was never drawn down either — §5.16 prices it per
+  block and lets the player sail to save it, but the quantity was only ever tested
+  `> 0`, so buying fuel for the run home bought an engine for the whole day.
+
+It does not close the question, though. Under power the policy drops the margin
+— correctly, since every wind is one block — and stranding goes from 1.5% inshore
+to 37.8%. The engine makes the far ground _reachable_; it does not make it
+_safe_, and removing the margin removes the thing that was keeping boats home.
+
 **§5.12.5 is missed.** The guide targets a sortie gross of 30–50 coins in
 spring/autumn; a `mezzo` day returns 28.9 in spring and 12.9 in autumn. Note
 this is with a deliberately naive policy that never sells, never picks a zone for
@@ -134,8 +159,9 @@ against this number until §5.6 is in.
 
 ## Verification
 
-- 71 sea-loop tests, including a regression for each of the five dead ends found
-  while building it (all five were verified to fail when reintroduced).
+- 76 sea-loop tests, including a regression for each of the five dead ends found
+  while building it and for §5.16's engine and fuel (all seven were verified to
+  fail when reintroduced).
 - The season decks' mean tension comes out at 0.60 / 0.30 / 1.17 / 1.30,
   matching the values §5.2.2 quotes, which is the strongest available evidence
   that the transcription is correct.

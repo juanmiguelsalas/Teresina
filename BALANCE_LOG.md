@@ -673,6 +673,101 @@ travel costs eat the far water's day before there is time to fish it.
 
 ---
 
+## `largo` is arithmetic, and the engine is the only answer — but it was blind
+
+**Reason.** The paragraph above leaves `largo` at 0.00 hauls and calls it a
+tuning problem. It is not. At distance 3 the median crossing is 3 blocks out and
+3 back, which is 6 of an 8-block day before a single haul; add any margin and
+the policy is under water on arrival. Worked through every wind in §5.3.3, with
+the engine too:
+
+| zone          | out | run home | margin 3 | blocks left to fish |
+| ------------- | --- | -------- | -------- | ------------------- |
+| `sotto_costa` | 1   | 4        | yes      | 3                   |
+| `mezzo`       | 2   | 5        | yes      | 1                   |
+| `largo`       | 3   | 6        | no       | **0**               |
+
+The engine does not help either, **in that table**, because `blocksHome` read
+`engine: false` on every call. §5.3.3's last row — "Any, with engine running:
+1 block" both ways — was implemented in `travelCost` and never consulted by the
+one function that decides whether to turn around. So an engine boat sized its
+run home as though it were still under sail, kept a margin against winds the
+engine makes irrelevant, and turned around at largo on arrival: the trip §5.16
+was written to make possible.
+
+**Fixed**, and `engineRunning` is now read from the same place `travel` reads
+it. The margin does not apply under power, because there is nothing to cover.
+
+**Second thing, found by making the engine measurable at all.** Nothing could
+measure it: `makeState` hardcoded `hasEngine: false` and `fuel: 0`, so every
+sea cell in the harness was a sail-only boat and `--engine` did not exist. Added.
+With it, largo goes from **0.00 to 1.43 hauls** in spring — the far ground works
+exactly as §5.16 says it should.
+
+**And the fuel was a number wearing a boolean's clothes.** §5.16 prices fuel at
+"1 coin per block at sea with the engine running" and adds "the player may sail
+instead when wind allows, to save fuel". The second clause is what makes the
+first a running quantity, and it was never drawn down: `fuel` was set once at
+`PREP_SORTIE` and only ever tested `> 0`. `fuelToBuy` sizes fuel for the run
+home alone, so a boat that bought exactly enough to get back ran its engine for
+the entire day for the price of the run home — the engine was free above the
+return leg.
+
+The **money** is not charged in the sea loop: `paySortieCosts` already debits it
+up front, on the reading that the family decides how much of the crossing to pay
+for before it leaves, and charging again per block would bill twice for one
+rule. What the sea loop now owes is the **draw-down**, so the quantity bought is
+the quantity available, and a boat that runs dry drops back to its sails
+mid-sortie. This is the only place the two halves of §5.16 are joined up.
+
+**Result.** `largo` under power, 400 runs a cell, seed `base`, spring row:
+
+| zone          | sail: hauls | sail: stranded | engine: hauls | engine: stranded |
+| ------------- | ----------- | -------------- | ------------- | ---------------- |
+| `sotto_costa` | 3.14        | 1.5%           | 6.03          | 37.8%            |
+| `mezzo`       | 0.85        | 2.8%           | 3.64          | 39.3%            |
+| `largo`       | **0.00**    | 15.8%          | **1.43**      | 29.5%            |
+
+Sail numbers are Era I, where no engine exists and `largo` is correctly
+unreachable. **This is not a rebalance** — it is a dead rule found and
+implemented, in the era the guide puts it in. Note what it costs: under power
+the policy keeps margin-free and works the day, and stranding goes from 1.5% to
+37.8% inshore. Removing the margin removes the thing that was keeping boats
+home, and the engine does not replace it — it only makes the return cost
+predictable, and predictable is not the same as short.
+
+**Measured and rejected: a margin priced per distance unit.** The reasoning is
+real — §5.3.3 charges a wind turn per unit, so a boat 3 units out stands to lose
+3 blocks, and a flat margin hands the inshore boat three times the cover the
+offshore boat gets. It was implemented and swept at 0/1/2/3, and it is **worse**:
+
+| shape               | in 5–8 | in 2–4 hauls | `largo` stranded |
+| ------------------- | ------ | ------------ | ---------------- |
+| flat 3 (kept)       | 73.4%  | 36.5%        | 19.1%            |
+| 1 per distance unit | 61.8%  | 25.4%        | ~25%             |
+| 2 per distance unit | 72.1%  | 20.3%        | 19.1%            |
+| 3 per distance unit | 68.5%  | 28.4%        | 19.1%            |
+
+It buys `largo` about five points of stranding and charges the inshore and
+middle grounds far more than that, because it double-counts distance — which
+`distanceFromPort * perUnit` has already paid for. The flat number stays, and
+the reasoning for the per-unit shape is recorded in `policy.ts` so the next
+reader does not have to re-derive it.
+
+**Guards.** Four tests in `sea-loop.test.ts`: the engine boat works `largo` and
+the sail boat does not; fuel burns exactly `FUEL_PER_BLOCK` per block under
+power and the total matches the blocks spent; no fuel is drawn under sail
+whatever the boat does; and a boat that fuelled one block ends the sortie dry.
+Verified by putting both regressions back — the fuel guard fails two tests, the
+engine-blind `blocksHome` fails one.
+
+**Still not resolved.** `largo` under sail is 0.00 hauls and 15.8–53.8% stranded,
+and under power it strands 29.5% in spring. The engine makes the far ground
+reachable; it does not make it safe. That is a question about Era II, and the
+harness cannot play Era II end to end yet.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

@@ -31,7 +31,7 @@ import {
   escortChance,
 } from '../../src/core/sea/fleet.js'
 import { Rng } from '../../src/core/rng.js'
-import { PAIR_STORM_MULTIPLIER } from '../../src/core/balance.js'
+import { FUEL_PER_BLOCK, PAIR_STORM_MULTIPLIER } from '../../src/core/balance.js'
 import {
   RNG_STREAMS,
   type Action,
@@ -871,5 +871,61 @@ describe('default policy', () => {
     if (h.state.sortie?.pendingStorm) {
       expect(defaultPolicy(h.state, h.context)?.type).toBe('STORM_CHOICE')
     }
+  })
+
+  // §5.3.3's last row: with the engine running every wind is one block, so
+  // there is nothing for a margin to cover. `blocksHome` read `engine: false`
+  // unconditionally, which made an engine boat size the run home as though it
+  // were still under sail — and then turn around early on the trip the engine
+  // exists to make possible.
+  it('works the far ground with the engine and not without it', () => {
+    // §5.3.3's last row: with the engine running every wind is one block, so
+    // there is nothing for a margin to cover. `blocksHome` read `engine: false`
+    // unconditionally, which made an engine boat size the run home as though it
+    // were still under sail — and turn around on arrival at largo, the trip the
+    // engine exists to make possible.
+    const hauls = (engine: boolean): number => {
+      const h = makeDay()
+      h.state.boat.hasEngine = engine
+      const run = runSortie(input(h), { ...PREP('largo'), fuel: 20 })
+      return run.emitted.filter((e) => e.type === 'HAUL_DRAWN').length
+    }
+    expect(hauls(true)).toBeGreaterThan(0)
+    expect(hauls(false)).toBe(0)
+  })
+})
+
+describe('§5.16 fuel', () => {
+  // "1 coin per block at sea with the engine running" and "the player may sail
+  // instead when wind allows, to save fuel". The second clause is what makes
+  // the first a running quantity, and it was never drawn down: fuel was set
+  // once at prep and only ever tested `> 0`, so `fuelToBuy` sizing fuel for
+  // the run home bought an engine for the whole day.
+  it('is drawn down one block at a time under the engine', () => {
+    const h = makeDay()
+    h.state.boat.hasEngine = true
+    const run = runSortie(input(h), { ...PREP('mezzo'), fuel: 20 })
+    const burns = run.emitted.filter((e) => e.type === 'FUEL_SPENT')
+    expect(burns.length).toBeGreaterThan(0)
+    // §5.16: one coin per block, so every burn is exactly one block's worth and
+    // the total is the blocks the boat spent under power.
+    for (const b of burns) expect(b.coins).toBe(FUEL_PER_BLOCK)
+    expect(run.state.sortie?.fuel).toBe(20 - burns.length)
+  })
+
+  it('is not drawn down under sail, however far the boat goes', () => {
+    const h = makeDay()
+    const run = runSortie(input(h), { ...PREP('largo'), fuel: 5 })
+    expect(run.emitted.filter((e) => e.type === 'FUEL_SPENT')).toHaveLength(0)
+    expect(run.state.sortie?.fuel).toBe(5)
+  })
+
+  it('leaves the engine dead once the boat has burnt what it bought', () => {
+    // A boat that fuelled for a single block cannot keep going under power, and
+    // `engineRunning` reads `fuel > 0`, so it drops back to the sails mid-day.
+    const h = makeDay()
+    h.state.boat.hasEngine = true
+    const run = runSortie(input(h), { ...PREP('sotto_costa'), fuel: 1 })
+    expect(run.state.sortie?.fuel).toBe(0)
   })
 })

@@ -59,6 +59,7 @@ import {
   STORM as STORM_BALANCE,
   BOAT as BOAT_BALANCE,
   CATCH as CATCH_BALANCE,
+  FUEL_PER_BLOCK,
   canSail as balanceCanSail,
   gearDrawMod,
   sailPenaltyPer,
@@ -286,6 +287,7 @@ function drawNextCard(sortie: SortieState, streams: SeaStreams): string | null {
  * out, or the crew is done. Either way the caller must stop spending.
  */
 function spendBlock(
+  state: GameState,
   sortie: SortieState,
   streams: SeaStreams,
   duringHaul: boolean,
@@ -306,6 +308,29 @@ function spendBlock(
   sortie.block += 1
   sortie.revealed.push(cardId)
   emitted.push({ type: 'CARD_REVEALED', cardId, block: sortie.block })
+
+  // §5.16: "1 coin per block at sea with the engine running" — and "the player
+  // may sail instead when wind allows, to save fuel". The second clause is what
+  // makes the first a running quantity, and it was never drawn down: `fuel` was
+  // set once at prep and only ever tested `> 0`, so it was a boolean wearing a
+  // number's clothes. `fuelToBuy` sizes fuel for the run home alone, and a boat
+  // that bought exactly that much ran its engine for the entire day.
+  //
+  // The money is NOT charged here. `paySortieCosts` already debits the fuel up
+  // front, on the reading that the family decides how much of the crossing to
+  // pay for before it leaves; charging again per block would bill twice for one
+  // rule. What the sea loop owes is the draw-down, so that the quantity bought
+  // is the quantity available, and a boat that runs dry loses the engine
+  // mid-sortie and falls back on the sails it has.
+  if (engineRunning(state.boat, sortie) && sortie.fuel > 0) {
+    sortie.fuel = Math.max(0, sortie.fuel - FUEL_PER_BLOCK)
+    emitted.push({
+      type: 'FUEL_SPENT',
+      coins: FUEL_PER_BLOCK,
+      fuel: sortie.fuel,
+      block: sortie.block,
+    })
+  }
 
   // §5.1: past the end of B7 the boat is at sea overnight. +3 once, then +1
   // for every block after that.
@@ -461,7 +486,7 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
       }
       const before = sortie.block
       // Travel is the one thing that may run past the end of the day.
-      const ok = spendBlock(sortie, streams, false, true, emitted)
+      const ok = spendBlock(state, sortie, streams, false, true, emitted)
       if (!ok) {
         // A storm is a suspension, not a stall: the sortie resumes when the
         // player answers. Only a crew that cannot sail counts as stalled, and
@@ -666,7 +691,7 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
 
   // A haul costs one block, and the card is revealed before anything is drawn.
   // No overtime: you cannot fish at night.
-  if (!spendBlock(sortie, streams, true, false, emitted)) {
+  if (!spendBlock(state, sortie, streams, true, false, emitted)) {
     if (!sortie.pendingStorm) {
       emitted.push({ type: 'HAUL_ABORTED', reason: 'no blocks left' })
     }

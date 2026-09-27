@@ -66,6 +66,12 @@ const CSV_PATH = flag('csv')
 const ONLY_SEASON = flag('season') as Season | undefined
 const ONLY_ZONE = flag('zone') as ZoneId | undefined
 const AS_JSON = on('json')
+// §5.16's engine is the design's own answer to the far ground, and until this
+// flag existed nothing could measure it: `makeState` hardcoded `hasEngine:
+// false` and `fuel: 0`, so every sea cell was a sail-only boat. `--engine`
+// fits the engine and fuels it generously, because the question here is what
+// the hull can do, not whether the family can afford the diesel.
+const WITH_ENGINE = on('engine')
 
 const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter']
 const ZONES_FISHING: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
@@ -221,7 +227,7 @@ function makeState(seed: string, year: number, season: Season, day: number): Gam
       condition: { hull: 100, rigging: 100, sails: 100, paint: 100, gear: 100, engine: 100 },
       hi: { hull: 100, rigging: 100, sails: 100, paint: 100 },
       hold: 10,
-      hasEngine: false,
+      hasEngine: WITH_ENGINE,
       hasIceBox: false,
       hasRadio: false,
       gearType: 'net',
@@ -274,7 +280,8 @@ function seaRun(zone: ZoneId, season: Season, i: number): RunRow {
     crew: [...CREW],
     paired: false,
     provisions: 'standard',
-    fuel: 0,
+    // Far enough to finish the run home in the worst wind §5.3.3 allows.
+    fuel: WITH_ENGINE ? ZONES_FISHING[ZONES_FISHING.length - 1]!.length * 4 : 0,
   }
   const emitted = [...seaStep(input, prep).emitted]
   row.hauls += 1
@@ -331,7 +338,7 @@ function sweep(): Cell[] {
   const zones = ONLY_ZONE ? [ONLY_ZONE] : ZONES_FISHING
   return seasons.flatMap((season) =>
     zones.map((zone) => ({
-      label: `${season} ${zone}`,
+      label: `${season} ${zone}${WITH_ENGINE ? ' +engine' : ''}`,
       rows: range(RUNS, (i) => seaRun(zone, season, i)),
     })),
   )

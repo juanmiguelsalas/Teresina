@@ -28,9 +28,9 @@ import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.
  *
  * | margin | sorties in §14.3's 5–8 | stranded |
  * | ------ | ----------------------- | -------- |
- * | 1      | 48.8%                    | 32.2%    |
- * | 2      | 64.8%                    | 22.2%    |
- * | 3      | 73.1%                    | 16.4%    |
+ * | 1      | 49.0%                    | 32.9%    |
+ * | 2      | 64.9%                    | 22.3%    |
+ * | 3      | 73.4%                    | 19.1%    |
  * | 6      | 42.4%                    | 13.7%    |
  *
  * One block cannot cover a turn of the wind when a garbino at strength 3 costs
@@ -39,6 +39,15 @@ import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.
  * hauls band collapses instead — at 6 the policy returns before it has caught
  * anything. Three is the widest safe day that still leaves the boat time to
  * work, and it is read from `balance.json` because it is a number to tune.
+ *
+ * **A margin priced per distance unit was tried and is worse.** The reasoning
+ * for it is real — §5.3.3 charges a wind turn per unit, so a boat 3 units out
+ * stands to lose 3 blocks, not 1 — but it double-counts distance, which the
+ * bare `distanceFromPort * perUnit` has already paid. Measured at 1 per unit it
+ * gave 61.8% in the blocks band and 25.4% in the hauls band, against this
+ * number's 73.4% and 36.5%: it bought `largo` about five points of stranding
+ * and charged the inshore and middle grounds far more than that. The sweep is
+ * in BALANCE_LOG.md.
  */
 const DEFAULT_RESERVE = RETURN_RESERVE_BLOCKS
 
@@ -105,12 +114,18 @@ export const defaultPolicy: Policy = (state, _context) => {
 function blocksHome(state: GameState): number {
   const sortie = state.sortie
   if (!sortie) return 0
+  // §5.3.3's last row: with the engine running every wind costs one block, so
+  // there is nothing to cover and the margin is zero. Reading `engine: false`
+  // unconditionally, as this did, made an engine boat size its reserve for a
+  // sailboat's run home and turn around early on the trip the engine exists to
+  // make possible.
+  const engine = state.boat.hasEngine && sortie.fuel > 0 && !sortie.engineFailed
   const perUnit = travelCost(sortie.prevailingWind, 'back', {
-    engine: false,
-    sailing: true,
+    engine,
+    sailing: !engine,
     sailPenaltyBlocks: 0,
   }).blocks
-  return sortie.distanceFromPort * perUnit + DEFAULT_RESERVE
+  return sortie.distanceFromPort * perUnit + (engine ? 0 : DEFAULT_RESERVE)
 }
 
 /** Keep the valuable fish first: hold space is the scarce resource, not fish. */

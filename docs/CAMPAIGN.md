@@ -378,6 +378,41 @@ catches **zero** hauls — not this lever, but the `rules:check` warning about
 needing 12 blocks of an 8-block day that has been in the output from the start.
 The travel costs eat the far water's day before there is time to fish it.
 
+### `largo` was never a tuning problem, and the engine was blind
+
+That last sentence was half a conclusion. `largo` is 3 blocks out and 3 back in
+the median wind — 6 of an 8-block day before a haul — so **no margin value makes
+it fishable**. The engine is the answer, and §5.16's engine is "1 block per unit
+regardless of wind" both ways, which makes it 3 + 3 exactly and leaves two blocks
+to fish.
+
+It could not do that, because `blocksHome` read `engine: false` on every call.
+§5.3.3's last row was implemented in `travelCost` and never consulted by the one
+function that decides whether to turn around, so an engine boat kept a margin
+against winds the engine makes irrelevant and turned around at largo on arrival.
+
+**And it could not be measured at all**: `makeState` hardcoded `hasEngine: false`
+and `fuel: 0`, so every sea cell in the harness was a sail-only boat. There is
+now a `--engine` flag. With it, spring `largo` goes **0.00 → 1.43 hauls**.
+
+Making it measurable turned up a second dead rule. §5.16 prices fuel at "1 coin
+per block" and adds "the player may sail instead when wind allows, to save
+fuel" — and the second clause is what makes the first a running quantity. It was
+never drawn down: `fuel` was set once at prep and only ever tested `> 0`, so
+`fuelToBuy` sizing fuel for the run home bought an engine for the whole day. The
+sea loop now draws the quantity down (the money was already charged up front by
+`paySortieCosts`, and charging twice would bill one rule twice), so a boat that
+runs dry drops back to its sails mid-sortie.
+
+A margin priced **per distance unit** was also tried, on the real argument that
+§5.3.3 charges a wind turn per unit. It measured worse (61.8% in the blocks band
+and 25.4% in the hauls band, against 73.4% / 36.5%) because it double-counts
+distance the bare travel cost has already paid. The flat number stays.
+
+The engine does not make the far water safe, only reachable: dropping the margin
+under power takes inshore stranding from 1.5% to 37.8%. That is Era II, and the
+harness cannot play Era II end to end yet.
+
 ## The sortie table is _not_ why Era I's cash gap fails
 
 That looked like one problem — over-fishing near, a greedy bot earning 34% more,
