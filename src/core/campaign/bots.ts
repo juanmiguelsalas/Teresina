@@ -25,7 +25,15 @@
  * than changing a bot's character.
  */
 import type { Rng } from '../rng.js'
-import { BLOCKS_PER_DAY, holdCapacity } from '../balance.js'
+import {
+  BLOCKS_PER_DAY,
+  MIN_FISHING_BLOCKS,
+  PAIR_DAYS_PER_WEEK,
+  PAIR_FARTHEST,
+  PARTNERSHIP_TO_OFFER,
+  TRAVEL_OUT_PER_UNIT,
+  holdCapacity,
+} from '../balance.js'
 import type { Action, CatchCard, GameState, ZoneId } from '../types.js'
 import { ZONES, hullPenalty } from '../sea/catch.js'
 import { travelCost, WEATHER_CARDS } from '../sea/weather.js'
@@ -408,19 +416,6 @@ export function chooseZone(view: BotView, options: ZoneId[]): ZoneId {
 }
 
 /**
- * How far §5.10's shared hold reaches.
- *
- * One unit further than a solo boat clears, and no further: `mezzo` at 4
- * blocks of travel leaves 4 to fish, which a 20-crate hold and a 7-card haul
- * can actually fill. `largo` at 6 leaves 2, and two hauls of 8 do not fill 20,
- * so the hold is bought and never used — §5.10's terms paid for nothing.
- */
-const PAIR_FARTHEST = 2
-
-/** Blocks the boat must find at sea before the turn, or it is out all night. */
-const MIN_FISHING_BLOCKS = 2
-
-/**
  * §5.10: whether the boat goes out as a pair, given the zone it is heading for.
  *
  * The guide's conditions, all of them load-bearing:
@@ -449,12 +444,6 @@ export function shouldPair(view: BotView, zone: ZoneId, weekPairDays: number): b
   return (ZONES[zone]?.distance ?? 0) >= 2
 }
 
-/** §5.10: "up to 2 per week". */
-const PAIR_DAYS_PER_WEEK = 2
-
-/** §5.10: "offered at dawn if partnership >= 40". */
-const PARTNERSHIP_TO_OFFER = 40
-
 /**
  * Whether one day can hold the round trip to `zone` and still leave time to
  * fish.
@@ -482,6 +471,3 @@ function dayHoldsRoundTrip(zone: ZoneId): boolean {
     BLOCKS_PER_DAY
   )
 }
-
-/** A block of travel out, at the median cost rather than the worst. */
-const TRAVEL_OUT_PER_UNIT = 1

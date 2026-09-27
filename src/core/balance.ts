@@ -99,6 +99,32 @@ export const distanceWeight = (distance: number): number => {
 export const PAIR_SHARED_HOLD: number = balance.zones.pair.sharedHold
 export const PAIR_VALUE_SHARE: number = balance.zones.pair.valueShare
 export const PAIR_STORM_MULTIPLIER: number = balance.zones.pair.stormDamageMultiplier
+
+/** §5.10's shared hold, measured in distance: how far it is worth going. */
+export const PAIR_FARTHEST: number = balance.zones.pair.farthest
+
+/**
+ * The hauls a day has to leave room for, or the boat is out all night (§5.1).
+ *
+ * Next to `day.blocksPerDay` on purpose: a longer day without a longer
+ * reservation stops being a decision about distance and becomes a decision
+ * about idling.
+ */
+export const MIN_FISHING_BLOCKS: number = balance.zones.minFishingBlocks
+
+/** §5.10: "up to 2 per week", and "offered at dawn if partnership >= 40". */
+export const PAIR_DAYS_PER_WEEK: number = balance.zones.pair.daysPerWeek
+export const PARTNERSHIP_TO_OFFER: number = balance.zones.pair.partnershipToOffer
+
+/**
+ * A block of travel out, at §5.3.3's median rather than its worst.
+ *
+ * The filter prices the dear direction at the worst rate and this one at the
+ * median, because a boat plans to get out in the usual wind and comes home in
+ * whatever it finds. Both numbers are here so the asymmetry is visible rather
+ * than a pair of literals that look like an oversight.
+ */
+export const TRAVEL_OUT_PER_UNIT: number = balance.zones.travelOutPerUnit
 export const LOW_HEALTH_BONUS: number = balance.catch.lowHealthBonus
 export const LOW_HEALTH_THRESHOLD: number = balance.catch.lowHealthThreshold
 export const MAX_SEA_BLOCKS: number = balance.limits.maxSeaBlocks

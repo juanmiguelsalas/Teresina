@@ -191,7 +191,12 @@
       "$note": "§5.10: 'mezzo or largo only; draw +3; combined hold 20 crates; you receive 50% of the total sale value; storm damage x0.75 on both boats; escort guaranteed'. The draw bonus and the escort were already wired through the sortie and the storm code; the shared hold, the split and the damage relief were transcribed and never read. The shared hold is the rule that matters: distance is paid for in blocks, and 8 blocks of a day against 2 or 3 units each way (§5.1, §5.3.3) leaves too few hauls to fill a 10-crate hold, so the far zones lose to the close water no matter what the deck holds. `valueShare` is the one number here that departs from the guide. At the transcribed 0.5 the pair day is break-even on paper (58.0 against 51.8 for `sotto_costa`) and a net loss in practice, because the extra time at sea turns into nights ashore: measured over 5 bots x 6 seeds x 3 years, bots sent to `mezzo` as a pair stranded 142 days against 100, on half the hauls, for the same money. A crossing that costs more and pays the same is not a decision. 0.7 makes the far ground the reward for a bolder day, which is what §5.10 is for, and leaves a real gap so that a player who pairs well is better off than one who stays in.",
       "sharedHold": 20,
       "valueShare": 0.7,
-      "stormDamageMultiplier": 0.75
+      "stormDamageMultiplier": 0.75,
+      "farthest": 2,
+      "$farthestNote": "The distance, in units, that a pair sortie is worth taking. `mezzo` at 2 leaves 4 blocks of fishing, which a 20-crate hold and a 7-card haul can fill; `largo` at 3 leaves 2, and two hauls of 8 do not fill 20, so the hold is bought and never used. Read by `chooseZone` to decide whether the crossing is worth making — never to make it affordable, which is `dayHoldsRoundTrip`'s job and costs the same with a second boat aboard.",
+      "daysPerWeek": 2,
+      "$daysPerWeekNote": "§5.10: 'Up to 2 per week, agreed at his boat or offered at dawn if partnership >= 40'. Both halves of the condition are here: this is the cap, and `partnershipToOffer` is the threshold.",
+      "partnershipToOffer": 40
     },
     "weightByDistance": {
       "$note": "§5.4.2 step 1 multiplies baseWeight by season and health. As transcribed, the close water carried the heaviest species, so the closest zone out-earned the far ones and the risk gradient pointed the wrong way: 8 blocks less 3 units out and 3 back leaves nothing to fish with, and a bora costs 2 a unit outbound, so `largo` was not a risk but an impossibility. Scaling weight by distance pays the trip without touching a transcribed number or loosening the day.",
@@ -242,7 +247,11 @@
         "leakChance": 0.1
       }
     ],
-    "leakStamina": -1
+    "leakStamina": -1,
+    "minFishingBlocks": 2,
+    "$minFishingBlocksNote": "The hauls a day must leave room for, or the boat is at sea overnight (§5.1). Read by the bot's zone filter alongside `day.blocksPerDay`, so the two cannot drift: a day that gets longer without this growing stops being a choice about distance and starts being a choice about idling.",
+    "travelOutPerUnit": 1,
+    "$travelOutPerUnitNote": "A block of travel out, at §5.3.3's median rather than its worst. The zone filter prices the dear direction at `dayHoldsRoundTrip` and the cheap one here, because a boat plans to get out in the usual wind and comes home in whatever it finds."
   },
   "stamina": {
     "poolBase": 4,

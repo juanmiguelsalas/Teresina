@@ -4,8 +4,10 @@ What `src/core/sea` implements, and the places where the guide did not say
 enough to build it without a decision. Everything below is a question for the
 author, not a change I made to the design.
 
-`npm run sea:sim` reproduces every number here. `npm run rules:check` validates
-the tables the loop is driven by.
+`npm run sim -- --sea` reproduces every number here; `npm run sea:sim` is the
+same sweep under its older name. `npm run rules:check` validates the tables the
+loop is driven by, and `npm run sim -- --era=e1 --bot=<bot> --runs=2000` is the
+campaign harness of §14.2, which hangs the §14.3 targets off `balance.json`.
 
 ## What is implemented
 

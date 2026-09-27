@@ -113,6 +113,8 @@ interface BalanceFile {
   zones: {
     holdCapacity: Record<string, { fish: number; dredge: number }>
     hullHoldPenalty: Array<{ minCondition: number; hold: number; leakChance: number }>
+    pair: { sharedHold: number; valueShare: number; stormDamageMultiplier: number }
+    weightByDistance: Record<string, number>
   }
   stamina: { poolBase: number; poolPerCrew: number }
   fleet: {
@@ -129,6 +131,7 @@ interface BalanceFile {
   economy: { livingPerSeason: Record<string, number> }
   targets: {
     sortieLength: { blocksMin: number; blocksMax: number; haulsMin: number; haulsMax: number }
+    era1?: Record<string, { min?: number; max?: number }>
   }
   limits: { maxSeaBlocks: number }
 }
@@ -396,6 +399,92 @@ if (bal.day.blocksPerDay < t.blocksMax) {
   fail(
     `targets.sortieLength: wants up to ${t.blocksMax} blocks but a day only has ${bal.day.blocksPerDay}`,
   )
+}
+for (const [key, band] of Object.entries(bal.targets.era1 ?? {})) {
+  const b = band as { min?: number; max?: number }
+  if (b.min !== undefined && b.max !== undefined && b.min >= b.max) {
+    fail(`targets.era1.${key}: min ${b.min} >= max ${b.max}, so no run could pass`)
+  }
+  for (const edge of ['min', 'max'] as const) {
+    const v = b[edge]
+    if (v !== undefined && (v < 0 || v > 1)) {
+      fail(`targets.era1.${key}.${edge}: ${v} is not a rate between 0 and 1`)
+    }
+  }
+}
+
+// --- balance ranges (§14.4) ------------------------------------------------
+//
+// Every tunable that the guide marks [TUNE], or that a campaign proved is
+// sensitive, gets a range here. A number outside its range is a mistake in the
+// edit, not a design decision, and the mistake is one nobody notices until a
+// hundred seeds have been spent on it.
+
+const RANGES: Array<[string, number | undefined, number, number]> = [
+  ['day.blocksPerDay', bal.day.blocksPerDay, 4, 16],
+  ['day.forecastRevealed', bal.day.forecastRevealed, 1, bal.day.forecastTop],
+  ['storm.triggerTension', bal.storm.triggerTension, 6, 16],
+  ['storm.squallTension', bal.storm.squallTension, 3, bal.storm.triggerTension],
+  ['storm.scarThreshold', bal.storm.scarThreshold, 1, 30],
+  ['travel.canSailMinCondition', bal.travel.canSailMinCondition, 1, 90],
+  ['stamina.poolBase', bal.stamina.poolBase, 0, 20],
+  ['stamina.poolPerCrew', bal.stamina.poolPerCrew, 0, 10],
+  ['fleet.thresholdMin', bal.fleet.thresholdMin, 0, 20],
+  ['fleet.thresholdMax', bal.fleet.thresholdMax, bal.fleet.thresholdMin + 1, 30],
+  ['bank.fleetPressure.prologue', bal.bank.fleetPressure.prologue, 0, 30],
+  ['bank.fleetPressure.e1', bal.bank.fleetPressure.e1, 0, 30],
+  ['zones.pair.sharedHold', bal.zones.pair.sharedHold, 10, 60],
+  ['zones.pair.valueShare', bal.zones.pair.valueShare, 0.1, 1],
+  ['zones.pair.stormDamageMultiplier', bal.zones.pair.stormDamageMultiplier, 0.1, 1],
+]
+for (const [name, value, min, max] of RANGES) {
+  if (value === undefined) {
+    fail(`balance ${name}: missing`)
+  } else if (value < min || value > max) {
+    fail(`balance ${name}: ${value} outside [${min}, ${max}]`)
+  }
+}
+
+// A proportion has to be a proportion, and a share of a whole has to leave the
+// whole intact. These are the two shapes a hand edit gets wrong most easily.
+const shareOf = (name: string, v: number, hi = 1): void => {
+  if (v < 0 || v > hi) fail(`balance ${name}: ${v} outside [0, ${hi}]`)
+}
+shareOf('zones.pair.valueShare', bal.zones.pair.valueShare)
+shareOf('zones.pair.stormDamageMultiplier', bal.zones.pair.stormDamageMultiplier)
+shareOf('catch.healthFloor', bal.catch.healthFloor, 1)
+
+// weightByDistance is a multiplier on a transcribed weight, so it can only ever
+// scale a zone up. A value under 1 would quietly make the far ground worse
+// than the transcription said, which is the inversion the campaign measured.
+for (const [distance, weight] of Object.entries(bal.zones.weightByDistance)) {
+  if (weight < 1) {
+    fail(
+      `balance zones.weightByDistance["${distance}"]: ${weight} < 1, which would make a further zone worth less than the transcription has it`,
+    )
+  }
+  if (distance !== '1' && weight < (bal.zones.weightByDistance['1'] as number)) {
+    fail(
+      `balance zones.weightByDistance: distance ${distance} (${weight}) is worth less than distance 1, so the gradient points the wrong way`,
+    )
+  }
+}
+
+// §5.10's partner has to be worth more than a solo day's far water, or the rule
+// is a tax. Measured at 0.5 it was a tie that cost twice the nights ashore.
+if (bal.zones.pair.valueShare < 0.6) {
+  warn(
+    `zones.pair.valueShare: ${bal.zones.pair.valueShare} leaves a pair day close to break-even; §5.10 was measured as a net loss below 0.6`,
+  )
+}
+
+// The shared hold only means something if it is bigger than a solo one.
+for (const [era, caps] of Object.entries(bal.zones.holdCapacity)) {
+  if (bal.zones.pair.sharedHold <= caps.fish) {
+    warn(
+      `zones.pair.sharedHold: ${bal.zones.pair.sharedHold} is not above the ${era} hold of ${caps.fish}`,
+    )
+  }
 }
 
 // --- report -----------------------------------------------------------------

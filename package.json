@@ -25,7 +25,8 @@
     "art:svg": "tsx tools/art/render-svg.ts",
     "art:fonts": "tsx tools/art/fetch-fonts.ts",
     "rules:check": "tsx tools/rules/validate-rules.ts",
-    "sea:sim": "tsx tools/rules/simulate.ts"
+    "sea:sim": "tsx tools/rules/simulate.ts",
+    "sim": "tsx tools/rules/simulate.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

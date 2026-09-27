@@ -56,7 +56,14 @@ jobs:
         # the sortie in a phase nothing could finish) hung or dead-ended a
         # whole run rather than failing an assertion. A short sweep catches
         # that in seconds; the full sweep is the harness's job.
-        run: npx tsx tools/rules/simulate.ts --seeds 8
+        run: npx tsx tools/rules/simulate.ts --sea --runs 8
+
+      - name: Campaign smoke
+        # §14.2's campaign mode, a handful of runs. Same purpose as the sea
+        # smoke above: a bot that ends a campaign on an illegal action, or a
+        # settlement that throws, takes a whole run down rather than failing an
+        # assertion. The numbers are the harness's job, not CI's.
+        run: npx tsx tools/rules/simulate.ts --era=e1 --bot=pro --runs 3
 
       - name: Content check
         # §13.6: content is validated at build time. The custom rule
