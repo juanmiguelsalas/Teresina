@@ -106,9 +106,35 @@ which is transcribed.
 100 by Era III. Whether Era I's terms mean a slow decline or the price coupling
 bites later is a question about the guide, not the code.
 
-**`cautiousPaysAllNotes` reads 0%.** The §14.3 target wants 70–85% of Era I runs
-to clear every boat note, and no run in 40 does. The family starts in debt (ten
-cambiali of 24 against 25 in cash, §6.1) and `paidAllNotesEver` is a flag that
-never clears once set, so one bad season is a permanent fail. Whether that is
-the target §14.3 means — a family that recovers, or one that never falls behind
-— is a design question, and it is the first one the harness makes visible.
+**`cautiousPaysAllNotes` reads 0%, and the target stays where it is.** §14.3
+wants 70–85% of Era I runs to clear every boat note. Measured over 30 runs a
+bot, seed `base`:
+
+| bot            | cleared every note | never overdue | bank seized |
+| -------------- | ------------------ | ------------- | ----------- |
+| cautious       | **0%**             | 0%            | 83%         |
+| greedy         | 7%                 | 10%           | 57%         |
+| traditionalist | 3%                 | 0%            | 70%         |
+| pro            | **50%**            | 17%           | 43%         |
+
+The band is reachable — `pro`, which fishes more days and keeps a thinner cash
+reserve, clears every note in half its runs. `cautious` sells 833 coins over
+three years against `pro`'s 1025 and still ends at zero cash with two notes
+outstanding, and the ledger says why: it earns about 50–64 a season against
+30 of living costs (§5.12) plus a cambiale, so it takes a note to cover the
+gap, and §6.1 opens the family 240 coins in debt before the first haul.
+
+Three ways to move the number were measured and none is the right one. Loosening
+the band to 60–75% would be a different band, not a truer one — `pro` has not
+been made to 60% either. Spending `cautious`'s two-season reserve as one would
+put the yard's repair out of reach, which is the failure the reserve exists to
+prevent. And measuring `paidAllNotesEver` instead of `paidAllNotes` would make
+the target pass by counting a family that defaulted and recovered as a family
+that never fell behind — a different question from the one §14.3 asks.
+
+So the band stays and the 0% is a finding. It is also the first thing the
+harness made visible, and it is the honest reading of the bot: a family that
+hoards against the yard and sails the close water is not a family that ends the
+decade solvent. Whether that is what §14.1's cautious is meant to be — a
+cautious family that stays out of the water, or one that stays out of the yard —
+is a question about the character, and the guide does not settle it.

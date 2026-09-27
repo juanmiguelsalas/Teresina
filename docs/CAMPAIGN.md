@@ -122,7 +122,29 @@ family that borrows from the yard in its first month has a bad quarter. `pro`
 ends with no debt at all, having taken two strikes on its way — the squero's
 credit notes come due one season later and land on the same settlement as a
 family cambiale, and `paidAllNotesEver` is a flag that never clears once set.
-Whether that is the target §14.3 means is a design question, not a bug.
+
+The §14.2 harness puts a rate on that. Over 30 runs a bot, seed `base`, the
+share that ends with every boat note paid:
+
+| bot            | cleared every note | never overdue | bank seized |
+| -------------- | ------------------ | ------------- | ----------- |
+| cautious       | 0%                 | 0%            | 83%         |
+| greedy         | 7%                 | 10%           | 57%         |
+| traditionalist | 3%                 | 0%            | 70%         |
+| pro            | 50%                | 17%           | 43%         |
+
+`cautious` fails §14.3's 70-85% outright, and it is worth saying plainly that
+this is a result rather than a gap. It sells 833 coins over three years against
+`pro`'s 1025 — it is not lazy, it is _short_: it earns 50-64 a season against
+30 of living costs plus a cambiale, so it borrows to cover the gap, and §6.1
+opened it 240 coins in debt before the first haul. The two-season cash reserve
+that keeps the yard solvent is exactly what stops it ever climbing out.
+
+The band stays. Loosening it to 60-75% would be a different band, not a truer
+one — `pro` has not been made to 60% either — and the alternative measurement,
+`paidAllNotesEver`, would pass the target by counting a family that defaulted
+and recovered as one that never fell behind. The full argument, and the two
+other fixes that were measured and rejected, are in `BALANCE_LOG.md`.
 
 ## The far ground, measured
 
