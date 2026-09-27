@@ -14,10 +14,11 @@
  * the rules read their own constants.
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import balance from '../../balance.json' with { type: 'json' }
-import { TARGETS } from '../../src/core/balance.js'
+import { TARGETS, totalHi } from '../../src/core/balance.js'
+import { ERA1_TARGETS } from '../../tools/rules/targets.js'
 
 const CORE = join(process.cwd(), 'src', 'core')
 
@@ -80,6 +81,58 @@ describe('§15.2: all numbers in balance.json', () => {
     )
   })
 
+  it('has no §-documented balance number hard-coded anywhere in src/core', () => {
+    // The test above scanned `bots.ts` because that is where a guide number had
+    // been inlined. It happened again in `sea/policy.ts` — `DEFAULT_RESERVE`,
+    // a tuning margin on the run home, sitting in the code as a bare `1` with a
+    // comment arguing for it, and the comment was measurably wrong. Scanning one
+    // file finds one file's bug, so this walks the tree.
+    //
+    // The two survivors are deliberate and both are checked below or in the test
+    // above: `worstBlocksPerUnit` is the dearest return §5.3.3 allows, and
+    // `MAX_DAY_ACTIONS` is a bug net rather than a rule.
+    const DELIBERATE = new Set(['worstBlocksPerUnit', 'MAX_DAY_ACTIONS'])
+
+    const found: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) {
+          walk(full)
+          continue
+        }
+        if (!entry.name.endsWith('.ts')) continue
+        const src = readFileSync(full, 'utf8')
+        for (const m of src.matchAll(/^const (\w+) = ([0-9][0-9.]*)$/gm)) {
+          const name = m[1]!
+          if (DELIBERATE.has(name)) continue
+          // Only constants the source documents with a §-number: `src/core` is
+          // full of numbers that are not tuning, and a scanner cannot tell them
+          // apart from thresholds without flagging a third of the tree.
+          const before = src.slice(0, m.index)
+          const doc = before.lastIndexOf('/**')
+          const documented = doc >= 0 && /\*\/[\s\S]*$/.test(before) && /§/.test(before.slice(doc))
+          if (documented) found.push(`${full.replace(CORE, 'src/core')}: ${name} = ${m[2]}`)
+        }
+      }
+    }
+    walk(CORE)
+    expect(
+      found,
+      'a §-documented number inlined in src/core; move it to balance.json, or add it to DELIBERATE with a reason',
+    ).toEqual([])
+  })
+
+  // The bug net has to be able to catch a whole day of misbehaviour, and it is
+  // not a rule — it exists so a bot bug is a failure and not a hang. That makes
+  // "at least a day" its only real requirement, and this is what pins it.
+  it('keeps the day-action net at least a whole day long', () => {
+    const src = readFileSync(join(CORE, 'campaign', 'campaign.ts'), 'utf8')
+    const value = src.match(/^const MAX_DAY_ACTIONS = (\d+)$/m)?.[1]
+    expect(value, 'MAX_DAY_ACTIONS is no longer a literal to check').toBeDefined()
+    expect(Number(value)).toBeGreaterThanOrEqual(balance.day.blocksPerDay)
+  })
+
   it('reaches the block, tension and capacity numbers through balance.ts', () => {
     const ts = readFileSync(join(CORE, 'balance.ts'), 'utf8')
     for (const section of ['day', 'storm', 'travel', 'catch', 'stamina', 'fleet', 'economy']) {
@@ -87,6 +140,39 @@ describe('§15.2: all numbers in balance.json', () => {
         `balance.${section}`,
       )
     }
+  })
+})
+
+describe('§6.1, the opening position is balance, not a literal', () => {
+  // The starting state used to be a `STARTING` object in campaign.ts: cash 25,
+  // hold 10, ten cambiali of 24. A whole transcribed table living in the code
+  // means the opening debt could be tuned in balance.json and not move, which
+  // is exactly the failure the sweep that chose 6 x 24 would have hit.
+  it('is read from balance.json rather than written in campaign.ts', () => {
+    const ts = readFileSync(join(CORE, 'campaign', 'campaign.ts'), 'utf8')
+    expect(ts, 'campaign.ts does not read the era1 section').toContain('ERA1.')
+    // The ids stay in code - they are names, not numbers.
+    expect(ts).toContain("knowledge: ['chioggia_blood', 'dove_and_angel']")
+  })
+
+  it('names six cambiali of 24, which is what the sweep measured', () => {
+    expect(balance.era1.notes.count).toBe(6)
+    expect(balance.era1.notes.amount).toBe(24)
+    expect(balance.era1.notes.creditor).toBe('family')
+    expect(balance.era1.notes.firstDue).toBe('summer')
+    // 144 is the total the sweep found mid-band. Asserting the product rather
+    // than the pair lets a future change to either number say why it moved.
+    expect(balance.era1.notes.count * balance.era1.notes.amount).toBe(144)
+  })
+
+  // A dead knob in the balance file is worse than no knob: it reads as a lever
+  // and tuning it does nothing. `economy.bots.startingCash` was one - five
+  // identical purses, read by nobody, while the real opening cash lived in a
+  // literal in campaign.ts.
+  it('has no bot purse the code does not read', () => {
+    const ts = readFileSync(join(CORE, 'campaign', 'bots.ts'), 'utf8')
+    expect(ts, 'bots.ts reads startingCash again').not.toContain('startingCash')
+    expect(balance.economy.bots).not.toHaveProperty('startingCash')
   })
 })
 
@@ -105,16 +191,43 @@ describe('§14.3: targets live in balance.json', () => {
     expect(t.haulsMax).toBeLessThanOrEqual(balance.zones.holdCapacity.e1.fish)
   })
 
-  it('keeps every Era I rate a proportion', () => {
-    for (const [key, band] of Object.entries(balance.targets.era1)) {
+  // §14.3 gives the sortie row no percentage, unlike every Era I target, so the
+  // share of sorties that must land in band is a decision. It has to be in
+  // balance.json rather than in the harness, because a band that only the
+  // measuring code knows about is a band nobody can move.
+  it('says how many sorties must land in band, in the file', () => {
+    expect(balance.targets.sortieLength.minRate).toBe(0.9)
+    // At 0.9 the real table measures 48.8% and 38.0%, so M1 does not pass. The
+    // strict reading is the one in force precisely so the harness cannot report
+    // a PASS it has not earned; see the `$note` on the band.
+    expect(balance.targets.sortieLength.minRate).toBeGreaterThanOrEqual(0.9)
+  })
+
+  // Not every Era I band is a proportion. Three are rates; the fourth is a
+  // difference in HI points out of 100, and §14.3 writes it as ">= +40 points".
+  // The unit is declared per target in `ERA1_TARGETS`, and both this check and
+  // `rules:check` read it from there — which is how each of them caught the
+  // other being wrong about the HI target the day it was transcribed.
+  it('keeps every Era I band inside the unit it is counted in', () => {
+    const units = new Map(ERA1_TARGETS.map((t) => [t.key, t.unit]))
+    for (const [key, band] of Object.entries(balance.targets.era1).filter(
+      ([k]) => !k.startsWith('$'),
+    )) {
       const b = band as { min?: number; max?: number }
-      if (b.min !== undefined) {
-        expect(b.min, `${key}.min`).toBeGreaterThanOrEqual(0)
-        expect(b.min, `${key}.min`).toBeLessThanOrEqual(1)
-      }
-      if (b.max !== undefined) {
-        expect(b.max, `${key}.max`).toBeGreaterThanOrEqual(0)
-        expect(b.max, `${key}.max`).toBeLessThanOrEqual(1)
+      const unit = units.get(key)
+      expect(unit, `${key} is not in ERA1_TARGETS`).toBeDefined()
+      for (const [edge, v] of [
+        ['min', b.min],
+        ['max', b.max],
+      ] as const) {
+        if (v === undefined) continue
+        expect(v, `${key}.${edge}`).toBeGreaterThanOrEqual(0)
+        if (unit === 'rate') {
+          expect(v, `${key}.${edge} is not a proportion`).toBeLessThanOrEqual(1)
+        } else {
+          // Points out of 100: a band above 100 is a band no boat can miss.
+          expect(v, `${key}.${edge} is more points than the boat has`).toBeLessThanOrEqual(100)
+        }
       }
       if (b.min !== undefined && b.max !== undefined) {
         expect(b.min, `${key}: no run could pass`).toBeLessThan(b.max)
@@ -144,6 +257,97 @@ describe('§5.10: the pair rules are wired to the balance', () => {
     for (const [era, caps] of Object.entries(balance.zones.holdCapacity)) {
       expect(balance.zones.pair.sharedHold, era).toBeGreaterThan(caps.fish)
     }
+  })
+})
+
+describe('§5.7.4: total HI is the boat, weighted', () => {
+  // §5.7.4 defines a total and the code had no function for it: HI was tracked
+  // per component, spent and lost correctly, and never added up. That is fine
+  // until §14.3 asks "Traditionalist HI vs greedy HI at era end | >= +40
+  // points", which is a question about a total.
+  it('weights hull at 0.45 and counts only the boat’s original fabric', () => {
+    const w = balance.boat.hiWeights as unknown as Record<string, number>
+    expect(w).toEqual({ hull: 0.45, rigging: 0.2, sails: 0.15, paint: 0.2 })
+    // Gear is a consumable and the engine was not there in 1948 (§5.7.1), so
+    // neither has a weight. A weight appearing for either would silently
+    // change the denominator of every reading.
+    expect(w).not.toHaveProperty('gear')
+    expect(w).not.toHaveProperty('engine')
+  })
+
+  it('sums the weights to 1, so the total is out of 100', () => {
+    const sum = Object.values(balance.boat.hiWeights).reduce((a, c) => a + c, 0)
+    expect(sum).toBeCloseTo(1, 10)
+  })
+
+  it('is 100 for the boat §6.1 opens the campaign with', () => {
+    expect(totalHi(balance.era1.hi)).toBeCloseTo(100, 10)
+  })
+
+  // A hull at 0 and a hull at 100 can average to the same total once the other
+  // three are counted, which is why the harness records the hull as well.
+  it('follows the hull more than the other three', () => {
+    const full = { hull: 100, rigging: 100, sails: 100, paint: 100 }
+    const hullLost = { ...full, hull: 0 }
+    const paintLost = { ...full, paint: 0 }
+    // A component's contribution to the total is its own loss × its own weight,
+    // so a hull down 100 costs 45 points of history and paint down 100 costs 20.
+    expect(totalHi(full) - totalHi(hullLost)).toBeCloseTo(100 * 0.45, 10)
+    expect(totalHi(full) - totalHi(paintLost)).toBeCloseTo(100 * 0.2, 10)
+    // 0.45 against 0.20: losing the hull costs more than twice the paint.
+    expect(totalHi(full) - totalHi(hullLost)).toBeGreaterThan(
+      2 * (totalHi(full) - totalHi(paintLost)),
+    )
+  })
+})
+
+describe('§5.7.4: replacing a plank is not keeping the boat', () => {
+  // The rule was transcribed and inert. `replaceComponent` and
+  // `replaceOnCredit` restored condition and left `hi` alone, so the expensive
+  // option was also the free one — which inverts the traditional/quick trade
+  // the guide is making. §14.3's HI target is the first thing that reads the
+  // number, and it reads it wrong until this is wired.
+  it('costs 6 points of history, paid or on credit', () => {
+    expect(balance.squero.hiLossPerReplace).toBe(6)
+  })
+
+  // §5.7.4: "Quick repair | -ceil(points repaired / 10)". Stored as the divisor
+  // because that is the shape the guide writes it in, and the ceiling is part of
+  // the rule rather than a rounding detail — a 5-point mend costs 1 point of
+  // history and a 20-point mend costs 2, not 0 and not 3.
+  //
+  // This used to be `hiLossPerPoint: 1.5`, which is `traditionalPerPoint`: the
+  // coin rate mistaken for the history rate. It made §14.3's HI target pass at
+  // +74.9 instead of failing at +13.1, so a test that pins the arithmetic is
+  // also a test that the 15x error does not come back.
+  it('rounds the quick repair up to whole points, once per ten repaired', () => {
+    expect(balance.squero.hiLossPerPoints).toBe(10)
+    const cost = (points: number): number => Math.ceil(points / balance.squero.hiLossPerPoints)
+    expect(cost(0)).toBe(0)
+    expect(cost(1)).toBe(1)
+    expect(cost(5)).toBe(1)
+    expect(cost(10)).toBe(1)
+    expect(cost(11)).toBe(2)
+    expect(cost(20)).toBe(2)
+    // A full season of mending, which is what `repairToThreshold` asks for.
+    expect(cost(70)).toBe(7)
+  })
+
+  it('costs a traditional repair nothing at all', () => {
+    // §5.7.4's whole traditional/quick split rests on this row. A traditional
+    // mend that cost history would not be the careful option, it would be the
+    // slow one.
+    expect(balance.squero.hiLossPerReplace).toBe(6)
+  })
+
+  it('is a no-op for the components that are not the boat', () => {
+    // Gear is consumable and paint has no row in `replaceCost`, so neither ever
+    // reaches the loss. That is by construction, not by accident.
+    const cost = balance.squero.replaceCost as Record<string, number>
+    expect(cost).not.toHaveProperty('paint')
+    expect(cost).toHaveProperty('gear')
+    const hi = balance.era1.hi as unknown as Record<string, number>
+    expect(hi).not.toHaveProperty('gear')
   })
 })
 

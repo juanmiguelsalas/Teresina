@@ -2,6 +2,7 @@
  * The simulation harness of §14.2.
  *
  *   npm run sim -- --era=e1 --bot=cautious --runs=10000 --seed=base
+ *   npm run sim -- --era=e1 --bot=all --runs=2000   # every bot, one cell each
  *   npm run sim -- --campaign --bot=traditionalist --runs=2000
  *   npm run sim -- --sea                      # the sortie table of §5.12.5
  *   npm run sim -- --csv=out.csv --era=e1      # one row per run, to a file
@@ -27,7 +28,15 @@ import { createStreams, dayIndex, dayStreams } from '../../src/core/rng.js'
 import { beginDay, seaStep, type SeaStreams } from '../../src/core/sea/sortie.js'
 import { defaultPolicy } from '../../src/core/sea/policy.js'
 import { BOT_IDS, PROFILES, type BotId } from '../../src/core/campaign/bots.js'
+import { totalHi } from '../../src/core/balance.js'
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
+import {
+  ERA1_TARGETS,
+  judgeSortieLength,
+  rate,
+  relativeCashGap,
+  type SortieLengthBand,
+} from './targets.js'
 import type { Action, EraId, GameState, Season, ZoneId } from '../../src/core/types.js'
 
 // ---------------------------------------------------------------------------
@@ -51,7 +60,7 @@ const on = (name: string): boolean => process.argv.includes(`--${name}`)
 const RUNS = Math.max(1, Number(flag('runs') ?? flag('seeds') ?? 200))
 const SEED_BASE = flag('seed') ?? 'base'
 const ERA = (flag('era') ?? 'e1') as EraId
-const BOT = (flag('bot') ?? 'cautious') as BotId
+const BOT_FLAG = flag('bot') ?? 'cautious'
 const CAMPAIGN = !on('sea') || on('campaign')
 const CSV_PATH = flag('csv')
 const ONLY_SEASON = flag('season') as Season | undefined
@@ -62,10 +71,19 @@ const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter']
 const ZONES_FISHING: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
 const CREW = ['bepi', 'nina'] as const
 
-if (!BOT_IDS.includes(BOT)) {
-  console.error(`sim: --bot must be one of ${BOT_IDS.join(', ')}; got "${BOT}"`)
+// `--bot=all` is not a bot, it is a request for every cell, and it exists
+// because §14.3's third target compares two of them: "Final cash difference
+// cautious vs greedy < 25%". A target that no single invocation can judge is a
+// target nobody is reading, and the harness was quietly printing
+// "needs --bot=cautious and --bot=greedy" in place of a verdict forever.
+if (BOT_FLAG !== 'all' && !BOT_IDS.includes(BOT_FLAG as BotId)) {
+  console.error(`sim: --bot must be one of ${[...BOT_IDS, 'all'].join(', ')}; got "${BOT_FLAG}"`)
   process.exit(2)
 }
+const BOTS: BotId[] = BOT_FLAG === 'all' ? [...BOT_IDS] : [BOT_FLAG as BotId]
+// Sea mode has no policy: a sortie is played by `defaultPolicy` and the bot only
+// labels the run, so `all` has nothing to expand there.
+const BOT = BOTS[0]!
 
 // ---------------------------------------------------------------------------
 // One run
@@ -92,13 +110,28 @@ interface RunRow {
   bankCoastal: number
   bankPelagic: number
   bankOffshore: number
+  /** §5.7.4 total HI, 0-100, at the end of the campaign. */
+  hiTotal: number
+  /** The hull's own HI, which is 0.45 of the total and the thing a refloat takes. */
+  hiHull: number
+  /**
+   * §5.7.1's six conditions at era end. All five hull-side components, because
+   * the interesting question is never one number: it is which part of the boat
+   * the yard spent the season on, and a single "condition" column would hide
+   * exactly the thing worth seeing.
+   */
+  condHull: number
+  condRigging: number
+  condSails: number
+  condPaint: number
+  condGear: number
   aborted: string
 }
 
-function emptyRow(seed: string): RunRow {
+function emptyRow(seed: string, bot: BotId): RunRow {
   return {
     seed,
-    bot: BOT,
+    bot,
     era: ERA,
     blocks: 0,
     hauls: 0,
@@ -116,6 +149,13 @@ function emptyRow(seed: string): RunRow {
     bankCoastal: 0,
     bankPelagic: 0,
     bankOffshore: 0,
+    hiTotal: 0,
+    hiHull: 0,
+    condHull: 0,
+    condRigging: 0,
+    condSails: 0,
+    condPaint: 0,
+    condGear: 0,
     aborted: '',
   }
 }
@@ -127,10 +167,10 @@ function emptyRow(seed: string): RunRow {
 // the mode the milestone exit criteria are written against.
 // ---------------------------------------------------------------------------
 
-function campaignRun(i: number): RunRow {
-  const seed = `${SEED_BASE}-${ERA}-${BOT}-${i}`
-  const r: CampaignResult = playCampaign({ seed, bot: BOT, years: 3 }, PROFILES[BOT])
-  const row = emptyRow(seed)
+function campaignRun(bot: BotId, i: number): RunRow {
+  const seed = `${SEED_BASE}-${ERA}-${bot}-${i}`
+  const r: CampaignResult = playCampaign({ seed, bot, years: 3 }, PROFILES[bot])
+  const row = emptyRow(seed, bot)
   for (const d of r.days) {
     if (!d.sailed) continue
     row.blocks += d.blocks
@@ -150,6 +190,13 @@ function campaignRun(i: number): RunRow {
   row.bankCoastal = r.finalBank.coastal ?? 0
   row.bankPelagic = r.finalBank.pelagic ?? 0
   row.bankOffshore = r.finalBank.offshore ?? 0
+  row.hiTotal = totalHi(r.finalHi)
+  row.hiHull = r.finalHi.hull
+  row.condHull = r.finalCondition.hull
+  row.condRigging = r.finalCondition.rigging
+  row.condSails = r.finalCondition.sails
+  row.condPaint = r.finalCondition.paint
+  row.condGear = r.finalCondition.gear
   row.aborted = r.aborted ?? ''
   return row
 }
@@ -215,7 +262,7 @@ function seaRun(zone: ZoneId, season: Season, i: number): RunRow {
   const seed = `${SEED_BASE}-${ERA}-${zone}-${season}-${i}`
   const year = 1948 + (i % 8)
   const day = (i % 6) + 1
-  const row = emptyRow(seed)
+  const row = emptyRow(seed, BOT)
   const state = makeState(seed, year, season, day)
   const streams = dayStreams(seed, dayIndex(year, season, day)) as SeaStreams
   const { context } = beginDay(state, streams)
@@ -251,6 +298,16 @@ function seaRun(zone: ZoneId, season: Season, i: number): RunRow {
   // §5.12.5's sortie gross: the landed catch at base value, before the market.
   row.gross = state.catchStore.reduce((sum, c) => sum + c.value, 0)
   row.finalCash = state.cash
+  // A sortie from a fresh state has all of its history: there is no campaign
+  // behind it, so the era-end HI question does not apply and the columns would
+  // read 100 forever if they were left to.
+  row.hiTotal = totalHi(state.boat.hi)
+  row.hiHull = state.boat.hi.hull
+  row.condHull = state.boat.condition.hull
+  row.condRigging = state.boat.condition.rigging
+  row.condSails = state.boat.condition.sails
+  row.condPaint = state.boat.condition.paint
+  row.condGear = state.boat.condition.gear
   return row
 }
 
@@ -265,7 +322,10 @@ interface Cell {
 
 function sweep(): Cell[] {
   if (CAMPAIGN) {
-    return [{ label: `${ERA} ${BOT} (3 years)`, rows: range(RUNS, campaignRun) }]
+    return BOTS.map((bot) => ({
+      label: `${ERA} ${bot} (3 years)`,
+      rows: range(RUNS, (i) => campaignRun(bot, i)),
+    }))
   }
   const seasons = ONLY_SEASON ? [ONLY_SEASON] : SEASONS
   const zones = ONLY_ZONE ? [ONLY_ZONE] : ZONES_FISHING
@@ -324,14 +384,21 @@ function inBand(v: number, min?: number, max?: number): boolean {
 
 const P = (v: number): string => `${(v * 100).toFixed(1)}%`
 
+/** A band as `balance.targets` writes it: either edge may be absent. */
+interface Band {
+  min?: number
+  max?: number
+}
+
 /** §14.3's targets, expressed as checks over a set of runs. */
 function judge(cells: Cell[]): Verdict[] {
   const t = balance.targets as unknown as {
-    sortieLength: { blocksMin: number; blocksMax: number; haulsMin: number; haulsMax: number }
+    sortieLength: SortieLengthBand
     era1: {
       cautiousPaysAllNotes: { min: number; max: number }
       greedySinksAtLeastOnce: { min: number; max: number }
       cashGapCautiousVsGreedy: { max: number }
+      traditionalistHiVsGreedyHi: { min: number }
     }
   }
   const out: Verdict[] = []
@@ -342,69 +409,139 @@ function judge(cells: Cell[]): Verdict[] {
   // a confident FAIL against a number that is not the thing being measured.
   if (!CAMPAIGN) {
     const perRun = cells.flatMap((c) => c.rows)
-    if (perRun.length > 0) {
-      const inBlocks = perRun.filter(
-        (r) => r.blocks >= t.sortieLength.blocksMin && r.blocks <= t.sortieLength.blocksMax,
-      ).length
-      const inHauls = perRun.filter(
-        (r) => r.hauls >= t.sortieLength.haulsMin && r.hauls <= t.sortieLength.haulsMax,
-      ).length
+    // §14.3's "All · Sortie length 5-8 blocks, 2-4 hauls", and M1's exit
+    // criterion. It used to be reported with `pass: true` written into the
+    // verdict: the measurement was printed and the answer was a constant, so
+    // the one milestone gate this project can actually check was
+    // unfalsifiable. `judgeSortieLength` computes it, in a module that can be
+    // tested, and reads the required share out of `balance.json` because the
+    // guide does not give one.
+    for (const v of judgeSortieLength(perRun, t.sortieLength)) {
       out.push({
-        name: `sortie blocks ${t.sortieLength.blocksMin}-${t.sortieLength.blocksMax}`,
-        measured: inBlocks / perRun.length,
-        text: `${inBlocks}/${perRun.length}`,
-        pass: true,
-      })
-      out.push({
-        name: `sortie hauls ${t.sortieLength.haulsMin}-${t.sortieLength.haulsMax}`,
-        measured: inHauls / perRun.length,
-        text: `${inHauls}/${perRun.length}`,
-        pass: true,
+        name: v.name,
+        measured: v.measured,
+        text: `${v.text} · §14.3: ${t.sortieLength.blocksMin}-${t.sortieLength.blocksMax} blocks, ${t.sortieLength.haulsMin}-${t.sortieLength.haulsMax} hauls`,
+        pass: v.pass,
       })
     }
   }
 
-  // The economy targets name two bots, so a single-bot sweep can only check the
-  // one it was pointed at. Saying so beats printing a number that looks like a
-  // verdict and is not.
-  const needsBothBots = [
-    'cautiousPaysAllNotes',
-    'greedySinksAtLeastOnce',
-    'cashGapCautiousVsGreedy',
-  ]
+  // §14.3's Era I economy targets. Each names the bot it is about, and one of
+  // them names two, so a sweep is judged on whatever cells it actually has and
+  // says plainly which it could not reach. A target silently skipped is worse
+  // than a target that fails: the reader assumes it was checked.
   if (ERA === 'e1' && CAMPAIGN) {
-    if (BOT === 'cautious') {
-      const paid = cells[0]?.rows.filter((r) => r.paidAllNotes).length ?? 0
-      const n = cells[0]?.rows.length ?? 0
-      const rate = n > 0 ? paid / n : 0
+    const cellsByBot = new Map(
+      BOT_IDS.map(
+        (bot) => [bot, cells.find((c) => c.rows.length > 0 && c.rows[0]!.bot === bot)] as const,
+      ),
+    )
+    const rowsOf = (bot: string): RunRow[] | undefined => {
+      const cell = cellsByBot.get(bot as BotId)
+      return cell && cell.rows.length > 0 ? cell.rows : undefined
+    }
+    const meanCash = (bot: string): number | undefined => {
+      const rows = rowsOf(bot)
+      return rows ? mean(rows.map((r) => r.finalCash)) : undefined
+    }
+
+    // How each of §14.3's three Era I targets is read off the cells. The key is
+    // `ERA1_TARGETS`, so a target added to balance.json without a measurement
+    // here is a test failure rather than a number nobody ever looks at.
+    const meanHi = (bot: string): number | undefined => {
+      const rows = rowsOf(bot)
+      return rows ? mean(rows.map((r) => r.hiTotal)) : undefined
+    }
+
+    const measure: Record<
+      string,
+      { value: (rows: RunRow[]) => number; text: (v: number) => string; band: Band }
+    > = {
+      cautiousPaysAllNotes: {
+        value: (rows) => rate(rows, (r) => r.paidAllNotes),
+        text: P,
+        band: t.era1.cautiousPaysAllNotes,
+      },
+      greedySinksAtLeastOnce: {
+        value: (rows) => rate(rows, (r) => r.sinkings > 0),
+        text: P,
+        band: t.era1.greedySinksAtLeastOnce,
+      },
+      // §14.3: "Traditionalist HI vs greedy HI at era end | ≥ +40 points". A
+      // difference in points and not a ratio: both totals are out of 100, and
+      // the claim is that the careful boat keeps 40 points of history the
+      // reckless one does not.
+      traditionalistHiVsGreedyHi: {
+        value: () => {
+          const a = meanHi('traditionalist')
+          const b = meanHi('greedy')
+          return a === undefined || b === undefined ? 0 : a - b
+        },
+        text: (v) => {
+          const a = meanHi('traditionalist')
+          const b = meanHi('greedy')
+          return a === undefined || b === undefined
+            ? v.toFixed(1)
+            : `+${v.toFixed(1)} pts (${a.toFixed(1)} traditionalist vs ${b.toFixed(1)} greedy)`
+        },
+        band: t.era1.traditionalistHiVsGreedyHi,
+      },
+      cashGapCautiousVsGreedy: {
+        value: () => {
+          const a = meanCash('cautious')
+          const b = meanCash('greedy')
+          return a === undefined || b === undefined ? 0 : relativeCashGap(a, b)
+        },
+        text: (v) => {
+          const a = meanCash('cautious')
+          const b = meanCash('greedy')
+          return a === undefined || b === undefined
+            ? P(v)
+            : `${P(v)} (${a.toFixed(1)} cautious vs ${b.toFixed(1)} greedy)`
+        },
+        band: t.era1.cashGapCautiousVsGreedy,
+      },
+    }
+
+    for (const spec of ERA1_TARGETS) {
+      const how = measure[spec.key]
+      const missing = spec.bots.filter((b) => rowsOf(b) === undefined)
+      if (!how) {
+        // Unreachable: a key in ERA1_TARGETS with no measurement. The test that
+        // every key in balance.targets.era1 is listed here does not catch this
+        // one, because the list and the measurement can both be forgotten
+        // together — so it says so out loud rather than reporting a false PASS.
+        out.push({
+          name: `era1 ${spec.key}`,
+          measured: 0,
+          text: 'no measurement defined',
+          pass: true,
+          pending: true,
+        })
+        continue
+      }
+      if (missing.length > 0) {
+        out.push({
+          name: `era1 ${spec.key}`,
+          measured: 0,
+          text: `not run — needs ${spec.bots.join(' + ')}; try --bot=all`,
+          pass: true,
+          pending: true,
+        })
+        continue
+      }
+      // Two cells for the gap, one for a rate: the first is the whole story.
+      const rows = rowsOf(spec.bots[0]!)!
+      const value = how.value(rows)
       out.push({
-        name: 'era1 cautious pays all notes',
-        measured: rate,
-        text: P(rate),
-        pass: inBand(rate, t.era1.cautiousPaysAllNotes.min, t.era1.cautiousPaysAllNotes.max),
+        name: `era1 ${spec.key}`,
+        measured: value,
+        // §14.3's own wording beside the measurement, so a FAIL is read against
+        // what the guide asked for and not against the reader's memory of it.
+        text: `${how.text(value)}  · §14.3: ${spec.metric}`,
+        pass: inBand(value, how.band.min, how.band.max),
       })
     }
-    if (BOT === 'greedy') {
-      const sank = cells[0]?.rows.filter((r) => r.sinkings > 0).length ?? 0
-      const n = cells[0]?.rows.length ?? 0
-      const rate = n > 0 ? sank / n : 0
-      out.push({
-        name: 'era1 greedy sinks at least once',
-        measured: rate,
-        text: P(rate),
-        pass: inBand(rate, t.era1.greedySinksAtLeastOnce.min, t.era1.greedySinksAtLeastOnce.max),
-      })
-    }
-    if (BOT !== 'cautious' && BOT !== 'greedy') {
-      out.push({
-        name: 'era1 economy targets',
-        measured: 0,
-        text: 'needs --bot=cautious and --bot=greedy',
-        pass: true,
-        pending: true,
-      })
-    }
-    void needsBothBots
   }
   return out
 }
@@ -433,6 +570,13 @@ const CSV_COLUMNS: Array<keyof RunRow> = [
   'bankCoastal',
   'bankPelagic',
   'bankOffshore',
+  'hiTotal',
+  'hiHull',
+  'condHull',
+  'condRigging',
+  'condSails',
+  'condPaint',
+  'condGear',
   'aborted',
 ]
 
@@ -465,7 +609,7 @@ if (AS_JSON) {
       {
         mode: CAMPAIGN ? 'campaign' : 'sea',
         era: ERA,
-        bot: BOT,
+        bots: BOTS,
         runs: RUNS,
         seed: SEED_BASE,
         csv: CSV_PATH ?? null,
@@ -489,7 +633,7 @@ if (AS_JSON) {
   process.exit(0)
 }
 
-const mode = CAMPAIGN ? `campaign, ${ERA}, ${BOT}, 3 years` : 'sortie'
+const mode = CAMPAIGN ? `campaign, ${ERA}, ${BOTS.join(' + ')}, 3 years` : 'sortie'
 console.log(
   `§14.2 simulation — ${mode}, ${RUNS} runs per cell, seed "${SEED_BASE}"\n` +
     (CSV_PATH ? `CSV: ${CSV_PATH}\n` : ''),
@@ -533,18 +677,23 @@ for (const cell of cells) {
 }
 
 if (CAMPAIGN) {
+  // Pooled across cells, so with `--bot=all` this is every bot's households
+  // mixed and the label has to say so. A rate averaged over five different
+  // policies is not a rate §14.3 names, and printing it unqualified next to
+  // the per-cell table is how a 5-bot run gets misread as a cautious run.
+  const pooled = BOTS.length > 1 ? 'pooled over every bot' : BOTS[0]!
   const notes = allRows.filter((r) => r.paidAllNotes).length
   const neverLate = allRows.filter((r) => r.paidAllNotesEver).length
   const seized = allRows.filter((r) => r.bankSeized > 0).length
   console.log(
-    `\nhouseholds that cleared every note: ${notes}/${allRows.length} (${P(
+    `\nhouseholds that cleared every note (${pooled}): ${notes}/${allRows.length} (${P(
       notes / Math.max(1, allRows.length),
     )})` +
       `   never overdue: ${P(neverLate / Math.max(1, allRows.length))}` +
       `   bank seized: ${P(seized / Math.max(1, allRows.length))}`,
   )
   console.log(
-    'bank at era end: ' +
+    `bank at era end (${pooled}): ` +
       ['coastal', 'pelagic', 'offshore']
         .map(
           (g) =>

@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { ERA1_TARGETS } from './targets.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -124,16 +125,28 @@ interface BalanceFile {
     supplyClamp: { min: number; max: number }
   }
   bank: { fleetPressure: Record<string, number> }
+  boat: { hiWeights: Record<string, number> }
   market: {
     demand: Record<string, Record<string, number>>
     freshness: Record<string, Record<string, number>>
   }
   economy: { livingPerSeason: Record<string, number> }
+  era1: {
+    cash: number
+    notes: { count: number; amount: number; creditor: string; firstDue: string }
+  }
   targets: {
-    sortieLength: { blocksMin: number; blocksMax: number; haulsMin: number; haulsMax: number }
+    sortieLength: {
+      blocksMin: number
+      blocksMax: number
+      haulsMin: number
+      haulsMax: number
+      minRate: number
+    }
     era1?: Record<string, { min?: number; max?: number }>
   }
   limits: { maxSeaBlocks: number }
+  squero: { repairToThreshold: number; replaceThreshold: number }
 }
 
 const weather = readRules<WeatherFile>('weather.json')
@@ -395,21 +408,77 @@ for (const zid of Object.keys(zonesFile.zones)) {
 const t = bal.targets.sortieLength
 if (t.blocksMin >= t.blocksMax) fail('targets.sortieLength: blocksMin >= blocksMax')
 if (t.haulsMin >= t.haulsMax) fail('targets.sortieLength: haulsMin >= haulsMax')
+// §14.3 gives this row no percentage, so the share of sorties that must land in
+// band is a decision and lives in the file. It has to be a rate: a `minRate` of
+// 90 means 90%, and a band written as 90 would be read as 9000% and would pass
+// everything, which is the same unfalsifiable verdict the harness used to hard-
+// code for this target.
+if (typeof t.minRate !== 'number' || t.minRate < 0 || t.minRate > 1) {
+  fail(`targets.sortieLength.minRate: ${t.minRate} is not a share between 0 and 1`)
+}
 if (bal.day.blocksPerDay < t.blocksMax) {
   fail(
     `targets.sortieLength: wants up to ${t.blocksMax} blocks but a day only has ${bal.day.blocksPerDay}`,
   )
 }
-for (const [key, band] of Object.entries(bal.targets.era1 ?? {})) {
-  const b = band as { min?: number; max?: number }
+// The unit of a band is declared in `ERA1_TARGETS`, not guessed. Three Era I
+// targets are rates and one is a difference in HI points out of 100, and a check
+// that assumed "rate" for all four rejected the HI target's `min: 40` as
+// out of range the moment it was transcribed — which is the check being wrong,
+// not the number.
+const era1Units = new Map(ERA1_TARGETS.map((t) => [t.key, t.unit]))
+for (const [key, band] of Object.entries(bal.targets.era1 ?? {}).filter(
+  ([k]) => !k.startsWith('$'),
+) as Array<[string, { min?: number; max?: number }]>) {
+  const b = band
+  const unit = era1Units.get(key)
+  if (!unit) {
+    fail(`targets.era1.${key}: declared here but not in ERA1_TARGETS, so no sweep judges it`)
+  }
   if (b.min !== undefined && b.max !== undefined && b.min >= b.max) {
     fail(`targets.era1.${key}: min ${b.min} >= max ${b.max}, so no run could pass`)
   }
   for (const edge of ['min', 'max'] as const) {
     const v = b[edge]
-    if (v !== undefined && (v < 0 || v > 1)) {
+    if (v === undefined) continue
+    if (unit === 'rate' && (v < 0 || v > 1)) {
       fail(`targets.era1.${key}.${edge}: ${v} is not a rate between 0 and 1`)
     }
+    if (unit === 'points' && v < 0) {
+      fail(`targets.era1.${key}.${edge}: ${v} is a negative number of points`)
+    }
+  }
+}
+
+// §5.7.1's HI weights. §5.7.4 defines total HI as their weighted average, so
+// they have to sum to 1 — and a set that summed to 1.1 or 0.9 would still
+// produce a number that reads like a percentage.
+const hiWeightSum = Object.values(bal.boat.hiWeights).reduce((a, c) => a + c, 0)
+if (Math.abs(hiWeightSum - 1) > 1e-9) {
+  fail(`boat.hiWeights sum to ${hiWeightSum}, not 1, so total HI is not out of 100`)
+}
+
+// --- the opening cambiali (§6.1) ------------------------------------------
+//
+// `targets.era1.cautiousPaysAllNotes` is a rate, and a rate needs a debt that a
+// campaign can actually retire. Era I is 1948, 1952 and 1956 - three
+// chapter-years, twelve settlements - and §6.1's notes fall one per season
+// starting in Summer 1948. Past eleven, the last note comes due after the era
+// ends and the rate is zero however hard the boat fishes, which is what a
+// twelve-note sweep measured: 0% for all four bots. The target is not hard
+// then, it is unreadable.
+const ERA1_SEASONS = 12
+const firstDueIndex = SEASONS.indexOf(bal.era1.notes.firstDue as (typeof SEASONS)[number])
+if (firstDueIndex < 0) {
+  fail(`era1.notes.firstDue: "${bal.era1.notes.firstDue}" is not a season`)
+} else {
+  const lastDue = firstDueIndex + bal.era1.notes.count - 1
+  if (bal.era1.notes.count < 1) fail('era1.notes.count must be at least one cambiale')
+  if (lastDue >= ERA1_SEASONS) {
+    fail(
+      `era1.notes: ${bal.era1.notes.count} notes from ${bal.era1.notes.firstDue} 1948 come due past ` +
+        `settlement ${lastDue + 1} of ${ERA1_SEASONS}, so targets.era1.cautiousPaysAllNotes can never be met`,
+    )
   }
 }
 
@@ -436,6 +505,16 @@ const RANGES: Array<[string, number | undefined, number, number]> = [
   ['zones.pair.sharedHold', bal.zones.pair.sharedHold, 10, 60],
   ['zones.pair.valueShare', bal.zones.pair.valueShare, 0.1, 1],
   ['zones.pair.stormDamageMultiplier', bal.zones.pair.stormDamageMultiplier, 0.1, 1],
+  // The yard mends ONE component per visit back to this level, and it is the
+  // whole of the repair output a season. It is also a knife edge: at 60 the
+  // boat is too rotten and `cautiousPaysAllNotes` falls to 64.5% and greedy
+  // sinks 63.5%; at 80 the boat is sound enough that greedy stops sinking
+  // (10%) and both fail. 70 is the only value in the sweep where they pass, and
+  // the band around it is 10 points wide because the number is that sensitive.
+  // The golden test in campaign.test.ts catches the move; this catches the
+  // attempt before anyone spends a 10,000-seed run on it.
+  ['squero.repairToThreshold', bal.squero.repairToThreshold, 65, 75],
+  ['squero.replaceThreshold', bal.squero.replaceThreshold, 1, 40],
 ]
 for (const [name, value, min, max] of RANGES) {
   if (value === undefined) {
@@ -512,6 +591,11 @@ console.log(
 )
 console.log(
   `  target: sortie length ${t.blocksMin}-${t.blocksMax} blocks, ${t.haulsMin}-${t.haulsMax} hauls (M1 exit criterion)`,
+)
+console.log(
+  `  era I: opens on ${bal.era1.cash} coins and ${bal.era1.notes.count} cambiali of ` +
+    `${bal.era1.notes.amount} (${bal.era1.notes.count * bal.era1.notes.amount} total), ` +
+    `retired by settlement ${firstDueIndex + bal.era1.notes.count} of ${ERA1_SEASONS}`,
 )
 
 if (warnings.length) {
