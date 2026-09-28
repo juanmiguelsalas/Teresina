@@ -17,6 +17,7 @@ import {
   type FactionView,
   type LabState,
   type LabStep,
+  type MatrixRow,
 } from './lab.js'
 import type { SaleResult } from '../core/market.js'
 import type { BuyerId, EmittedEvent, Wind } from '../core/types.js'
@@ -323,6 +324,82 @@ export function FactionSummary({ lab }: { lab: LabState }): JSX.Element | null {
         What the season earned, in the core's own words, with the drift already applied to the
         number. A faction whose row reads 50 → 50 and no standing is one the season gave nothing to
         have an opinion about — the quiet the guide&rsquo;s table prices.
+      </p>
+    </section>
+  )
+}
+
+/**
+ * The faction columns of the matrix, with the § of the writers that bite in
+ * each. The order is the report's own, and a faction whose column is 0
+ * everywhere under a configuration is one whose writers were never fed.
+ */
+const MATRIX_FACTIONS: Array<{ faction: MatrixRow['cells'][number]['faction']; label: string }> = [
+  { faction: 'fleet', label: 'fleet' },
+  { faction: 'squero', label: 'squero' },
+  { faction: 'pescheria', label: 'pesch.' },
+  { faction: 'village', label: 'village' },
+  { faction: 'capitaneria', label: 'capit.' },
+  { faction: 'hoteliers', label: 'hotels' },
+]
+
+/**
+ * The comparison matrix: which writers bite in which configuration.
+ *
+ * One row per seed × season, one cell per faction, each cell a real season
+ * settled by the same machinery as the summary above. The cell shows what
+ * the season itself earned (drift not included) — a 0 is a writer with
+ * nothing to say, and the tooltip carries the core's own reason so the quiet
+ * cell can tell itself apart from the broken one.
+ */
+export function MatrixPanel({ rows }: { rows: MatrixRow[] }): JSX.Element | null {
+  if (rows.length === 0) return null
+  return (
+    <section className="panel">
+      <h2>
+        Which writers bite <span className="rule">§5.14, §5.12.3 step 7</span>
+      </h2>
+      <div className="matrix">
+        <div className="matrix-row matrix-head">
+          <span className="matrix-label">seed × season</span>
+          <span className="matrix-label">coins</span>
+          {MATRIX_FACTIONS.map((f) => (
+            <span key={f.faction} className="matrix-label">
+              {f.label}
+            </span>
+          ))}
+        </div>
+        {rows.map((row) => (
+          <div key={`${row.seed}-${row.season}`} className="matrix-row">
+            <span className="matrix-label">
+              {row.seed} · {row.season}
+            </span>
+            <span className="matrix-coin">{row.coins}</span>
+            {MATRIX_FACTIONS.map((f) => {
+              const cell = row.cells.find((c) => c.faction === f.faction)!
+              return (
+                <span
+                  key={f.faction}
+                  title={cell.reason}
+                  className={[
+                    'matrix-cell',
+                    cell.standing > 0 ? 'matrix-gain' : '',
+                    cell.standing < 0 ? 'matrix-loss' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {cell.standing > 0 ? `+${cell.standing}` : cell.standing}
+                </span>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="hint">
+        Three seeds of the pasted one, four seasons, each cell a whole day sailed and §5.12.3
+        settled on a copy. The number is the season&rsquo;s own mark on the opinion — drift not
+        included — and the tooltip is the core&rsquo;s reason, so a quiet cell says why it is quiet.
       </p>
     </section>
   )

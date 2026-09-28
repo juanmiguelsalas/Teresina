@@ -1579,6 +1579,14 @@ produced is carried whole onto the report, and the panel prints one row per
 crate — buyer, coins, the §5.6.1 factors in order — because a reputation that
 came from a sale should be readable next to the sale that earned it, and a
 number the view re-derived would be a second implementation of the formula.
+The summary then gained the comparison matrix: one button settles three seed
+variants × four seasons — twelve whole days sailed and §5.12.3'd, each cell a
+faction's standing with the core's reason in its tooltip — because a single
+settle cannot say whether a writer bites in general or bit once. The first
+matrix run read like the derivation is supposed to read: the pescheria
+fresh-sale column lights up at +1 to +3 (the cap visible twice), the single
+day never feeds the escort or the yard's books, and a quiet cell is quiet in
+its own words.
 
 ---
 

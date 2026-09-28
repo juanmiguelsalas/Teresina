@@ -248,6 +248,65 @@ export function settleLab(lab: LabState): LabState {
   return { ...lab, game, settlement: { report, rows, sale } }
 }
 
+/** One faction's cell of the comparison matrix. */
+export interface MatrixCell {
+  faction: Faction
+  /** What the season itself earned, drift not included — the writer's mark. */
+  standing: number
+  /** The standing's own words, for the cell's tooltip. */
+  reason: string
+}
+
+/** One configuration's row of the comparison matrix. */
+export interface MatrixRow {
+  seed: string
+  season: Season
+  /** Coins the settlement's sale landed, 0 when nothing was sold. */
+  coins: number
+  cells: MatrixCell[]
+}
+
+/**
+ * The seed variants one matrix covers: the pasted seed and two of its kin,
+ * so a single draw cannot pass for a pattern.
+ */
+export function matrixSeeds(base: string): string[] {
+  return [base, `${base}·2`, `${base}·3`]
+}
+
+/**
+ * Settle a grid of configurations and return what each faction's writers
+ * did in each.
+ *
+ * Every cell is a real season: the lab sails the day (the sale is where the
+ * counter's writers bite), settles §5.12.3 on a copy, and reads the standing
+ * off the report the core returned — the same machinery the summary uses,
+ * one row per configuration instead of one. A cell that reads 0 is a writer
+ * that had nothing to say in that configuration; the tooltip says so in the
+ * core's own words, which is how a quiet cell tells itself apart from a
+ * broken one.
+ */
+export function settleMatrix(config: LabConfig, seeds: string[], seasons: Season[]): MatrixRow[] {
+  const rows: MatrixRow[] = []
+  for (const seed of seeds) {
+    for (const season of seasons) {
+      const settled = settleLab(playLab(createLab({ ...config, seed, season })))
+      const settlement = settled.settlement!
+      rows.push({
+        seed,
+        season,
+        coins: settlement.sale?.coins ?? 0,
+        cells: settlement.rows.map((r) => ({
+          faction: r.faction,
+          standing: r.standing,
+          reason: r.reason,
+        })),
+      })
+    }
+  }
+  return rows
+}
+
 /**
  * §3.2: "Blocks run roughly 04:00–20:00, 2 h each."
  *

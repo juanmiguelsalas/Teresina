@@ -36,6 +36,8 @@ import {
   zoneDistance,
   zoneDraw,
   settleLab,
+  settleMatrix,
+  matrixSeeds,
   FACTION_RULES,
   type LabConfig,
   type LabState,
@@ -557,5 +559,59 @@ describe('§5.14: the settlement summary reads the core, not a picture of it', (
     if (!sale) return
     const sum = sale.lines.reduce((acc, l) => acc + l.coins, 0)
     expect(sale.coins).toBe(Math.round(sum))
+  })
+})
+
+describe('§5.14: the comparison matrix settles whole seasons, not samples', () => {
+  it('covers every seed × season with all six factions, reasons attached', () => {
+    const cfg = config()
+    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS)
+    expect(rows).toHaveLength(12)
+    for (const row of rows) {
+      expect(row.cells.map((c) => c.faction)).toEqual([
+        'fleet',
+        'squero',
+        'pescheria',
+        'village',
+        'capitaneria',
+        'hoteliers',
+      ])
+      for (const cell of row.cells) {
+        expect(cell.reason.length).toBeGreaterThan(0)
+      }
+      expect(row.coins).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it("is the summary's machinery row by row", () => {
+    // The matrix's whole claim is that its cells are the summary's numbers,
+    // one configuration at a time. Settling the same configuration alone
+    // must reproduce the matrix row exactly.
+    const cfg = config({ seed: 'matrix-check', season: 'winter' })
+    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), ['winter'])
+    const alone = settleLab(playLab(createLab(cfg)))
+    const row = rows[0]!
+    expect(row.coins).toBe(alone.settlement!.sale?.coins ?? 0)
+    expect(row.cells.map((c) => c.standing)).toEqual(alone.settlement!.rows.map((r) => r.standing))
+  })
+
+  it('is deterministic, seed variant included', () => {
+    const cfg = config()
+    const seeds = matrixSeeds(cfg.seed)
+    expect(seeds).toHaveLength(3)
+    expect(seeds[0]).toBe(cfg.seed)
+    expect(new Set(seeds).size).toBe(3)
+    const first = settleMatrix(cfg, seeds, ['spring'])
+    const second = settleMatrix(cfg, seeds, ['spring'])
+    expect(second).toEqual(first)
+  })
+
+  it('shows a writer biting somewhere', () => {
+    // The matrix exists because writers are configuration-dependent: across
+    // twelve whole seasons at least the counter's fresh-sale rule must have
+    // said something, or the sea table stopped producing catch.
+    const rows = settleMatrix(config(), matrixSeeds(config().seed), LAB_SEASONS)
+    const pescheria = rows.map((r) => r.cells.find((c) => c.faction === 'pescheria')!.standing)
+    expect(pescheria.some((v) => v > 0)).toBe(true)
   })
 })

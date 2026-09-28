@@ -20,14 +20,25 @@ import {
   LAB_SEASONS,
   LAB_ZONES,
   createLab,
+  matrixSeeds,
   playLab,
   settleLab,
+  settleMatrix,
   stepLab,
   zoneDistance,
   zoneDraw,
   type LabConfig,
+  type MatrixRow,
 } from './lab.js'
-import { BlockStrip, DeckStrip, EventLog, FactionSummary, HoldPanel, SalePanel } from './panels.js'
+import {
+  BlockStrip,
+  DeckStrip,
+  EventLog,
+  FactionSummary,
+  HoldPanel,
+  MatrixPanel,
+  SalePanel,
+} from './panels.js'
 import type { EraId, Season, ZoneId } from '../core/types.js'
 
 const ERAS: EraId[] = ['e1', 'e2', 'e3']
@@ -52,6 +63,10 @@ export function SortieLab(): JSX.Element {
   // not a ref, and React re-renders on each step without the view reaching into
   // the game object to find out what changed.
   const [lab, setLab] = useState(() => createLab(DEFAULT_CONFIG))
+  // The matrix is not lab state — it is a table *about* labs, each row a
+  // settle of its own — so it lives beside the lab and survives a restart of
+  // the day below it.
+  const [matrix, setMatrix] = useState<MatrixRow[]>([])
 
   const restart = useCallback((next: LabConfig) => {
     setConfig(next)
@@ -66,6 +81,10 @@ export function SortieLab(): JSX.Element {
   const step = useCallback(() => setLab((l) => stepLab(l)), [])
   const play = useCallback(() => setLab((l) => playLab(l)), [])
   const settle = useCallback(() => setLab((l) => settleLab(l)), [])
+  const runMatrix = useCallback(
+    (cfg: LabConfig) => setMatrix(settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS)),
+    [],
+  )
 
   const zone = config.zone
   const facts = useMemo(() => ({ distance: zoneDistance(zone), draw: zoneDraw(zone) }), [zone])
@@ -182,9 +201,12 @@ export function SortieLab(): JSX.Element {
           </button>
           <button type="button" onClick={play} disabled={lab.done}>
             play the sortie
-          </button>
+          </button>{' '}
           <button type="button" onClick={settle} disabled={lab.settlement !== null}>
             settle the season (§5.12.3)
+          </button>
+          <button type="button" onClick={() => runMatrix(config)}>
+            which writers bite (3 seeds × 4 seasons)
           </button>
           <button type="button" onClick={() => restart(config)}>
             reset
@@ -212,6 +234,7 @@ export function SortieLab(): JSX.Element {
       <HoldPanel lab={lab} />
       <SalePanel lab={lab} />
       <FactionSummary lab={lab} />
+      <MatrixPanel rows={matrix} />
       <EventLog lab={lab} />
     </div>
   )
