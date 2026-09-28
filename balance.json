@@ -44,12 +44,7 @@
   },
   "eras": {
     "$note": "§6. Each era opens in a calendar year and plays `years` of it before the handover. The chapter-years the guide lists (1948, 1952, 1956) are four apart because the interludes between them are not played - §4.6 auto-simulates those - so a run plays `years` contiguous years from `startYear` and the handover jumps the calendar forward to the next era's `startYear`. `order` is what a campaign crosses and `next` is the edge a handover takes; `rules:check` fails if they disagree, and fails if an era's span reaches into the era after it. `e4` and `epilogue` have rows and are not in `order` because the era sections this milestone builds are e1 to e3; the rows exist so `e3.next` is a name the table can resolve rather than a string pointing at nothing.",
-    "order": [
-      "e1",
-      "e2",
-      "e3",
-      "e4"
-    ],
+    "order": ["e1", "e2", "e3", "e4"],
     "e1": {
       "label": "Era I - Senza Motore",
       "startYear": 1948,
@@ -108,12 +103,7 @@
   "season": {
     "daysPerSeason": 6,
     "winterDays": 4,
-    "seasons": [
-      "spring",
-      "summer",
-      "autumn",
-      "winter"
-    ],
+    "seasons": ["spring", "summer", "autumn", "winter"],
     "epochYear": 1948
   },
   "day": {
@@ -281,9 +271,7 @@
       "war_relic": {
         "chance": 0.01,
         "effect": "event e1_war_relic",
-        "eras": [
-          "e1"
-        ]
+        "eras": ["e1"]
       },
       "gull_thief": {
         "chance": 0.02,
@@ -723,9 +711,7 @@
     "sortieLength": {
       "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target, so how many sorties must land inside it was a decision with nothing behind it. It was set to 0.9, the strictest reading, precisely so the harness could not report a PASS it had not earned — and 0.9 turned out to be unreachable under every reading of the row: measured over 400 sorties a cell, the twelve cells pooled read 73.1% of blocks and 36.6% of hauls, `sotto_costa` with `mezzo` read 87.6% and 54.9%, and `sotto_costa` alone read 94.6% and 85.6%. A reading nothing can satisfy is not strict, it is impossible, and the question it was really asking was what water the row is about.",
       "$scopeNote": "`scope` is the water the band is measured on, and it is `sotto_costa` because that is where the band describes a sortie: 6.44 blocks and 2.85 hauls on average, inside 5-8 and 2-4 with room. The other eleven units of water are not failing a target, they are a different shape by design. `mezzo` averages 0.70 hauls and `largo` averages 0.00, and both are the sortie table's own work — §5.3.3 charges the crossing in blocks and a day is eight of them (§5.1), so the far ground is short of hauls on purpose. That is the same discipline the harness already applies to bots: a rate averaged over five different policies is not a rate §14.3 names, and neither is one averaged over three waters with three economies. The excluded cells are still computed and still printed; they are labelled, not hidden, and `rules:check` fails if a scope names a zone that does not exist.",
-      "scope": [
-        "sotto_costa"
-      ],
+      "scope": ["sotto_costa"],
       "blocksMin": 5,
       "blocksMax": 8,
       "haulsMin": 2,

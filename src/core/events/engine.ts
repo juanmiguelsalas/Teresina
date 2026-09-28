@@ -150,7 +150,11 @@ function dateFallsOn(date: GameDate, month: number, _dayOfMonth: number): boolea
   const daysInSeason = balanceSeasonDays(date.season)
   const monthIndex = [m1, m2, m3].indexOf(month)
   const perMonth = Math.floor(daysInSeason / 3)
-  return date.day >= monthIndex * perMonth + 1 && date.day <= (monthIndex + 1) * perMonth
+  // The last month of a season absorbs the remainder, or a 4-day winter
+  // would leave its last playable day in no month at all.
+  const start = monthIndex * perMonth + 1
+  const end = monthIndex === 2 ? daysInSeason : (monthIndex + 1) * perMonth
+  return date.day >= start && date.day <= end
 }
 
 /**
