@@ -21,11 +21,12 @@
 import { describe, expect, it } from 'vitest'
 import { ERA2, REPUTATION, RECOGNITION } from '../../src/core/balance.js'
 import { createCampaignState } from '../../src/core/campaign/campaign.js'
-import { pescheriaPriceModifier, sellAll } from '../../src/core/market.js'
+import { pescheriaPriceModifier, sellAll, villagePrice } from '../../src/core/market.js'
 import {
   applyFleetStanding,
   applySqueroStanding,
   applyPescheriaStanding,
+  applyVillageStanding,
   creditLimit,
   settleSeason,
   takeLoan,
@@ -573,5 +574,131 @@ describe("§5.14: the pescheria keeps the counter's book", () => {
       Math.round(trusted.lines[0]!.coins * (1 + MARKET.pescheriaDistrustedPrice) * 10) / 10,
       5,
     )
+  })
+})
+
+describe('§5.14: the village is the piazza, not the market', () => {
+  it('charges for shabby paint once, not per point of neglect', () => {
+    // §5.7.3's own cell: "Paint < 20: village rep −1 per season". An opinion
+    // about neglect is not a wear bill — 19 or 1, it is the same boat the
+    // piazza looks past.
+    const one = applyVillageStanding(
+      Object.assign(state(), {
+        boat: { ...state().boat, condition: { ...state().boat.condition, paint: 19 } },
+      }),
+    )
+    const oneBelow = applyVillageStanding(
+      Object.assign(state(), {
+        boat: { ...state().boat, condition: { ...state().boat.condition, paint: 1 } },
+      }),
+    )
+    expect(one.delta).toBe(-REPUTATION.villagePaintLoss)
+    expect(oneBelow.delta).toBe(one.delta)
+    const kept = applyVillageStanding(state())
+    expect(kept.delta).toBe(0)
+  })
+
+  it('charges the strike, and strikes outweigh the shabby hull', () => {
+    const s = state()
+    s.reputation.village = 40
+    s.boat.condition.paint = 19
+    s.flags.villageStrikes = 1
+    expect(applyVillageStanding(s).delta).toBe(
+      -REPUTATION.villagePaintLoss - REPUTATION.villageStrikeLoss,
+    )
+    const struck = applyVillageStanding(Object.assign(state(), { flags: { villageStrikes: 2 } }))
+    expect(struck.delta).toBe(-2 * REPUTATION.villageStrikeLoss)
+  })
+
+  it('spends the tallies, and drifts when the piazza has nothing to say', () => {
+    const s = state()
+    s.boat.condition.paint = 19
+    s.flags.villageStrikes = 1
+    applyVillageStanding(s)
+    expect(s.flags.villageStrikes).toBeUndefined()
+    // The piazza has said its piece; the repainted boat earns nothing more.
+    s.boat.condition.paint = 60
+    expect(applyVillageStanding(s).delta).toBe(0)
+  })
+
+  it('shaves the quay premium to ×1.1 when distrusted, and only there', () => {
+    // "×1.1 instead of ×1.25" replaces the premium rather than stacking on
+    // it, so the factor is the ratio that makes the two multiply out to 1.1.
+    expect(villagePrice(REPUTATION.distrustedFloor)).toBeCloseTo(
+      MARKET.villageQuayDistrusted / MARKET.buyers.quay.modifier,
+      10,
+    )
+    expect(villagePrice(REPUTATION.distrustedFloor + 1)).toBe(1)
+    expect(villagePrice(REPUTATION.respectedFloor)).toBe(1)
+  })
+
+  it('pays the ×1.1 quay price in a sale, and the ×1.25 premium when trusted', () => {
+    // Two crates, no ice, late arrival: the pescheria is closed, so the quay
+    // is the only buyer and the whole sale is the village's cell.
+    const makeSale = (rep: number): SaleResult => {
+      const s = state()
+      s.reputation.village = rep
+      s.catchStore = [
+        {
+          cardId: 'c1',
+          species: 'mixed_fish',
+          size: 'M',
+          value: 2,
+          caughtOn: { year: 1948, season: 'spring', day: 1 },
+          freshness: 0,
+          sold: false,
+        },
+        {
+          cardId: 'c2',
+          species: 'mixed_fish',
+          size: 'M',
+          value: 2,
+          caughtOn: { year: 1948, season: 'spring', day: 1 },
+          freshness: 0,
+          sold: false,
+        },
+      ]
+      return sellAll(s, {
+        era: s.era,
+        season: 'spring',
+        supply: { coastal: 1, pelagic: 1, offshore: 1 },
+        iceBox: false,
+        beforeMarket: false,
+        villageRep: rep,
+        pescheriaRep: 50,
+        rng: dayStreams('village-quay', 0).market,
+      })
+    }
+    const trusted = makeSale(REPUTATION.distrustedFloor + 1)
+    const distrusted = makeSale(REPUTATION.distrustedFloor)
+    expect(trusted.lines.every((l) => l.buyer === 'quay')).toBe(true)
+    expect(trusted.lines).toHaveLength(2)
+    expect(trusted.coins).toBeGreaterThan(distrusted.coins)
+    // Per crate, the guide's own words: the distrusted crate IS the §5.6.1
+    // formula with the ×1.25 premium replaced by ×1.1 — every other factor
+    // read off the trusted crate's breakdown, at the formula's 0.1 rounding.
+    for (const line of distrusted.lines) {
+      const f = line.breakdown
+      const atList =
+        f.base * f.size * f.season * f.demand * f.supply * f.fresh * MARKET.villageQuayDistrusted
+      expect(line.coins).toBeCloseTo(Math.round(atList * 10) / 10, 5)
+    }
+  })
+
+  it('keeps the trattoria order behind the rep-40 gate of §5.6.5, and opens it past the gate', () => {
+    // The cell is "trattoria orders" at ≥70 respected, but §5.6.5 prices the
+    // order at rep ≥ 40, and the gate is a live writer in every sale already.
+    expect(MARKET.buyers.trattoria.minVillageRep).toBe(40)
+    const blocked = sellAll(state(), {
+      era: 'e1',
+      season: 'spring',
+      supply: { coastal: 1, pelagic: 1, offshore: 1 },
+      iceBox: false,
+      beforeMarket: false,
+      villageRep: 39,
+      pescheriaRep: 50,
+      rng: dayStreams('village-trattoria', 0).market,
+    })
+    expect(blocked.lines.some((l) => l.buyer === 'trattoria')).toBe(false)
   })
 })

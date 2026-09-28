@@ -191,6 +191,17 @@ interface RunRow {
   /** Seasons at or below the distrusted floor — no advance, −5% price. */
   seasonsPescheriaDistrusted: number
   /**
+   * §5.14's village column, on the same per-season series: the piazza's
+   * opinion prices the trattoria's orders (rep ≥ 40) and the quay premium.
+   */
+  villageRep: number
+  villageRepMax: number
+  villageRepMin: number
+  /** Seasons at or above the trattoria's §5.6.5 gate of 40. */
+  seasonsVillageTrattoria: number
+  /** Seasons at or below the distrusted floor — quay ×1.1 instead of ×1.25. */
+  seasonsVillageDistrusted: number
+  /**
    * §6.2's `p2_respect`, as the run ended it.
    *
    * The promise was unreachable for as long as the fleet's opinion sat at
@@ -249,6 +260,11 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     pescheriaRepMin: 100,
     seasonsPescheriaRespected: 0,
     seasonsPescheriaDistrusted: 0,
+    villageRep: 0,
+    villageRepMax: 0,
+    villageRepMin: 100,
+    seasonsVillageTrattoria: 0,
+    seasonsVillageDistrusted: 0,
     promiseKept: false,
     aborted: '',
   }
@@ -321,6 +337,14 @@ function campaignRun(bot: BotId, i: number): RunRow {
     row.pescheriaRepMin = reps.length > 0 ? Math.min(...reps) : 50
     row.seasonsPescheriaRespected = reps.filter((v) => v >= REPUTATION.respectedFloor).length
     row.seasonsPescheriaDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
+  }
+  {
+    const reps = r.seasons.map((s) => s.settlement.villageRepAfter)
+    row.villageRep = reps.length > 0 ? reps[reps.length - 1]! : 0
+    row.villageRepMax = reps.length > 0 ? Math.max(...reps) : 0
+    row.villageRepMin = reps.length > 0 ? Math.min(...reps) : 50
+    row.seasonsVillageTrattoria = reps.filter((v) => v >= 40).length
+    row.seasonsVillageDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
   }
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
@@ -864,6 +888,10 @@ if (CAMPAIGN && ERA_CHAIN.length > 1) {
         `   p.range ${f2(mean(rows.map((r) => r.pescheriaRepMin)))}-${f2(mean(rows.map((r) => r.pescheriaRepMax)))}` +
         `   p.respected ${P(rows.filter((r) => r.seasonsPescheriaRespected > 0).length / Math.max(1, rows.length))}` +
         `   p.distrusted ${P(rows.filter((r) => r.seasonsPescheriaDistrusted > 0).length / Math.max(1, rows.length))}` +
+        `   village rep ${f2(mean(rows.map((r) => r.villageRep)))}` +
+        `   v.range ${f2(mean(rows.map((r) => r.villageRepMin)))}-${f2(mean(rows.map((r) => r.villageRepMax)))}` +
+        `   v.trattoria ${P(rows.filter((r) => r.seasonsVillageTrattoria > 0).length / Math.max(1, rows.length))}` +
+        `   v.distrusted ${P(rows.filter((r) => r.seasonsVillageDistrusted > 0).length / Math.max(1, rows.length))}` +
         `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
         (signed.length > 0
           ? `   loan repaid ${P(

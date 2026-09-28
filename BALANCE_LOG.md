@@ -1371,8 +1371,8 @@ rarely visited in Era I — the standing travels at most a few points a season
 under the drift, and §5.12.4's strikes are the only writer that moves it far.
 Whether that is enough for a player to _feel_ priority at 70 is a question for
 the M4 land-day UI, where the quote is on screen. `pescheria` has since had its
-counter's book wired — see `reputation.pescheria` above — and the three
-remaining factions (`village`, `capitaneria`, `hoteliers`) are still pinned at
+counter's book wired and `village` its piazza's ledger — see both above — and
+the two remaining factions (`capitaneria`, `hoteliers`) are still pinned at
 50, as is `p2_respect`'s write to the save.
 
 ---
@@ -1451,6 +1451,55 @@ does not have to probe for it.
 
 ---
 
+## `reputation.village` — the piazza is not the market
+
+The fourth faction of §5.14, read the same way as the other three. The table's
+village row is a row of the market's business — "trattoria orders" against "no
+trattoria orders; quay sale ×1.1 instead of ×1.25" — but the faction itself is
+named "village (church and piazza)", and the guide gives it exactly one writer
+a simulation can read without inventing a scene: §5.7.3's own cell, **"Paint
+< 20: village rep −1 per season"**. A boat with the colour gone is a boat the
+piazza looks past.
+
+- **Loss, −1 while paint sits below 20 at the settlement**
+  (`villagePaintLoss`), charged once and not per point of missing paint — an
+  opinion about neglect, not a wear bill, and the same reading that made the
+  pescheria's waste cost once.
+- **Strike, −5** (`villageStrikeLoss`) — kept even though the village lends
+  nothing in Era I: §5.12.3's overdue note is written against a creditor name,
+  not against the era's lender list, and a miss is a miss in any handwriting.
+- **Nothing earned today.** The guide's village +N lines all live on the event
+  table (§5.15.5: the fair, the blessing, the cousins) and the land-day UI
+  (M4), and neither exists yet. A synthetic festival would be the
+  customership mistake a third time — paying for a behaviour no player made.
+
+The cells were wired, not tuned. The trattoria's gate is §5.6.5's rep ≥ 40,
+already live in every sale and now measured; the distrusted quay sale reads
+×1.1 instead of ×1.25 through the `cratePrice` factor `village`, so it can
+never disguise itself as one of §5.6.1's other factors. "Instead of" replaces
+the premium rather than stacking on it — the first draft multiplied ×1.1 on
+top of §5.6.5's ×1.25 and paid a distrusted family 1.375, making the insult a
+raise; the shipped factor is the ratio that makes buyer and village multiply
+out to the guide's own ×1.1. "Festivals give +3 more morale" needs the M4
+land-day UI and is declared rather than faked.
+
+**Measured**, `--era=e1 --bot=all --runs=200 --seed=base`: the bots keep paint
+above 40 for the whole calendar (the yard's winter haul-out repaints), so the
+village reads 50.00 everywhere in Era I — the same quiet the squero's entry
+recorded for the bots that pay. Era II (`--era=e2`): mean 49.4–49.8 with a
+dive to 49.0 in `random` (the bot that never repairs anything, drifting back
+from its strike-less shabbiness before the number is read), nobody distrusted,
+`v.trattoria` 100% — the rep-40 gate is open to every bot, which is what the
+derivation says: the market never lowers the village's opinion of anyone in
+these calendars. The writers exist for the player who lets the paint go and
+for whoever the events ruin. Golden seeds hold exactly (`cautiousPaysAllNotes`
+74.5%, `greedySinksAtLeastOnce` 40.0%), the sea table is untouched (94.5% /
+85.1%), and the two chronic Era I failures are unchanged at 35.3% and +12.6.
+The harness reports the piazza's rep per season beside the fleet's and the
+counter's (`village rep`, `v.range`, `v.trattoria`, `v.distrusted`).
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
@@ -1481,7 +1530,8 @@ release share, measured from 50 to past 70 across fifty-five years, and the cap
 bites in 86.7% of `cautious` runs by Era III. The other four factions of §5.14
 are still where this paragraph leaves the fleet; `squero` has since had its
 gain, its strike and both §5.14 cells wired — see `reputation.squero` above,
-and `pescheria` its counter's book — see `reputation.pescheria` above.
+`pescheria` its counter's book and `village` its piazza's ledger — see both
+above.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

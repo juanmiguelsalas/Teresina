@@ -55,6 +55,8 @@ export interface SettlementReport {
    * reports the final value cannot say whether the thresholds were ever met.
    */
   pescheriaRepAfter: number
+  /** The piazza's opinion after step 7, on the same per-season series. */
+  villageRepAfter: number
   /**
    * §5.14's squero column judged over the same season, for the same summary.
    *
@@ -67,6 +69,8 @@ export interface SettlementReport {
   squero: YardStanding
   /** §5.14's pescheria column over the same season, on the same terms. */
   pescheria: CounterStanding
+  /** §5.14's village column over the same season, on the same terms. */
+  village: VillageStanding
 }
 
 export interface SettlementLine {
@@ -352,6 +356,13 @@ export function settleSeason(
         // strike, priced like the yard's because it is the same disappointment.
         state.flags.pescheriaStrikes = Number(state.flags.pescheriaStrikes ?? 0) + 1
       }
+      if (note.creditor === 'village') {
+        // The piazza's book is the same book. The village lends nothing in
+        // Era I, but an overdue note is written against a creditor name, not
+        // against the era's lender list, and a disappointment is the same
+        // disappointment in any handwriting.
+        state.flags.villageStrikes = Number(state.flags.villageStrikes ?? 0) + 1
+      }
       emitted.push({ type: 'EVENT_FIRED', eventId: `note.missed.${note.creditor}` })
     } else if (missed > 0.01) {
       // Short, not default. It is still a strike on the record — the family did
@@ -434,6 +445,7 @@ export function settleSeason(
   const standing = applyFleetStanding(state)
   const yard = applySqueroStanding(state)
   const counter = applyPescheriaStanding(state)
+  const piazza = applyVillageStanding(state)
   const parts = [
     standing.delta === 0
       ? null
@@ -442,6 +454,9 @@ export function settleSeason(
     counter.delta === 0
       ? null
       : `pescheria ${counter.delta > 0 ? '+' : ''}${counter.delta} (${counter.reason})`,
+    piazza.delta === 0
+      ? null
+      : `village ${piazza.delta > 0 ? '+' : ''}${piazza.delta} (${piazza.reason})`,
   ].filter(Boolean)
   steps.push({
     step: 'reputation',
@@ -485,8 +500,10 @@ export function settleSeason(
     fleet: standing,
     fleetRepAfter: state.reputation.fleet,
     pescheriaRepAfter: state.reputation.pescheria,
+    villageRepAfter: state.reputation.village,
     squero: yard,
     pescheria: counter,
+    village: piazza,
   }
 }
 
@@ -795,6 +812,55 @@ export function applyPescheriaStanding(state: GameState): CounterStanding {
     delta,
     reason: parts.length > 0 ? parts.join(', ') : "nothing on the counter's book this season",
   }
+}
+
+/**
+ * §5.14's village column, judged at the same step 7 — and read as the piazza,
+ * which is what the guide names the faction: "village (church and piazza)".
+ *
+ * The piazza is not the market. Selling fish is the pescheria's column and the
+ * quay's price; the village's opinion is of the family, and the guide connects
+ * it to exactly one behaviour a simulation can see: §5.7.3's own cell, "paint
+ * < 20: village rep −1 per season". A boat with the colour gone is a boat the
+ * piazza looks past — visible neglect, charged once for the season and not per
+ * point of missing paint, because an opinion about neglect is not a wear bill.
+ *
+ * What earns nothing today: the guide's village +N lines all live on the event
+ * table (§5.15.5: the fair, the blessing, the cousins) and on the land-day UI
+ * (M4), and neither exists yet. A synthetic festival would be the
+ * customership mistake a third time — paying for a behaviour no player made.
+ * The strike is kept anyway, for the same reason the fleet's tallies are kept
+ * before any bot can earn them: §5.12.3's overdue note is written against a
+ * creditor name, and a miss is a miss in any handwriting.
+ */
+export function applyVillageStanding(state: GameState): VillageStanding {
+  const strikes = Number(state.flags.villageStrikes ?? 0)
+  const paint = state.boat.condition.paint ?? 100
+  // §5.7.3's threshold, read off the boat as the settlement finds it. A repair
+  // during the season is already in the number; a boat the family let sit at
+  // 18 through the year and fixed on the last day looks the same as one fixed
+  // in spring, which is the reading the text allows.
+  const shabby = paint < 20
+
+  const loss = (shabby ? REPUTATION.villagePaintLoss : 0) + strikes * REPUTATION.villageStrikeLoss
+  const delta = loss > 0 ? -loss : 0
+  const before = state.reputation.village
+  state.reputation.village = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  delete state.flags.villageStrikes
+
+  const parts: string[] = []
+  if (shabby) parts.push('paint below 20 (§5.7.3)')
+  if (strikes > 0) parts.push(`${strikes} strike${strikes === 1 ? '' : 's'}`)
+  return {
+    delta,
+    reason: parts.length > 0 ? parts.join(', ') : 'nothing the piazza had an opinion about',
+  }
+}
+
+export interface VillageStanding {
+  delta: number
+  reason: string
 }
 
 /**

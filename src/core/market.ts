@@ -49,6 +49,13 @@ export interface PriceInput {
   daysSinceCatch: number
   iceBox: boolean
   buyer: BuyerId
+  /**
+   * §5.14's village column: at or below 30 the quay sale reads ×1.1 instead of
+   * ×1.25. "Instead of" replaces the premium rather than stacking on it, so
+   * the factor scales §5.6.5's ×1.25 down to the cell's ×1.1 and the two
+   * factors multiply out to the guide's own numbers.
+   */
+  village: number
 }
 
 export interface PriceBreakdown {
@@ -60,6 +67,7 @@ export interface PriceBreakdown {
   supply: number
   fresh: number
   buyer: number
+  village: number
 }
 
 /**
@@ -80,6 +88,7 @@ export function cratePrice(input: PriceInput): PriceBreakdown {
     supply: input.supply,
     fresh: freshness(input.daysSinceCatch, input.iceBox),
     buyer: buyerModifier(input.buyer),
+    village: villagePrice(input.village),
   }
 
   const raw =
@@ -89,7 +98,8 @@ export function cratePrice(input: PriceInput): PriceBreakdown {
     factors.demand *
     factors.supply *
     factors.fresh *
-    factors.buyer
+    factors.buyer *
+    factors.village
 
   return { total: roundCrate(raw), ...factors }
 }
@@ -128,6 +138,23 @@ export function daysSince(crate: StoredCrate, today: GameState['date']): number 
 export function buyerIsOpen(buyer: BuyerId, beforeMarket: boolean): boolean {
   if (buyer === 'pescheria') return beforeMarket
   return true
+}
+
+/**
+ * §5.14's village column, read as the price of the quay.
+ *
+ * "Quay sale ×1.1 instead of ×1.25" at or below 30 is the family selling to
+ * neighbours it has fallen out with: the premium was the village doing a
+ * favour, and a favour is the first thing an opinion takes back. "Instead of"
+ * replaces §5.6.5's premium rather than stacking on top of it — a village
+ * factor of the cell's literal ×1.1 would pay a distrusted family 1.375 and
+ * make the insult a raise — so the factor is the ratio that makes the buyer
+ * and village factors multiply out to the guide's ×1.1, and the breakdown
+ * still reads the table's own numbers.
+ */
+export function villagePrice(villageRep: number): number {
+  if (villageRep > REPUTATION.distrustedFloor) return 1
+  return MARKET.villageQuayDistrusted / buyerModifier('quay')
 }
 
 // ---------------------------------------------------------------------------
@@ -235,6 +262,7 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
         daysSinceCatch: daysSince(crate, state.date),
         iceBox: options.iceBox,
         buyer,
+        village: options.villageRep,
       })
       best.push({ buyer, price: breakdown.total, breakdown })
     }
@@ -249,8 +277,9 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
     let placed = false
     for (const option of best) {
       if (remaining(option.buyer) < 1) continue
-      // §5.14's distrusted cell, applied to the pescheria's own coins after
-      // the formula has priced the crate. Every other buyer pays the list.
+      // §5.14's distrusted cells, priced where the guide words them: the
+      // pescheria's −5% is a shave applied after the formula, the village's
+      // quay ×1.1 is a factor inside it. Every other buyer pays the list.
       const standing =
         option.buyer === 'pescheria' ? pescheriaPriceModifier(options.pescheriaRep) : 1
       const paid = option.buyer === 'pescheria' ? roundCrate(option.price * standing) : option.price
