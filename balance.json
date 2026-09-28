@@ -44,7 +44,12 @@
   },
   "eras": {
     "$note": "§6. Each era opens in a calendar year and plays `years` of it before the handover. The chapter-years the guide lists (1948, 1952, 1956) are four apart because the interludes between them are not played - §4.6 auto-simulates those - so a run plays `years` contiguous years from `startYear` and the handover jumps the calendar forward to the next era's `startYear`. `order` is what a campaign crosses and `next` is the edge a handover takes; `rules:check` fails if they disagree, and fails if an era's span reaches into the era after it. `e4` and `epilogue` have rows and are not in `order` because the era sections this milestone builds are e1 to e3; the rows exist so `e3.next` is a name the table can resolve rather than a string pointing at nothing.",
-    "order": ["e1", "e2", "e3", "e4"],
+    "order": [
+      "e1",
+      "e2",
+      "e3",
+      "e4"
+    ],
     "e1": {
       "label": "Era I - Senza Motore",
       "startYear": 1948,
@@ -103,7 +108,12 @@
   "season": {
     "daysPerSeason": 6,
     "winterDays": 4,
-    "seasons": ["spring", "summer", "autumn", "winter"],
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
     "epochYear": 1948
   },
   "day": {
@@ -271,7 +281,9 @@
       "war_relic": {
         "chance": 0.01,
         "effect": "event e1_war_relic",
-        "eras": ["e1"]
+        "eras": [
+          "e1"
+        ]
       },
       "gull_thief": {
         "chance": 0.02,
@@ -443,7 +455,7 @@
     "$squeroNote": "§5.14's squero column, read the way §5.8 reads the yard: as a lender. The guide gives the effects (credit limit up, priority at 70; 'Credit 0' and slower work at 30) and never says what produces them; the connection it does draw is §5.8's own - credit is 'as a cambiale due next season', so the yard's opinion of a boat is formed by how those cambiali were met. Gains are tallied at §5.12.3 step 2, one per squero note settled in full that season (capped at 3), because a family that borrows and settles is exactly the one 'credit limit up' is written for; cash on the counter earns nothing, since §5.8's price table has no opinion about who is paying. Losses: a missed squero payment is §5.12.4's strike at 5 - a fifth of the seizure's explicit 'Creditor reputation -10', because a strike is a disappointment and a seizure is the yard's work taken for nothing. Measured (BALANCE_LOG.md): the deltas ride on top of §5.12.3's +2 drift, so the standing only travels on a sustained verdict; greedy's strikes and settlements nearly cancel and it stays near 50, which means the distrusted cell is a door for the truly deadbeat, not a tax on the occasional miss.",
     "villagePaintLoss": 1,
     "villageStrikeLoss": 5,
-    "$villageNote": "§5.14's village column, read the way the other factions were read - from what the guide connects, not from what would be nice. The piazza (church and piazza, §5.14) is not the market, and the village's one explicit writer is §5.7.3's own cell: paint below 20 is village rep -1 per season, a boat with the colour gone is a boat the piazza looks past. Charged once, not per point of missing paint - an opinion about neglect, not a wear bill. The village lends nothing in Era I, but §5.12.3's overdue note is written against a creditor name, not against the era's lender list, so a missed village note takes the strike (-5, villageStrikeLoss) the same way the yard's and the counter's do - kept for the same reason the fleet's tallies are kept before any bot can earn them. What earns nothing today: the guide's village +N lines all live on the event table (§5.15.5) and the land-day UI (M4), which do not exist yet; a synthetic festival would be the customership mistake a third time. The cells are wired, not tuned: the trattoria's gate is §5.6.5's rep 40, already live in market.ts and exercised by every Era I sale; the distrusted quay sale reads x1.1 instead of x1.25 (market.villageQuayDistrusted) through the cratePrice factor village, so it can never disguise itself as one of §5.6.1's other factors; 'festivals give +3 more morale' needs the land-day UI (M4) and is declared rather than faked.",
+    "$villageNote": "§5.14's village column, read the way the other factions were read - from what the guide connects, not from what would be nice. The piazza (church and piazza, §5.14) is not the market, and the village's one explicit writer is §5.7.3's own cell: paint below 20 is village rep -1 per season, a boat with the colour gone is a boat the piazza looks past. Charged once, not per point of missing paint - an opinion about neglect, not a wear bill. The village lends nothing in Era I, but §5.12.3's overdue note is written against a creditor name, not against the era's lender list, so a missed village note takes the strike (-5, villageStrikeLoss) the same way the yard's and the counter's do - kept for the same reason the fleet's tallies are kept before any bot can earn them. What earns nothing today: the guide's village +N lines live on the event table, which now exists for Era I: the fair of Sant'Apollonia (+5), the blessing attended (+2), the house refused (-2) are the table's own lines, and the M4 land-day UI is still where a player meets them. The cells are wired, not tuned: the trattoria's gate is §5.6.5's rep 40, already live in market.ts and exercised by every Era I sale; the distrusted quay sale reads x1.1 instead of x1.25 (market.villageQuayDistrusted) through the cratePrice factor village, so it can never disguise itself as one of §5.6.1's other factors; 'festivals give +3 more morale' needs the land-day UI (M4) and is declared rather than faked.",
     "capitaneriaInspectionDayLoss": 1,
     "capitaneriaNoticeLead": 1,
     "hoteliersMissedDeliveryLoss": 5,
@@ -628,7 +640,7 @@
     "capitaneria": {
       "inspectionRiskPerSeason": 0.25,
       "minSortiePressure": 3,
-      "$note": "The capitaneria's distrusted cell (§5.14: 'inspections (lose a day)') needs a probability the guide never prices. 0.25 a season against a boat that would otherwise sail is the calibration: rare enough that a distrusted family is not taxed out of the era, common enough that a twelve-season era sees about three lost days. Declared, not transcribed; revisit when §5.15's event engine exists. minSortiePressure keeps the inspection off boats ashore by choice - an inspection cannot take a day the sea was taking anyway."
+      "$note": "The capitaneria's distrusted cell (§5.14: 'inspections (lose a day)') needs a probability the guide never prices. 0.25 a season against a boat that would otherwise sail is the calibration: rare enough that a distrusted family is not taxed out of the era, common enough that a twelve-season era sees about three lost days. Declared, not transcribed; §5.15's event engine now feeds it - e1_capitaneria_papers' Delay sets the flag that opens the risk, and paying the registration clears it. minSortiePressure keeps the inspection off boats ashore by choice - an inspection cannot take a day the sea was taking anyway."
     }
   },
   "bank": {
@@ -711,7 +723,9 @@
     "sortieLength": {
       "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target, so how many sorties must land inside it was a decision with nothing behind it. It was set to 0.9, the strictest reading, precisely so the harness could not report a PASS it had not earned — and 0.9 turned out to be unreachable under every reading of the row: measured over 400 sorties a cell, the twelve cells pooled read 73.1% of blocks and 36.6% of hauls, `sotto_costa` with `mezzo` read 87.6% and 54.9%, and `sotto_costa` alone read 94.6% and 85.6%. A reading nothing can satisfy is not strict, it is impossible, and the question it was really asking was what water the row is about.",
       "$scopeNote": "`scope` is the water the band is measured on, and it is `sotto_costa` because that is where the band describes a sortie: 6.44 blocks and 2.85 hauls on average, inside 5-8 and 2-4 with room. The other eleven units of water are not failing a target, they are a different shape by design. `mezzo` averages 0.70 hauls and `largo` averages 0.00, and both are the sortie table's own work — §5.3.3 charges the crossing in blocks and a day is eight of them (§5.1), so the far ground is short of hauls on purpose. That is the same discipline the harness already applies to bots: a rate averaged over five different policies is not a rate §14.3 names, and neither is one averaged over three waters with three economies. The excluded cells are still computed and still printed; they are labelled, not hidden, and `rules:check` fails if a scope names a zone that does not exist.",
-      "scope": ["sotto_costa"],
+      "scope": [
+        "sotto_costa"
+      ],
       "blocksMin": 5,
       "blocksMax": 8,
       "haulsMin": 2,

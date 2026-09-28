@@ -54,7 +54,9 @@ import type {
 } from '../types.js'
 import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../sea/sortie.js'
 import { ZONES } from '../sea/catch.js'
+import type { Rng } from '../rng.js'
 import { sellAll, isSpoiled, daysSince, type SaleResult } from '../market.js'
+import { applyChoice, eligibleEvents, pickChoice, randomLandEvents } from '../events/engine.js'
 import {
   advanceSeason,
   boatDebtDue,
@@ -138,6 +140,8 @@ export interface DayRecord {
   visibleTension: number | null
   /** Cash at the end of the day. A season's record only shows the total. */
   cash: number
+  /** §5.15: the event the land phase fired, `id:choice`. */
+  eventFired?: string
 }
 
 export interface SeasonRecord {
@@ -486,6 +490,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       repairCredit: 0,
       visibleTension: view.visibleTension,
       cash: state.cash,
+      eventFired: undefined,
     }
     // Whether the pescheria was open when the boat came in. True on a land day
     // and on any day the store held nothing but older catch.
@@ -499,6 +504,13 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     record.repairCredit = repaired.credit
     record.repaired = repaired.component
     seasonSpent += repaired.coins
+
+    // §5.15.2's land events. Calendar festivals fire when a playable day
+    // falls on their real date, wherever the boat sleeps that night — the
+    // fair is the village's. The 30% random draw is a land day's, and at
+    // most one non-story event fires per phase. The bots pick by their
+    // characters; the table prices both choices.
+    runDateEvents(state, record, result.bot)
 
     // §5.16's install days: the boat is in the yard, not on the water. The
     // check is outside `shouldSail` because a bot that would not have sailed
@@ -559,8 +571,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // A land day. §4.3 has three action slots and the locations are not
       // implemented; what matters for the economy is that the day happened and
       // cost nothing but the opportunity. Nothing new to sell, and whatever is
-      // in the store is sold at dawn with the market open.
+      // in the store is sold at dawn with the market open. §5.15.2's random
+      // land draw runs here, on the visit to the village a land day is.
       record.endedAt = 'arrived'
+      runRandomEvent(state, rng, record, result.bot, record.eventFired !== undefined)
     }
 
     // The market runs once per day, on the same day the catch came in. A crate
@@ -927,6 +941,90 @@ function borrowFor(state: GameState, coins: number): void {
 
 /** Worst-first, and the gear first among equals: without it nothing else helps. */
 /**
+ * §5.15.2's land phase, played.
+ *
+ * A story or calendar event whose date matches is fired with the bot's
+ * choice; otherwise the random draw runs (§5.15.2's 30% of land days) and at
+ * most one non-story event fires. The choice is applied through the engine —
+ * costs, effects, the once-memory in `eventsFired` — and the record notes it
+ * so the harness can see the table is alive.
+ */
+/**
+ * The date-matched half of the land phase: story and calendar events fire
+ * when a playable day falls on them, wherever the boat sleeps that night —
+ * the festival is the village's, not the boat's.
+ */
+function runDateEvents(state: GameState, record: DayRecord, bot: BotId): void {
+  const fired: string[] = []
+  for (const event of eligibleEvents(state, 'land')) {
+    applyChoice(
+      state,
+      event,
+      pickChoice(event, state, (c) => botPrefers(bot, event.id, c.id)),
+      [],
+    )
+    fired.push(event.id)
+  }
+  if (fired.length > 0) record.eventFired = fired.join(',')
+}
+
+/**
+ * §5.15.2's random draw, on the land day only: "30% chance per land day".
+ * At most one non-story event per phase, so a day that fired a festival does
+ * not also roll in the pool.
+ */
+function runRandomEvent(
+  state: GameState,
+  rng: Rng,
+  record: DayRecord,
+  bot: BotId,
+  firedToday: boolean,
+): void {
+  if (firedToday) return
+  for (const event of randomLandEvents(state, rng)) {
+    applyChoice(
+      state,
+      event,
+      pickChoice(event, state, (c) => botPrefers(bot, event.id, c.id)),
+      [],
+    )
+    record.eventFired = `${event.id}:${
+      pickChoice(event, state, (c) => botPrefers(bot, event.id, c.id)).id
+    }`
+    break // §5.15.2: at most 1 non-story event per phase.
+  }
+}
+
+/**
+ * The bots' pick from a fired event's choices.
+ *
+ * These are character readings of the guide's own lines, not balance: the
+ * cautious family goes to the fair and refuses the papers delay, the greedy
+ * one works and delays. The default is the table's first choice, so an
+ * unmapped event still fires rather than silently never happening.
+ */
+function botPrefers(bot: BotId, eventId: string, choiceId: string): boolean {
+  switch (eventId) {
+    case 'e1_sant_apollonia':
+      return choiceId === (bot === 'greedy' ? 'work' : 'go_to_the_fair')
+    case 'e1_blessing_of_boats':
+      return choiceId === (bot === 'greedy' ? 'attend_only' : 'decorate_the_boat')
+    case 'e1_signori':
+      // The house rents in summer; the +40 is the guide's own line and no
+      // character is given a reason to refuse it. The morale cost is the
+      // beach hut, and the table prices both staying and going.
+      return choiceId === 'rent_the_house'
+    case 'e1_capitaneria_papers':
+      // The greedy family delays the registration, which is §5.15.5's
+      // "inspection risk" — the papers bite the family the harbour already
+      // distrusts.
+      return choiceId === (bot === 'greedy' ? 'delay' : 'pay_the_registration')
+    default:
+      return choiceId === 'arrive'
+  }
+}
+
+/**
  * §5.14's capitaneria column, distrusted cell: "inspections (lose a day)".
  *
  * The harbour authority boards a boat it has stopped trusting. The draw is a
@@ -946,6 +1044,10 @@ function capitaneriaInspection(state: GameState, sailing: boolean): boolean {
   const risk = ECONOMY.capitaneria.inspectionRiskPerSeason
   if (!sailing || !Number.isFinite(risk) || risk <= 0) return false
   if (fleetPressure(state.era) < ECONOMY.capitaneria.minSortiePressure) return false
+  // §5.15.5's "inspection risk": the Delay choice of e1_capitaneria_papers
+  // is what makes the papers bite for a family the harbour already
+  // distrusts. Cleared once a registration is paid.
+  if (state.flags.capitaneriaPapersDelayed !== true) return false
   const rng = dayStreams(
     `capitaneria-${state.date.year}-${state.date.season}`,
     state.date.day - 1,

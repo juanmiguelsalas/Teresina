@@ -1,0 +1,301 @@
+/**
+ * The event engine of §5.15: conditions, eligibility, the random draw, and
+ * the effects, all read from `content/rules/events-e1.json`.
+ *
+ * The engine implements no number and no opinion. The table is the guide's
+ * Era I transcription — every effect is one of its own lines — and what lives
+ * here is the machinery §5.15.1 schema'd and §5.15.2 scheduled: conditions
+ * over `GameState`, eligibility at a phase, the 30% land-day draw, the
+ * one-non-story-per-phase cap, and the typed effects of §13.4 applied to the
+ * state the same way the sea loop applies its own.
+ *
+ * `EventEffect` is the guide's `Effect` union narrowed to what Era I's table
+ * actually uses. The wider union exists in types for the later eras' tables
+ * (notes, scars, knowledge); adding a kind here is adding it to the table,
+ * not to the engine.
+ */
+import eventsData from '../../../content/rules/events-e1.json' with { type: 'json' }
+import { balanceSeasonDays } from '../balance.js'
+import type {
+  CharacterId,
+  Effect,
+  EmittedEvent,
+  Faction,
+  GameDate,
+  GameState,
+  Season,
+} from '../types.js'
+
+/** The guide's `Effect` list, narrowed to what Era I's table uses. */
+export type EventEffect = Extract<
+  Effect,
+  | { kind: 'cash'; delta: number }
+  | { kind: 'rep'; faction: Faction; delta: number }
+  | { kind: 'morale'; delta: number }
+  | { kind: 'call'; heir: CharacterId; sea?: number; shore?: number }
+  | { kind: 'recognition'; delta: number }
+  | { kind: 'flag'; key: string; value: boolean | number }
+  | { kind: 'log'; key: string; vars?: Record<string, string | number> }
+>
+
+export interface EventChoice {
+  id: string
+  textKey: string
+  cost?: Partial<Record<'cash', number>>
+  effects: EventEffect[]
+}
+
+export interface GameEvent {
+  id: string
+  kind: 'story' | 'calendar' | 'random'
+  trigger: {
+    date?: {
+      year?: number
+      season?: Season
+      day?: number
+      month?: number
+      dayOfMonth?: number
+    }
+  }
+  weight?: number
+  once: boolean
+  textKey: string
+  choices: EventChoice[]
+}
+
+interface EventsFile {
+  random: { chancePerLandDay: number; table?: GameEvent[] }
+  story: GameEvent[]
+  calendar: GameEvent[]
+}
+
+const FILE = eventsData as unknown as EventsFile
+
+/** §5.15.2: the Era I table, as data. */
+export const ERA1_EVENTS: GameEvent[] = [
+  ...FILE.story,
+  ...FILE.calendar,
+  ...(FILE.random.table ?? []),
+]
+
+/** §5.15.2's random-land-event chance, from the same file as the table. */
+export const RANDOM_EVENT_CHANCE = FILE.random.chancePerLandDay
+
+/**
+ * §5.15.1's `Condition` over `GameState`, as far as Era I's table needs it.
+ * A condition the engine cannot read is a content error, not a false.
+ */
+export function eventConditionMet(condition: object, state: GameState): boolean {
+  const c = condition as {
+    all?: object[]
+    any?: object[]
+    not?: object
+    flag?: { key: string; equals: boolean | number }
+    rep?: { faction: Faction; gte?: number; lte?: number }
+  }
+  if (c.all) return c.all.every((sub) => eventConditionMet(sub, state))
+  if (c.any) return c.any.some((sub) => eventConditionMet(sub, state))
+  if (c.not) return !eventConditionMet(c.not, state)
+  if (c.flag) return state.flags[c.flag.key] === c.flag.equals
+  if (c.rep) {
+    const v = state.reputation[c.rep.faction]
+    if (c.rep.gte !== undefined && v < c.rep.gte) return false
+    if (c.rep.lte !== undefined && v > c.rep.lte) return false
+    return true
+  }
+  throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+}
+
+function dateMatches(spec: object, date: GameDate): boolean {
+  const t = spec as {
+    year?: number
+    season?: Season
+    day?: number
+    month?: number
+    dayOfMonth?: number
+  }
+  // An absent field matches anything; a present one must match exactly. The
+  // month/dayOfMonth pair is §9.4's real-date festival (9 February), which no
+  // season/day pair can name because the calendar is seasons of days.
+  if (t.year !== undefined && date.year !== t.year) return false
+  if (t.season !== undefined && date.season !== t.season) return false
+  if (t.day !== undefined && date.day !== t.day) return false
+  if (t.month !== undefined && t.dayOfMonth !== undefined) {
+    return dateFallsOn(date, t.month, t.dayOfMonth)
+  }
+  return true
+}
+
+/**
+ * Whether the campaign's playable day falls on a real-world date.
+ *
+ * §5.15.2: "Calendar events fire on real dates when a playable day falls on
+ * them; the season calendar is built so that key dates are always playable."
+ * The campaign's calendar is seasons of days, not months, so this maps the
+ * season to its real months (§3.1: spring Mar–May, summer Jun–Aug, autumn
+ * Sep–Nov, winter Dec–Feb) and spreads the season's days across them by
+ * chapter-year day count.
+ */
+function dateFallsOn(date: GameDate, month: number, _dayOfMonth: number): boolean {
+  // §3.1's seasons are Mar–May, Jun–Aug, Sep–Nov, Dec–Feb; the winter that
+  // straddles the year end is why December and the new year share a season.
+  const months: Record<Season, [number, number, number]> = {
+    spring: [3, 4, 5],
+    summer: [6, 7, 8],
+    autumn: [9, 10, 11],
+    winter: [12, 1, 2],
+  }
+  const [m1, m2, m3] = months[date.season]
+  if (month !== m1 && month !== m2 && month !== m3) return false
+  const daysInSeason = balanceSeasonDays(date.season)
+  const monthIndex = [m1, m2, m3].indexOf(month)
+  const perMonth = Math.floor(daysInSeason / 3)
+  return date.day >= monthIndex * perMonth + 1 && date.day <= (monthIndex + 1) * perMonth
+}
+
+/**
+ * The save's memory of what has fired, keyed per occurrence.
+ *
+ * A `once` event is remembered forever by id. An event whose trigger is a
+ * season or a real date — the calendar festivals, the summer randoms — is
+ * remembered per year and season: §9.4's table lists `e1_signori` once per
+ * chapter-summer, and a season-scoped trigger that fired on a playable day
+ * has had its occurrence. Without this, a `once: false` festival fires every
+ * day of its season and rents the house thirty-six times.
+ */
+function firedKey(state: GameState, event: GameEvent): string {
+  if (event.once) return event.id
+  return `${event.id}:${state.date.year}:${state.date.season}`
+}
+
+/**
+ * The events whose trigger matches this date, with their choices.
+ *
+ * Story events fire on their date and cannot be skipped; calendar events
+ * fire on real dates when a playable day falls on them. Events already
+ * fired for this occurrence are not eligible again — `eventsFired` is the
+ * save's own memory.
+ */
+export function eligibleEvents(state: GameState, _phase: 'land'): GameEvent[] {
+  const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
+  return ERA1_EVENTS.filter((e) => {
+    if (e.trigger.date === undefined) return false
+    if (!dateMatches(e.trigger.date, state.date)) return false
+    if (fired[firedKey(state, e)]) return false
+    return true
+  })
+}
+
+/**
+ * §5.15.2's random land draw: 30% of land days, then a weighted pick among
+ * the phase-eligible pool. Uses its own derived stream, so nothing else is
+ * touched; the draw happens only on days the loop marks as land days.
+ *
+ * Returns the events whose random trigger is live today (the draw passed and
+ * the table has an entry), which the caller reduces by the phase cap.
+ */
+export function randomLandEvents(
+  state: GameState,
+  rng: { chance(p: number): boolean },
+): GameEvent[] {
+  const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
+  if (!rng.chance(RANDOM_EVENT_CHANCE)) return []
+  const pool = (FILE.random.table ?? []).filter((e) => {
+    // A random event can still be season-scoped (§9.4's "Random, summer"):
+    // the draw happens on the land day, and the trigger decides whether
+    // today is one of its days.
+    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) return false
+    if (fired[firedKey(state, e)]) return false
+    return true
+  })
+  if (pool.length === 0) return []
+  return pool
+}
+
+/**
+ * The one choice a policy would take, or the first when the table offers an
+ * informational event with a single choice. Era I's bots pick by their own
+ * characters' logic; the engine does not rank for them.
+ */
+export function pickChoice(
+  event: GameEvent,
+  state: GameState,
+  prefer?: (c: EventChoice) => boolean,
+): EventChoice {
+  if (prefer) {
+    const wanted = event.choices.find(prefer)
+    if (wanted) return wanted
+  }
+  return event.choices[0]!
+}
+
+/**
+ * Apply a choice's effects, in the list's order. Costs come off before the
+ * effects run, which is the guide's own reading of "costs X" — a family that
+ * cannot pay the fair's 5 coins does not go to the fair.
+ */
+export function applyChoice(
+  state: GameState,
+  event: GameEvent,
+  choice: EventChoice,
+  emitted: EmittedEvent[],
+): void {
+  // The day happened whether or not the family could pay to be part of it,
+  // so the occurrence is remembered first: a fair they could not afford is
+  // not a fair they can attend tomorrow instead.
+  const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
+  const key = firedKey(state, event)
+  fired[key] = (fired[key] ?? 0) + 1
+  state.flags.eventsFired = fired
+  state.flags.lastEventChoice = `${event.id}:${choice.id}`
+  if (choice.cost?.cash !== undefined) {
+    if (state.cash < choice.cost.cash) return
+    state.cash -= choice.cost.cash
+  }
+  for (const effect of choice.effects) applyEffect(state, effect, emitted)
+}
+
+function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEvent[]): void {
+  switch (effect.kind) {
+    case 'cash':
+      state.cash += effect.delta
+      break
+    case 'rep':
+      state.reputation[effect.faction] = Math.max(
+        0,
+        Math.min(100, state.reputation[effect.faction] + effect.delta),
+      )
+      break
+    case 'morale':
+      state.family.morale = Math.max(0, Math.min(100, state.family.morale + effect.delta))
+      break
+    case 'call': {
+      // §5.3.6: one heir at a time — the family state carries the current
+      // one, and an effect naming another heir waits for the era that has
+      // them. Era I's table only ever names Nina.
+      const heir = state.family.heir
+      if (heir.id === effect.heir) {
+        if (effect.sea !== undefined) heir.seaCall = Math.max(0, heir.seaCall + effect.sea)
+        if (effect.shore !== undefined) heir.shoreCall = Math.max(0, heir.shoreCall + effect.shore)
+      }
+      break
+    }
+    case 'recognition':
+      state.recognition = Math.max(0, state.recognition + effect.delta)
+      break
+    case 'flag':
+      state.flags[effect.key] = effect.value
+      break
+    case 'log':
+      state.log.push({
+        id: `log_${state.log.length + 1}_${effect.key}`,
+        owner: 'bepi',
+        date: { ...state.date },
+        era: state.era,
+        templateKey: effect.key,
+        vars: effect.vars ?? {},
+        importance: 1,
+      })
+      break
+  }
+}

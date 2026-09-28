@@ -1598,6 +1598,43 @@ its job — a rule visible in a tooltip that a CSV of means would have hidden.
 
 ---
 
+## §5.15 for Era I: the event table is a writer now
+
+The engine the schema of §5.15.1 typed and §5.15.2 scheduled: conditions over
+`GameState`, date triggers with a real-date map (9 February falls in winter,
+where the guide itself places Sant'Apollonia), the 30% land-day random draw,
+the one-non-story-event cap, and the typed effects of §13.4. The table is
+`content/rules/events-e1.json` — the guide's own lines, minus the choices
+whose systems do not exist (hiring Remo, lending Tonino 20, crew beats, war
+relics, knowledge progress). A `once: false` event with a season trigger is
+remembered **per occurrence** — `e1_signori` fires once per chapter-summer,
+not every day of it, which the first draft did and thirty-six house rentals
+caught.
+
+The writers this activates: **village +5** (the fair attended), **village
++2** (the blessing attended), **village −2** (the house refused — no bot
+refuses it; the +40 is the guide's own line and no character is given a
+reason to), **capitaneria +10/−5** (the papers paid or delayed). The Delay
+choice is §5.15.5's "inspection risk" made mechanical: the flag it sets is
+what opens the distrusted inspection roll, and paying the registration
+clears it.
+
+**Measured**, era I, 200 runs, seed `base`: `cautiousPaysAllNotes` **76.5%**
+(band 70–85) and `cashGapCautiousVsGreedy` **9.9%** — the chronic 35.3%
+failure leaves the band, because +40 a summer is real money for both bots
+and the gap was a cash-inequality statement all along.
+`greedySinksAtLeastOnce` reads 28.0% against 30–50 — the +40 keeps greedy
+afloat through one sinking in twenty — recorded as a finding, not tuned
+away: the table is the guide's, the picks are the characters', and the band
+is measured over 10,000 seeds before the layer closes. Era II: cautious
+`c.rep` **64.00** (papers paid six summers running), greedy `c.min` **47.00**
+(the Delay bites; no inspection yet, the floor is 30 and a −5 a summer
+against a +2 drift is a slow walk), village **51.9–52.0** where the entry
+above read 49.4. Sea untouched (94.5 / 85.1); the two chronic failures keep
+their shape (greedy 28.0 was 40.0, Hi +15.5 was +12.6).
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

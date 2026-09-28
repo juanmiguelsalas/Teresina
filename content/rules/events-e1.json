@@ -1,0 +1,216 @@
+{
+  "$comment": "TERESINA — events, Era I (§5.15, §9.4). The transcribed table, minus the choices that need systems that do not exist yet. Every effect here is the guide's own line; the bots' picks are the character they name; the constraint is §5.15.2's 'at most 1 non-story event per phase'. A 'gain' here is a gain with no engine to earn it elsewhere — that is the point of wiring the table rather than a synthetic festival.",
+  "random": {
+    "chancePerLandDay": 0.3,
+    "$note": "§5.15.2: 'Random land events: 30% chance per land day; weighted draw among eligible events.' No land-day UI exists yet (M4), so the bots draw on their village/rest slot — a real visit, not a synthetic one — and the tables below price the visit. capitaneria.inspectionRiskPerSeason (economy.capitaneria) reuses this draw: 'Delay' is what makes the papers bite, which is §5.15.5's own 'inspection risk'.",
+    "maxNonStoryPerPhase": 1,
+    "$maxNote": "§5.15.2: 'At most 1 non-story event per phase.'",
+    "table": [
+      {
+        "id": "e1_capitaneria_papers",
+        "kind": "random",
+        "trigger": { "date": { "season": "summer" }, "phase": "land" },
+        "weight": 1,
+        "once": false,
+        "textKey": "event.e1_capitaneria_papers",
+        "choices": [
+          {
+            "id": "pay_the_registration",
+            "textKey": "choice.e1_capitaneria_papers.pay_the_registration",
+            "cost": {
+              "cash": 8
+            },
+            "effects": [
+              {
+                "kind": "rep",
+                "faction": "capitaneria",
+                "delta": 10
+              }
+            ]
+          },
+          {
+            "id": "delay",
+            "textKey": "choice.e1_capitaneria_papers.delay",
+            "effects": [
+              {
+                "kind": "rep",
+                "faction": "capitaneria",
+                "delta": -5
+              },
+              {
+                "kind": "flag",
+                "key": "capitaneriaPapersDelayed",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "story": [
+    {
+      "id": "e1_arrival_week",
+      "kind": "story",
+      "trigger": {
+        "date": {
+          "year": 1948,
+          "season": "spring",
+          "day": 1
+        },
+        "phase": "land"
+      },
+      "once": true,
+      "textKey": "event.e1_arrival_week",
+      "choices": [
+        {
+          "id": "arrive",
+          "textKey": "choice.e1_arrival_week.arrive",
+          "effects": [
+            {
+              "kind": "log",
+              "key": "log.event.e1_arrival_week"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "id": "e1_sant_apollonia",
+      "kind": "calendar",
+      "trigger": {
+        "date": {
+          "month": 2,
+          "dayOfMonth": 9
+        },
+        "phase": "land"
+      },
+      "once": false,
+      "textKey": "event.e1_sant_apollonia",
+      "choices": [
+        {
+          "id": "go_to_the_fair",
+          "textKey": "choice.e1_sant_apollonia.go_to_the_fair",
+          "cost": {
+            "cash": 5
+          },
+          "effects": [
+            {
+              "kind": "morale",
+              "delta": 10
+            },
+            {
+              "kind": "rep",
+              "faction": "village",
+              "delta": 5
+            }
+          ]
+        },
+        {
+          "id": "work",
+          "textKey": "choice.e1_sant_apollonia.work",
+          "effects": [
+            {
+              "kind": "flag",
+              "key": "landSlotBonus",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1_blessing_of_boats",
+      "kind": "calendar",
+      "trigger": {
+        "date": {
+          "season": "summer"
+        },
+        "phase": "land"
+      },
+      "once": false,
+      "textKey": "event.e1_blessing_of_boats",
+      "choices": [
+        {
+          "id": "decorate_the_boat",
+          "textKey": "choice.e1_blessing_of_boats.decorate_the_boat",
+          "cost": {
+            "cash": 4
+          },
+          "effects": [
+            {
+              "kind": "recognition",
+              "delta": 5
+            },
+            {
+              "kind": "call",
+              "heir": "nina",
+              "sea": 2
+            }
+          ]
+        },
+        {
+          "id": "attend_only",
+          "textKey": "choice.e1_blessing_of_boats.attend_only",
+          "effects": [
+            {
+              "kind": "rep",
+              "faction": "village",
+              "delta": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1_signori",
+      "kind": "calendar",
+      "trigger": {
+        "date": {
+          "season": "summer"
+        },
+        "phase": "land"
+      },
+      "once": false,
+      "textKey": "event.e1_signori",
+      "choices": [
+        {
+          "id": "rent_the_house",
+          "textKey": "choice.e1_signori.rent_the_house",
+          "effects": [
+            {
+              "kind": "cash",
+              "delta": 40
+            },
+            {
+              "kind": "morale",
+              "delta": -5
+            },
+            {
+              "kind": "call",
+              "heir": "nina",
+              "shore": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "textKey": "choice.e1_signori.refuse",
+          "effects": [
+            {
+              "kind": "rep",
+              "faction": "village",
+              "delta": -2
+            },
+            {
+              "kind": "morale",
+              "delta": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
