@@ -563,11 +563,13 @@ describe('§5.14: the settlement summary reads the core, not a picture of it', (
 })
 
 describe('§5.14: the comparison matrix settles whole seasons, not samples', () => {
-  it('covers every seed × season with all six factions, reasons attached', () => {
+  it('covers every era × zone × seed × season with all six factions', () => {
     const cfg = config()
-    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS)
+    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS, ['e1'], ['sotto_costa'])
     expect(rows).toHaveLength(12)
     for (const row of rows) {
+      expect(row.era).toBe('e1')
+      expect(row.zone).toBe('sotto_costa')
       expect(row.cells.map((c) => c.faction)).toEqual([
         'fleet',
         'squero',
@@ -587,10 +589,12 @@ describe('§5.14: the comparison matrix settles whole seasons, not samples', () 
     // The matrix's whole claim is that its cells are the summary's numbers,
     // one configuration at a time. Settling the same configuration alone
     // must reproduce the matrix row exactly.
-    const cfg = config({ seed: 'matrix-check', season: 'winter' })
-    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), ['winter'])
+    const cfg = config({ seed: 'matrix-check', season: 'winter', era: 'e2', zone: 'largo' })
+    const rows = settleMatrix(cfg, matrixSeeds(cfg.seed), ['winter'], ['e2'], ['largo'])
     const alone = settleLab(playLab(createLab(cfg)))
     const row = rows[0]!
+    expect(row.era).toBe('e2')
+    expect(row.zone).toBe('largo')
     expect(row.coins).toBe(alone.settlement!.sale?.coins ?? 0)
     expect(row.cells.map((c) => c.standing)).toEqual(alone.settlement!.rows.map((r) => r.standing))
   })
@@ -601,8 +605,8 @@ describe('§5.14: the comparison matrix settles whole seasons, not samples', () 
     expect(seeds).toHaveLength(3)
     expect(seeds[0]).toBe(cfg.seed)
     expect(new Set(seeds).size).toBe(3)
-    const first = settleMatrix(cfg, seeds, ['spring'])
-    const second = settleMatrix(cfg, seeds, ['spring'])
+    const first = settleMatrix(cfg, seeds, ['spring'], ['e1'], ['mezzo'])
+    const second = settleMatrix(cfg, seeds, ['spring'], ['e1'], ['mezzo'])
     expect(second).toEqual(first)
   })
 
@@ -610,8 +614,48 @@ describe('§5.14: the comparison matrix settles whole seasons, not samples', () 
     // The matrix exists because writers are configuration-dependent: across
     // twelve whole seasons at least the counter's fresh-sale rule must have
     // said something, or the sea table stopped producing catch.
-    const rows = settleMatrix(config(), matrixSeeds(config().seed), LAB_SEASONS)
+    const rows = settleMatrix(
+      config(),
+      matrixSeeds(config().seed),
+      LAB_SEASONS,
+      ['e1'],
+      ['sotto_costa'],
+    )
     const pescheria = rows.map((r) => r.cells.find((c) => c.faction === 'pescheria')!.standing)
     expect(pescheria.some((v) => v > 0)).toBe(true)
+  })
+
+  it('multiplies the grid across eras and zones', () => {
+    const cfg = config()
+    const rows = settleMatrix(
+      cfg,
+      matrixSeeds(cfg.seed).slice(0, 1),
+      ['spring'],
+      ['e1', 'e2'],
+      ['sotto_costa', 'largo'],
+    )
+    expect(rows).toHaveLength(4)
+    expect(new Set(rows.map((r) => `${r.era}-${r.zone}`)).size).toBe(4)
+    // The era actually changes the day: an e2 row is 1959 weather, not a
+    // relabelled 1948.
+    expect(new Set(rows.map((r) => r.era)).size).toBe(2)
+  })
+
+  it('reaches the far ground, and the far ground answers differently', () => {
+    // The zone lever's whole point: `largo` is a different catch, and the
+    // matrix must show the water, not relabel it. Across the four seasons
+    // the two grounds are not the same row — and a summer far day can land
+    // nothing at all, which is the crossing eating the catch, exactly the
+    // finding the matrix exists to make visible.
+    const cfg = config({ seed: 'far-check2' })
+    const close = settleMatrix(cfg, [cfg.seed], LAB_SEASONS, ['e1'], ['sotto_costa'])
+    const far = settleMatrix(cfg, [cfg.seed], LAB_SEASONS, ['e1'], ['largo'])
+    expect(close).toHaveLength(4)
+    expect(far).toHaveLength(4)
+    expect(far.every((r) => r.zone === 'largo')).toBe(true)
+    const closeCells = close.map((r) => r.cells.map((c) => c.standing).join(','))
+    const farCells = far.map((r) => r.cells.map((c) => c.standing).join(','))
+    expect(farCells).not.toEqual(closeCells)
+    expect(far.some((r, i) => r.coins !== close[i]!.coins)).toBe(true)
   })
 })

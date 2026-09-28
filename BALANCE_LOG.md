@@ -1582,11 +1582,19 @@ number the view re-derived would be a second implementation of the formula.
 The summary then gained the comparison matrix: one button settles three seed
 variants × four seasons — twelve whole days sailed and §5.12.3'd, each cell a
 faction's standing with the core's reason in its tooltip — because a single
-settle cannot say whether a writer bites in general or bit once. The first
-matrix run read like the derivation is supposed to read: the pescheria
-fresh-sale column lights up at +1 to +3 (the cap visible twice), the single
-day never feeds the escort or the yard's books, and a quiet cell is quiet in
-its own words.
+settle cannot say whether a writer bites in general or bit once. The matrix
+carries era and zone as grid levers — the two the guide makes economic: era
+because the latent books are waiting for their decades, zone because the far
+ground is a different catch — and its first wide run read like the derivation
+is supposed to read: the pescheria fresh-sale column lights up at +1 to +3
+(the cap visible twice) on close water, while **every sail-only `largo` day
+lands nothing at all** — the crossing eating the catch, the exact finding the
+`zones.weightByDistance` entry recorded. With the engine on, the far ground
+lands 13–63 coins and the fleet's escort column lights once — and the
+pescheria column stays dark, because §5.6 closes the counter after B7 and a
+far day comes home late: its catch sells at dawn, at ×0.7, and "fresh fish at
+honest prices" is a close-water standing. That last cell is the matrix doing
+its job — a rule visible in a tooltip that a CSV of means would have hidden.
 
 ---
 

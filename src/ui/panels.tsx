@@ -361,7 +361,7 @@ export function MatrixPanel({ rows }: { rows: MatrixRow[] }): JSX.Element | null
       </h2>
       <div className="matrix">
         <div className="matrix-row matrix-head">
-          <span className="matrix-label">seed × season</span>
+          <span className="matrix-label">era · zone · seed · season</span>
           <span className="matrix-label">coins</span>
           {MATRIX_FACTIONS.map((f) => (
             <span key={f.faction} className="matrix-label">
@@ -370,9 +370,9 @@ export function MatrixPanel({ rows }: { rows: MatrixRow[] }): JSX.Element | null
           ))}
         </div>
         {rows.map((row) => (
-          <div key={`${row.seed}-${row.season}`} className="matrix-row">
+          <div key={`${row.era}-${row.zone}-${row.seed}-${row.season}`} className="matrix-row">
             <span className="matrix-label">
-              {row.seed} · {row.season}
+              {row.era} · {row.zone} · {row.seed} · {row.season}
             </span>
             <span className="matrix-coin">{row.coins}</span>
             {MATRIX_FACTIONS.map((f) => {
@@ -397,9 +397,10 @@ export function MatrixPanel({ rows }: { rows: MatrixRow[] }): JSX.Element | null
         ))}
       </div>
       <p className="hint">
-        Three seeds of the pasted one, four seasons, each cell a whole day sailed and §5.12.3
-        settled on a copy. The number is the season&rsquo;s own mark on the opinion — drift not
-        included — and the tooltip is the core&rsquo;s reason, so a quiet cell says why it is quiet.
+        Three seeds of the pasted one, four seasons, every era and zone the grid asks for, each cell
+        a whole day sailed and §5.12.3 settled on a copy. The number is the season&rsquo;s own mark
+        on the opinion — drift not included — and the tooltip is the core&rsquo;s reason, so a quiet
+        cell says why it is quiet.
       </p>
     </section>
   )

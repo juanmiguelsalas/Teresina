@@ -81,9 +81,17 @@ export function SortieLab(): JSX.Element {
   const step = useCallback(() => setLab((l) => stepLab(l)), [])
   const play = useCallback(() => setLab((l) => playLab(l)), [])
   const settle = useCallback(() => setLab((l) => settleLab(l)), [])
+  // The matrix's grid levers. They start from the configuration shown, and
+  // the buttons let the row ask about water the day below never sails: eras
+  // because the latent books are waiting for their decades, zones because the
+  // far ground is a different catch.
+  const [matrixEras, setMatrixEras] = useState<EraId[]>(['e1'])
+  const [matrixZones, setMatrixZones] = useState<ZoneId[]>(['sotto_costa'])
+
   const runMatrix = useCallback(
-    (cfg: LabConfig) => setMatrix(settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS)),
-    [],
+    (cfg: LabConfig) =>
+      setMatrix(settleMatrix(cfg, matrixSeeds(cfg.seed), LAB_SEASONS, matrixEras, matrixZones)),
+    [matrixEras, matrixZones],
   )
 
   const zone = config.zone
@@ -206,8 +214,48 @@ export function SortieLab(): JSX.Element {
             settle the season (§5.12.3)
           </button>
           <button type="button" onClick={() => runMatrix(config)}>
-            which writers bite (3 seeds × 4 seasons)
+            which writers bite (3 seeds × 4 seasons × {matrixEras.length} era
+            {matrixEras.length === 1 ? '' : 's'} × {matrixZones.length} zone
+            {matrixZones.length === 1 ? '' : 's'})
           </button>
+        </div>
+        <div className="controls">
+          <label>
+            matrix eras
+            <select
+              multiple
+              value={matrixEras}
+              onChange={(e) =>
+                setMatrixEras([...e.target.selectedOptions].map((o) => o.value as EraId))
+              }
+            >
+              {ERAS.map((era) => (
+                <option key={era} value={era}>
+                  {era}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            matrix zones
+            <select
+              multiple
+              value={matrixZones}
+              onChange={(e) =>
+                setMatrixZones([...e.target.selectedOptions].map((o) => o.value as ZoneId))
+              }
+            >
+              {LAB_ZONES.map((z) => (
+                <option key={z} value={z}>
+                  {z}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="hint">
+            {matrixEras.length * matrixZones.length * 12} seasons per run; cmd/ctrl-click for
+            several.
+          </span>
           <button type="button" onClick={() => restart(config)}>
             reset
           </button>

@@ -260,6 +260,8 @@ export interface MatrixCell {
 /** One configuration's row of the comparison matrix. */
 export interface MatrixRow {
   seed: string
+  era: EraId
+  zone: ZoneId
   season: Season
   /** Coins the settlement's sale landed, 0 when nothing was sold. */
   coins: number
@@ -281,27 +283,42 @@ export function matrixSeeds(base: string): string[] {
  * Every cell is a real season: the lab sails the day (the sale is where the
  * counter's writers bite), settles §5.12.3 on a copy, and reads the standing
  * off the report the core returned — the same machinery the summary uses,
- * one row per configuration instead of one. A cell that reads 0 is a writer
- * that had nothing to say in that configuration; the tooltip says so in the
- * core's own words, which is how a quiet cell tells itself apart from a
- * broken one.
+ * one row per configuration instead of one. Era and zone are part of the
+ * grid because they are the two levers that decide *which* water and *which
+ * decade* the writers are fed in: the far ground reaches beds a day at
+ * `sotto_costa` never draws, and the lateness of an era is what the latent
+ * books are waiting for. A cell that reads 0 is a writer that had nothing
+ * to say in that configuration; the tooltip says so in the core's own
+ * words, which is how a quiet cell tells itself apart from a broken one.
  */
-export function settleMatrix(config: LabConfig, seeds: string[], seasons: Season[]): MatrixRow[] {
+export function settleMatrix(
+  config: LabConfig,
+  seeds: string[],
+  seasons: Season[],
+  eras: EraId[],
+  zones: ZoneId[],
+): MatrixRow[] {
   const rows: MatrixRow[] = []
-  for (const seed of seeds) {
-    for (const season of seasons) {
-      const settled = settleLab(playLab(createLab({ ...config, seed, season })))
-      const settlement = settled.settlement!
-      rows.push({
-        seed,
-        season,
-        coins: settlement.sale?.coins ?? 0,
-        cells: settlement.rows.map((r) => ({
-          faction: r.faction,
-          standing: r.standing,
-          reason: r.reason,
-        })),
-      })
+  for (const era of eras) {
+    for (const zone of zones) {
+      for (const seed of seeds) {
+        for (const season of seasons) {
+          const settled = settleLab(playLab(createLab({ ...config, seed, season, era, zone })))
+          const settlement = settled.settlement!
+          rows.push({
+            seed,
+            era,
+            zone,
+            season,
+            coins: settlement.sale?.coins ?? 0,
+            cells: settlement.rows.map((r) => ({
+              faction: r.faction,
+              standing: r.standing,
+              reason: r.reason,
+            })),
+          })
+        }
+      }
     }
   }
   return rows
