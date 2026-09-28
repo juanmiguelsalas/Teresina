@@ -374,10 +374,32 @@ sorties, 0.1 points of spread.
 is a target. The other two are the debug UI (`src/App.tsx`, 14 lines, never
 built) and a sea loop where **25.4% of sorties run past the 8-block day** §5.1
 writes — 3.3% at `sotto_costa`, 18.2% at `mezzo`, **54.8%** at `largo`, up to 19
-blocks, with 16.9% never getting home. The campaign has `MAX_DAY_ACTIONS`; the
-sea loop has nothing. The scope decision is not what hides this, but it is worth
-saying plainly: `sotto_costa` is green at 94.6% partly _because_ it is the water
-that stays inside the day.
+blocks, with 16.9% never getting home.
+
+`defaultPolicy` does count the clock — it returns when
+`block + blocksHome > 8` — and `§5.1` has the rule for what happens when it is
+wrong: night at sea, `+3` tension once and `+1` a block after, the pescheria
+closed. `sortie.ts:337` implements it. The overrun is a skipper who turned at
+the last legal block and met a garbino on the way in, which is the reason that
+line of the guide exists. The scope decision is not what hides this, but it is
+worth saying plainly: `sotto_costa` is green at 94.6% partly _because_ it is
+the water that stays inside the day.
+
+**Swept and not changed: the margin is not what causes it.**
+`returnReserveBlocks` looked like the culprit — tuned against the sortie band,
+with the cost landing in a column nobody had. It is not. Over 192,000 sorties a
+row, nights fall 48.7% → 33.4% → 25.4% → 23.2% → **22.6% → 22.6%**: the floor is
+22.6%, the whole recoverable range is 2.8 points, and all of it is near water.
+`largo` does not move at all — 55.0% at margins 3, 4, 5 and 6 — because 3 out +
+2 to fish + 3 home is 8 blocks, the entire day, and a margin big enough to
+absorb the wind on the way back stops the boat leaving at all (the 33.9% row).
+
+Hauls peak sharply at exactly 3 (31.7 → 55.9 → **86.8** → 74.2 → 40.5 → 0.0),
+so the earlier sweep that chose it was right. The 25.4% is a **distance**
+phenomenon, not a policy one, and the only numbers that could move it are
+`zones.json`'s distances and §5.3.3's travel table — both transcribed, and the
+standing rule is that those get written down rather than edited. **M1 does not
+reopen.**
 
 ### The overflow was a margin, not a missing guard
 

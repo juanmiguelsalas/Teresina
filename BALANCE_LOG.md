@@ -580,8 +580,16 @@ By zone, and the two ends are wrong in opposite directions:
 The close water **over-fishes** against a band of 2–4 and the far ground **does
 not fish at all**. And 47.9% of sorties run 9–12 blocks against
 `day.blocksPerDay: 8` — nearly half of them overflow the day, with 77 of 7200
-reaching 16. The sea loop has no equivalent of the campaign's `MAX_DAY_ACTIONS`
-guard, so nothing stops the default policy spending a day it does not have.
+reaching 16.
+
+> **Corrected below, twice.** This paragraph concluded that "the sea loop has no
+> equivalent of the campaign's `MAX_DAY_ACTIONS` guard, so nothing stops the
+> default policy spending a day it does not have". That is wrong.
+> `defaultPolicy` returns when `block + blocksHome > BLOCKS_PER_DAY`, and §5.1
+> has a rule for what happens when it is wrong: night at sea, `+3` tension once
+> and `+1` a block after, the pescheria closed, implemented at
+> `sortie.ts:337`. The overflow is a skipper caught by a garbino, not a
+> runaway loop. The numbers here are still good; the explanation was not.
 
 **M1 has not passed.** §14.4 says a layer closes only when its targets pass, and
 this is that layer, so this is the state and not a regression.
@@ -1034,6 +1042,56 @@ healthy, and the overrun below is exactly the part of Layer 1 the scoped target
 cannot see. Scoping a target to where its band applies and treating the water
 outside the band as a different shape are two different acts, and the first one
 does not make the second one true.
+
+---
+
+## Falsified: the return margin was not hiding a nights-at-sea cost
+
+The entry above found that `returnReserveBlocks: 3` was tuned against the
+sortie-length band and that 25.4% of sorties run past the end of the day, with
+the obvious hypothesis: the margin was adjusted for one criterion and the cost
+landed in a column nobody had. The sweep is that column, and it says no.
+
+Both halves were printed for every value, because a sweep that reports only the
+half the knob was tuned for repeats the mistake. 4,000 sorties a cell, 192,000
+a row:
+
+| margin | blocks 5–8 | hauls 2–4 | **nights** | stranded | `sotto_costa` | `mezzo` | `largo` |
+| ------ | ---------- | --------- | ---------- | -------- | ------------- | ------- | ------- |
+| 1      | 75.8%      | 31.7%     | 48.7%      | 32.9%    | 22.4%         | 51.2%   | 72.4%   |
+| 2      | 89.7%      | 55.9%     | 33.4%      | 22.7%    | 8.5%          | 30.2%   | 61.6%   |
+| **3**  | **94.9%**  | **86.8%** | 25.4%      | 16.7%    | 3.3%          | 17.7%   | 55.0%   |
+| 4      | **97.2%**  | 74.2%     | 23.2%      | 14.7%    | 1.0%          | 13.6%   | 55.0%   |
+| 5      | 33.9%      | 40.5%     | 22.6%      | 13.9%    | 0.4%          | 12.4%   | 55.0%   |
+| 6      | 15.9%      | 0.0%      | 22.6%      | 13.8%    | 0.3%          | 12.4%   | 55.0%   |
+
+**3 is the joint peak of the two band numbers**, and hauls is the sharp one: 31.7
+→ 55.9 → **86.8** → 74.2 → 40.5 → 0.0. The earlier sweep that chose it was
+right, and this one does not move it.
+
+**The margin cannot buy the nights.** Nights fall 48.7% → 22.6% and then stop:
+the floor is 22.6% and it is reached at margin 5, so the whole recoverable
+range is 2.8 points and all of it is on the near water, where
+`sotto_costa` goes 3.3% → 1.0% → 0.4% → 0.3% and saturates. **`largo` does not
+move at all** — 55.0% at margins 3, 4, 5 and 6, to one decimal — and neither
+does most of `mezzo`.
+
+**And the reason is arithmetic, not policy.** §5.3.2 puts `largo` three units
+out, §5.3.3 costs one block a unit, and §5.1 makes a day eight: 3 out + 2 to
+fish + 3 home is 8, the whole day, with no hour spare. The policy sizes its
+reserve and still has to take the two hauls it is standing in the right place to
+take, and the wind that answers on the way back is the one §5.3.3 prices at two
+blocks a unit. A margin large enough to absorb that stops the boat leaving at
+all, which is the 33.9% row: at margin 5 the policy turns before it has fished.
+
+So the 25.4% is not a margin phenomenon, it is a **distance** phenomenon, and
+the only numbers that could move it are `zones.json`'s distance values and
+§5.3.3's travel table — both transcribed. The previous entry's reading of them
+stands: that would be editing a transcribed table, and the honest form of that
+is to write it down rather than to do it.
+
+**M1 does not reopen.** The margin that the scoped target was closed against is
+the margin this sweep confirms.
 
 ---
 
