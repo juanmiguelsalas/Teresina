@@ -1554,6 +1554,29 @@ does not name.
 
 ---
 
+## The M1 settlement summary, and the rule that had to move first
+
+Not a `balance.json` change; recorded because measuring it found a rule that
+was in the wrong place.
+
+With §5.14 closed, the M1 lab gained a settlement summary — one button that
+runs §5.12.3 on the day the lab sailed, and six rows read off the report's
+own standings, `EVENT_RULES`-style, so a debug tool shows which opinion moved
+and which table did it. The first version showed a pescheria row that never
+moved, and the reason was real: the fresh-sale tally lived as private code
+inside the campaign's day loop, so the lab's sale — the same `sellAll` call —
+was read by nobody. The tally is the rule, and a rule only one caller happens
+to run is a rule the other caller cannot show. It is now
+`tallyPescheriaSales` in the core, called by both; the same 200-run sweep
+reads byte-identical (74.5% / 40.0%, chronic 35.3% and +12.6), which is the
+measurement that says the extraction moved nothing. The second finding was
+React's: development double-invokes state updaters, and a settle that mutates
+its game ran twice under StrictMode — so `settleLab` settles on a copy of the
+game and is idempotent by construction, which is the lab's own
+returns-a-new-state contract held to where it was cheapest to break.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

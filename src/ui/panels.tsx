@@ -14,6 +14,7 @@ import {
   cardView,
   isNight,
   staminaPool,
+  type FactionView,
   type LabState,
   type LabStep,
 } from './lab.js'
@@ -212,6 +213,50 @@ export function HoldPanel({ lab }: { lab: LabState }): JSX.Element {
       <p className="hint">
         Stamina is §5.3.5's 4 + 2 a crew. Fuel is §5.16's 1 coin a block, and it is the number that
         decides whether the engine is still running on the way home.
+      </p>
+    </section>
+  )
+}
+
+/**
+ * §5.14's six opinions, read off the settlement report the core returned.
+ *
+ * Rendered only after `settleLab` has run; the button that runs it is the
+ * thing that explains the row. `standing` is what the season itself earned
+ * (drift not included) and the delta between `before` and `after` is what a
+ * season does to a number — the two together answer the question the table
+ * exists to answer, which is which of the six opinions is actually listening.
+ */
+export function FactionSummary({ lab }: { lab: LabState }): JSX.Element | null {
+  const settlement = lab.settlement
+  if (!settlement) return null
+  const row = (f: FactionView): JSX.Element => (
+    <div className="faction" title={f.reason}>
+      <span className="faction-name">{f.faction}</span>
+      <span className="faction-values">
+        {f.before} → {f.after}
+        {f.standing !== 0 && (
+          <b className="faction-standing">
+            {' '}
+            ({f.standing > 0 ? '+' : ''}
+            {f.standing} standing)
+          </b>
+        )}
+      </span>
+      <span className="faction-reason">{f.reason}</span>
+      <span className="rule">{f.rule}</span>
+    </div>
+  )
+  return (
+    <section className="panel">
+      <h2>
+        The six opinions <span className="rule">§5.14, §5.12.3 step 7</span>
+      </h2>
+      <div className="factions">{settlement.rows.map(row)}</div>
+      <p className="hint">
+        What the season earned, in the core's own words, with the drift already applied to the
+        number. A faction whose row reads 50 → 50 and no standing is one the season gave nothing to
+        have an opinion about — the quiet the guide&rsquo;s table prices.
       </p>
     </section>
   )

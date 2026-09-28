@@ -22,7 +22,9 @@
  * bug you are chasing is in one of the two.
  */
 import { BLOCKS_PER_DAY, BLOCK_HOURS, BLOCK_START_HOUR, eraStartYear } from '../core/balance.js'
-import { createCampaignState } from '../core/campaign/campaign.js'
+import { createCampaignState, tallyPescheriaSales } from '../core/campaign/campaign.js'
+import { settleSeason, type SettlementReport } from '../core/economy.js'
+import { sellAll } from '../core/market.js'
 import { defaultPolicy, type Policy } from '../core/sea/policy.js'
 import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../core/sea/sortie.js'
 import { cardOf, WEATHER_CARDS, type Forecast } from '../core/sea/weather.js'
@@ -34,6 +36,7 @@ import type {
   CharacterId,
   EmittedEvent,
   EraId,
+  Faction,
   GameState,
   Season,
   Wind,
@@ -110,6 +113,131 @@ export interface LabState {
   done: boolean
   /** The reason the lab stopped, for the view to print. */
   stop: string | null
+  /**
+   * §5.12.3's settlement, once `settleLab` has run it, with §5.14's six
+   * opinions read off the report. `null` until then: the settlement mutates
+   * the game it runs on, so it happens when asked for and exactly once.
+   */
+  settlement: LabSettlement | null
+}
+
+/** One faction's row of the settlement summary. */
+export interface FactionView {
+  faction: Faction
+  /** The opinion the season opened with, before step 7 touched it. */
+  before: number
+  /** The opinion step 7 left, drift included. */
+  after: number
+  /** What the season itself earned, drift not included. */
+  standing: number
+  /** The standing's own words, straight from the report. */
+  reason: string
+  /** The § paragraphs the faction's writers live in, `EVENT_RULES` style. */
+  rule: string
+}
+
+export interface LabSettlement {
+  /** The full report, for anything the rows do not carry. */
+  report: SettlementReport
+  rows: FactionView[]
+}
+
+/** The six report fields that carry a faction's season verdict. */
+type StandingKey = Extract<
+  keyof SettlementReport,
+  'fleet' | 'squero' | 'pescheria' | 'village' | 'capitaneria' | 'hoteliers'
+>
+
+/**
+ * The § paragraphs behind each faction's writers, for the summary's column.
+ * A lookup and not a rule, for the same reason `EVENT_RULES` is.
+ */
+export const FACTION_RULES: Array<{
+  faction: Faction
+  standing: StandingKey
+  rule: string
+}> = [
+  { faction: 'fleet', standing: 'fleet', rule: '§5.2.4.3, §5.5.3, §5.9.3' },
+  { faction: 'squero', standing: 'squero', rule: '§5.8, §5.12.4' },
+  { faction: 'pescheria', standing: 'pescheria', rule: '§5.6, §5.12.4' },
+  { faction: 'village', standing: 'village', rule: '§5.6.5, §5.7.3' },
+  { faction: 'capitaneria', standing: 'capitaneria', rule: '§5.14, §5.12.4' },
+  { faction: 'hoteliers', standing: 'hoteliers', rule: '§5.18' },
+]
+
+/**
+ * A deep copy of the game, so the settlement can run on a private board.
+ *
+ * The game state is a save-shaped object of plain data — dates, numbers,
+ * arrays — and nothing in it is live: the streams live outside it. A JSON
+ * round trip is enough, and dropping `undefined`-valued flag keys is what
+ * the flag bag already treats a missing key as.
+ */
+function cloneGame(game: GameState): GameState {
+  return JSON.parse(JSON.stringify(game)) as GameState
+}
+
+/**
+ * Run §5.12.3's nine steps on a copy of the lab's game and read §5.14's six
+ * opinions off the report the core returns.
+ *
+ * The season settled is the one the lab is configured for, which is the
+ * settlement the campaign would run after sailing its days — the lab simply
+ * has not sailed them. Everything the numbers come from is the core's: the
+ * lab implements no step of it, for the same reason it implements no rule of
+ * the sortie.
+ *
+ * The copy is the point. The settlement *mutates* the game it runs on (the
+ * sale pays in, notes strike, wear lands), and the lab's whole contract is
+ * that every step returns a new state rather than a chewed-on old one — a
+ * promise React's development double-invocation of state updaters holds the
+ * code to. Settling on a copy makes `settleLab` idempotent by construction:
+ * two invocations see the same pristine game and return the same numbers.
+ */
+export function settleLab(lab: LabState): LabState {
+  if (lab.settlement) return lab
+  const game = cloneGame(lab.game)
+  const before = { ...game.reputation }
+  // The campaign sells the day's catch on the day it lands, and the sale is
+  // where the counter's tallies come from — settling without it would show a
+  // pescheria row that never moves, which is the campaign's behaviour with
+  // the sale cut out. So the store sells first, on the core's own terms: the
+  // market-open flag is the one the core's ARRIVED event reported, and the
+  // numbers land in the standing, not in a lab-side rule.
+  if (game.catchStore.some((c) => !c.sold)) {
+    const arrived = lab.steps
+      .flatMap((s) => s.events)
+      .find((e): e is Extract<EmittedEvent, { type: 'ARRIVED' }> => e.type === 'ARRIVED')
+    const sale = sellAll(game, {
+      era: lab.config.era,
+      season: lab.config.season,
+      supply: lab.context.fleet.supply,
+      iceBox: game.boat.hasIceBox,
+      beforeMarket: arrived?.beforeMarket ?? false,
+      villageRep: game.reputation.village,
+      pescheriaRep: game.reputation.pescheria,
+      rng: lab.streams.market,
+    })
+    // The campaign writes this after its sales; the summary is only honest
+    // if the lab's sale is read by the same rule.
+    tallyPescheriaSales(game, sale)
+  }
+  const report = settleSeason(game, {
+    season: lab.config.season,
+    year: game.date.year,
+  })
+  const rows = FACTION_RULES.map((f) => {
+    const standing = report[f.standing]
+    return {
+      faction: f.faction,
+      before: before[f.faction],
+      after: game.reputation[f.faction],
+      standing: standing.delta,
+      reason: standing.reason,
+      rule: f.rule,
+    }
+  })
+  return { ...lab, game, settlement: { report, rows } }
 }
 
 /**
@@ -245,6 +373,7 @@ export function createLab(config: LabConfig): LabState {
     cursor: 0,
     done: false,
     stop: null,
+    settlement: null,
   }
 }
 

@@ -21,12 +21,13 @@ import {
   LAB_ZONES,
   createLab,
   playLab,
+  settleLab,
   stepLab,
   zoneDistance,
   zoneDraw,
   type LabConfig,
 } from './lab.js'
-import { BlockStrip, DeckStrip, EventLog, HoldPanel } from './panels.js'
+import { BlockStrip, DeckStrip, EventLog, FactionSummary, HoldPanel } from './panels.js'
 import type { EraId, Season, ZoneId } from '../core/types.js'
 
 const ERAS: EraId[] = ['e1', 'e2', 'e3']
@@ -64,6 +65,7 @@ export function SortieLab(): JSX.Element {
 
   const step = useCallback(() => setLab((l) => stepLab(l)), [])
   const play = useCallback(() => setLab((l) => playLab(l)), [])
+  const settle = useCallback(() => setLab((l) => settleLab(l)), [])
 
   const zone = config.zone
   const facts = useMemo(() => ({ distance: zoneDistance(zone), draw: zoneDraw(zone) }), [zone])
@@ -181,6 +183,9 @@ export function SortieLab(): JSX.Element {
           <button type="button" onClick={play} disabled={lab.done}>
             play the sortie
           </button>
+          <button type="button" onClick={settle} disabled={lab.settlement !== null}>
+            settle the season (§5.12.3)
+          </button>
           <button type="button" onClick={() => restart(config)}>
             reset
           </button>
@@ -205,6 +210,7 @@ export function SortieLab(): JSX.Element {
       <BlockStrip lab={lab} />
       <DeckStrip lab={lab} />
       <HoldPanel lab={lab} />
+      <FactionSummary lab={lab} />
       <EventLog lab={lab} />
     </div>
   )

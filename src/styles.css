@@ -473,6 +473,48 @@ body {
   color: var(--adriatic-blue);
 }
 
+/* §5.14: the settlement's six opinions, one row per faction. */
+.factions {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.faction {
+  display: grid;
+  grid-template-columns: 9em minmax(9em, auto) 1fr auto;
+  gap: 0.6em;
+  align-items: baseline;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted var(--filler-grey);
+  font-size: 0.9em;
+}
+
+.faction:last-child {
+  border-bottom: none;
+}
+
+.faction-name {
+  font-weight: 600;
+}
+
+.faction-standing {
+  color: var(--adriatic-blue);
+}
+
+.faction-reason {
+  color: var(--filler-grey);
+}
+
+@media (max-width: 48rem) {
+  .faction {
+    grid-template-columns: 9em auto;
+  }
+  .faction-reason,
+  .faction .rule {
+    grid-column: 1 / -1;
+  }
+}
+
 /* §12.4: the log is a grid of columns, and a narrow window has to reflow it
    rather than scroll a single line sideways. */
 @media (max-width: 48rem) {

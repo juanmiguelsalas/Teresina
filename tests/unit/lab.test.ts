@@ -35,6 +35,8 @@ import {
   staminaPool,
   zoneDistance,
   zoneDraw,
+  settleLab,
+  FACTION_RULES,
   type LabConfig,
   type LabState,
 } from '../../src/ui/lab.js'
@@ -449,5 +451,76 @@ describe('§5.3.2: the zone facts the lab shows', () => {
     // because the trade — a longer crossing for a fuller haul — is the whole
     // argument for the far ground.
     expect(zoneDraw('sotto_costa')).toBeLessThan(zoneDraw('largo'))
+  })
+})
+
+describe('§5.14: the settlement summary reads the core, not a picture of it', () => {
+  it('covers all six factions, and the report the core returned is carried', () => {
+    expect(FACTION_RULES.map((f) => f.faction)).toEqual([
+      'fleet',
+      'squero',
+      'pescheria',
+      'village',
+      'capitaneria',
+      'hoteliers',
+    ])
+    const settled = settleLab(createLab(config()))
+    expect(settled.settlement).not.toBeNull()
+    expect(settled.settlement!.rows).toHaveLength(6)
+    // The full report rides along, so the panel cannot show a number the
+    // settlement did not produce.
+    expect(settled.settlement!.report.fleet.delta).toBe(settled.settlement!.rows[0]!.standing)
+  })
+
+  it('settles exactly once, and restarts from a clean lab', () => {
+    const lab = createLab(config())
+    const once = settleLab(lab)
+    expect(settleLab(once)).toBe(once)
+    const again = settleLab(createLab(config()))
+    // Determinism: the same lab settles to the same six rows.
+    expect(again.settlement!.rows).toEqual(once.settlement!.rows)
+  })
+
+  it('pins the fleet row to the core, standing and drift both', () => {
+    // The claim a debug summary has to survive: that it is the core's
+    // arithmetic and not the lab's. A fresh lab boat is 50 everywhere and
+    // earned nothing, and §5.12.3's drift is regression *toward* 50 — so 50
+    // is the fixed point and the honest row reads 50 → 50 with no standing.
+    const lab = createLab(config())
+    const settled = settleLab(lab)
+    const fleet = settled.settlement!.rows.find((r) => r.faction === 'fleet')!
+    expect(fleet.before).toBe(50)
+    expect(fleet.standing).toBe(settled.settlement!.report.fleet.delta)
+    expect(fleet.after).toBe(settled.game.reputation.fleet)
+    expect(fleet.after).toBe(50)
+  })
+
+  it('shows what the drift does to an opinion the season left off-centre', () => {
+    // 50 is the fixed point, so the quiet row cannot show the drift working.
+    // Nudge the village before settling: standing 0, drift +2 toward 50, and
+    // the row has to read the movement the core made.
+    const lab = createLab(config())
+    lab.game.reputation.village = 42
+    const settled = settleLab(lab)
+    const village = settled.settlement!.rows.find((r) => r.faction === 'village')!
+    expect(village.before).toBe(42)
+    expect(village.standing).toBe(0)
+    expect(village.after).toBe(44)
+  })
+
+  it("sells the catch before settling, so the counter's tallies exist", () => {
+    // The campaign sells the day's catch the day it lands, and the sale is
+    // where the pescheria's standing comes from. Settle a lab that sailed and
+    // landed fresh catch: the pescheria row has to show the fresh sales, not
+    // the quiet of a settlement with the sale cut out.
+    const lab = playLab(createLab(config()))
+    if (lab.game.catchStore.filter((c) => !c.sold).length === 0) {
+      throw new Error('test seed landed no catch; pick another')
+    }
+    const settled = settleLab(lab)
+    const pescheria = settled.settlement!.rows.find((r) => r.faction === 'pescheria')!
+    expect(pescheria.standing).toBeGreaterThan(0)
+    expect(pescheria.reason).toContain('fresh sale')
+    expect(settled.game.catchStore.every((c) => c.sold)).toBe(true)
   })
 })
