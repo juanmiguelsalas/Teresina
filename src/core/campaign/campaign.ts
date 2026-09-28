@@ -17,15 +17,18 @@
  */
 import {
   DAYS_PER_SEASON,
+  ECONOMY,
   ERA1,
   FIRST_DUE_SEASON,
   FUEL_PER_BLOCK,
   MAX_CAMPAIGN_STEPS,
   PROVISIONS,
   RECOGNITION,
+  REPUTATION,
   SQUERO,
   balanceSeasonDays,
   eraStartYear,
+  fleetPressure,
   livingCost,
 } from '../balance.js'
 import {
@@ -505,6 +508,14 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     if (installing) {
       state.flags.installDaysLeft = (state.flags.installDaysLeft as number) - 1
       record.endedAt = 'arrived'
+    } else if (capitaneriaInspection(state, true)) {
+      // §5.14's distrusted capitaneria: "inspections (lose a day)". The
+      // harbour authority boards a boat it has stopped trusting, and the day
+      // it takes is the day the boat was going to spend at sea — the loss is
+      // a lost sortie, not an abstraction. The check sits beside §5.16's
+      // install days for the same reason: a family ashore by choice or by
+      // weather is not inspected into a worse one.
+      record.endedAt = 'arrived'
     } else if (shouldSail(view)) {
       const zone = chooseZone(view, FISHING_ZONES)
       // §5.10: up to two pair days a week. The week is the campaign's own
@@ -902,8 +913,35 @@ function borrowFor(state: GameState, coins: number): void {
 }
 
 /** Worst-first, and the gear first among equals: without it nothing else helps. */
+/**
+ * §5.14's capitaneria column, distrusted cell: "inspections (lose a day)".
+ *
+ * The harbour authority boards a boat it has stopped trusting. The draw is a
+ * season-level chance thrown once per day the boat would otherwise put to
+ * sea, so the cell's cost is a lost sortie — the guide's own unit — and not
+ * an abstraction bolted onto the settlement. The draw uses its own derived
+ * stream, keyed by the season and indexed by the day, so nothing downstream
+ * of the day is touched and a boat the capitaneria trusts draws nothing at
+ * all.
+ *
+ * `sailing` says whether the day was going to be a sortie: an inspection
+ * cannot take a day the sea was already taking, and a family ashore by
+ * choice is not inspected into a worse one.
+ */
+function capitaneriaInspection(state: GameState, sailing: boolean): boolean {
+  if (state.reputation.capitaneria > REPUTATION.distrustedFloor) return false
+  const risk = ECONOMY.capitaneria.inspectionRiskPerSeason
+  if (!sailing || !Number.isFinite(risk) || risk <= 0) return false
+  if (fleetPressure(state.era) < ECONOMY.capitaneria.minSortiePressure) return false
+  const rng = dayStreams(
+    `capitaneria-${state.date.year}-${state.date.season}`,
+    state.date.day - 1,
+  ).events
+  return rng.chance(risk)
+}
+
 const WORN_ORDER: ComponentId[] = ['gear', 'hull', 'rigging', 'sails', 'paint', 'engine']
 
 export type { SettlementReport }
-export { isSpoiled, ZONES }
+export { capitaneriaInspection, isSpoiled, ZONES }
 export type { EraId, StoredCrate }

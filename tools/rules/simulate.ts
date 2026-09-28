@@ -202,6 +202,17 @@ interface RunRow {
   /** Seasons at or below the distrusted floor — quay ×1.1 instead of ×1.25. */
   seasonsVillageDistrusted: number
   /**
+   * §5.14's capitaneria and hoteliers columns, on the same per-season
+   * series: the harbour's inspections bite at ≤30, the hotels' book is
+   * latent until §5.18's contracts exist.
+   */
+  capitaneriaRep: number
+  capitaneriaMin: number
+  capitaneriaInspections: number
+  hoteliersRep: number
+  hoteliersMin: number
+  hoteliersMissed: number
+  /**
    * §6.2's `p2_respect`, as the run ended it.
    *
    * The promise was unreachable for as long as the fleet's opinion sat at
@@ -265,6 +276,12 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     villageRepMin: 100,
     seasonsVillageTrattoria: 0,
     seasonsVillageDistrusted: 0,
+    capitaneriaRep: 0,
+    capitaneriaMin: 100,
+    capitaneriaInspections: 0,
+    hoteliersRep: 0,
+    hoteliersMin: 100,
+    hoteliersMissed: 0,
     promiseKept: false,
     aborted: '',
   }
@@ -345,6 +362,24 @@ function campaignRun(bot: BotId, i: number): RunRow {
     row.villageRepMin = reps.length > 0 ? Math.min(...reps) : 50
     row.seasonsVillageTrattoria = reps.filter((v) => v >= 40).length
     row.seasonsVillageDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
+  }
+  {
+    const reps = r.seasons.map((s) => s.settlement.capitaneriaRepAfter)
+    row.capitaneriaRep = reps.length > 0 ? reps[reps.length - 1]! : 0
+    row.capitaneriaMin = reps.length > 0 ? Math.min(...reps) : 100
+    row.capitaneriaInspections = r.seasons.reduce(
+      (sum, s) => sum + (s.settlement.capitaneria?.count ?? 0),
+      0,
+    )
+  }
+  {
+    const reps = r.seasons.map((s) => s.settlement.hoteliersRepAfter)
+    row.hoteliersRep = reps.length > 0 ? reps[reps.length - 1]! : 0
+    row.hoteliersMin = reps.length > 0 ? Math.min(...reps) : 100
+    row.hoteliersMissed = r.seasons.reduce(
+      (sum, s) => sum + (s.settlement.hoteliers?.count ?? 0),
+      0,
+    )
   }
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
@@ -892,6 +927,12 @@ if (CAMPAIGN && ERA_CHAIN.length > 1) {
         `   v.range ${f2(mean(rows.map((r) => r.villageRepMin)))}-${f2(mean(rows.map((r) => r.villageRepMax)))}` +
         `   v.trattoria ${P(rows.filter((r) => r.seasonsVillageTrattoria > 0).length / Math.max(1, rows.length))}` +
         `   v.distrusted ${P(rows.filter((r) => r.seasonsVillageDistrusted > 0).length / Math.max(1, rows.length))}` +
+        `   c.rep ${f2(mean(rows.map((r) => r.capitaneriaRep)))}` +
+        `   c.min ${f2(mean(rows.map((r) => r.capitaneriaMin)))}` +
+        `   c.insp ${P(rows.filter((r) => r.capitaneriaInspections > 0).length / Math.max(1, rows.length))}` +
+        `   h.rep ${f2(mean(rows.map((r) => r.hoteliersRep)))}` +
+        `   h.min ${f2(mean(rows.map((r) => r.hoteliersMin)))}` +
+        `   h.missed ${P(rows.filter((r) => r.hoteliersMissed > 0).length / Math.max(1, rows.length))}` +
         `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
         (signed.length > 0
           ? `   loan repaid ${P(

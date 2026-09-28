@@ -20,13 +20,15 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ERA2, REPUTATION, RECOGNITION } from '../../src/core/balance.js'
-import { createCampaignState } from '../../src/core/campaign/campaign.js'
+import { capitaneriaInspection, createCampaignState } from '../../src/core/campaign/campaign.js'
 import { pescheriaPriceModifier, sellAll, villagePrice } from '../../src/core/market.js'
 import {
   applyFleetStanding,
   applySqueroStanding,
   applyPescheriaStanding,
   applyVillageStanding,
+  applyCapitaneriaStanding,
+  applyHoteliersStanding,
   creditLimit,
   settleSeason,
   takeLoan,
@@ -700,5 +702,78 @@ describe('§5.14: the village is the piazza, not the market', () => {
       rng: dayStreams('village-trattoria', 0).market,
     })
     expect(blocked.lines.some((l) => l.buyer === 'trattoria')).toBe(false)
+  })
+})
+
+describe('§5.14: the capitaneria boards a boat it has stopped trusting', () => {
+  it('charges the inspection the day loop left in the tally', () => {
+    // The cell itself is thrown where the guide words it - in the day loop,
+    // as a lost day - and the standing reads what it left.
+    const s = Object.assign(state(), { flags: { capitaneriaInspections: 1 } })
+    expect(applyCapitaneriaStanding(s).delta).toBe(-REPUTATION.capitaneriaInspectionDayLoss)
+    expect(s.flags.capitaneriaInspections).toBeUndefined()
+    expect(applyCapitaneriaStanding(s).delta).toBe(0)
+    expect(applyCapitaneriaStanding(s).reason).toContain('nothing on the harbour')
+  })
+
+  it('stops at zero, and reports the tally for the harness', () => {
+    const s = state()
+    s.reputation.capitaneria = 1
+    s.flags.capitaneriaInspections = 2
+    const report = applyCapitaneriaStanding(s)
+    expect(report.delta).toBe(-2 * REPUTATION.capitaneriaInspectionDayLoss)
+    expect(s.reputation.capitaneria).toBe(REPUTATION.bounds.min)
+    expect(report.count).toBe(2)
+  })
+
+  it('draws nothing unless the cell can bite', () => {
+    // The trusted family draws nothing at all; a family ashore by choice is
+    // not inspected into a worse one; the ground pressure keeps the cell off
+    // seasons the sea has already closed.
+    const trusted = state()
+    expect(capitaneriaInspection(trusted, true)).toBe(false)
+    const ashore = state()
+    ashore.reputation.capitaneria = REPUTATION.distrustedFloor
+    expect(capitaneriaInspection(ashore, false)).toBe(false)
+  })
+
+  it('keeps the notice lead declared, not faked', () => {
+    // "Notices one season early" needs the notice board (M4 / Era IV). The
+    // constant is the contract the board will read, and nothing reads it yet.
+    expect(REPUTATION.capitaneriaNoticeLead).toBe(1)
+    expect(REPUTATION.capitaneriaMissedNoticeLoss).toBe(5)
+  })
+})
+
+describe("§5.14: the hoteliers' book is §5.18's own line", () => {
+  it('charges the missed delivery, and only the missed delivery', () => {
+    // "Missing a weekly delivery: hoteliers rep -5 and a penalty of 1
+    // crate's value." The rep writer is transcribed whole; the penalty rides
+    // the same missing system. On-time delivery earns nothing - the guide
+    // gives it no writer, and paying for showing up would be the
+    // customership mistake a fourth time.
+    const s = Object.assign(state(), { flags: { hoteliersMissedDeliveries: 2 } })
+    const report = applyHoteliersStanding(s)
+    expect(report.delta).toBe(-2 * REPUTATION.hoteliersMissedDeliveryLoss)
+    expect(report.count).toBe(2)
+    expect(s.flags.hoteliersMissedDeliveries).toBeUndefined()
+    expect(applyHoteliersStanding(s).delta).toBe(0)
+  })
+
+  it("charges at most the guide's 5 per miss, and stops at zero", () => {
+    expect(REPUTATION.hoteliersMissedDeliveryLoss).toBe(5)
+    const s = state()
+    s.reputation.hoteliers = 3
+    s.flags.hoteliersMissedDeliveries = 4
+    applyHoteliersStanding(s)
+    expect(s.reputation.hoteliers).toBe(REPUTATION.bounds.min)
+  })
+
+  it('is the contract system that does not exist yet', () => {
+    // §5.18 is Era II-IV and the contract picker is unbuilt, so the book is
+    // wired and idle by design - the same latent shape as the pescheria's
+    // anticipo and the village's strikes. No contract writer exists to pay
+    // for showing up, which is the point.
+    expect(applyHoteliersStanding(state()).reason).toContain('no contracts')
   })
 })

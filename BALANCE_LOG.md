@@ -1371,9 +1371,10 @@ rarely visited in Era I — the standing travels at most a few points a season
 under the drift, and §5.12.4's strikes are the only writer that moves it far.
 Whether that is enough for a player to _feel_ priority at 70 is a question for
 the M4 land-day UI, where the quote is on screen. `pescheria` has since had its
-counter's book wired and `village` its piazza's ledger — see both above — and
-the two remaining factions (`capitaneria`, `hoteliers`) are still pinned at
-50, as is `p2_respect`'s write to the save.
+counter's book wired and `village` its piazza's ledger — see both above. The
+capitaneria's inspections and the hoteliers' missed-delivery book closed §5.14
+— see the last entry above — leaving `p2_respect`'s write to the save as the
+still-open line of the reputation series.
 
 ---
 
@@ -1500,6 +1501,59 @@ counter's (`village rep`, `v.range`, `v.trattoria`, `v.distrusted`).
 
 ---
 
+## `reputation.capitaneria` and `reputation.hoteliers` — the last two columns of §5.14
+
+The two factions the guide wires to systems that do not exist yet, closed with
+the least invention in the series.
+
+**Capitaneria** has no book: notices (Era IV closures), permits, the papers of
+`e1_capitaneria_papers`, the war relic of §5.15.5 — every writer the guide
+names lives on the event table or the land-day UI. So nothing earns standing
+here by design, and the lender's-book principle does not apply, because the
+guide gives this column no book to read. What it does give is the distrusted
+cell, and it is now live: **"inspections (lose a day)"** is thrown in the day
+loop beside §5.16's install days — a season-level chance
+(`economy.capitaneria.inspectionRiskPerSeason`, declared at 0.25 against the
+guide's silence) rolled only for a boat that would otherwise put to sea, so
+the cell costs a lost sortie, the guide's own unit, and not an abstraction.
+The inspection drops `capitaneriaInspections` into the flag bag;
+`applyCapitaneriaStanding` reads it at step 7 and takes the −1 per lost day
+(`capitaneriaInspectionDayLoss`). **"Notices one season early"** at ≥ 70 is
+declared as `capitaneriaNoticeLead` for the notice board to read, and a missed
+notice itself — §5.12.4's strike, once notices exist — takes the lender's −5
+(`capitaneriaMissedNoticeLoss`); both wired and idle, like every latent book
+before them.
+
+**Hoteliers** have a book after all, and §5.18 writes its rule: **"Missing a
+weekly delivery: hoteliers rep −5 and a penalty of 1 crate's value"** is the
+faction's one explicit writer, transcribed whole into
+`hoteliersMissedDeliveryLoss` at step 7. Contracts do not exist (§5.18 is Era
+II–IV, the picker unbuilt), so the book is wired and idle — the same latent
+shape as the pescheria's anticipo and the village's strikes, exercised by
+tests and not by campaigns. A default is not a miss
+(`e2_hotel_default` prices accepting at +3 and confronting at −5), the
+respected cell "better contracts, lower default risk" belongs to the contract
+picker, and on-time delivery earns nothing: the guide gives it no writer, and
+a rule that paid for showing up would be the customership mistake a fourth
+time.
+
+**Measured.** The numbers that had to hold, hold exactly: `cautiousPaysAllNotes`
+74.5%, `greedySinksAtLeastOnce` 40.0%, sea 94.5% / 85.1%, and the two chronic
+Era I failures unchanged at 35.3% and +12.6. Era II reads byte-identical to
+the village entry on every existing column and adds the two new ones: `c.rep`
+50.00 with `c.insp` 0% for every bot, because no bot's capitaneria rep falls
+to the distrusted floor through twelve seasons of drift alone — the cell is
+aimed at the player who reports nothing and the events that will eventually
+take rep below 30, not at the policy bots; `h.rep` 50.00 with `h.missed` 0%
+because there is nothing on the hotels' book yet, which is what a latent book
+should read. The harness reports both columns per season beside the other
+four (`c.rep / c.min / c.insp`, `h.rep / h.min / h.missed`), and §5.14's table
+is now wired end to end: six factions, each derived from what the guide
+connects, each with its cells live or declared, none with a writer the guide
+does not name.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
@@ -1530,8 +1584,8 @@ release share, measured from 50 to past 70 across fifty-five years, and the cap
 bites in 86.7% of `cautious` runs by Era III. The other four factions of §5.14
 are still where this paragraph leaves the fleet; `squero` has since had its
 gain, its strike and both §5.14 cells wired — see `reputation.squero` above,
-`pescheria` its counter's book and `village` its piazza's ledger — see both
-above.
+`pescheria` its counter's book, `village` its piazza's ledger and the last two
+columns in the closing entry — see them all above.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

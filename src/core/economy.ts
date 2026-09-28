@@ -57,6 +57,10 @@ export interface SettlementReport {
   pescheriaRepAfter: number
   /** The piazza's opinion after step 7, on the same per-season series. */
   villageRepAfter: number
+  /** The harbour's opinion after step 7, on the same per-season series. */
+  capitaneriaRepAfter: number
+  /** The hotels' opinion after step 7, on the same per-season series. */
+  hoteliersRepAfter: number
   /**
    * §5.14's squero column judged over the same season, for the same summary.
    *
@@ -71,6 +75,10 @@ export interface SettlementReport {
   pescheria: CounterStanding
   /** §5.14's village column over the same season, on the same terms. */
   village: VillageStanding
+  /** §5.14's capitaneria column over the same season, on the same terms. */
+  capitaneria: PortStanding
+  /** §5.14's hoteliers column over the same season, on the same terms. */
+  hoteliers: PortStanding
 }
 
 export interface SettlementLine {
@@ -446,6 +454,8 @@ export function settleSeason(
   const yard = applySqueroStanding(state)
   const counter = applyPescheriaStanding(state)
   const piazza = applyVillageStanding(state)
+  const harbour = applyCapitaneriaStanding(state)
+  const hotels = applyHoteliersStanding(state)
   const parts = [
     standing.delta === 0
       ? null
@@ -457,6 +467,12 @@ export function settleSeason(
     piazza.delta === 0
       ? null
       : `village ${piazza.delta > 0 ? '+' : ''}${piazza.delta} (${piazza.reason})`,
+    harbour.delta === 0
+      ? null
+      : `capitaneria ${harbour.delta > 0 ? '+' : ''}${harbour.delta} (${harbour.reason})`,
+    hotels.delta === 0
+      ? null
+      : `hoteliers ${hotels.delta > 0 ? '+' : ''}${hotels.delta} (${hotels.reason})`,
   ].filter(Boolean)
   steps.push({
     step: 'reputation',
@@ -501,9 +517,13 @@ export function settleSeason(
     fleetRepAfter: state.reputation.fleet,
     pescheriaRepAfter: state.reputation.pescheria,
     villageRepAfter: state.reputation.village,
+    capitaneriaRepAfter: state.reputation.capitaneria,
+    hoteliersRepAfter: state.reputation.hoteliers,
     squero: yard,
     pescheria: counter,
     village: piazza,
+    capitaneria: harbour,
+    hoteliers: hotels,
   }
 }
 
@@ -861,6 +881,85 @@ export function applyVillageStanding(state: GameState): VillageStanding {
 export interface VillageStanding {
   delta: number
   reason: string
+}
+
+/** The shape the last two §5.14 columns report under. */
+export interface PortStanding {
+  delta: number
+  reason: string
+  /** The season's tally, for the harness; 0 when the book was empty. */
+  count: number
+}
+
+/**
+ * §5.14's capitaneria column, judged at the same step 7 — the faction whose
+ * guide-given life is almost entirely elsewhere.
+ *
+ * Notices (Era IV closures), permits, the papers of `e1_capitaneria_papers`,
+ * the war relic of §5.15.5: every writer the guide names lives on the event
+ * table or the land-day UI, and neither exists yet. So nothing earns standing
+ * here by design — a synthetic report would be the customership mistake a
+ * fourth time — and the lender's-book principle does not apply, because the
+ * guide gives this column no book to read.
+ *
+ * What it does give is the distrusted cell, and it is already live: §5.14's
+ * "inspections (lose a day)" is thrown in the day loop
+ * (`capitaneriaInspection`), against a boat that would otherwise sail, and
+ * reaches the settlement only as the tally it leaves. The respected cell —
+ * "notices one season early" — needs the notice board (M4/Era IV) and is
+ * declared as a constant (`capitaneriaNoticeLead`) rather than faked.
+ */
+export function applyCapitaneriaStanding(state: GameState): PortStanding {
+  const inspections = Number(state.flags.capitaneriaInspections ?? 0)
+  const lost = inspections * REPUTATION.capitaneriaInspectionDayLoss
+  const delta = lost > 0 ? -lost : 0
+  const before = state.reputation.capitaneria
+  state.reputation.capitaneria = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  delete state.flags.capitaneriaInspections
+
+  return {
+    delta,
+    reason:
+      inspections > 0
+        ? `${inspections} inspection${inspections === 1 ? '' : 's'} (§5.14)`
+        : "nothing on the harbour's book this season",
+    count: inspections,
+  }
+}
+
+/**
+ * §5.14's hoteliers column, read from §5.18, which is where the guide talks
+ * about them: "Missing a weekly delivery: hoteliers rep −5 and a penalty of
+ * 1 crate's value" is the faction's one explicit writer, transcribed whole.
+ *
+ * Contracts do not exist yet (§5.18 is Era II–IV, the contract picker
+ * unbuilt), so the book is wired and idle — the same latent shape as the
+ * pescheria's anticipo and the village's strikes: exercised by tests, not by
+ * campaigns, and priced only by the guide's own line. A default is not a
+ * miss (`e2_hotel_default` prices accepting at +3 and confronting at −5), and
+ * the respected cell — "better contracts, lower default risk" — belongs to
+ * the contract picker, not to the settlement. Deliveries made on time earn
+ * nothing: the guide gives on-time delivery no writer, and a rule that paid
+ * for showing up would be the customership mistake a fourth time.
+ */
+export function applyHoteliersStanding(state: GameState): PortStanding {
+  const missed = Number(state.flags.hoteliersMissedDeliveries ?? 0)
+  const lost = missed * REPUTATION.hoteliersMissedDeliveryLoss
+  const delta = lost > 0 ? -lost : 0
+  const before = state.reputation.hoteliers
+  state.reputation.hoteliers = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  delete state.flags.hoteliersMissedDeliveries
+
+  return {
+    delta,
+    reason:
+      missed > 0
+        ? `${missed} missed deliver${missed === 1 ? 'y' : 'ies'} (§5.18)`
+        : 'no contracts on the book this season',
+    count: missed,
+  }
 }
 
 /**
