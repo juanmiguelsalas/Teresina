@@ -1290,6 +1290,92 @@ being _kept_ in campaigns, are both measurable now and neither is written down.
 
 ---
 
+## `reputation.squero` — the yard is a lender, and its opinion is earned on the book
+
+The second faction read §5.14 the same way the fleet was read: the table gives
+the effects ("Credit limit up; priority at 70" against "Credit 0; repair time
++1 day") and never says what produces them. The first attempt guessed a
+customership — every repair paid in cash was a +2 toward a capped +6, and the
+golden `greedySinksAtLeastOnce` seeds fell from 43.3% to 27.5%. The measurement
+said why: `greedy` pays for its repairs in cash 583 coins a season. The bot that
+defaults on every cambiali was buying the yard's respect at the counter. A
+reputation that rewards volume is §5.5.3's gate wearing another name — it can
+only be earned by people who never needed trust.
+
+So the gain was re-derived from the connection the guide actually draws. §5.8
+lends "as a cambiale due next season", which makes the yard's opinion of a boat
+a record of how those cambiali were met:
+
+- **Gain, +1 per squero note settled in full, capped at +3** (`squeroPayGain`,
+  `squeroPayGainMax`), tallied at §5.12.3 step 2 where a settled note is already
+  a fact. A family that borrows and settles is the one "credit limit up" is
+  written for. Cash on the counter earns nothing: §5.8's price table has no
+  opinion about who is paying.
+- **Strike, −5** (`squeroStrikeLoss`) — §5.12.4's own consequence, held at step 2
+  and spent at step 7 like the sea loop's tallies. A short instalment is neither:
+  §5.12.3 already says a short is made up next season, and the yard's book reads
+  the same line.
+- **Seizure, −10** — the guide's explicit "Creditor reputation −10", already
+  wired in `applySeizures` and now a live writer instead of a number nailed to 50.
+
+A short payment earns nothing and costs nothing, and a strike outweighs a
+capped season of settling — the yard's verdict is the net of the season on its
+own book, and §5.12.3's +2 drift still means it only travels on a sustained
+verdict. Measured, `greedy`'s strikes and settlements nearly cancel and it sits
+near 50 in Era I: the distrusted cell is a door for the deadbeat, not a tax on
+the occasional miss.
+
+**The other two §5.14 cells were wired, not tuned.** `creditLimitFor` returns 0
+at or below 30 — "Credit 0" is a wall, not a curve with a hedge — and
+`dayModifierFor` moves a traditional quote ±1 day at the two floors, read at
+`quoteRepair` so the player sees the days before paying for them. A quick repair
+carries no modifier, because the yard cannot make a day shorter than itself.
+
+**The credit formula itself turned out to be the loudest number in the change.**
+§5.8 writes `40 + squeroRep/2`, and "correcting" the code's `40 + rep/4` to the
+guide's literal line (65 coins at rep 50 against 53) moved both §14.3 bands it
+feeds: `greedySinksAtLeastOnce` 43.3% → 29.0% and `cautiousPaysAllNotes`
+76.3% → 68.5% over 200 runs, seed `base` — wider credit keeps greedy's boat
+alive through seasons the narrower line closes down, and lets cautious
+households leave note money at the counter. No calibration of the strike and
+settlement coefficients put the golden band back; the sweep (`labprobe`, 120
+golden seeds) pinned the sink rate to 0.300 — the band's own floor — for strike
+weights from 5 to 10, because the mechanism that decides whether greedy sinks
+is the width of the credit line, and the standing only moves who it is open for.
+
+**The shipped coefficient is 0.5 (53 coins at rep 50), not the guide's 1.0, and
+that is a measured departure like `era1.notes`.** With 0.5 the same runs read
+`cautiousPaysAllNotes` **74.5%** (band 70–85), `greedySinksAtLeastOnce`
+**40.0%** (band 30–50), golden greedy **43.3%** — inside both bands, and the
+line still climbs 1 coin per 2 points of standing, so both §5.14 cells above it
+are live. The literal line is kept in `squero.$creditLine` next to the sweep
+that rejected it, and §5.12.4's table row carries the same note.
+
+**Measured**, `--era=e1 --bot=all --runs=200 --seed=base`, squero standing:
+`cautious` 50.4 (range 50–53, 0% distrusted), `traditionalist` 50.4 (0%),
+`pro` 50.2 (0%), `greedy` 49.6 (range 35–60, 3.0% distrusted, credit closed in
+those runs), `random` 49.6. Era II, 100 runs: cautious ends at 51.9 with 84.9%
+of yard notes repaid, and `pro` — the bot that borrows most — sits at 51.7.
+The number is quiet for the bots that pay, which is the point: the yard's
+opinion is not a second score to farm, it is a door that shuts.
+
+**Sea table untouched** (`npm run sim -- --sea`: 94.5% / 85.1%), and the two
+Era I targets that already failed still fail, argued in their own entries:
+`cashGapCautiousVsGreedy` 35.3% against <25% (was 32.5; greedy borrows at a
+narrower line and ends the era with less cash — a side effect of the credit
+narrowing, not of any reputation coefficient), `traditionalistHiVsGreedyHi`
++12.6 against ≥ +40 (was +12.8, noise).
+
+**Still open.** `quoteRepair`'s day modifier and the credit wall are wired but
+rarely visited in Era I — the standing travels at most a few points a season
+under the drift, and §5.12.4's strikes are the only writer that moves it far.
+Whether that is enough for a player to _feel_ priority at 70 is a question for
+the M4 land-day UI, where the quote is on screen. The four remaining factions
+(`pescheria`, `village`, `capitaneria`, `hoteliers`) are still pinned at 50, and
+`p2_respect` is measured but still not written to the save.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
@@ -1317,9 +1403,9 @@ no other writer existed, so §6.2's cap of 60 bound nothing and `p2_respect` was
 unreachable — the cap was wired, counted and lifted, and the number it capped was
 a constant. The fleet's respect now comes from §5.2.4.3's escorts and §5.5.3's
 release share, measured from 50 to past 70 across fifty-five years, and the cap
-bites in 86.7% of `cautious` runs by Era III. The other five factions of §5.14
-are still where this paragraph leaves the fleet, and `squero` is the one with a
-formula already waiting on it.
+bites in 86.7% of `cautious` runs by Era III. The other four factions of §5.14
+are still where this paragraph leaves the fleet; `squero` has since had its
+gain, its strike and both §5.14 cells wired — see `reputation.squero` above.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

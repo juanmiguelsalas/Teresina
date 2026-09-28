@@ -1,5 +1,6 @@
 /**
- * §5.14, §5.5.3 and §5.9.3: the fleet's opinion of one boat.
+ * §5.14, §5.5.3 and §5.9.3: the fleet's opinion of one boat, and §5.14's
+ * squero column, which is the same idea facing the other way.
  *
  * The number used to be a constant wearing a number's clothes. §5.12.3 step 7
  * drifted every faction 2 points toward 50 and no other writer existed, so the
@@ -20,9 +21,16 @@
 import { describe, expect, it } from 'vitest'
 import { ERA2, REPUTATION, RECOGNITION } from '../../src/core/balance.js'
 import { createCampaignState } from '../../src/core/campaign/campaign.js'
-import { applyFleetStanding, fleetGainMultiplier, settleSeason } from '../../src/core/economy.js'
+import {
+  applyFleetStanding,
+  applySqueroStanding,
+  settleSeason,
+  takeLoan,
+  fleetGainMultiplier,
+} from '../../src/core/economy.js'
 import { escortChance } from '../../src/core/sea/fleet.js'
 import { capFleetReputation } from '../../src/core/campaign/handover.js'
+import { creditLimitFor, dayModifierFor, quoteRepair } from '../../src/core/squero.js'
 import type { GameState } from '../../src/core/types.js'
 
 function state(): GameState {
@@ -46,6 +54,24 @@ function season(
   s.flags.fleetSinkings = over.sinkings ?? 0
   s.flags.fleetSharedThisSeason = over.shared ?? false
   return s
+}
+
+/**
+ * A squero note due *this* season, issued far enough back that §5.12.3 step 2
+ * will read it as mature. `issuedSeason` and `issuedYear` are a season index,
+ * and a term note issued `dueInSeasons` ago is due now.
+ */
+function squeroNote(amount: number): GameState['notes'][number] {
+  return {
+    id: 'cambiale_1',
+    creditor: 'squero',
+    amount,
+    issuedSeason: 'spring',
+    issuedYear: 1946,
+    dueInSeasons: 1,
+    interestPerSeason: 0,
+    strikes: 0,
+  }
 }
 
 describe('§5.9.3: recognition is what makes a gain worth having', () => {
@@ -226,5 +252,196 @@ describe('§6.2: the cap has something to cap', () => {
     capFleetReputation(s)
     expect(s.flags.fleetPrejudice).toBeUndefined()
     expect(s.promises[ERA2.prejudice.promise]).toBe('kept')
+  })
+})
+
+describe('§5.14: the squero keeps its own book, and it starts at 50 too', () => {
+  it('credits what a cambiale settled in full is worth, and caps it', () => {
+    // §5.8 lends "as a cambiale due next season"; meeting that term is the
+    // whole of what "credit limit up" is made of. Three squero notes in a
+    // season is already the cap the yard's own book can fill.
+    const one = applySqueroStanding(Object.assign(state(), { flags: { squeroPaidNotes: 1 } }))
+    const many = applySqueroStanding(Object.assign(state(), { flags: { squeroPaidNotes: 9 } }))
+    expect(one.delta).toBe(REPUTATION.squeroPayGain)
+    expect(many.delta).toBe(REPUTATION.squeroPayGainMax)
+    expect(many.delta).toBeGreaterThan(one.delta)
+  })
+
+  it("charges a strike, and a strike outweighs the season's settled notes", () => {
+    // One missed cambiale is §5.12.4's own consequence; three is a seizure,
+    // which applySeizures charges in its own right. The capped season of
+    // settling does not buy back a broken term.
+    const struck = applySqueroStanding(Object.assign(state(), { flags: { squeroStrikes: 1 } }))
+    expect(struck.delta).toBe(-REPUTATION.squeroStrikeLoss)
+    const mixed = applySqueroStanding(
+      Object.assign(state(), { flags: { squeroPaidNotes: 9, squeroStrikes: 1 } }),
+    )
+    expect(mixed.delta).toBeLessThan(0)
+  })
+
+  it('spends the tally like the fleet flags are spent', () => {
+    const s = Object.assign(state(), { flags: { squeroPaidNotes: 2 } })
+    applySqueroStanding(s)
+    expect(s.flags.squeroPaidNotes).toBeUndefined()
+    expect(s.flags.squeroStrikes).toBeUndefined()
+    // A season with nothing in the book drifts; it does not repeat the last
+    // verdict.
+    expect(applySqueroStanding(s).delta).toBe(0)
+  })
+
+  it('stays inside the 0-100 the table is built on', () => {
+    const low = Object.assign(state(), { flags: { squeroStrikes: 4 } })
+    low.reputation.squero = 3
+    applySqueroStanding(low)
+    expect(low.reputation.squero).toBe(REPUTATION.bounds.min)
+
+    const high = Object.assign(state(), { flags: { squeroPaidNotes: 9 } })
+    high.reputation.squero = 97
+    applySqueroStanding(high)
+    expect(high.reputation.squero).toBe(REPUTATION.bounds.max)
+  })
+})
+
+describe('§5.14: a distrusted boat gets a closed counter and slower work', () => {
+  it('lends nothing at or below the floor, whatever the boat owes', () => {
+    const s = state()
+    s.notes = [squeroNote(30)]
+    s.reputation.squero = REPUTATION.distrustedFloor
+    expect(creditLimitFor(s)).toBe(0)
+    s.reputation.squero = 0
+    expect(creditLimitFor(s)).toBe(0)
+    // One point above the floor and the yard is a yard again.
+    s.reputation.squero = REPUTATION.distrustedFloor + 1
+    expect(creditLimitFor(s)).toBeGreaterThan(0)
+  })
+
+  it('scales the credit line with the standing, on the shipped coefficient', () => {
+    // §5.8's literal "40 + squeroRep/2" (65 at rep 50) measured outside both
+    // §14.3 bands it feeds, so the shipped line is 40 + rep/4 — the same
+    // measured departure as era1.notes. The sweep that chose the coefficient is
+    // in BALANCE_LOG.md; the shape is what the test pins.
+    const s = state()
+    s.reputation.squero = 50
+    // (50 / 2) x 0.5 = 12.5, and the yard quotes whole coins.
+    expect(creditLimitFor(s)).toBe(53)
+    s.reputation.squero = 80
+    expect(creditLimitFor(s)).toBe(60)
+    // The line still climbs: respect is worth coins, not only days.
+    expect(creditLimitFor(s)).toBeGreaterThan(53)
+  })
+
+  it('moves a traditional repair a day, and only the traditional one', () => {
+    // §5.14: priority at 70 is "traditional repair time −1 day", distrust at 30
+    // is a day more. A quick repair is the same-day slot: the yard cannot make
+    // a day shorter than itself.
+    expect(dayModifierFor(REPUTATION.respectedFloor)).toBe(-1)
+    expect(dayModifierFor(REPUTATION.distrustedFloor)).toBe(1)
+    expect(dayModifierFor(50)).toBe(0)
+
+    const s = state()
+    s.era = 'e1'
+    for (const rep of [REPUTATION.respectedFloor, 50, REPUTATION.distrustedFloor]) {
+      const respected = quoteRepair(s.era, 'traditional', 'hull', 30, rep)
+      const neutral = quoteRepair(s.era, 'traditional', 'hull', 30, 50)
+      if (rep === 50) {
+        expect(respected.days).toBe(neutral.days)
+      } else if (rep >= REPUTATION.respectedFloor) {
+        expect(respected.days).toBe(Math.max(1, neutral.days - 1))
+      } else {
+        expect(respected.days).toBe(neutral.days + 1)
+      }
+      // The price of the work is not the yard's opinion of you.
+      expect(respected.coins).toBe(neutral.coins)
+      const quick = quoteRepair(s.era, 'quick', 'hull', 30, rep)
+      expect(quick.days).toBe(0)
+    }
+  })
+})
+
+describe("§5.12.3: the yard's opinion is earned the way the season is played", () => {
+  it('credits a squero note settled in full', () => {
+    const s = state()
+    s.cash = 500
+    s.notes = [squeroNote(60)]
+    const report = settleSeason(s, { season: 'summer', year: 1948 })
+    // The tally is spent at step 7, so it is the report that carries it.
+    expect(report.squero?.reason).toContain('1 note settled')
+    expect(report.squero?.delta).toBe(REPUTATION.squeroPayGain)
+    expect(s.reputation.squero).toBe(50 + REPUTATION.squeroPayGain)
+  })
+
+  it('does not credit a short payment, and charges the strike on a miss', () => {
+    // §5.12.3 step 2 already tells these apart: a short instalment is made up
+    // next season and is not late money yet. The yard's book reads the same
+    // line: no credit for a term half met, a strike for a term missed.
+    const short = state()
+    short.cash = 30
+    short.notes = [
+      {
+        ...squeroNote(60),
+        instalments: { seasons: 4, paid: 0 },
+      },
+    ]
+    settleSeason(short, { season: 'summer', year: 1948 })
+    expect(short.flags.squeroPaidNotes).toBeUndefined()
+    expect(short.flags.squeroStrikes).toBeUndefined()
+
+    const missed = state()
+    missed.cash = 0
+    missed.notes = [squeroNote(60)]
+    const report = settleSeason(missed, { season: 'summer', year: 1948 })
+    expect(report.squero?.reason).toContain('1 strike')
+    expect(report.squero?.delta).toBe(-REPUTATION.squeroStrikeLoss)
+  })
+
+  it('charges the strike when a squero note misses its season', () => {
+    // §5.12.4's own consequence, read at step 2 and held for step 7, exactly as
+    // the sea loop holds its escort tallies.
+    const s = state()
+    s.notes = [squeroNote(60)]
+    const report = settleSeason(s, { season: 'summer', year: 1948 })
+    expect(report.squero?.reason).toContain('strike')
+    expect(s.reputation.squero).toBe(50 - REPUTATION.squeroStrikeLoss)
+  })
+
+  it('does not charge a strike the cambiale never took', () => {
+    // A note paid in full is a season with credit on the book, not a strike.
+    // (The family note from unpaid living costs is a household matter.)
+    const s = state()
+    s.cash = 500
+    s.notes = [squeroNote(60)]
+    const report = settleSeason(s, { season: 'summer', year: 1948 })
+    expect(report.squero?.reason).toContain('note settled')
+    expect(report.squero?.delta).toBe(REPUTATION.squeroPayGain)
+  })
+
+  it("compiles: a yard's opinion moves by both channels in one settlement", () => {
+    // Three notes settled against one missed: +3 against −5. The yard's
+    // verdict is the *net* of the season on its own book.
+    const s = state()
+    s.cash = 0
+    s.notes = [squeroNote(60)]
+    Object.assign(s, { flags: { squeroPaidNotes: 3 } })
+    const report = settleSeason(s, { season: 'summer', year: 1948 })
+    expect(report.squero?.delta).toBe(
+      Math.min(3 * REPUTATION.squeroPayGain, REPUTATION.squeroPayGainMax) -
+        REPUTATION.squeroStrikeLoss,
+    )
+  })
+
+  it('stays a loan like any other when the yard lends it', () => {
+    // The credit path runs through takeLoan, so the §5.12.3 order applies to
+    // the yard's cambiali exactly as it does to the bank's.
+    const s = state()
+    s.cash = 0
+    s.reputation.squero = 80
+    const lent = takeLoan(s, {
+      creditor: 'squero',
+      amount: 20,
+      dueInSeasons: 1,
+      interestPerSeason: 0,
+    })
+    expect(lent).not.toBeNull()
+    expect(s.notes.filter((n) => n.creditor === 'squero').length).toBe(1)
   })
 })

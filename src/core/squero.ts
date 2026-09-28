@@ -14,7 +14,7 @@
  *     of the traditional/quick split and is implemented as a no-op on `hi`
  *     rather than as a stub that pretends to lower it.
  */
-import { BOAT, ENGINE, SQUERO } from './balance.js'
+import { BOAT, ENGINE, REPUTATION, SQUERO } from './balance.js'
 import type { ComponentId, EraId, GameState } from './types.js'
 
 export type RepairMode = 'traditional' | 'quick'
@@ -46,9 +46,18 @@ export function quoteRepair(
   mode: RepairMode,
   component: ComponentId,
   points: number,
+  /** The squero's opinion of this boat, for §5.14's day modifier. */
+  squeroRep = 50,
 ): RepairQuote {
   const rate = mode === 'traditional' ? SQUERO.traditionalPerPoint : SQUERO.quickPerPoint
-  const days = mode === 'traditional' ? Math.max(1, Math.ceil(points / SQUERO.daysPerPoints)) : 0
+  // §5.14's squero column: priority at 70 is a day less, distrust at 30 is a
+  // day more. Only the traditional quote carries days — a quick repair is the
+  // same-day slot, and a yard cannot make a day shorter than itself. Defaulted
+  // to 50 so a caller without a state still gets the old, neutral quote; every
+  // caller in the core passes the real one.
+  const priority = mode === 'traditional' ? dayModifierFor(squeroRep) : 0
+  const days =
+    mode === 'traditional' ? Math.max(1, Math.ceil(points / SQUERO.daysPerPoints) + priority) : 0
   // Era IV caps how much a yard will do in one season (§5.8).
   const cap = era === 'e4' ? SQUERO.e4MaxPointsPerSeason : Number.POSITIVE_INFINITY
   const done = Math.min(points, cap)
@@ -94,7 +103,7 @@ export function repairOnCredit(
   const points = Math.min(input.points, 100 - current)
   if (points <= 0) return null
 
-  const q = quoteRepair(state.era, input.mode, input.component, points)
+  const q = quoteRepair(state.era, input.mode, input.component, points, state.reputation.squero)
   if (q.coins <= 0 || squeroCreditAvailable(state) < q.coins) return null
 
   state.boat.condition[input.component] = current + points
@@ -156,7 +165,7 @@ export function repair(
   const points = Math.min(input.points, 100 - current)
   if (points <= 0) return null
 
-  const q = quoteRepair(state.era, input.mode, input.component, points)
+  const q = quoteRepair(state.era, input.mode, input.component, points, state.reputation.squero)
   // `reserve` is the money the caller is not willing to spend, which for a
   // household is the season's living costs. A boat mended with the rent money
   // is a boat that fishes beautifully and then cannot pay a cambiale.
@@ -224,7 +233,33 @@ function loseHistoryForReplacement(state: GameState, component: ComponentId): vo
 
 /** §5.8: the yard takes unpaid work up to its credit limit, as a cambiale. */
 export function creditLimitFor(state: GameState): number {
+  // §5.14's distrusted column: "Credit 0". A curve that got small would lend a
+  // distrusted boat 15 coins here and 12 there, which is credit with a hedge;
+  // the table says the yard stops lending. The line was harmless while the
+  // squero's opinion could not move, and the fleet's floor made the same
+  // change for the same reason.
+  if (state.reputation.squero <= REPUTATION.distrustedFloor) return 0
+  // §5.8 writes "40 + squeroRep/2", and the guide's literal line (65 coins at
+  // rep 50) measured outside both §14.3 bands it feeds — wider credit is
+  // exactly what keeps greedy's boat alive and cautious's notes unpaid. The
+  // shipped coefficient is 0.5 (53 at rep 50), the same measured departure as
+  // era1.notes; the sweep is in BALANCE_LOG.md and squero.$creditLine.
   return Math.round(SQUERO.creditBase + (state.reputation.squero / 2) * SQUERO.creditPerRep)
+}
+
+/**
+ * §5.14's squero column, read as days on the quote.
+ *
+ * At or above 70 the yard gives this boat priority — "traditional repair time
+ * −1 day" — and at or below 30 the work takes a day more. The quote is the one
+ * place the days are counted, so this is the one place the standing can be
+ * read; a rule living anywhere else would be a rule the quote did not show,
+ * and the player would be paying for days the screen never mentioned.
+ */
+export function dayModifierFor(squeroRep: number): number {
+  if (squeroRep >= REPUTATION.respectedFloor) return -1
+  if (squeroRep <= REPUTATION.distrustedFloor) return 1
+  return 0
 }
 
 /**
@@ -242,7 +277,7 @@ export function canAffordRepair(state: GameState, component: ComponentId): boole
   }
   const points = Math.min(SQUERO.repairToThreshold - current, SQUERO.typicalRepairPoints)
   if (points <= 0) return true
-  const q = quoteRepair(state.era, 'traditional', component, points)
+  const q = quoteRepair(state.era, 'traditional', component, points, state.reputation.squero)
   // Cash or credit: the yard is the one place in the game that will lend
   // against work in hand, so "can I afford this" is not only about coins.
   if (state.cash >= q.coins) return true

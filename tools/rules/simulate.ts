@@ -178,6 +178,15 @@ interface RunRow {
   seasonsAtCap: number
   /** Seasons at or below §5.14's distrusted floor of 30. */
   seasonsDistrusted: number
+  /**
+   * §6.2's `p2_respect`, as the run ended it.
+   *
+   * The promise was unreachable for as long as the fleet's opinion sat at
+   * 50.00, so there was nothing to report. `prejudiceSeasons` says the cap
+   * bit; this says whether the family ever worked their way out from under it,
+   * which is the sentence the guide writes the promise as.
+   */
+  promiseKept: boolean
   aborted: string
 }
 
@@ -223,6 +232,7 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     fleetRepMin: 100,
     seasonsAtCap: 0,
     seasonsDistrusted: 0,
+    promiseKept: false,
     aborted: '',
   }
 }
@@ -285,6 +295,7 @@ function campaignRun(bot: BotId, i: number): RunRow {
     row.fleetRepMin = reps.length > 0 ? Math.min(...reps) : 50
     row.seasonsAtCap = reps.filter((v) => v >= ERA2.prejudice.fleetRepCap).length
     row.seasonsDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
+    row.promiseKept = r.promises[ERA2.prejudice.promise] === 'kept'
   }
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
@@ -747,6 +758,9 @@ if (AS_JSON) {
           knowledgePassed: mean(c.rows.map((r) => r.knowledgePassed)),
           fleetRep: mean(c.rows.map((r) => r.fleetRep)),
           prejudiceSeasons: mean(c.rows.map((r) => r.prejudiceSeasons)),
+          fleetRepMax: mean(c.rows.map((r) => r.fleetRepMax)),
+          seasonsAtCap: mean(c.rows.map((r) => r.seasonsAtCap)),
+          promiseKept: c.rows.filter((r) => r.promiseKept).length / Math.max(1, c.rows.length),
         })),
         targets: judge(cells),
       },
@@ -820,6 +834,7 @@ if (CAMPAIGN && ERA_CHAIN.length > 1) {
         `   range ${f2(mean(rows.map((r) => r.fleetRepMin)))}-${f2(mean(rows.map((r) => r.fleetRepMax)))}` +
         `   at cap ${P(rows.filter((r) => r.seasonsAtCap > 0).length / Math.max(1, rows.length))}` +
         `   distrusted ${P(rows.filter((r) => r.seasonsDistrusted > 0).length / Math.max(1, rows.length))}` +
+        `   p2_respect ${P(rows.filter((r) => r.promiseKept).length / Math.max(1, rows.length))}` +
         `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
         (signed.length > 0
           ? `   loan repaid ${P(

@@ -49,6 +49,16 @@ export interface SettlementReport {
   fleet: FleetStanding
   /** The fleet's opinion after step 7, for the summary §4.2.4 asks for. */
   fleetRepAfter: number
+  /**
+   * §5.14's squero column judged over the same season, for the same summary.
+   *
+   * The yard's opinion is not the fleet's wearing another name: it is earned at
+   * the counter and lost on the cambiali, so the report carries its own line
+   * rather than folding it into `fleet`'s. Squero's rep after step 7 is
+   * `state.reputation.squero` itself; the drift applies to it like any other
+   * faction.
+   */
+  squero: YardStanding
 }
 
 export interface SettlementLine {
@@ -316,13 +326,25 @@ export function settleSeason(
     if (missed > 0.01 && (payable <= 0.01 || !note.instalments)) {
       note.strikes += 1
       overdueNotes += 1
+      if (note.creditor === 'squero') {
+        // §5.14's squero column, held for step 7 the way the sea loop holds its
+        // tallies: applySqueroStanding reads and spends both. This is the
+        // strike, §5.12.4's own consequence.
+        state.flags.squeroStrikes = Number(state.flags.squeroStrikes ?? 0) + 1
+      }
       emitted.push({ type: 'EVENT_FIRED', eventId: `note.missed.${note.creditor}` })
     } else if (missed > 0.01) {
       // Short, not default. It is still a strike on the record — the family did
       // not meet the term — but it does not become overdue money, because
       // §5.12.5 charges interest on what is late and this is not yet late, it
-      // is next season's problem arriving a week early.
+      // is next season's problem arriving a week early. The yard's book reads
+      // the same line: no credit for a term half met.
       overdueNotes += 1
+    } else if (note.creditor === 'squero' && charge > 0.01) {
+      // Settled in full. §5.8 lends "as a cambiale due next season", and
+      // meeting that term is the whole of what §5.14's "credit limit up" is
+      // made of.
+      state.flags.squeroPaidNotes = Number(state.flags.squeroPaidNotes ?? 0) + 1
     }
     if (note.instalments && note.amount > 0.01 && missed <= 0.01) {
       // Paid in full. The season counts only when the money actually moved.
@@ -385,13 +407,20 @@ export function settleSeason(
   // going back to normal once it is over. Running them the other way round
   // would make the drift a reward for having earned nothing.
   const standing = applyFleetStanding(state)
+  const yard = applySqueroStanding(state)
+  const parts = [
+    standing.delta === 0
+      ? null
+      : `fleet ${standing.delta > 0 ? '+' : ''}${standing.delta} (${standing.reason})`,
+    yard.delta === 0 ? null : `squero ${yard.delta > 0 ? '+' : ''}${yard.delta} (${yard.reason})`,
+  ].filter(Boolean)
   steps.push({
     step: 'reputation',
     amount: 0,
     detail:
-      standing.delta === 0
+      parts.length === 0
         ? 'each faction 2 toward 50'
-        : `each faction 2 toward 50; fleet ${standing.delta > 0 ? '+' : ''}${standing.delta} (${standing.reason})`,
+        : `each faction 2 toward 50; ${parts.join('; ')}`,
   })
 
   // 8. Family morale. No event engine yet, so this is the check and nothing else.
@@ -426,6 +455,7 @@ export function settleSeason(
     net: state.cash - before,
     fleet: standing,
     fleetRepAfter: state.reputation.fleet,
+    squero: yard,
   }
 }
 
@@ -628,6 +658,49 @@ export function applyFleetStanding(state: GameState): FleetStanding {
   return {
     delta,
     reason: parts.length > 0 ? parts.join(', ') : 'nothing the fleet had an opinion about',
+  }
+}
+
+export interface YardStanding {
+  delta: number
+  reason: string
+}
+
+/**
+ * §5.14's squero column, judged in the same step 7 as the fleet's — and read
+ * the way §5.8 reads the yard: as a lender.
+ *
+ * §5.8's credit is "as a cambiale due next season", so the yard's opinion of a
+ * boat is formed by how those cambiali were met, not by how much work was
+ * bought. Cash on the counter earns nothing: a family that never borrows was
+ * never trusted with anything, and a family that borrows and settles every
+ * season is exactly the one "credit limit up" is written for. The gains are
+ * therefore tallied at step 2, where a settled squero note is a fact the
+ * settlement already handles; the losses here are §5.12.4's own consequences —
+ * a strike is the disappointment the distrusted cell prices, a seizure is the
+ * guide's explicit −10, charged in `applySeizures` because that is where
+ * seizures exist. Everything else about the yard is §5.8's price table, and a
+ * price table does not care who you are.
+ */
+export function applySqueroStanding(state: GameState): YardStanding {
+  const paidNotes = Number(state.flags.squeroPaidNotes ?? 0)
+  const strikes = Number(state.flags.squeroStrikes ?? 0)
+
+  const gain = Math.min(paidNotes * REPUTATION.squeroPayGain, REPUTATION.squeroPayGainMax)
+  const loss = strikes * REPUTATION.squeroStrikeLoss
+  const delta = gain - loss
+  const before = state.reputation.squero
+  state.reputation.squero = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  delete state.flags.squeroPaidNotes
+  delete state.flags.squeroStrikes
+
+  const parts: string[] = []
+  if (paidNotes > 0) parts.push(`${paidNotes} note${paidNotes === 1 ? '' : 's'} settled`)
+  if (strikes > 0) parts.push(`${strikes} strike${strikes === 1 ? '' : 's'}`)
+  return {
+    delta,
+    reason: parts.length > 0 ? parts.join(', ') : "nothing on the yard's book this season",
   }
 }
 

@@ -200,6 +200,14 @@ export interface CampaignResult {
   installDaysLost: number
   /** §6.2: settlements that ended with `fleet_prejudice` still capping. */
   prejudiceSeasons: number
+  /**
+   * §6.2's promises at the end of the run, by id.
+   *
+   * Carried out of the state rather than reduced to a count because the ids
+   * are content: `p2_respect` is the one §6.2 names, and a summary that said
+   * "1 of 1 kept" would make the next promise invented here invisible.
+   */
+  promises: Record<string, 'open' | 'kept' | 'failed'>
   /** Actions taken, for a golden replay. */
   actions: Action[]
   aborted?: string
@@ -378,6 +386,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     purchases: [],
     installDaysLost: 0,
     prejudiceSeasons: 0,
+    promises: {},
     actions: [],
   }
 
@@ -667,6 +676,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       : null
   result.paidAllNotes = state.notes.length === 0
   result.paidAllNotesEver = paidAllNotesEver
+  // A copy and not the live bag: the state goes on mutating after the run
+  // returns inside a harness that reuses it, and a summary that aliased it
+  // would report whatever the next run did to it.
+  result.promises = { ...state.promises }
   return result
 }
 

@@ -409,7 +409,7 @@
     "seasonDecay": 2
   },
   "reputation": {
-    "$note": "§5.14 and §5.5.3. The guide tabulates the thresholds and the effects of fleet reputation and never says what produces a gain - it only says at §5.9.3 that recognition multiplies 'fleet reputation gains', which implies gains exist. This section is the missing half, built from the two things the guide does connect the fleet's opinion to: an escort of §5.2.4.3, which is the fleet choosing to sail with this boat, and the release share of §5.5.3, which is the behaviour §5.5.3 says the fleet adopts. The losses are the same story read backwards: a boat the fleet had to look after is a boat the fleet stops vouching for. Per-season caps exist so that one storm-heavy season cannot swing the number thirty points, and the multiplier is applied to gains only - §5.9.3 says 'gains', and a rule that made being caught out at night hurt less the more you were known would be a rule about fame, not about trust. The two floors are §5.14's column headers, transcribed: at or above 70 the fleet's escort chance and rumour improve, at or below 30 it mocks the practice and sends no escorts at all. The 70 was already a number in `bank.practiceFleetRep` because §5.5.3 needed it; the 30 was only prose, and it was harmless while the number could not move. It is a rule now: a distrusted fleet does not put a second hull beside yours.",
+    "$note": "§5.14 and §5.5.3. The guide tabulates the thresholds and the effects of fleet reputation and never says what produces a gain - it only says at §5.9.3 that recognition multiplies 'fleet reputation gains', which implies gains exist. This section is the missing half, built from the two things the guide does connect the fleet's opinion to: an escort of §5.2.4.3, which is the fleet choosing to sail with this boat, and the release share of §5.5.3, which is the behaviour §5.5.3 says the fleet adopts. The losses are the same story read backwards: a boat the fleet had to look after is a boat the fleet stops vouching for. Per-season caps exist so that one storm-heavy season cannot swing the number thirty points, and the multiplier is applied to gains only - §5.9.3 says 'gains', and a rule that made being caught out at night hurt less the more you were known would be a rule about fame, not about trust. The two floors are §5.14's column headers, transcribed: at or above 70 the fleet's escort chance and rumour improve, at or below 30 it mocks the practice and sends no escorts at all. The 70 was already a number in `bank.practiceFleetRep` because §5.5.3 needed it; the 30 was only prose, and it was harmless while the number could not move. It is a rule now: a distrusted fleet does not put a second hull beside yours. The squero's standing is judged in the same step 7, and §5.8's 'priority' is what its 70 buys: the traditional repair loses a day. §5.14's distrusted squero does the opposite - a day more, and no credit at all, which is the reading of 'Credit 0' in the table: the yard stops lending to a boat it does not trust.",
     "escortGain": 3,
     "escortGainMax": 6,
     "practiceGain": 5,
@@ -429,7 +429,12 @@
     },
     "respectedFloor": 70,
     "distrustedFloor": 30,
-    "lossMax": 8
+    "lossMax": 8,
+    "squeroPayGain": 1,
+    "squeroPayGainMax": 3,
+    "squeroStrikeLoss": 5,
+    "squeroSeizureLoss": 10,
+    "$squeroNote": "§5.14's squero column, read the way §5.8 reads the yard: as a lender. The guide gives the effects (credit limit up, priority at 70; 'Credit 0' and slower work at 30) and never says what produces them; the connection it does draw is §5.8's own - credit is 'as a cambiale due next season', so the yard's opinion of a boat is formed by how those cambiali were met. Gains are tallied at §5.12.3 step 2, one per squero note settled in full that season (capped at 3), because a family that borrows and settles is exactly the one 'credit limit up' is written for; cash on the counter earns nothing, since §5.8's price table has no opinion about who is paying. Losses: a missed squero payment is §5.12.4's strike at 5 - a fifth of the seizure's explicit 'Creditor reputation -10', because a strike is a disappointment and a seizure is the yard's work taken for nothing. Measured (BALANCE_LOG.md): the deltas ride on top of §5.12.3's +2 drift, so the standing only travels on a sustained verdict; greedy's strikes and settlements nearly cancel and it stays near 50, which means the distrusted cell is a door for the truly deadbeat, not a tax on the occasional miss."
   },
   "market": {
     "$note": "§5.6. price = base x sizeMult x seasonPrice x demand x supply x fresh x buyerMod, rounded to 0.1 per crate.",
@@ -575,6 +580,7 @@
       "squero": {
         "limitBase": 40,
         "limitPerRep": 0.5,
+        "$limitNote": "Mirrors squero.creditPerRep so the economy credit check and the yard's own limit move together; see squero.$creditLine for the measured reason this is 0.5 and not the guide's literal 1.0.",
         "interest": 0
       },
       "partner": {
@@ -722,6 +728,7 @@
     "typicalRepairPoints": 20,
     "creditBase": 40,
     "creditPerRep": 0.5,
+    "$creditLine": "The guide's line reads '40 + squeroRep/2', which at the opening squero reputation of 50 is 65 coins. Measured over 200 Era I runs that number breaks §14.3: greedySinksAtLeastOnce falls to 29.0% (band 30-50) and cautiousPaysAllNotes to 68.5% (band 70-85), because the wider line lets greedy survive seasons the narrower one closes down and lets cautious households leave note money unspent at the counter. `creditPerRep` 0.5 keeps the pre-existing 40 + rep/4 = 53 coins, which measured 74.5% / 40.0% / 0.433 on the same runs - inside both bands. Like era1.notes, this is a deliberate, measured departure from the guide's literal number; see BALANCE_LOG.md.",
     "e4MaxPointsPerSeason": 40,
     "eraMultiplier": {
       "prologue": 1.0,
@@ -736,6 +743,7 @@
       "rigging": 40,
       "sails": 30,
       "gear": 15
-    }
+    },
+    "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient."
   }
 }
