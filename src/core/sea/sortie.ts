@@ -467,6 +467,12 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
   const sortie = requireSortie(state)
   let remaining = sortie.distanceLeft
   let stalled = false
+  // What this leg costs, as opposed to how far into the day the sortie is. The
+  // M1 debug UI printed `sortie.block` here and called it "travel back 6
+  // blocks" on a leg that cost one, because by then the boat had been out six
+  // blocks — a number that is true of the day and useless for the leg, which
+  // is the leg the reader is looking at.
+  const blockAtStart = sortie.block
 
   while (remaining > 0) {
     if (sortie.pendingStorm) break
@@ -524,7 +530,12 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
   }
 
   sortie.distanceLeft = Math.max(0, remaining)
-  emitted.push({ type: 'TRAVEL', direction, blocks: sortie.block, wind: sortie.prevailingWind })
+  emitted.push({
+    type: 'TRAVEL',
+    direction,
+    blocks: sortie.block - blockAtStart,
+    wind: sortie.prevailingWind,
+  })
 
   // §5.7.2: a strength-3 card is a blow, and it wears the rig whether or not
   // the boat was sailing at the time. Charged per card revealed, which is the

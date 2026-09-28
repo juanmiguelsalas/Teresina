@@ -89,3 +89,398 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   M1 — the sortie lab (§15 "core + sim + debug UI").
+
+   §10.3 keeps the era grading on the world layer and never on the interface,
+   so everything below is the neutral palette. The one place a colour carries
+   meaning is `.log-night` and `.block-night`, and those are the §5.1 night:
+   an interface that cannot make "this happened after dark" visible is an
+   interface that will have that bug reported to it as something else.
+--------------------------------------------------------------------------- */
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 4rem;
+}
+
+.app .title {
+  padding: 2rem 2rem 0;
+  text-align: center;
+}
+
+.lab {
+  width: min(72rem, 100%);
+  display: grid;
+  gap: 1.25rem;
+  padding: 0 1.5rem;
+}
+
+.lab-head h1 {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: 400;
+  margin: 0 0 0.3em;
+}
+
+.panel {
+  border: 1px solid color-mix(in srgb, var(--pitch-black) 18%, transparent);
+  border-radius: 4px;
+  padding: 1rem 1.25rem 1.25rem;
+  background: color-mix(in srgb, var(--salt-white) 60%, white);
+}
+
+.panel h2 {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: 400;
+  font-size: 1.1em;
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.rule {
+  font-family: 'Kalam', cursive;
+  font-size: 0.6em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--filler-grey);
+}
+
+.hint {
+  color: var(--filler-grey);
+  font-size: 0.78em;
+  line-height: 1.55;
+  margin: 0.9rem 0 0;
+  max-width: 52em;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+}
+
+.controls label {
+  display: flex;
+  flex-direction: column;
+  font-family: 'Kalam', cursive;
+  font-size: 0.62em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--adriatic-blue);
+  gap: 0.3em;
+}
+
+.controls label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4em;
+  padding-bottom: 0.35em;
+}
+
+.controls input[type='text'],
+.controls input[type='number'],
+.controls select {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+  background: white;
+  border: 1px solid color-mix(in srgb, var(--pitch-black) 25%, transparent);
+  border-radius: 3px;
+  padding: 0.2em 0.4em;
+}
+
+.controls input[type='number'] {
+  width: 4.5em;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.buttons button {
+  font-family: 'Kalam', cursive;
+  font-size: 0.68em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.55em 1.4em;
+  border-radius: 999px;
+  border: 1px solid var(--pitch-black);
+  background: var(--pitch-black);
+  color: var(--salt-white);
+  cursor: pointer;
+}
+
+.buttons button:disabled {
+  background: transparent;
+  color: var(--filler-grey);
+  border-color: var(--filler-grey);
+  cursor: not-allowed;
+}
+
+.blocks {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.block {
+  border: 1px solid color-mix(in srgb, var(--pitch-black) 20%, transparent);
+  border-radius: 3px;
+  padding: 0.4em 0.55em;
+  min-width: 4.6em;
+  text-align: center;
+  background: white;
+}
+
+.block-id {
+  display: block;
+  font-family: 'Kalam', cursive;
+  font-size: 0.6em;
+  letter-spacing: 0.08em;
+  color: var(--adriatic-blue);
+}
+
+.block-clock {
+  display: block;
+  font-size: 0.8em;
+}
+
+.block-past {
+  opacity: 0.45;
+}
+
+.block-now {
+  background: var(--ochre);
+  border-color: var(--warm-wood);
+  color: var(--pitch-black);
+}
+
+.block-now .block-id {
+  color: var(--pitch-black);
+}
+
+.block-night {
+  background: color-mix(in srgb, var(--sail-blue) 18%, white);
+  border-style: dashed;
+}
+
+.block-night-mark {
+  display: block;
+  font-family: 'Kalam', cursive;
+  font-size: 0.5em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sail-blue);
+}
+
+.forecast {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.card-slot {
+  width: 11em;
+  min-height: 6em;
+  border-radius: 4px;
+  border: 1px solid var(--pitch-black);
+  display: grid;
+  place-items: center;
+}
+
+.card-back {
+  font-size: 2.4em;
+  color: var(--filler-grey);
+}
+
+.deck {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.deck-slot {
+  width: 2.1em;
+  height: 2.4em;
+  border: 1px solid color-mix(in srgb, var(--pitch-black) 20%, transparent);
+  border-radius: 2px;
+  display: grid;
+  place-items: center;
+  font-size: 0.55em;
+  text-align: center;
+  overflow: hidden;
+}
+
+.deck-unseen {
+  background: color-mix(in srgb, var(--filler-grey) 22%, white);
+  color: var(--filler-grey);
+}
+
+.deck-drawn {
+  background: white;
+}
+
+/* The two cards §5.2.3 dealt face up. They also appear, full size, in the
+   forecast row above, so they need to be findable down here. */
+.deck-forecast {
+  border-color: var(--sail-blue);
+  border-width: 2px;
+}
+
+.deck-index {
+  font-family: 'Kalam', cursive;
+}
+
+.card-face {
+  padding: 0.5em;
+  display: grid;
+  gap: 0.25em;
+  text-align: left;
+  width: 100%;
+}
+
+.card-id {
+  font-family: 'Kalam', cursive;
+  font-size: 0.55em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brick-red);
+}
+
+.card-text {
+  font-size: 0.78em;
+  line-height: 1.35;
+}
+
+.card-numbers {
+  font-size: 0.62em;
+  color: var(--filler-grey);
+}
+
+.card-face-compact {
+  padding: 0.2em;
+}
+
+.card-face-compact .card-text {
+  display: none;
+}
+
+.card-face-compact .card-numbers {
+  font-size: 0.5em;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.2rem;
+  margin: 0;
+  font-size: 0.85em;
+}
+
+.facts dt {
+  font-family: 'Kalam', cursive;
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--adriatic-blue);
+  align-self: center;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.wind b {
+  font-weight: 600;
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 34rem;
+  overflow-y: auto;
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: 7.5em 9em 8em 6em 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.3em 0.5em;
+  border-left: 3px solid color-mix(in srgb, var(--pitch-black) 12%, transparent);
+  background: color-mix(in srgb, white 55%, transparent);
+  font-size: 0.78em;
+}
+
+.log-night {
+  border-left-color: var(--sail-blue);
+  background: color-mix(in srgb, var(--sail-blue) 8%, white);
+}
+
+.log-block i {
+  color: var(--filler-grey);
+  font-style: normal;
+  font-size: 0.85em;
+}
+
+.log-action {
+  font-family: 'Kalam', cursive;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+}
+
+.log-tension {
+  color: var(--filler-grey);
+}
+
+.log-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.log-events b {
+  font-family: 'Kalam', cursive;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  color: var(--brick-red);
+}
+
+.log-empty {
+  color: var(--filler-grey);
+}
+
+.stop {
+  margin: 0.9rem 0 0;
+  font-size: 0.8em;
+  color: var(--adriatic-blue);
+}
+
+/* §12.4: the log is a grid of columns, and a narrow window has to reflow it
+   rather than scroll a single line sideways. */
+@media (max-width: 48rem) {
+  .log-row {
+    grid-template-columns: 6.5em 1fr;
+  }
+  .log-wind,
+  .log-tension {
+    grid-column: 1 / -1;
+  }
+}

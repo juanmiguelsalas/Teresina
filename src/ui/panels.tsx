@@ -1,0 +1,329 @@
+/**
+ * The view half of the M1 lab.
+ *
+ * These components render what `lab.ts` computed and decide nothing. The one
+ * thing worth saying about that is why the split exists at all: the lab's
+ * numbers are unit-tested in node, so a bug in a day can be reproduced in a
+ * test and pasted as a seed, and the panels here can be wrong in the way
+ * panels are wrong — a colour, a label — without the arithmetic going with it.
+ */
+import { BLOCKS_PER_DAY } from '../core/balance.js'
+import {
+  EVENT_RULES,
+  blockClock,
+  cardView,
+  isNight,
+  staminaPool,
+  type LabState,
+  type LabStep,
+} from './lab.js'
+import type { EmittedEvent, Wind } from '../core/types.js'
+
+/** §5.2.1's wind names, written out. The core stores a direction, not a name. */
+const WIND_NAME: Record<string, string> = {
+  maestrale: 'Maestrale',
+  scirocco: 'Scirocco',
+  bora: 'Bora',
+  garbino: 'Garbino',
+  calm: 'Calm',
+}
+
+export function WindReadout({ wind }: { wind: Wind }): JSX.Element {
+  return (
+    <span className="wind">
+      {WIND_NAME[wind.direction] ?? wind.direction}
+      {wind.strength > 0 && <b> {wind.strength}</b>}
+    </span>
+  )
+}
+
+/**
+ * §5.1's eight blocks, and the ones past them.
+ *
+ * The day is B0–B7 and the counter the core keeps is blocks *spent*, so the
+ * label for block `b` is `B{b-1}`. The strip runs past the day on purpose: a
+ * sortie that ends at 22:00 is the thing being debugged, and a strip that
+ * stopped at eight would hide it behind a truncated view.
+ */
+export function BlockStrip({ lab }: { lab: LabState }): JSX.Element {
+  const last = Math.max(BLOCKS_PER_DAY + 2, lab.steps[lab.steps.length - 1]?.block ?? 0)
+  const spent = lab.steps[lab.steps.length - 1]?.block ?? 0
+  const blocks: JSX.Element[] = []
+  for (let b = 1; b <= last; b++) {
+    const night = isNight(b)
+    blocks.push(
+      <div
+        key={b}
+        className={[
+          'block',
+          night ? 'block-night' : '',
+          b === spent ? 'block-now' : '',
+          b < spent ? 'block-past' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        title={
+          night
+            ? `${blockClock(b)} — past B7, §5.1 night at sea`
+            : `${blockClock(b)} — B${b - 1}, inside the day`
+        }
+      >
+        <span className="block-id">B{b - 1}</span>
+        <span className="block-clock">{blockClock(b)}</span>
+        {night && <span className="block-night-mark">night</span>}
+      </div>,
+    )
+  }
+  return (
+    <section className="panel">
+      <h2>
+        The day <span className="rule">§5.1, §3.2</span>
+      </h2>
+      <div className="blocks">{blocks}</div>
+      <p className="hint">
+        Eight blocks of two hours from 04:00. The eighth is B7, 18:00–20:00; anything past it is
+        §5.1 night at sea, and it is on the strip rather than clipped off it.
+      </p>
+    </section>
+  )
+}
+
+/**
+ * §5.2.3's day deck: fourteen cards, the top three in the forecast, and every
+ * card that has been drawn ticked.
+ *
+ * A card that is in the deck and not yet revealed shows its back, because a
+ * forecast that shows the whole deck is not the forecast the rules dealt.
+ */
+export function DeckStrip({ lab }: { lab: LabState }): JSX.Element {
+  return (
+    <section className="panel">
+      <h2>
+        The deck <span className="rule">§5.2.3</span>
+      </h2>
+      <div className="forecast">
+        {lab.forecast.top3.map((id, i) => {
+          // By position, not by name: §5.2.3's deck is dealt with replacement
+          // and the top three really can hold the same card twice, in which
+          // case `revealed.includes(id)` paints both copies and the card that
+          // should be face down is nowhere on screen.
+          const up = lab.forecast.revealedAt.includes(i)
+          return (
+            // Keyed by position, not by id, and the reason is in the content
+            // file: §5.2.3's day deck is drawn with replacement, so a winter
+            // deck really can hold three copies of `bora_2` and the top three
+            // can hold two of them. `key={id}` then gives React two children
+            // with the same key, and what it does with that on the *next*
+            // render is to keep a node that belongs to neither — a stray card
+            // that outlives the configuration that put it there.
+            <div
+              key={`${id}-${i}`}
+              className={['card-slot', up ? 'card-up' : 'card-down'].join(' ')}
+            >
+              {up ? <CardFace id={id} /> : <span className="card-back">?</span>}
+            </div>
+          )
+        })}
+      </div>
+      <div className="deck">
+        {lab.deck.map((c, i) => (
+          <div
+            key={`${c.id}-${i}`}
+            className={[
+              'deck-slot',
+              c.drawn ? 'deck-drawn' : 'deck-unseen',
+              c.faceUp ? 'deck-forecast' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            title={
+              c.faceUp ? `${c.id} — face up in the forecast` : c.drawn ? c.id : 'not yet revealed'
+            }
+          >
+            {c.drawn ? <CardFace id={c.id} compact /> : <span className="deck-index">{i + 1}</span>}
+          </div>
+        ))}
+      </div>
+      <p className="hint">
+        {lab.deck.length} cards (§5.2.3 step 1). The forecast is the top three with two face up
+        (§5.2.3 step 2) — the third is what a player is reading the sky to find out.
+        {lab.deckWrapped && (
+          <>
+            {' '}
+            <b>The day dealt past the end of this deck</b> and §5.2.3 reshuffled what it had already
+            dealt, so the ticks below are the first pass and the order after the wrap is the
+            rules&rsquo;, not this strip&rsquo;s.
+          </>
+        )}
+      </p>
+    </section>
+  )
+}
+
+function CardFace({ id, compact = false }: { id: string; compact?: boolean }): JSX.Element {
+  const c = cardView(id)
+  return (
+    <div className={['card-face', compact ? 'card-face-compact' : ''].filter(Boolean).join(' ')}>
+      <span className="card-id">{c.id}</span>
+      <span className="card-text">{c.text}</span>
+      <span className="card-numbers">
+        {c.wind
+          ? `${WIND_NAME[c.wind] ?? c.wind}${c.strength ? ` ${c.strength}` : ''}`
+          : 'keeps wind'}
+        {' · '}
+        {c.tension >= 0 ? `+${c.tension}` : c.tension} tension
+      </span>
+    </div>
+  )
+}
+
+/** The hold, the crew and the diesel: what the boat is carrying. */
+export function HoldPanel({ lab }: { lab: LabState }): JSX.Element {
+  const sortie = lab.game.sortie
+  const hold = sortie?.hold ?? []
+  // Ashore there is no sortie to ask, so the panel used to print "0 / 0" for
+  // stamina and the sentence underneath it said 4 + 2 a crew. The pool is a
+  // property of the crew the lab was configured with, so print it.
+  const pool = sortie?.staminaMax ?? staminaPool(lab.config.crew.length)
+  return (
+    <section className="panel">
+      <h2>
+        The boat <span className="rule">§5.3.5, §5.16</span>
+      </h2>
+      <dl className="facts">
+        <dt>phase</dt>
+        <dd>{sortie?.phase ?? 'ashore'}</dd>
+        <dt>distance from port</dt>
+        <dd>{sortie?.distanceFromPort ?? 0} unit(s)</dd>
+        <dt>stamina</dt>
+        <dd>
+          {sortie?.stamina ?? pool} / {pool}
+        </dd>
+        <dt>fuel</dt>
+        <dd>{sortie?.fuel ?? 0} block(s)</dd>
+        <dt>hold</dt>
+        <dd>
+          {hold.length} crate(s) —{' '}
+          {hold.length === 0 ? 'empty' : hold.map((c) => c.cardId).join(', ')}
+        </dd>
+        <dt>gear</dt>
+        <dd>{lab.game.boat.condition.gear}</dd>
+      </dl>
+      <p className="hint">
+        Stamina is §5.3.5's 4 + 2 a crew. Fuel is §5.16's 1 coin a block, and it is the number that
+        decides whether the engine is still running on the way home.
+      </p>
+    </section>
+  )
+}
+
+/** One line per event, with the paragraph that produced it. */
+function eventLine(e: EmittedEvent): string {
+  switch (e.type) {
+    case 'CARD_REVEALED':
+      return `revealed ${e.cardId} (B${e.block - 1})`
+    case 'TRAVEL':
+      return `travel ${e.direction} ${e.blocks} block(s), ${WIND_NAME[e.wind.direction] ?? ''} ${e.wind.strength}`
+    case 'HAUL_DRAWN':
+      return `haul: ${e.cards.length} card(s) at B${e.block - 1}`
+    case 'HAUL_ABORTED':
+      return `haul aborted — ${e.reason}`
+    case 'CARD_KEPT':
+      return `kept ${e.cardId}`
+    case 'CARD_RELEASED':
+      return `released ${e.cardId}`
+    case 'CARD_DISCARDED':
+      return `discarded ${e.cardId} — ${e.reason}`
+    case 'STORM':
+      return `storm, ${e.damage} damage under ${WIND_NAME[e.wind.direction] ?? ''} ${e.wind.strength}`
+    case 'TENSION_CHANGED':
+      return `tension ${e.delta >= 0 ? '+' : ''}${e.delta} → ${e.tension}`
+    case 'COMPONENT_DAMAGED':
+      return `${e.component} −${e.amount}`
+    case 'GEAR_WORN':
+      return `gear worn to ${e.gear}`
+    case 'SCAR_CREATED':
+      return `scar on ${e.scar.component} (${e.scar.severity})`
+    case 'LEAK':
+      return `leak, −${e.stamina} stamina`
+    case 'HOLD_FULL':
+      return `hold full at ${e.capacity}`
+    case 'NIGHT_AT_SEA':
+      return `night at sea from B${e.block - 1}`
+    case 'ARRIVED':
+      return `arrived with ${e.crates} crate(s)${e.beforeMarket ? '' : ' — pescheria closed'}`
+    case 'FUEL_SPENT':
+      return `${e.coins} coin of fuel, ${e.fuel} left`
+    case 'BOAT_SUNK':
+      return 'the boat sank'
+    case 'FORCED_RETURN':
+      return `forced home — ${e.reason}`
+    case 'BANK_SHIFT':
+      return `${e.group} ${e.delta >= 0 ? '+' : ''}${e.delta} → ${e.health}`
+    case 'EVENT_FIRED':
+      return `event ${e.eventId}`
+    case 'PHASE_CHANGED':
+      return `phase → ${e.phase}`
+    case 'MEMORY_UNLOCKED':
+      return `memory ${e.memoryId}`
+    case 'HANDOVER_COMPLETE':
+      return `handover out of ${e.era}`
+    default:
+      return e.type
+  }
+}
+
+/**
+ * The log: one row per step, and under it the events the core emitted.
+ *
+ * The column that earns its place is the § one. "TRAVEL 3 blocks" saves a
+ * grep; "TRAVEL 3 blocks · §5.3.3" tells you which table to go and change, which
+ * is the only reason anyone opens a debug tool.
+ */
+export function EventLog({ lab }: { lab: LabState }): JSX.Element {
+  return (
+    <section className="panel">
+      <h2>
+        The log <span className="rule">§13.4</span>
+      </h2>
+      <ol className="log">
+        {lab.steps.map((s) => (
+          <LogRow key={s.index} step={s} />
+        ))}
+      </ol>
+      {lab.stop && (
+        <p className="stop">
+          stopped: <b>{lab.stop}</b>
+        </p>
+      )}
+    </section>
+  )
+}
+
+function LogRow({ step }: { step: LabStep }): JSX.Element {
+  // The dawn has spent no block, and it is *not* block 0: block 0 is where the
+  // boat starts, and B0 is the first one. Printing `B{block - 1}` on a step
+  // whose block is 0 printed "B-1", which is not a place the boat can be.
+  const dawn = step.action === null
+  return (
+    <li className={['log-row', step.block > BLOCKS_PER_DAY ? 'log-night' : ''].join(' ')}>
+      <span className="log-block">
+        {dawn ? '—' : `B${step.block - 1}`} <i>{step.clock}</i>
+      </span>
+      <span className="log-action">{step.action ? step.action.type : 'dawn'}</span>
+      <span className="log-wind">
+        <WindReadout wind={{ direction: step.wind.direction, strength: step.wind.strength }} />
+      </span>
+      <span className="log-tension">tension {step.tension}</span>
+      <ul className="log-events">
+        {step.events.length === 0 && <li className="log-empty">—</li>}
+        {step.events.map((e, i) => (
+          <li key={`${step.index}-${i}`}>
+            <b>{e.type}</b> {eventLine(e)}{' '}
+            <span className="rule">{EVENT_RULES[e.type] ?? '—'}</span>
+          </li>
+        ))}
+      </ul>
+    </li>
+  )
+}

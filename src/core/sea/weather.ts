@@ -96,7 +96,7 @@ export function buildDayDeck(season: Season, rng: Rng, cards?: string[]): string
 }
 
 /** Fisher-Yates, using only the supplied generator. */
-function shuffle(rng: Rng, items: string[]): string[] {
+function shuffle<T>(rng: Rng, items: T[]): T[] {
   const out = items.slice()
   for (let i = out.length - 1; i > 0; i--) {
     const j = rng.int(0, i + 1)
@@ -116,6 +116,18 @@ export interface Forecast {
   top3: string[]
   /** Which of the top 3 the player sees face up. */
   revealed: string[]
+  /**
+   * Which of `top3` are face up, as indices.
+   *
+   * `revealed` is the same cards by name, and anything that needs *what* is
+   * facing up should use that — `initialWind` and the bots' read both do. This
+   * is here for a view, and it is here because §5.2.3 deals fourteen cards with
+   * replacement: the top three really can hold the same card twice, and a view
+   * asking `revealed.includes(id)` then paints both copies face up and loses
+   * the card that is meant to be face down. The rules are id-shaped and never
+   * need it; only a picture of the rules does.
+   */
+  revealedAt: number[]
   /** The face-down card, if any. The UI shows its back. */
   faceDown?: string
 }
@@ -133,13 +145,22 @@ export function buildForecast(dayDeck: string[], rng: Rng, revealAll = false): F
   const top3 = dayDeck.slice(0, FORECAST_TOP)
 
   if (revealAll || top3.length <= FORECAST_REVEALED) {
-    return { top3, revealed: top3.slice() }
+    return { top3, revealed: top3.slice(), revealedAt: top3.map((_, i) => i) }
   }
 
-  const order = shuffle(rng, top3)
-  const revealed = order.slice(0, FORECAST_REVEALED)
-  const faceDown = order[FORECAST_REVEALED]
-  return { top3, revealed, ...(faceDown ? { faceDown } : {}) }
+  // Shuffled as indices, not as cards, so a top 3 holding the same card twice
+  // still knows which copy is which. Shuffling the indices draws from `rng` the
+  // same number of times shuffling the cards would, so the weather stream
+  // lands in the same place either way and the simulation does not move.
+  const order = shuffle(
+    rng,
+    top3.map((_, i) => i),
+  )
+  const revealedAt = order.slice(0, FORECAST_REVEALED)
+  const revealed = revealedAt.map((i) => top3[i]!)
+  const down = order[FORECAST_REVEALED]
+  const faceDown = down === undefined ? undefined : top3[down]
+  return { top3, revealed, revealedAt, ...(faceDown ? { faceDown } : {}) }
 }
 
 // ---------------------------------------------------------------------------

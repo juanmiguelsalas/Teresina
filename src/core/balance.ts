@@ -137,6 +137,15 @@ export const balanceSeasonDays = (season: Season): number =>
   season === 'winter' ? WINTER_DAYS : DAYS_PER_SEASON
 export const BLOCKS_PER_DAY: number = balance.day.blocksPerDay
 /**
+ * §3.2: "Blocks run roughly 04:00–20:00, 2 h each."
+ *
+ * The hour a block starts and how long it lasts. Nothing in the rules reads
+ * them — the day is eight blocks whatever the hour is — and they are here so
+ * the debug UI can put a clock on a day without the clock becoming a rule.
+ */
+export const BLOCK_START_HOUR: number = balance.day.blockStartHour
+export const BLOCK_HOURS: number = balance.day.blockHours
+/**
  * §14.4: a number the rules turn on lives in `balance.json`. This one was a
  * bare `1` in `sea/policy.ts` with a comment arguing for it, and the comment
  * was half wrong — see the table there and `BALANCE_LOG.md`.

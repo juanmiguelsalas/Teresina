@@ -659,7 +659,13 @@ export type EmittedEvent =
   // A headless loop that only mutates state is unauditable: the simulation
   // harness needs to know what happened, and the UI needs to animate it.
   | { type: 'FORECAST_READY'; top3: string[]; revealed: string[]; signal: FleetSignal }
-  | { type: 'TRAVEL'; direction: 'out' | 'back'; blocks: number; wind: Wind }
+  // `blocks` is what *this leg* cost, not how many blocks into the day it ran.
+  | {
+      type: 'TRAVEL'
+      direction: 'out' | 'back'
+      blocks: number
+      wind: Wind
+    }
   | { type: 'HAUL_DRAWN'; cards: CatchCard[]; block: number }
   | { type: 'HAUL_ABORTED'; reason: string }
   | { type: 'CARD_DISCARDED'; cardId: string; reason: string }

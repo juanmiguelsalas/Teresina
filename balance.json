@@ -75,7 +75,10 @@
     "forecastRevealed": 2,
     "tensionFloor": 0,
     "nightAtSeaTensionFirst": 3,
-    "nightAtSeaTensionPerBlock": 1
+    "nightAtSeaTensionPerBlock": 1,
+    "$clockNote": "§3.2's calendar table: 'Blocks run roughly 04:00–20:00, 2 h each'. These are the two numbers that turn a block into an hour, and they were transcribed here when the M1 debug UI needed to show a clock — a day of '8 blocks' is a sentence nobody can check, and 8 blocks of 2 hours from 04:00 is a boat day that ends at eight in the evening. They read nothing: the core is clock-free and the day is eight blocks whatever the hour is. That is the point of putting them in a file — a UI can show the time without the rules depending on it.",
+    "blockStartHour": 4,
+    "blockHours": 2
   },
   "storm": {
     "triggerTension": 10,

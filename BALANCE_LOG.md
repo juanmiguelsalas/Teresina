@@ -1095,6 +1095,80 @@ the margin this sweep confirms.
 
 ---
 
+## The M1 debug UI, and the four things it was wrong about
+
+Not a `balance.json` edit, which is what every other entry here is, and worth
+saying so at the top: §15's M1 asks for the sea table as _core + sim + debug
+UI_, and the first two existed and the third did not. So the last piece of M1
+is a tool, and this entry is the record of what the tool found the moment it
+was finally watched instead of written.
+
+`src/ui/lab.ts` drives `src/core` and implements nothing. Every block, card and
+coin on screen came back from `beginDay`/`seaStep`/`defaultPolicy`; the lab's
+own job is to hold the action list and say which §-paragraph produced it. That
+claim is only worth something if the tool is right, so four things it got wrong
+are recorded here rather than quietly fixed.
+
+**A travel event reported the day, not the leg.** `TRAVEL.blocks` carried
+`sortie.block`, the sortie's running count, so a return home that cost one block
+on a day that had already spent six was logged as "travel back 6 block(s)". Both
+numbers are true of something and only one is about the leg, which is the leg
+the reader is looking at. `sortie.ts` now emits the delta. Nothing read the
+field — the simulation harness never looked at `TRAVEL` — so §14.3's targets are
+byte-identical afterwards: 94.5% / 85.1% on seed `base`, unchanged.
+
+**The lab counted one card per block, and a block can turn over four.** Under a
+calm §5.3.3 costs a sail-only boat "1 block, no progress" and the wait reveals
+another card, so one `PREP_SORTIE` turned over four. `LabStep.card` was a
+single string, and the deck strip ticked one. A nine-card day looked like a
+five-card one, and the one it ticked was the _first_ of each step. `LabStep`
+now carries `cards: string[]`.
+
+**The deck was marked by name, and §5.2.3 deals with replacement.** A fourteen
+card day deck drawn with replacement really can hold three copies of `bora_2`,
+and `forecast.revealed.includes(id)` cannot tell one copy from another. Two
+copies of the same card in the top three both matched, so the forecast row
+painted all three cards face up and §5.2.3's one face-down card was not on the
+screen at all. Real day, not a contrived one: `dup-spring-8` opens on
+`[bonaccia, bonaccia, bora_1]` with the first and third face up. The forecast
+now carries `revealedAt: number[]` — indices, not names — and both the row and
+the strip mark by position. The rules are id-shaped and were never wrong;
+`initialWind` and the bots' read both want the cards, not the slots. Shuffling
+indices draws from the weather stream exactly as shuffling cards did, so the
+simulation does not move.
+
+**The dawn was dealt its own forecast.** The dawn looks at the top of the deck
+and fixes the day's initial wind; it deals nothing, and the cards are paid for
+when a block reaches their position. Counting them made the strip report the
+deck handing out a `clearing` it only held one of, and lit the wrap flag on days
+that never came near the end of a deck. The dawn's `cards` is now empty and the
+forecast row still shows its two — which is the dawn's job.
+
+**What the tool was right about, and it is worth saying.** A `sotto_costa`
+crossing looked like it cost four blocks for one unit, and the first reading
+was that §5.3.3 was mispriced. It is not: the first two cards were `bonaccia`,
+and a calm costs a sail-only boat a block and no progress. The boat paid for
+the card that told it the wind had changed. Likewise `engine −2` on a boat with
+no engine is §5.7.2's "Per sortie" row charging every component, transcribed
+faithfully, and the number is inert until Era II. The panel's own hint had been
+predicting the crossing cost as `distance × 2` and was wrong on the very first
+day it was shown; it now says what §5.3.3 decides and points at the strip.
+
+**The clock is transcribed, not invented.** `day.blockStartHour: 4` and
+`day.blockHours: 2` are §3.2's "Blocks run roughly 04:00–20:00, 2 h each" moved
+into `balance.json`. The core is clock-free and a day is eight blocks whatever
+the hour is; putting the two numbers in a file is what lets a UI show a clock
+without the rules depending on one. It also caught an off-by-one while it was
+being written: the core counts blocks _spent_, so B0 is `block` 1, the eighth
+block of the day is `block` 8 at 18:00, and the first block outside it is
+`block` 9 at 20:00 — which is why `isNight` is `>` and not `>=`.
+
+**What this did not move.** No balance number changed, and none was meant to.
+The sortie target still reads 94.5% / 85.1% on seed `base` and the layer is
+still open for the reasons in "The sortie target passes three times" above.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
