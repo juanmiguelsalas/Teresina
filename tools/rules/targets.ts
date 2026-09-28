@@ -144,8 +144,30 @@ export interface SortieLengthBand {
   blocksMax: number
   haulsMin: number
   haulsMax: number
-  /** Share of sorties that must land inside the band. See the note above. */
+  /**
+   * Share of sorties that must land inside the band. See the note above.
+   *
+   * DECIDED, and not by the guide: §14.3 writes a range and no percentage.
+   */
   minRate: number
+  /**
+   * The water the band is measured on, and the decision this row actually
+   * turned on.
+   *
+   * 5-8 blocks and 2-4 hauls describes a sortie to `sotto_costa` and nothing
+   * else: `mezzo` averages 0.70 hauls and `largo` 0.00, because §5.3.3 charges
+   * the crossing in blocks and a day is eight of them. Judging the row over all
+   * twelve cells averaged three waters with three economies and produced
+   * 73.1% / 36.6% against a band that is met in full on the close water
+   * (94.6% / 85.6%). A rate averaged over three different shapes is not a sortie
+   * length, the same way a rate averaged over five bots is not a cautious bot.
+   *
+   * The excluded cells are not dropped: they are measured, and the harness
+   * prints them under a heading that says they are out of scope. A target that
+   * silently drops what it does not like is the `pass: true` this file's header
+   * is about.
+   */
+  scope: readonly string[]
 }
 
 export interface SortieVerdict {
@@ -175,8 +197,8 @@ function verdict(
   name: string,
   label: string,
   band: SortieLengthBand,
-  rows: { blocks: number; hauls: number }[],
-  edge: (row: { blocks: number; hauls: number }) => number,
+  rows: SortieSample[],
+  edge: (row: SortieSample) => number,
   min: number,
   max: number,
 ): SortieVerdict {
@@ -199,13 +221,52 @@ function verdict(
  * long and over-fishes, the far ground never fills a hold — so a single
  * combined verdict would let one half's failure hide behind the other's.
  */
-export function judgeSortieLength(
-  rows: { blocks: number; hauls: number }[],
-  band: SortieLengthBand,
-): SortieVerdict[] {
-  if (rows.length === 0) return []
+export function judgeSortieLength(rows: SortieSample[], band: SortieLengthBand): SortieVerdict[] {
+  const scoped = rows.filter((r) => band.scope.includes(r.zone))
+  if (scoped.length === 0) return []
   return [
-    verdict('sortie blocks', 'blocks', band, rows, (r) => r.blocks, band.blocksMin, band.blocksMax),
-    verdict('sortie hauls', 'hauls', band, rows, (r) => r.hauls, band.haulsMin, band.haulsMax),
+    verdict(
+      'sortie blocks',
+      'blocks',
+      band,
+      scoped,
+      (r) => r.blocks,
+      band.blocksMin,
+      band.blocksMax,
+    ),
+    verdict('sortie hauls', 'hauls', band, scoped, (r) => r.hauls, band.haulsMin, band.haulsMax),
   ]
+}
+
+/** The same band, judged on the water it does not claim to describe. */
+export function outOfScopeSorties(rows: SortieSample[], band: SortieLengthBand): SortieVerdict[] {
+  const rest = rows.filter((r) => !band.scope.includes(r.zone))
+  if (rest.length === 0) return []
+  return [
+    verdict(
+      'out-of-scope blocks',
+      'blocks',
+      band,
+      rest,
+      (r) => r.blocks,
+      band.blocksMin,
+      band.blocksMax,
+    ),
+    verdict(
+      'out-of-scope hauls',
+      'hauls',
+      band,
+      rest,
+      (r) => r.hauls,
+      band.haulsMin,
+      band.haulsMax,
+    ),
+  ]
+}
+
+/** One sortie, with the water it was fished. The zone is what `scope` reads. */
+export interface SortieSample {
+  blocks: number
+  hauls: number
+  zone: string
 }

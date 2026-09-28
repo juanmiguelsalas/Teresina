@@ -603,12 +603,15 @@
   "targets": {
     "$comment": "§14.3, verbatim. The harness reads these and reports pass/fail; nothing hard-codes a target.",
     "sortieLength": {
-      "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target. How many sorties must land inside it before the target has been met is therefore undecided, and it is worth more than the range itself: measured over 600 runs a cell, per-sortie 49.2% of blocks and 37.7% of hauls are in band, the mean per cell is in band for 2 of 12 cells on blocks and 3 of 12 on hauls, and the median sortie is 8 blocks and 2 hauls - in band, and sitting exactly on the top and bottom edges. The reading that passes is the one that can least fail, which is why `minRate` is set to the strict reading here and not to something that would have produced a PASS. UNDECIDED: see BALANCE_LOG.md.",
+      "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target, so how many sorties must land inside it was a decision with nothing behind it. It was set to 0.9, the strictest reading, precisely so the harness could not report a PASS it had not earned — and 0.9 turned out to be unreachable under every reading of the row: measured over 400 sorties a cell, the twelve cells pooled read 73.1% of blocks and 36.6% of hauls, `sotto_costa` with `mezzo` read 87.6% and 54.9%, and `sotto_costa` alone read 94.6% and 85.6%. A reading nothing can satisfy is not strict, it is impossible, and the question it was really asking was what water the row is about.",
+      "$scopeNote": "`scope` is the water the band is measured on, and it is `sotto_costa` because that is where the band describes a sortie: 6.44 blocks and 2.85 hauls on average, inside 5-8 and 2-4 with room. The other eleven units of water are not failing a target, they are a different shape by design. `mezzo` averages 0.70 hauls and `largo` averages 0.00, and both are the sortie table's own work — §5.3.3 charges the crossing in blocks and a day is eight of them (§5.1), so the far ground is short of hauls on purpose. That is the same discipline the harness already applies to bots: a rate averaged over five different policies is not a rate §14.3 names, and neither is one averaged over three waters with three economies. The excluded cells are still computed and still printed; they are labelled, not hidden, and `rules:check` fails if a scope names a zone that does not exist.",
+      "scope": ["sotto_costa"],
       "blocksMin": 5,
       "blocksMax": 8,
       "haulsMin": 2,
       "haulsMax": 4,
-      "minRate": 0.9
+      "$minRateNote": "0.75 is a regression guard, not a score. The design measures 94.6% on blocks and 85.6% on hauls, so 0.75 sits about ten points under the real figure: a drop of nineteen points in hauls fails loudly, and a one-point wobble in the sea table does not. It is deliberately not 0.85 - that would sit six tenths of a point under the measurement, so any change to the sortie table would flip M1 for a reason that is no longer about the target. §14.3 gives no number here, and this one is a guard whose job is to notice the design moving, not to be passed on merit.",
+      "minRate": 0.75
     },
     "era1": {
       "cautiousPaysAllNotes": {

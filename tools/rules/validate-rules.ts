@@ -147,6 +147,7 @@ interface BalanceFile {
       haulsMin: number
       haulsMax: number
       minRate: number
+      scope: string[]
     }
     era1?: Record<string, { min?: number; max?: number }>
   }
@@ -426,6 +427,28 @@ if (bal.day.blocksPerDay < t.blocksMax) {
     `targets.sortieLength: wants up to ${t.blocksMax} blocks but a day only has ${bal.day.blocksPerDay}`,
   )
 }
+
+// §14.3's band is a sortie to `sotto_costa` and nothing else — `mezzo`
+// averages 0.70 hauls and `largo` 0.00, because §5.3.3 charges the crossing in
+// blocks and a day is eight of them — so the target is scoped to the water it
+// describes. A scope naming a zone that does not exist would silently measure
+// nothing, and an empty one would silently measure everything, which is the
+// failure the scope was added to stop.
+if (!Array.isArray(t.scope) || t.scope.length === 0) {
+  fail('targets.sortieLength.scope: names no water, so the band would be judged over all of it')
+} else {
+  for (const zone of t.scope) {
+    if (!zoneIds.has(zone)) {
+      fail(`targets.sortieLength.scope: "${zone}" is not a zone in content/rules/zones.json`)
+    }
+  }
+  if (t.scope.includes('largo')) {
+    warn(
+      'targets.sortieLength.scope includes "largo", which returns 0.00 hauls in every season: ' +
+        'the band cannot be met there whatever the share',
+    )
+  }
+}
 // The unit of a band is declared in `ERA1_TARGETS`, not guessed. Three Era I
 // targets are rates and one is a difference in HI points out of 100, and a check
 // that assumed "rate" for all four rejected the HI target's `min: 40` as
@@ -654,7 +677,8 @@ console.log(
     `storm at tension ${bal.storm.triggerTension}, scar at ${bal.storm.scarThreshold} damage`,
 )
 console.log(
-  `  target: sortie length ${t.blocksMin}-${t.blocksMax} blocks, ${t.haulsMin}-${t.haulsMax} hauls (M1 exit criterion)`,
+  `  target: sortie length ${t.blocksMin}-${t.blocksMax} blocks, ${t.haulsMin}-${t.haulsMax} hauls ` +
+    `on ${t.scope.join(', ')} at ${t.minRate} (M1 exit criterion)`,
 )
 console.log(
   `  era I: opens on ${bal.era1.cash} coins and ${bal.era1.notes.count} cambiali of ` +

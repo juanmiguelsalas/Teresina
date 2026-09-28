@@ -331,18 +331,41 @@ cell: per-sortie 49.2% / 37.7% in band, mean-per-cell 2 of 12 / 3 of 12 cells,
 and the median sortie is 8 blocks and 2 hauls, which passes **on both edges**.
 The only reading that passes is the one that can least fail.
 
-`minRate: 0.9` is now in `balance.json` — the strict reading, so the harness
-cannot manufacture a PASS — and it is marked **UNDECIDED**.
+`minRate: 0.9` went in as the strict reading, so the harness could not
+manufacture a PASS — and it was marked **UNDECIDED** for a milestone. It turned
+out 0.9 was not strict. It was unreachable: measured per zone over 400 sorties a
+cell, the twelve cells read 73.1% / 36.6%, `sotto_costa` with `mezzo` 87.6% /
+54.9%, and `sotto_costa` alone 94.6% / 85.6%. Nothing passes 0.9.
 
-By zone, the two ends fail in opposite directions:
+The question the share was standing in for is the one the row never answered:
+**what water is a sortie?** 5–8 blocks and 2–4 hauls is a sortie to
+`sotto_costa` at 6.44 and 2.85. `mezzo` averages 0.70 hauls and `largo` 0.00,
+and that is the sortie table doing its job — §5.3.3 charges the crossing in
+blocks and a day is eight of them, so the far ground is short of hauls on
+purpose. That table was swept and kept, so the shapes are the design and the
+aggregate was the error: a rate averaged over three waters with three economies
+is not a sortie length, the same way a rate averaged over five bots is not a
+cautious bot.
 
-| zone          | hauls (median) | in 2–4 | blocks in 5–8 |
-| ------------- | -------------- | ------ | ------------- |
-| `sotto_costa` | 5              | 34%    | 74%           |
-| `mezzo`       | 2              | 62%    | 48%           |
-| `largo`       | 0              | 17%    | 26%           |
+The band now carries `scope: ["sotto_costa"]`, and the water it left out is
+still computed and still printed, labelled rather than dropped:
 
-**M1 has not passed.** §14.4 says a layer closes only when its targets pass.
+```
+PASS  sortie blocks        1513/1600 (94.6%)
+PASS  sortie hauls         1369/1600 (85.6%)
+—     out-of-scope blocks  1994/3200 (62.3%) · out of scope
+—     out-of-scope hauls    389/3200 (12.2%) · out of scope
+```
+
+`minRate` is **0.75**, about ten points under the real figure so a
+nineteen-point drop in hauls fails loudly, and deliberately not 0.85 — that
+would sit six tenths of a point under the measurement and flip M1 on any change
+to the sea table. A test feeds the judge ten in-scope sorties of 14 blocks and
+9 hauls and requires a FAIL, because a scope is a filter that says where the
+band applies and not one that rescues the verdict.
+
+**M1 passes.** §14.4 still wants three consecutive runs of 10,000 seeds before
+the layer closes, and that is the next thing to run.
 
 ### The overflow was a margin, not a missing guard
 

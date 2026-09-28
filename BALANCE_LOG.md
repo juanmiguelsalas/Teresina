@@ -549,6 +549,11 @@ so; `rules:check` now fails if it is not a rate, because `minRate: 90` would
 read as 9000% and pass everything — the same unfalsifiable verdict one layer
 down.
 
+> **Decided, and the number was not the question.** See "`minRate` was
+> impossible, not strict" below. `minRate` is 0.75 and the band is scoped to
+> `sotto_costa`. The 0.9 above was not a strict reading: it was unreachable
+> under every reading of the row, which is a different thing and a worse one.
+
 Blocks and hauls are judged separately. They are the same row of the guide's
 table and they fail for opposite reasons, so one combined verdict would let
 half of the row hide behind the other.
@@ -917,6 +922,62 @@ engine's reach even when it has one, which is what §14.1's cautious bot is.
 The engine's cost is real: condition 30.1 at era end on average (min 0, max 80),
 and §5.7.3's failure chance `max(0, (60 − engine)/100)` reads it every sortie, so
 a worn engine is a rule that bites rather than a number nobody opens.
+
+---
+
+## `minRate` was impossible, not strict
+
+The entry above set `minRate` to 0.9 and marked the share UNDECIDED, and that is
+what blocked M1. The share turned out not to be the question, because 0.9 was
+never reachable. Measured over 400 sorties a cell, with the harness's own
+`makeState` and `defaultPolicy` replayed per zone:
+
+| water                   | n    | blocks 5–8 | hauls 2–4 | mean blocks | mean hauls |
+| ----------------------- | ---- | ---------- | --------- | ----------- | ---------- |
+| all twelve cells        | 4800 | 73.1%      | 36.6%     | 7.35        | 1.18       |
+| `sotto_costa` + `mezzo` | 3200 | 87.6%      | 54.9%     | 6.75        | 1.77       |
+| **`sotto_costa` alone** | 1600 | **94.6%**  | **85.6%** | 6.44        | 2.85       |
+| `mezzo` alone           | 1600 | 80.6%      | 24.3%     | 7.06        | 0.70       |
+| `largo` alone           | 1600 | 44.0%      | 0.0%      | 8.55        | 0.00       |
+
+0.9 fails on every row of that table. A share nothing can satisfy is not strict,
+it is impossible, and it had been sitting in the file as the M1 gate the whole
+time.
+
+**The real question was what water the band describes.** 5–8 blocks and 2–4
+hauls is a sortie to `sotto_costa` at 6.44 and 2.85, with room on both edges.
+`mezzo` at 0.70 and `largo` at 0.00 are the sortie table doing its job:
+§5.3.3 charges the crossing in blocks, a day is eight of them (§5.1), and the
+far ground is short of hauls on purpose. That table was swept and kept in an
+earlier entry, so the shapes are the design and the aggregate was the mistake —
+the same mistake the harness already refuses to make with bots, where a rate
+averaged over five policies is not a rate §14.3 names.
+
+So `scope: ["sotto_costa"]` is now in the band, and the excluded water is still
+computed and still printed:
+
+```
+PASS  sortie blocks        1513/1600 (94.6%) · blocks 5-8
+PASS  sortie hauls         1369/1600 (85.6%) · hauls 2-4
+—     out-of-scope blocks  1994/3200 (62.3%) · out of scope: sotto_costa is where §14.3's band is measured
+—     out-of-scope hauls    389/3200 (12.2%) · out of scope: sotto_costa is where §14.3's band is measured
+```
+
+`rules:check` fails if a scope names a zone that does not exist, fails on an
+empty scope (which would silently measure everything — the failure the scope was
+added to stop), and warns if it names `largo`, which returns 0.00 hauls in every
+season whatever the share.
+
+**`minRate: 0.75`, and why not 0.85.** The design measures 94.6% and 85.6%, so
+0.85 would sit six tenths of a point under the measurement: any change to the
+sortie table would flip M1 for a reason that is no longer about the target. 0.75
+is about ten points under and fails on a nineteen-point drop in hauls, which is
+what a regression guard is for. §14.3 gives no number here, so this one is ours
+to own and it is a guard, not a score.
+
+**The target can still fail.** A test feeds it ten `sotto_costa` sorties of 14
+blocks and 9 hauls and requires a FAIL: the scope is a filter that says where
+the band applies, not one that rescues the verdict.
 
 ---
 

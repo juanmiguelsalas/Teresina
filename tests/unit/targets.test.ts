@@ -14,6 +14,7 @@ import balance from '../../balance.json' with { type: 'json' }
 import {
   ERA1_TARGETS,
   judgeSortieLength,
+  outOfScopeSorties,
   rate,
   relativeCashGap,
   targetKeys,
@@ -32,8 +33,9 @@ describe('§14.3: the sortie target is a verdict, not a constant', () => {
     haulsMin: 2,
     haulsMax: 4,
     minRate,
+    scope: ['sotto_costa'],
   })
-  const sortie = (blocks: number, hauls: number) => ({ blocks, hauls })
+  const sortie = (blocks: number, hauls: number, zone = 'sotto_costa') => ({ blocks, hauls, zone })
   const allInBand = Array.from({ length: 10 }, () => sortie(6, 3))
 
   it('passes when the sorties are in band', () => {
@@ -87,6 +89,66 @@ describe('§14.3: the sortie target is a verdict, not a constant', () => {
 
   it('reports nothing for no sorties, rather than a rate of zero', () => {
     expect(judgeSortieLength([], band(0.9))).toEqual([])
+  })
+
+  // The decision this row turned on. §14.3's band describes a sortie to
+  // `sotto_costa` and nothing else — `mezzo` averages 0.70 hauls and `largo`
+  // 0.00, because §5.3.3 charges the crossing in blocks and a day is eight of
+  // them — so pooling the three waters measured 73.1% / 36.6% against a band
+  // the close water meets at 94.6% / 85.6%. A rate averaged over three
+  // different shapes is not a sortie length.
+  it('measures the band only on the water the band describes', () => {
+    const rows = [
+      ...Array.from({ length: 10 }, () => sortie(6, 3, 'sotto_costa')),
+      // Ten perfect sorties on water the band was never about. If these were
+      // pooled in they would not change the verdict here, and that is exactly
+      // the point: they must not be able to.
+      ...Array.from({ length: 10 }, () => sortie(6, 3, 'largo')),
+    ]
+    const [blocks, hauls] = judgeSortieLength(rows, band(0.9))
+    expect(blocks?.total, 'the out-of-scope sorties were counted').toBe(10)
+    expect(hauls?.total).toBe(10)
+    expect(hauls?.measured).toBe(1)
+  })
+
+  it('fails on the close water when the close water is out of band', () => {
+    // The scope must not be a filter that rescues the target. If every
+    // `sotto_costa` sortie is 14 blocks the verdict is a failure, and dropping
+    // the far water cannot change that.
+    const rows = Array.from({ length: 10 }, () => sortie(14, 9))
+    for (const v of judgeSortieLength(rows, band(0.9))) {
+      expect(v.measured, v.name).toBe(0)
+      expect(v.pass, v.name).toBe(false)
+    }
+  })
+
+  it('reports the water it left out, rather than dropping it', () => {
+    const rows = [
+      ...Array.from({ length: 10 }, () => sortie(6, 3, 'sotto_costa')),
+      ...Array.from({ length: 10 }, () => sortie(9, 0, 'largo')),
+    ]
+    const out = outOfScopeSorties(rows, band(0.9))
+    expect(out).toHaveLength(2)
+    // `largo` at 9 blocks and 0 hauls is out of the band on both edges, and
+    // that is a fact about `largo` rather than about the target — so the
+    // figure is reported and the verdict is left to the reader.
+    expect(out[0]?.measured).toBe(0)
+    expect(out[1]?.measured).toBe(0)
+    expect(out[0]?.total).toBe(10)
+  })
+
+  it('has no out-of-scope rows when the scope is the whole sweep', () => {
+    const rows = Array.from({ length: 4 }, () => sortie(6, 3, 'sotto_costa'))
+    expect(outOfScopeSorties(rows, band(0.9))).toEqual([])
+  })
+
+  // `scope` is the decision, and a decision that is not in the file is one
+  // nobody can see or move. §14.3 names no zone, so this is ours to own.
+  it('names the water it measures, in the file', () => {
+    const scope = balance.targets.sortieLength.scope
+    expect(Array.isArray(scope)).toBe(true)
+    expect(scope.length, 'the target measures no water at all').toBeGreaterThan(0)
+    expect(scope).toContain('sotto_costa')
   })
 })
 

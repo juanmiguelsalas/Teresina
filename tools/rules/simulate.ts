@@ -33,6 +33,7 @@ import { playCampaign, type CampaignResult } from '../../src/core/campaign/campa
 import {
   ERA1_TARGETS,
   judgeSortieLength,
+  outOfScopeSorties,
   rate,
   relativeCashGap,
   type SortieLengthBand,
@@ -156,6 +157,8 @@ interface RunRow {
   engineLoanTaken: number
   /** Seasons the engine campaign spent with a strike on the book. */
   lateSeasons: number
+  /** The water this row fished. Empty in campaign mode, where it is many. */
+  zone: ZoneId | ''
   /** §5.13.4: eras crossed, and what the fleet's opinion was afterwards. */
   handovers: number
   knowledgePassed: number
@@ -197,6 +200,7 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     engineLoanPaidOut: 0,
     engineLoanTaken: 0,
     lateSeasons: 0,
+    zone: '',
     handovers: 0,
     knowledgePassed: 0,
     fleetRep: 0,
@@ -330,6 +334,7 @@ function seaRun(zone: ZoneId, season: Season, i: number): RunRow {
   const year = 1948 + (i % 8)
   const day = (i % 6) + 1
   const row = emptyRow(seed, BOT)
+  row.zone = zone
   const state = makeState(seed, year, season, day)
   const streams = dayStreams(seed, dayIndex(year, season, day)) as SeaStreams
   const { context } = beginDay(state, streams)
@@ -491,6 +496,22 @@ function judge(cells: Cell[]): Verdict[] {
         measured: v.measured,
         text: `${v.text} · §14.3: ${t.sortieLength.blocksMin}-${t.sortieLength.blocksMax} blocks, ${t.sortieLength.haulsMin}-${t.sortieLength.haulsMax} hauls`,
         pass: v.pass,
+      })
+    }
+    // The water the band does not claim to describe, measured and printed.
+    // `sotto_costa` is the only place 5-8 blocks and 2-4 hauls is what a
+    // sortie *is*; `mezzo` averages 0.70 hauls and `largo` 0.00 because
+    // §5.3.3 charges the crossing in blocks and a day is eight of them. Those
+    // are not failing this target, they are a different shape, and saying so
+    // is the whole difference between a scoped target and a quietly narrowed
+    // one.
+    for (const v of outOfScopeSorties(perRun, t.sortieLength)) {
+      out.push({
+        name: v.name,
+        measured: v.measured,
+        text: `${v.text} · out of scope: ${t.sortieLength.scope.join(', ')} is where §14.3's band is measured`,
+        pass: true,
+        pending: true,
       })
     }
   }
