@@ -8,6 +8,8 @@ Reproducing any line below:
 
 ```bash
 npm run sim -- --era=e1 --bot=<bot> --runs=2000 --seed=base
+npm run sim -- --era=e2 --bot=all --runs=200 --seed=base   # e1 -> e2, the transition
+npm run sim -- --era=e3 --bot=cautious --runs=30 --seed=base # e1 -> e2 -> e3
 npm run sim -- --sea --runs=200
 ```
 
@@ -768,6 +770,156 @@ harness cannot play Era II end to end yet.
 
 ---
 
+## `eras` — new section, and `--era` stops being a label
+
+The entry above ended with "the harness cannot play Era II end to end yet". This
+is the one that changes that, and it begins with the defect, because the defect
+is the interesting part.
+
+**`--era=e2` did not play Era II.** `playCampaign` built its state with
+`era: 'e1'` written into it, `CampaignOptions` had no `era` field to override it
+with, and the flag set the seed, the cell heading and nothing else. Measured at
+400 runs: `e1` 916.04 coins sold, `e2` 913.79. That is seed noise, and it is the
+same class of defect as `pass: true` hardcoded into a verdict — a control that
+reads as one and decides nothing. It was blocking, because Era II is the only
+era with an engine (§5.16) and so every open question about the far water sat
+behind it.
+
+`eras` is now a table: `order` is what a campaign crosses, `next` is the edge a
+handover takes, and each era has the year it opens in and how many of its years a
+run plays. `rules:check` fails if the two disagree and fails if an era's span
+reaches into the era after it — which it caught on the first run, because
+`e3.next` pointed at `e4` and there was no `e4` row. `e4` and `epilogue` now
+have rows and are not in `order`: the rows exist so the name resolves.
+
+Measured, 200 runs a cell, seed `base`, `--era=e2` (which now means e1 → e2):
+
+| bot            | engine bought | install days | knowledge passed | loan repaid | late seasons |
+| -------------- | ------------- | ------------ | ---------------- | ----------- | ------------ |
+| cautious       | 54.5%         | 2.73         | 2.00             | 84.4%       | 4.7          |
+| greedy         | 30.0%         | 0.60         | 2.00             | 84.2%       | 6.6          |
+| traditionalist | 51.5%         | 2.58         | 2.00             | 81.6%       | 4.8          |
+| random         | 0.0%          | 0.00         | 2.00             | —           | 22.5         |
+| pro            | 60.5%         | 3.02         | 2.00             | 89.8%       | 5.6          |
+
+Two columns carry the era and two carry the bot. `engine bought` is the §6.2
+beat being a decision: `pro` takes it in three runs out of five and `random`
+never can, because it cannot pay a season of living and the yard will not lend
+to a household that cannot. `install days` is `quickRepairs` — §5.8's careful
+yard against §5.8's quick mechanic, which §5.16's engine row is the same trade
+one size up — so `greedy` spends 0.6 days in the yard and `traditionalist` 2.6.
+`late seasons` is Era I's 4-6 against Era II's, and `random` at 22.5 is the same
+bot failing in a longer era rather than a new failure: it sails 6.9 hauls in
+nine years.
+
+---
+
+## `era2` — new section, and it is a delta and not a second opening position
+
+§6.2 writes the Era II starting state as "Carried over from Era I, plus: fleet
+reputation capped at 60". That is a delta on the era it inherits, so `era2` holds
+only what changes and `carryOver` says which state it is a delta on. A cold start
+of Era II is therefore Era I's opening position with these applied — the same
+state a handover arrives at. Transcribing a second full starting state would be a
+second set of numbers to keep in sync and a way for the two to disagree.
+
+**`era2.prejudice.fleetRepCap` = 60, transcribed, and it does nothing yet.** The
+cap is applied after the season's reputation drift, counts only seasons the cap
+actually bit, and lifts on the third with `e2_they_call_her_captain` and the
+promise `p2_respect` kept. Measured: `fleet rep 50.00` in every bot, every run,
+and `prejudiced seasons 12.00` of 12. The cap never binds because **nothing in
+the campaign raises fleet reputation at all**. §5.12.3 step 7 drifts every
+faction 2 toward 50, and no other writer exists, so the fleet's opinion of a
+working boat is 50 forever. The cap is wired and correct; the rule it caps does
+not move. That is a finding about the game, not about §6.2, and it is the same
+shape as the `--era` label: a number that reads like a lever over something that
+is not there yet.
+
+---
+
+## `economy.credit.bank.limitMin` — 100 → 180
+
+§5.16's install row reads "180 coins (bank loan offered)" and §6.2's `e2_engine`
+beat reads "bank loan of 180 over 8 seasons". That is the only loan the guide
+ever offers, and a 100-coin ceiling made the guide's own offer the one loan a
+family could not take. It read as a limit until the engine event asked for money
+the bank refused, which is the whole failure mode this log keeps finding: a knob
+that looks like it governs something and does not.
+
+---
+
+## `engine.loanSeasons` is a term, and a term is not a cliff
+
+§6.2's "bank loan of 180 over 8 seasons" was implemented as a note that matured
+in eight seasons and was paid whole. That is a cliff in a term's clothes, and it
+was measured rather than argued: **3 sailed days out of 66**. The family crossed
+the handover with 32 coins, borrowed the shortfall, arrived at the yard with 180,
+paid 180, and had 0 — and §5.12.2 charges 38 a season, so a dead net and no money
+to mend it with is a state no later decision reaches. The guide's shape is eight
+payments, and `Cambiale.instalments` is now eight payments.
+
+Three readings had to be fixed at once, and each was found by measurement:
+
+**The loan is for the whole 180, not the shortfall.** §6.2 says "loan of 180",
+and the bank paying the yard is what a bank loan _is_. Reading it as top-up
+finance — borrow what you are short, pay the yard, keep nothing — is what
+produced the 3-days-out-of-66 number above.
+
+**A strike is a missed payment, not a missed note.** §5.12.3 step 2 charged
+`min(cash, note.amount)` and took a strike for anything left, so a family paying
+four fifths of a 22.5 instalment was recorded as not paying, took a strike, and
+§5.12.5's 10% then compounded on the whole 180 rather than on the 2.5. Measured
+before the fix: **0% of 109 cautious borrowers repaid**. After: **84.4%**. A
+schedule note is due in full and paying 10 of 24 is a miss of 14; an amortised
+note is due 22.5 and paying 20 of it is a miss of 2.5 that arrives next season
+and is not a default.
+
+**Era I was not re-measured into a different game.** §14.3's four targets read
+76.0% / 45.0% / 36.4% / +12.9 before and after, from 200 runs a cell.
+
+---
+
+## §6.1's opening debt was being written twice
+
+`seedBoatNotes` dates the schedule from `state.date`, so the moment `--era=e2`
+began opening campaigns in 1959, every Era II family arrived carrying six
+_brand new_ 24-coin cambiali due from Summer 1959. A family that had been paying
+off the boat for eleven years was handed the same fresh 144 coins it opened Era I
+with, and every Era II reading took that as a load the family had chosen. §6.1's
+notes are now seeded only in the era §6.1 describes.
+
+This one had no measurement attached, because it was invisible: the number it
+produced was plausible and the bot had no way to know the debt was new. It
+surfaced when a test asked for a loan's instalment and got a strike from a note
+that had nothing to do with the engine.
+
+---
+
+## What the engine is for, measured inside Era II
+
+The question §5.16's whole section is asking is whether the engine makes the far
+ground reachable, and until now the answer was a harness flag that fitted an
+engine no family could buy. With the transition playable it is a campaign. Over
+200 runs a bot, counting `largo` days as a share of sailing days in Era II:
+
+| bot      | with an engine | without one |
+| -------- | -------------- | ----------- |
+| greedy   | **57.4%**      | 0.0%        |
+| pro      | **60.4%**      | 0.0%        |
+| cautious | 0.0%           | 0.0%        |
+
+That is §5.16's arithmetic arriving: a day is 8 blocks (§5.1) and `largo` is 3
+units out, so a sail boat needs 3 out + 2 to fish + 3 home and only gets home in
+a dead calm, while the engine's 1 block a unit makes the crossing 8 exactly.
+`cautious` at 0.0% is `cautiousZone` — it goes to `mezzo` and does not use the
+engine's reach even when it has one, which is what §14.1's cautious bot is.
+
+The engine's cost is real: condition 30.1 at era end on average (min 0, max 80),
+and §5.7.3's failure chance `max(0, (60 − engine)/100)` reads it every sortie, so
+a worn engine is a rule that bites rather than a number nobody opens.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
@@ -781,12 +933,20 @@ moved. See `era1.notes` above.
 ## Still open
 
 **The far ground.** Now reachable, and the ways there are the three the guide
-offers: the engine (§5.16, built), pair fishing (§5.10, built), and a cheaper
-crossing (not built — it would mean editing a transcribed table). Neither of the
-first two is enough on its own in Era I, and that is correct: a sail-only boat
-with a partner's hold is a tie, and a motored boat is Era II. What is still
-unmeasured is a bot that reaches Era II, buys the engine, and plays three years
-of it — the harness runs Era I.
+offers: the engine (§5.16, built and now bought by a campaign), pair fishing
+(§5.10, built), and a cheaper crossing (not built — it would mean editing a
+transcribed table). Neither of the first two is enough on its own in Era I, and
+that is correct: a sail-only boat with a partner's hold is a tie, and a motored
+boat is Era II. What is still unmeasured is a bot that reaches Era II, buys the
+engine, and plays three years of it — measured above, at 54.5% of cautious runs
+and 0.0% of `largo` days for a boat without one.
+
+**Fleet reputation never moves.** §5.12.3 step 7 drifts every faction 2 toward
+50 and no other writer exists, so §6.2's `fleet_prejudice` cap of 60 binds
+nothing and the `p2_respect` promise is unreachable. The cap is wired, counted
+and lifted; the number it caps is a constant. Whatever gives a family the
+fleet's respect — §5.5.3's practice, §5.14's escorted hauls — is not built, and
+until it is, Era II's whole subject is a mood with no lever.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

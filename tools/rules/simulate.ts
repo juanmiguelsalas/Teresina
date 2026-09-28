@@ -28,7 +28,7 @@ import { createStreams, dayIndex, dayStreams } from '../../src/core/rng.js'
 import { beginDay, seaStep, type SeaStreams } from '../../src/core/sea/sortie.js'
 import { defaultPolicy } from '../../src/core/sea/policy.js'
 import { BOT_IDS, PROFILES, type BotId } from '../../src/core/campaign/bots.js'
-import { totalHi } from '../../src/core/balance.js'
+import { ERA_ORDER, totalHi } from '../../src/core/balance.js'
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
 import {
   ERA1_TARGETS,
@@ -60,6 +60,23 @@ const on = (name: string): boolean => process.argv.includes(`--${name}`)
 const RUNS = Math.max(1, Number(flag('runs') ?? flag('seeds') ?? 200))
 const SEED_BASE = flag('seed') ?? 'base'
 const ERA = (flag('era') ?? 'e1') as EraId
+// §6: `--era=e2` used to be a label - it set the seed, the cell heading and
+// nothing else, because `playCampaign` wrote `era: 'e1'` into the state it
+// built. It now names the era a campaign *ends* in: e1 is Era I alone, e2 is
+// Era I played out and handed over into Era II, e3 adds Era III. That is what
+// the flag reads as and it is now the only reading that means anything.
+// `--eras=e1,e2` says the same thing explicitly and is the form to use when
+// the list is not a prefix of `balance.json`'s `eras.order`.
+const ERA_CHAIN: EraId[] = (() => {
+  const explicit = flag('eras')
+  if (explicit)
+    return explicit
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean) as EraId[]
+  const at = ERA_ORDER.indexOf(ERA)
+  return at < 0 ? [ERA] : ERA_ORDER.slice(0, at + 1)
+})()
 const BOT_FLAG = flag('bot') ?? 'cautious'
 const CAMPAIGN = !on('sea') || on('campaign')
 const CSV_PATH = flag('csv')
@@ -131,6 +148,19 @@ interface RunRow {
   condSails: number
   condPaint: number
   condGear: number
+  /** §5.16: did the family fit the engine, and what did it cost in days. */
+  hasEngine: number
+  engineDays: number
+  /** §5.16's loan, on the households that took it: what is left on the note. */
+  engineLoanPaidOut: number
+  engineLoanTaken: number
+  /** Seasons the engine campaign spent with a strike on the book. */
+  lateSeasons: number
+  /** §5.13.4: eras crossed, and what the fleet's opinion was afterwards. */
+  handovers: number
+  knowledgePassed: number
+  fleetRep: number
+  prejudiceSeasons: number
   aborted: string
 }
 
@@ -162,6 +192,15 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     condSails: 0,
     condPaint: 0,
     condGear: 0,
+    hasEngine: 0,
+    engineDays: 0,
+    engineLoanPaidOut: 0,
+    engineLoanTaken: 0,
+    lateSeasons: 0,
+    handovers: 0,
+    knowledgePassed: 0,
+    fleetRep: 0,
+    prejudiceSeasons: 0,
     aborted: '',
   }
 }
@@ -174,8 +213,8 @@ function emptyRow(seed: string, bot: BotId): RunRow {
 // ---------------------------------------------------------------------------
 
 function campaignRun(bot: BotId, i: number): RunRow {
-  const seed = `${SEED_BASE}-${ERA}-${bot}-${i}`
-  const r: CampaignResult = playCampaign({ seed, bot, years: 3 }, PROFILES[bot])
+  const seed = `${SEED_BASE}-${ERA_CHAIN.join('-')}-${bot}-${i}`
+  const r: CampaignResult = playCampaign({ seed, bot, years: 3, eras: ERA_CHAIN }, PROFILES[bot])
   const row = emptyRow(seed, bot)
   for (const d of r.days) {
     if (!d.sailed) continue
@@ -196,6 +235,28 @@ function campaignRun(bot: BotId, i: number): RunRow {
   row.bankCoastal = r.finalBank.coastal ?? 0
   row.bankPelagic = r.finalBank.pelagic ?? 0
   row.bankOffshore = r.finalBank.offshore ?? 0
+  // §6.2: did the engine get bought, and what did §5.16's days cost. The read
+  // is the *final* state, not the era's opening record — the engine is fitted
+  // in Era II's first spring, so an opening record is a photograph of a boat
+  // that did not have one yet and reports 0% for a fleet that all bought one.
+  const last = r.eras[r.eras.length - 1]
+  row.hasEngine = r.finalHasEngine ? 1 : 0
+  row.engineDays = r.installDaysLost
+  // §5.16's loan is the one note with a term longer than the era, so what is
+  // left on it at the end is the only honest read of whether Era II is
+  // affordable. Averaged over the households that signed, not over all of
+  // them: the ones that declined have nothing on the book and would drag the
+  // figure to zero.
+  const borrowed = r.purchases.find((p) => p.loanId !== undefined)
+  row.engineLoanTaken = borrowed ? borrowed.loanAmount : 0
+  row.engineLoanPaidOut = borrowed
+    ? borrowed.loanAmount - Math.max(0, r.finalEngineLoan ?? borrowed.loanAmount)
+    : 0
+  row.lateSeasons = r.seasons.filter((s) => s.settlement.overdueNotes > 0).length
+  row.handovers = r.handovers.length
+  row.knowledgePassed = r.handovers.reduce((sum, h) => sum + h.knowledgePassed.length, 0)
+  row.fleetRep = last?.fleetRep ?? 0
+  row.prejudiceSeasons = r.prejudiceSeasons
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
   row.condHull = r.finalCondition.hull
@@ -309,6 +370,7 @@ function seaRun(zone: ZoneId, season: Season, i: number): RunRow {
   // behind it, so the era-end HI question does not apply and the columns would
   // read 100 forever if they were left to.
   row.hiTotal = totalHi(state.boat.hi)
+  row.hasEngine = state.boat.hasEngine ? 1 : 0
   row.hiHull = state.boat.hi.hull
   row.condHull = state.boat.condition.hull
   row.condRigging = state.boat.condition.rigging
@@ -330,7 +392,7 @@ interface Cell {
 function sweep(): Cell[] {
   if (CAMPAIGN) {
     return BOTS.map((bot) => ({
-      label: `${ERA} ${bot} (3 years)`,
+      label: `${ERA_CHAIN.join('→')} ${bot} (3 years a era)`,
       rows: range(RUNS, (i) => campaignRun(bot, i)),
     }))
   }
@@ -437,7 +499,7 @@ function judge(cells: Cell[]): Verdict[] {
   // them names two, so a sweep is judged on whatever cells it actually has and
   // says plainly which it could not reach. A target silently skipped is worse
   // than a target that fails: the reader assumes it was checked.
-  if (ERA === 'e1' && CAMPAIGN) {
+  if (ERA_CHAIN.length === 1 && ERA_CHAIN[0] === 'e1' && CAMPAIGN) {
     const cellsByBot = new Map(
       BOT_IDS.map(
         (bot) => [bot, cells.find((c) => c.rows.length > 0 && c.rows[0]!.bot === bot)] as const,
@@ -616,6 +678,7 @@ if (AS_JSON) {
       {
         mode: CAMPAIGN ? 'campaign' : 'sea',
         era: ERA,
+        eraChain: ERA_CHAIN,
         bots: BOTS,
         runs: RUNS,
         seed: SEED_BASE,
@@ -630,6 +693,14 @@ if (AS_JSON) {
           strandedRate: c.rows.filter((r) => r.stranded > 0).length / Math.max(1, c.rows.length),
           sunkRate: c.rows.filter((r) => r.sunk > 0).length / Math.max(1, c.rows.length),
           finalCash: mean(c.rows.map((r) => r.finalCash)),
+          // §6: what the transition did, so a run that crossed an era reports
+          // the crossing and not only its totals.
+          engineRate: c.rows.filter((r) => r.hasEngine > 0).length / Math.max(1, c.rows.length),
+          engineDays: mean(c.rows.map((r) => r.engineDays)),
+          handovers: mean(c.rows.map((r) => r.handovers)),
+          knowledgePassed: mean(c.rows.map((r) => r.knowledgePassed)),
+          fleetRep: mean(c.rows.map((r) => r.fleetRep)),
+          prejudiceSeasons: mean(c.rows.map((r) => r.prejudiceSeasons)),
         })),
         targets: judge(cells),
       },
@@ -640,7 +711,9 @@ if (AS_JSON) {
   process.exit(0)
 }
 
-const mode = CAMPAIGN ? `campaign, ${ERA}, ${BOTS.join(' + ')}, 3 years` : 'sortie'
+const mode = CAMPAIGN
+  ? `campaign, ${ERA_CHAIN.join('→')}, ${BOTS.join(' + ')}, 3 years a era`
+  : 'sortie'
 console.log(
   `§14.2 simulation — ${mode}, ${RUNS} runs per cell, seed "${SEED_BASE}"\n` +
     (CSV_PATH ? `CSV: ${CSV_PATH}\n` : ''),
@@ -681,6 +754,32 @@ for (const cell of cells) {
       f2(mean(cell.rows.map((r) => r.finalCash))) +
       String(aborted).padStart(9),
   )
+}
+
+if (CAMPAIGN && ERA_CHAIN.length > 1) {
+  // §6. A run that crossed an era has to report the crossing, because the
+  // numbers above are two eras pooled and a reader would take them for one.
+  // Four things are the transition: the engine (§5.16), the knowledge that
+  // passed (§5.13.4), the fleet's cap (§6.2) and the days the install cost.
+  console.log('\n§6 the transition:')
+  for (const cell of cells) {
+    const rows = cell.rows
+    const engine = rows.filter((r) => r.hasEngine > 0).length
+    const signed = rows.filter((r) => r.engineLoanTaken > 0)
+    console.log(
+      `  ${cell.label.padEnd(30)} engine ${P(engine / Math.max(1, rows.length))}` +
+        `   install days ${f2(mean(rows.map((r) => r.engineDays)))}` +
+        `   knowledge passed ${f2(mean(rows.map((r) => r.knowledgePassed)))}` +
+        `   fleet rep ${f2(mean(rows.map((r) => r.fleetRep)))}` +
+        `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
+        (signed.length > 0
+          ? `   loan repaid ${P(
+              signed.filter((r) => r.engineLoanPaidOut >= r.engineLoanTaken - 0.01).length /
+                signed.length,
+            )} of ${signed.length} borrowers`
+          : '   no borrowers'),
+    )
+  }
 }
 
 if (CAMPAIGN) {

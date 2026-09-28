@@ -46,6 +46,12 @@ export interface TakeLoanInput {
   /** Seasons until it is due. 1 for every Era I source. */
   dueInSeasons: number
   interestPerSeason: number
+  /**
+   * §5.16's "over 8 seasons": pay this one back in this many equal
+   * instalments, one a season, instead of all at maturity. Omitted for the
+   * Era I sources, which are single payments.
+   */
+  instalmentSeasons?: number
 }
 
 /**
@@ -81,6 +87,9 @@ export function takeLoan(state: GameState, input: TakeLoanInput): Cambiale | nul
     issuedYear: state.date.year,
     dueInSeasons: input.dueInSeasons,
     interestPerSeason: input.interestPerSeason,
+    instalments: input.instalmentSeasons
+      ? { seasons: input.instalmentSeasons, paid: 0 }
+      : undefined,
     strikes: 0,
   }
   state.notes.push(note)
@@ -155,10 +164,28 @@ export function creditLimit(state: GameState, creditor: string): number {
  * the first settlement, because every future note reads as already due.
  */
 export function noteIsDue(note: Cambiale, season: Season, year: number): boolean {
+  // §5.16's amortised loan: every season is a due date until the term is paid
+  // out. Read before the explicit `due`, because a note that is being paid in
+  // instalments has no single maturity to read.
+  if (note.instalments) {
+    if (note.instalments.paid >= note.instalments.seasons) return false
+    return seasonsBetween(note.issuedSeason, note.issuedYear, season, year) >= 0
+  }
   if (note.due) {
     return seasonsBetween(note.due.season, note.due.year, season, year) >= 0
   }
   return seasonsBetween(note.issuedSeason, note.issuedYear, season, year) >= note.dueInSeasons
+}
+
+/**
+ * What one season's payment on an amortised note is: the balance spread over
+ * the seasons that are left, so the last payment is whatever is still owed
+ * rather than a rounding remainder.
+ */
+function instalmentDue(note: Cambiale): number {
+  if (!note.instalments) return note.amount
+  const left = note.instalments.seasons - note.instalments.paid
+  return Math.round((note.amount / left) * 100) / 100
 }
 
 /**
@@ -247,14 +274,38 @@ export function settleSeason(
   let overdueNotes = 0
   const due = state.notes.filter((n) => noteIsDue(n, previous.season, previous.year))
   for (const note of due) {
-    const payable = Math.min(state.cash, note.amount)
+    // An amortised note is charged one season's instalment, not the balance.
+    // Everything else is charged what it owes, which for a note with an
+    // explicit maturity is the whole of it.
+    const charge = instalmentDue(note)
+    const payable = Math.min(state.cash, charge)
     state.cash -= payable
     notesPaid += payable
     note.amount -= payable
-    if (note.amount > 0.01) {
+    // A strike is a missed *payment*, and what was missed is this season's
+    // obligation, not the note's whole face value. A schedule note is due in
+    // full and paying 10 of 24 is a miss of 14; an amortised note is due 22.5
+    // and paying 20 of it is a miss of 2.5 that will be made up next season and
+    // is not a default. Treating a near-paid instalment as a default is what
+    // turned a 180-coin engine loan into 3 strikes and a bank seizure in the
+    // first year of Era II: a family paying four fifths of a quarterly
+    // instalment was recorded as not paying at all, and §5.12.5's 10% then
+    // compounded on the whole 180 rather than on the 2.5.
+    const missed = charge - payable
+    if (missed > 0.01 && (payable <= 0.01 || !note.instalments)) {
       note.strikes += 1
       overdueNotes += 1
       emitted.push({ type: 'EVENT_FIRED', eventId: `note.missed.${note.creditor}` })
+    } else if (missed > 0.01) {
+      // Short, not default. It is still a strike on the record — the family did
+      // not meet the term — but it does not become overdue money, because
+      // §5.12.5 charges interest on what is late and this is not yet late, it
+      // is next season's problem arriving a week early.
+      overdueNotes += 1
+    }
+    if (note.instalments && note.amount > 0.01 && missed <= 0.01) {
+      // Paid in full. The season counts only when the money actually moved.
+      note.instalments.paid += 1
     }
   }
   state.notes = state.notes.filter((n) => n.amount > 0.01)

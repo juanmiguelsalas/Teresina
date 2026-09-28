@@ -24,6 +24,7 @@ import {
   PROVISIONS,
   SQUERO,
   balanceSeasonDays,
+  eraStartYear,
   livingCost,
 } from '../balance.js'
 import {
@@ -69,6 +70,8 @@ import {
   type BotProfile,
   type BotView,
 } from './bots.js'
+import { applyHandover, capFleetReputation, type HandoverRecord } from './handover.js'
+import { eraBeats, type EnginePurchase } from './engine-event.js'
 
 export const FISHING_ZONES: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
 
@@ -87,8 +90,20 @@ const MAX_DAY_ACTIONS = 24
 export interface CampaignOptions {
   seed: string
   bot: BotId
-  /** Chapter-years to play. Era I is 1948, 1952, 1956 with interludes. */
+  /** Years to play in the starting era. §6: Era I opens 1948 and runs three. */
   years: number
+  /**
+   * §6: the era the campaign opens in, and the last one it reaches. A handover
+   * happens between them, so `['e1', 'e2']` is Era I played out and handed
+   * over, and `['e2']` is a cold start in Era II — the same boat position
+   * §6.2's "carried over from Era I" describes, arrived at directly.
+   *
+   * This used to be a label the harness printed and nothing read. `playCampaign`
+   * built its state with `era: 'e1'` written in, so `--era=e2` changed the seed
+   * and the cell heading and no rule at all: 400 runs of each measured 916.04
+   * and 913.79 coins sold, which is noise.
+   */
+  eras?: EraId[]
   /** Cap on days, a safety net so a bot bug is a failure and not a hang. */
   maxDays?: number
   crew?: CharacterId[]
@@ -152,6 +167,8 @@ export interface CampaignResult {
    * era with a perfect net and a hull that has rotted the whole way through.
    */
   finalCondition: Record<ComponentId, number>
+  /** §5.16: whether the boat has an engine at the end. Not a condition. */
+  finalHasEngine: boolean
   /** No note is outstanding at the end of the campaign. §14.3 measures this. */
   paidAllNotes: boolean
   /** No note was ever overdue. A family that defaults and recovers is a
@@ -166,9 +183,35 @@ export interface CampaignResult {
   bankSeized: number
   days: DayRecord[]
   seasons: SeasonRecord[]
+  /** §5.13.4: one entry per era crossed, so the transition is a record. */
+  handovers: HandoverRecord[]
+  /** §5.16's engine loan at the end of the run, or null if none was taken. */
+  finalEngineLoan: number | null
+  /** What each era was opened with, in order. The first is the start state. */
+  eras: EraOpenRecord[]
+  /** §6.2's beats as they were bought. Empty for a run that stays in Era I. */
+  purchases: EnginePurchase[]
+  /** Days the yard or the mechanic took, and the seasons they came out of. */
+  installDaysLost: number
+  /** §6.2: settlements that ended with `fleet_prejudice` still capping. */
+  prejudiceSeasons: number
   /** Actions taken, for a golden replay. */
   actions: Action[]
   aborted?: string
+}
+
+/** The position an era was opened with — the state a handover arrived at. */
+export interface EraOpenRecord {
+  era: EraId
+  year: number
+  cash: number
+  notes: number
+  debt: number
+  fleetRep: number
+  recognition: number
+  hi: Record<HiComponent, number>
+  hasEngine: boolean
+  prejudice: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -183,11 +226,17 @@ export interface CampaignResult {
  */
 export function createCampaignState(options: CampaignOptions): GameState {
   const crew = options.crew ?? ['bepi', 'nina']
+  const era = options.eras?.[0] ?? 'e1'
+  // §6: the calendar opens in the era's year. This was a literal 1948 written
+  // into the state, so a campaign could not open in any other year and the era
+  // on the state was decoration. It is `eraStartYear` now, and `era` is the
+  // caller's choice, which is what makes §6.2 reachable at all.
+  const startYear = eraStartYear(era)
   const state: GameState = {
     version: 1,
     seed: options.seed,
-    era: 'e1',
-    date: { year: 1948, season: 'spring', day: 1 },
+    era,
+    date: { year: startYear, season: 'spring', day: 1 },
     phase: 'dawn',
     cash: options.startingCash ?? ERA1.cash,
     notes: [],
@@ -228,7 +277,7 @@ export function createCampaignState(options: CampaignOptions): GameState {
       {
         id: 'scar_delivery',
         era: 'prologue',
-        date: { year: 1948, season: 'spring', day: 1 },
+        date: { year: startYear, season: 'spring', day: 1 },
         component: 'hull',
         region: 0,
         cause: 'age',
@@ -237,18 +286,28 @@ export function createCampaignState(options: CampaignOptions): GameState {
         logRef: 'log_delivery_voyage',
       },
     ],
-    rng: createStreams(options.seed, dayIndex(1948, 'spring', 1)),
+    rng: createStreams(options.seed, dayIndex(startYear, 'spring', 1)),
   }
   // §6.1 "cambiali × 24 coins, one due each season from Summer 1948". The
   // guide says ten; `era1.notes` says six, which is what the sweep in
   // BALANCE_LOG.md measured, and the count and amount live there so the sweep
   // could move them without touching this file.
-  seedBoatNotes(state, {
-    count: ERA1.notes.count,
-    amount: ERA1.notes.amount,
-    creditor: ERA1.notes.creditor,
-    firstDue: FIRST_DUE_SEASON,
-  })
+  //
+  // Seeded only in the era §6.1 describes, and that guard was not optional.
+  // `seedBoatNotes` dates the schedule from `state.date`, so a cold start in
+  // 1959 wrote six *brand new* 24-coin cambiali due from Summer 1959: a
+  // family that had been paying the boat off for eleven years arriving at the
+  // engine era with the same fresh debt it opened Era I with, and every Era II
+  // measurement reading that debt as a load it chose. §6.2's starting state is
+  // "carried over from Era I" — a family that has been carrying it.
+  if (era === 'e1') {
+    seedBoatNotes(state, {
+      count: ERA1.notes.count,
+      amount: ERA1.notes.amount,
+      creditor: ERA1.notes.creditor,
+      firstDue: FIRST_DUE_SEASON,
+    })
+  }
   return state
 }
 
@@ -261,7 +320,16 @@ export function createCampaignState(options: CampaignOptions): GameState {
  */
 export function playCampaign(options: CampaignOptions, profile: BotProfile): CampaignResult {
   const state = createCampaignState(options)
-  const maxDays = options.maxDays ?? options.years * 22 + 30
+  // §6: the eras to cross, in order. One era is the ordinary case and is what
+  // every §14.3 target is written against; two or three is the transition, and
+  // the handover between them is the thing this is here to measure.
+  const eras = options.eras && options.eras.length > 0 ? options.eras : ['e1' as EraId]
+  const maxDays = options.maxDays ?? eras.length * options.years * 22 + 30
+  // The calendar year the era being played ends in. `years` is years of the
+  // era, not years of the run: `eras.e2.years` in balance.json is what a run
+  // of Era II plays, and the two agree when the caller leaves `years` alone.
+  const eraEndYear = (index: number): number => eraStartYear(eras[index]!) + options.years
+  let eraIndex = 0
 
   // §5.10's "up to 2 pair days per week", counted per campaign week. It is a
   // rule about how often the boat may fish as a pair rather than a fact about
@@ -276,6 +344,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     finalBank: { ...state.banks },
     finalHi: { ...state.boat.hi },
     finalCondition: { ...state.boat.condition },
+    finalHasEngine: state.boat.hasEngine,
     paidAllNotes: false,
     paidAllNotesEver: false,
     sinkings: 0,
@@ -285,6 +354,25 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     bankSeized: 0,
     days: [],
     seasons: [],
+    handovers: [],
+    finalEngineLoan: null,
+    eras: [
+      {
+        era: state.era,
+        year: state.date.year,
+        cash: state.cash,
+        notes: state.notes.length,
+        debt: state.notes.reduce((sum, n) => sum + n.amount, 0),
+        fleetRep: state.reputation.fleet,
+        recognition: state.recognition,
+        hi: { ...state.boat.hi },
+        hasEngine: state.boat.hasEngine,
+        prejudice: state.flags.fleetPrejudice === true,
+      },
+    ],
+    purchases: [],
+    installDaysLost: 0,
+    prejudiceSeasons: 0,
     actions: [],
   }
 
@@ -300,7 +388,32 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   let steps = 0
 
   for (let day = 0; day < maxDays; day++) {
-    if (year - 1948 >= options.years) break
+    // The era's years are up: hand the boat over, or stop. The check reads the
+    // calendar and the era table rather than a day count, so a winter that is
+    // four days instead of six cannot move the boundary and an era that opens
+    // in 1959 is bounded by 1959.
+    if (year >= eraEndYear(eraIndex)) {
+      if (eraIndex >= eras.length - 1) break
+      const from = state.era
+      const to = eras[eraIndex + 1]!
+      result.handovers.push(applyHandover(state, from, to))
+      eraIndex += 1
+      year = eraStartYear(to)
+      season = 'spring'
+      state.date = { year, season, day: 1 }
+      result.eras.push({
+        era: to,
+        year,
+        cash: state.cash,
+        notes: state.notes.length,
+        debt: state.notes.reduce((sum, n) => sum + n.amount, 0),
+        fleetRep: state.reputation.fleet,
+        recognition: state.recognition,
+        hi: { ...state.boat.hi },
+        hasEngine: state.boat.hasEngine,
+        prejudice: state.flags.fleetPrejudice === true,
+      })
+    }
     if (++steps > MAX_CAMPAIGN_STEPS) {
       result.aborted = `exceeded ${MAX_CAMPAIGN_STEPS} steps`
       break
@@ -313,6 +426,23 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     // state captured at the end of the loop below is what a save would hold.
     const streams = dayStreams(options.seed, index) as SeaStreams
     const { context, forecast } = beginDay(state, streams)
+
+    // §6.2's beats, on the dawn they are written for. The engine is a decision
+    // and not a purchase this code makes: `quickRepairs` is the bot's own
+    // disposition — §5.8's careful yard against §5.8's quick mechanic — and
+    // §5.16's engine row is the same trade one size up.
+    for (const beat of eraBeats(state, profile.quickRepairs)) {
+      result.purchases.push(beat)
+      // §5.16: the install costs days and a season is six of them (§5.1), so a
+      // careful install spends five days of the spring in the yard. A purchase
+      // that cost only coins would be a purchase with no decision in it, and
+      // `installDaysLeft` is what makes the days bite: the boat is ashore for
+      // the next `days` dawns and does not sail through any of them.
+      if (beat.days > 0) {
+        state.flags.installDaysLeft = beat.days
+        result.installDaysLost += beat.days
+      }
+    }
 
     const rng = streams.events.fork(`decide-${y}-${s}-${d}`)
     const view: BotView = {
@@ -351,7 +481,15 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     record.repaired = repaired.component
     seasonSpent += repaired.coins
 
-    if (shouldSail(view)) {
+    // §5.16's install days: the boat is in the yard, not on the water. The
+    // check is outside `shouldSail` because a bot that would not have sailed
+    // anyway should not be charged a day it spent ashore by choice, and this
+    // day is not a day of choice.
+    const installing = ((state.flags.installDaysLeft as number | undefined) ?? 0) > 0
+    if (installing) {
+      state.flags.installDaysLeft = (state.flags.installDaysLeft as number) - 1
+      record.endedAt = 'arrived'
+    } else if (shouldSail(view)) {
       const zone = chooseZone(view, FISHING_ZONES)
       // §5.10: up to two pair days a week. The week is the campaign's own
       // `dayIndex` week, so it survives a season that is six days and one that
@@ -431,6 +569,12 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     // the calendar is not a plain +1.
     if (d >= daysInSeason(season)) {
       const settlement = settleSeason(state, { season, year })
+      // §6.2's `fleet_prejudice`: after the season's drift, not before it, so
+      // a season that ends at 61 is counted as a season the cap bit. Called
+      // twice — the settlement and the mid-season one — because the cap is a
+      // season-boundary rule and both places are a season boundary.
+      capFleetReputation(state)
+      if (state.flags.fleetPrejudice === true) result.prejudiceSeasons += 1
       if (settlement.overdueNotes > 0) paidAllNotesEver = false
       if (settlement.seized) result.bankSeized += 1
       result.seasons.push({
@@ -463,6 +607,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   // season's money never gets spent and the notes never come due.
   if (seasonDays > 0) {
     const settlement = settleSeason(state, { season, year })
+    capFleetReputation(state)
     if (settlement.overdueNotes > 0) paidAllNotesEver = false
     if (settlement.seized) result.bankSeized += 1
     result.seasons.push({
@@ -484,6 +629,15 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   result.finalBank = { ...state.banks }
   result.finalHi = { ...state.boat.hi }
   result.finalCondition = { ...state.boat.condition }
+  result.finalHasEngine = state.boat.hasEngine
+  // §5.16's loan is the one note with a term longer than an era, so what is
+  // left on it when the run ends is the read of whether Era II was affordable.
+  const engineNote = state.notes.find((n) => n.creditor === 'bank')
+  result.finalEngineLoan = engineNote
+    ? engineNote.amount
+    : result.purchases.some((p) => p.loanId)
+      ? 0
+      : null
   result.paidAllNotes = state.notes.length === 0
   result.paidAllNotesEver = paidAllNotesEver
   return result

@@ -28,6 +28,40 @@
     },
     "notes": { "count": 6, "amount": 24, "creditor": "family", "firstDue": "summer" }
   },
+  "eras": {
+    "$note": "§6. Each era opens in a calendar year and plays `years` of it before the handover. The chapter-years the guide lists (1948, 1952, 1956) are four apart because the interludes between them are not played - §4.6 auto-simulates those - so a run plays `years` contiguous years from `startYear` and the handover jumps the calendar forward to the next era's `startYear`. `order` is what a campaign crosses and `next` is the edge a handover takes; `rules:check` fails if they disagree, and fails if an era's span reaches into the era after it. `e4` and `epilogue` have rows and are not in `order` because the era sections this milestone builds are e1 to e3; the rows exist so `e3.next` is a name the table can resolve rather than a string pointing at nothing.",
+    "order": ["e1", "e2", "e3", "e4"],
+    "e1": { "label": "Era I - Senza Motore", "startYear": 1948, "years": 3, "next": "e2" },
+    "e2": { "label": "Era II - Motore", "startYear": 1959, "years": 3, "next": "e3" },
+    "e3": { "label": "Era III - Hotel", "startYear": 1972, "years": 3, "next": "e4" },
+    "e4": { "label": "Era IV - Vongolara", "startYear": 1983, "years": 3, "next": "epilogue" },
+    "epilogue": { "label": "Epilogue", "startYear": 1990, "years": 1 }
+  },
+  "era2": {
+    "$note": "§6.2 'Starting state (Spring 1959)' writes 'Carried over from Era I, plus: fleet reputation capped at 60'. That is a delta on the era it inherits, not a second opening position, so this section holds only what changes and `carryOver` says which state it is a delta on. A cold start of Era II - what `--era=e2` measures - is therefore Era I's opening position with these applied, which is the same state a handover from Era I would arrive at. Transcribing a second full starting state here would be a second set of numbers to keep in sync and a way for the two to disagree.",
+    "startYear": 1959,
+    "carryOver": "e1",
+    "prejudice": {
+      "$note": "§6.2: fleet reputation is capped at 60 until promise `p2_respect` is kept - 'fleet rep would exceed the cap on 3 separate seasons (then the cap lifts with event e2_they_call_her_captain')'. The cap is on what the fleet will admit, not on the work: the family can be perfectly known and still not be called by its name. It lifts on the third season that ends clamped.",
+      "fleetRepCap": 60,
+      "seasonsAtCapToLift": 3,
+      "liftEvent": "e2_they_call_her_captain",
+      "promise": "p2_respect"
+    },
+    "handover": {
+      "$note": "§5.13.4 is the standard handover and §6.1's Handover (1958) applies it. The mechanical parts: knowledge passes, the boat passes as it is, the debt is inherited, one heirloom is kept, and the heir keeps the sail's design at recognition x0.8. `knowledgeLimit` is §5.13.3's six-card ceiling, and `passBase` is §5.13.4 step 2's K = 2 + (morale >= 70) + (promises kept >= 2) + (heir born to the sea), max 5. The three bonuses are read, not hardcoded: see handover.ts.",
+      "knowledgeLimit": 6,
+      "knowledgePassBase": 2,
+      "knowledgePassMax": 5,
+      "recognitionMultiplier": 0.8
+    }
+  },
+  "era3": {
+    "$note": "§6.3, Era III. The guide's one rule about the handover here is that it is *not* a change of owner: 'Not a change of owner: Nina continues. The handover screen is still used (\"Nina at 30\"), with these differences: no knowledge limit (Nina keeps her hand), Bepi's death happens in the interlude (grief), the heirloom slot can switch, and the sail may be repainted.' Nina keeping her hand is the load-bearing half: no cards are taught away and no recognition is taxed, because there is no heir yet to teach. So this era does not carry a `handover` block at all - what it would have said is absent, and the code that would read it has nothing to read.",
+    "startYear": 1972,
+    "carryOver": "e2",
+    "sameOwnerHandover": true
+  },
   "season": {
     "daysPerSeason": 6,
     "winterDays": 4,
@@ -417,6 +451,11 @@
   "engine": {
     "$note": "§5.16, Era II+. The travel and failure rules were already in the sea loop (engineRunning, travelCost's engine branch, §5.7.3's per-sortie failure chance), so what is missing is the purchase: an install the family can choose, and fuel it has to buy before every sortie. The engine is the design's own answer to the far ground, and the campaign measurement says it is needed: 8 blocks of day against 3 units each way (§5.1, §5.3.3) leaves a sail-only boat 2 blocks to fish at largo, which no hold can be filled with. `installDays` is what separates the careful squero option from the quick mechanic, and it is the same shape of trade as every other commission in §5.8.",
     "installCost": 180,
+    "$loanNote": "§5.16's install row reads '180 coins (bank loan offered)' and §6.2's `e2_engine` beat reads 'bank loan of 180 over 8 seasons'. That is the only loan the guide ever offers, so the term is here: one cambiale for the whole 180, maturing eight seasons after it is taken. It is a term and not a schedule - the ten notes §6.1 starts with are a schedule, and this is a different instrument written down differently.",
+    "loanCreditor": "bank",
+    "loanSeasons": 8,
+    "iceBoxCost": 25,
+    "iceBoxHold": 12,
     "carefulInstallDays": 5,
     "quickInstallDays": 2,
     "carefulRiggingHiCost": 5,
@@ -473,7 +512,8 @@
         "interest": 0
       },
       "bank": {
-        "limitMin": 100,
+        "$note": "§5.12.4's bank advance. `limitMin` is the floor a bank will extend in an era that has banks at all - Era I and the prologue are hard-zero above, because §5.12.4's advance is a postwar credit and a 1948 boat that cannot pay its own notes certainly cannot service one. It is 180 because that is the loan §5.16 and §6.2 actually name: the engine. A 100-coin ceiling would have made the guide's own offer the one loan a family could not take, and it read as a limit until the engine event asked for money it refused.",
+        "limitMin": 180,
         "limitMax": 400,
         "interest": 0.05
       }

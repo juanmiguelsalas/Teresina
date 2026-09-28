@@ -411,7 +411,89 @@ distance the bare travel cost has already paid. The flat number stays.
 
 The engine does not make the far water safe, only reachable: dropping the margin
 under power takes inshore stranding from 1.5% to 37.8%. That is Era II, and the
-harness cannot play Era II end to end yet.
+harness now plays it — see "The transition" below.
+
+## The transition: `--era` was a label on a campaign in Era I
+
+Three defects sat between the harness and §6, and none of them was a balance
+number. This is the same list as the ones above, and the same reason for making
+it: each looked like tuning and was wiring.
+
+**`playCampaign` hardcoded the era.** The state it built said `era: 'e1'` and
+`date: { year: 1948 }` in the literal, and `CampaignOptions` had no `era` field
+to override either. The flag set the seed, the cell heading and nothing else:
+916.04 coins sold at `--era=e1` against 913.79 at `--era=e2`, 400 runs each, which
+is seed noise. `era` is now the caller's choice, the year comes from
+`eras.<era>.startYear`, and `--era=e3` plays e1 → e2 → e3.
+
+**§6.1's opening debt was being written a second time.** `seedBoatNotes` dates
+the schedule from `state.date`, so every Era II family arrived carrying six
+_brand new_ 24-coin cambiali due from Summer 1959 — a family that had been paying
+off the boat for eleven years, handed the same fresh 144 coins it opened with. No
+measurement caught it, because the number it produced was plausible and the bot
+had no way to know the debt was new. A test asked for a loan's instalment and got
+a strike from an unrelated note. The notes are now seeded only in Era I.
+
+**§5.16's engine was never called.** `installEngine` existed since the engine
+rules were transcribed, rejected `e1`, and had no caller: §6.2's `e2_engine` beat
+was a story entry with nothing behind it. It is now a decision on the dawn of
+1959 — the bot's `quickRepairs` choosing between §5.16's two rows, the install
+costing days out of a six-day season, and the bank loan that §6.2 names.
+
+The `installDaysLeft` flag is what makes the days bite. The careful squero
+install is five days of a six-day spring (§5.1), and a purchase that only spent
+coins would be a purchase with no decision in it.
+
+## A term is not a cliff: "180 over 8 seasons"
+
+The first playable Era II run sailed **3 days out of 66**. The family crossed the
+handover with 32 coins, borrowed the shortfall, arrived at the yard with 180, paid
+180 and had 0 — and §5.12.2 charges 38 a season, so a dead net and no money to
+mend it is a terminal state no later decision reaches.
+
+Three readings, each fixed at the point the measurement named it:
+
+| what it was                | what the guide writes          | what it measured               |
+| -------------------------- | ------------------------------ | ------------------------------ |
+| loan for the shortfall     | "bank loan of 180"             | 3 sailed days of 66            |
+| paid whole at maturity     | "over 8 seasons"               | a cliff in a term's clothes    |
+| a strike for any shortfall | "pay cambiali due this season" | **0% of 109 borrowers repaid** |
+
+The loan is the whole 180 and the bank pays the yard; `Cambiale.instalments` is
+eight payments of 22.5; and a strike is a missed _payment_ rather than a missed
+note, so paying 20 of 22.5 is not a default and §5.12.5's 10% compounds on 2.5
+rather than on 180. After: **84.4% of cautious borrowers repay**. Era I's four
+§14.3 targets read 76.0 / 45.0 / 36.4 / +12.9 before and after.
+
+## What the engine bought, measured inside Era II
+
+With the transition playable, §5.16's section finally has an answer that is not a
+harness flag. Share of sailing days spent at `largo`, Era II only, 200 runs a bot:
+
+| bot      | with an engine | without one |
+| -------- | -------------- | ----------- |
+| greedy   | 57.4%          | 0.0%        |
+| pro      | 60.4%          | 0.0%        |
+| cautious | 0.0%           | 0.0%        |
+
+That is §5.16's arithmetic arriving end to end. `cautious` at 0.0% with an engine
+is `cautiousZone`: it goes to `mezzo` and does not use the reach it paid for.
+The engine costs too — condition 30.1 at era end, and §5.7.3's
+`max(0, (60 − engine)/100)` reads it every sortie.
+
+## One rule is wired and cannot bind
+
+§6.2's `fleet_prejudice` caps fleet reputation at 60 and lifts after three
+seasons. It is applied after the season's drift, counts only seasons it bit, and
+lifts with `e2_they_call_her_captain` and `p2_respect` kept. Measured: fleet
+reputation **50.00** in every bot, every run, and the cap holding for 12 of 12
+seasons without once biting.
+
+Nothing in the campaign raises fleet reputation. §5.12.3 step 7 drifts every
+faction 2 toward 50 and no other writer exists, so the fleet's opinion of a
+working boat is 50 forever and `p2_respect` is unreachable. The cap is correct
+and the number it caps is a constant — the same shape as a knob that governs
+something not there yet, which is what this file keeps finding.
 
 ## The sortie table is _not_ why Era I's cash gap fails
 

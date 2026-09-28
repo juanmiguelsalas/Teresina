@@ -77,6 +77,11 @@ interface ZonesFile {
 
 interface BalanceFile {
   season: { daysPerSeason: number; winterDays: number; seasons: string[]; epochYear: number }
+  eras: {
+    order: string[]
+    [era: string]: { label: string; startYear: number; years: number; next?: string } | string[]
+  }
+  era2: { prejudice: { fleetRepCap: number; seasonsAtCapToLift: number; promise: string } }
   day: {
     blocksPerDay: number
     dayDeckSize: number
@@ -482,6 +487,65 @@ if (firstDueIndex < 0) {
   }
 }
 
+// §6, the era table. `order` and `next` are two statements about the same
+// crossing and they are checked against each other here, because a table where
+// they disagree has two answers to "what comes after Era I" and a handover that
+// picks the wrong one is a campaign in an era the guide never described.
+//
+// A run's own boundary is `startYear + years`, and two eras whose spans
+// overlap on the calendar would mean the handover landed inside the era it was
+// supposed to leave. The interlude gap between them (§4.6 auto-simulates the
+// years in between) is what makes that check meaningful.
+for (const era of bal.eras.order) {
+  const row = bal.eras[era] as { label: string; startYear: number; years: number; next?: string }
+  if (typeof row !== 'object' || row === null) {
+    fail(`eras.${era}: declared in eras.order but has no row`)
+    continue
+  }
+  if (row.years < 1) fail(`eras.${era}.years: ${row.years} — an era a campaign cannot play`)
+  if (row.startYear < bal.season.epochYear) {
+    fail(`eras.${era}.startYear: ${row.startYear} is before the epoch year ${bal.season.epochYear}`)
+  }
+  const at = bal.eras.order.indexOf(era)
+  const following = bal.eras.order[at + 1]
+  if (at === bal.eras.order.length - 1) {
+    if (row.next !== undefined && bal.eras[row.next as string] === undefined) {
+      fail(`eras.${era}.next: "${row.next}" has no row in the era table`)
+    }
+  } else if (row.next !== following) {
+    fail(
+      `eras.${era}.next: "${row.next}" but eras.order puts ${following} after ${era}; ` +
+        `the handover would cross to an era the table does not reach`,
+    )
+  } else {
+    const nextRow = bal.eras[following as string] as { startYear: number; years: number }
+    if (row.startYear + row.years > nextRow.startYear) {
+      fail(
+        `eras.${era}: ${row.startYear}+${row.years}y ends in ` +
+          `${row.startYear + row.years}, which is inside ${following} (${nextRow.startYear}); ` +
+          `the two eras overlap on the calendar`,
+      )
+    }
+  }
+}
+
+// §6.2's prejudice cap, and the promise it belongs to. A cap of 0 would clamp
+// every family to nothing and a count of 0 seasons would lift it on the first
+// settlement, which is the same as not having a cap: both are numbers that
+// read as a rule and decide nothing.
+if (bal.era2.prejudice.fleetRepCap < 1) {
+  fail(
+    `era2.prejudice.fleetRepCap: ${bal.era2.prejudice.fleetRepCap} clamps the fleet's opinion to nothing`,
+  )
+}
+if (bal.era2.prejudice.seasonsAtCapToLift < 1) {
+  fail(
+    `era2.prejudice.seasonsAtCapToLift: ${bal.era2.prejudice.seasonsAtCapToLift} lifts the cap at the first settlement`,
+  )
+}
+if (!bal.era2.prejudice.promise)
+  fail('era2.prejudice.promise: §6.2 keeps the cap until this promise is kept')
+
 // --- balance ranges (§14.4) ------------------------------------------------
 //
 // Every tunable that the guide marks [TUNE], or that a campaign proved is
@@ -596,6 +660,15 @@ console.log(
   `  era I: opens on ${bal.era1.cash} coins and ${bal.era1.notes.count} cambiali of ` +
     `${bal.era1.notes.amount} (${bal.era1.notes.count * bal.era1.notes.amount} total), ` +
     `retired by settlement ${firstDueIndex + bal.era1.notes.count} of ${ERA1_SEASONS}`,
+)
+console.log(
+  `  eras: ${bal.eras.order
+    .map((e) => {
+      const row = bal.eras[e] as { startYear: number; years: number; next?: string }
+      return `${e} ${row.startYear}+${row.years}y${row.next ? ` -> ${row.next}` : ''}`
+    })
+    .join(', ')}` +
+    `   fleet cap ${bal.era2.prejudice.fleetRepCap} for ${bal.era2.prejudice.seasonsAtCapToLift} seasons`,
 )
 
 if (warnings.length) {

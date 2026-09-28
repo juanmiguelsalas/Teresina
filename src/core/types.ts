@@ -69,6 +69,17 @@ export interface Cambiale {
   dueInSeasons: number
   /** An explicit maturity, for a note that is part of a fixed schedule. */
   due?: { season: Season; year: number }
+  /**
+   * §5.16's "bank loan of 180 over 8 seasons": a note that is paid back a
+   * season at a time rather than all at once.
+   *
+   * It exists because "over 8 seasons" is a term and a term that matures in
+   * one payment is a cliff wearing a term's clothes. Paid whole, the engine
+   * loan takes every coin the family has in the spring of 1959 and leaves it
+   * unable to buy provisions: measured end to end, 3 of 66 days sailed. The
+   * guide's shape is 8 seasons, so the note is 8 payments.
+   */
+  instalments?: { seasons: number; paid: number }
   /** Interest applied per season while overdue (§5.12.3 step 4). */
   interestPerSeason: number
   /** Missed payments with this creditor. 3 strikes triggers seizure (§5.12.4). */

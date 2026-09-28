@@ -69,6 +69,39 @@ export const ERA1 = balance.era1
 /** §6.1 seeds the notes from Summer 1948; the JSON cannot narrow a string literal on its own. */
 export const FIRST_DUE_SEASON: Season = balance.era1.notes.firstDue as Season
 
+/**
+ * §6, the era table: which eras a campaign can cross, what year each opens in,
+ * how many of its years a run plays, and what comes after it.
+ *
+ * `order` is the crossing order and `next` is the edge, and they are two
+ * statements about the same thing. They exist separately because a run needs
+ * the order (era 3 after era 2) and a handover needs the edge (era 2 followed
+ * by era 3), and a table that only had one of them would make the other a
+ * search. `rules:check` fails if they disagree.
+ */
+export const ERAS = balance.eras
+export const ERA_ORDER: readonly EraId[] = balance.eras.order as EraId[]
+export const ERA2 = balance.era2
+export const ERA3 = balance.era3
+
+/** §6: the year an era opens in, which is also where a run of it starts. */
+export const eraStartYear = (era: EraId): number => {
+  const row = (ERAS as unknown as Record<string, { startYear: number } | undefined>)[era]
+  return row?.startYear ?? EPOCH_YEAR
+}
+
+/** §6: how many contiguous years of an era a campaign plays before handing over. */
+export const eraYears = (era: EraId): number => {
+  const row = (ERAS as unknown as Record<string, { years: number } | undefined>)[era]
+  return row?.years ?? 0
+}
+
+/** §6: the era after this one, or null at the end of the table. */
+export const nextEra = (era: EraId): EraId | null => {
+  const row = (ERAS as unknown as Record<string, { next?: string } | undefined>)[era]
+  return (row?.next as EraId | undefined) ?? null
+}
+
 /** §5.16: 1 coin a block at sea with the engine running. */
 export const FUEL_PER_BLOCK: number = balance.engine.fuelPerBlock
 
