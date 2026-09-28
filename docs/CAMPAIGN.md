@@ -364,8 +364,20 @@ to the sea table. A test feeds the judge ten in-scope sorties of 14 blocks and
 9 hauls and requires a FAIL, because a scope is a filter that says where the
 band applies and not one that rescues the verdict.
 
-**M1 passes.** §14.4 still wants three consecutive runs of 10,000 seeds before
-the layer closes, and that is the next thing to run.
+**M1 passes.** §14.4 wants three consecutive runs of 10,000 seeds, and it has
+them: 95.0% / 86.5% on `alpha`, 94.9% / 86.5% on `bravo`, 95.0% / 86.6% on
+`charlie`. Three bases, not one — three runs on a single base would prove the
+harness is deterministic, which it is and which is not the clause. 360,000
+sorties, 0.1 points of spread.
+
+**And the layer is still open**, because M1 is three deliverables and one of them
+is a target. The other two are the debug UI (`src/App.tsx`, 14 lines, never
+built) and a sea loop where **25.4% of sorties run past the 8-block day** §5.1
+writes — 3.3% at `sotto_costa`, 18.2% at `mezzo`, **54.8%** at `largo`, up to 19
+blocks, with 16.9% never getting home. The campaign has `MAX_DAY_ACTIONS`; the
+sea loop has nothing. The scope decision is not what hides this, but it is worth
+saying plainly: `sotto_costa` is green at 94.6% partly _because_ it is the water
+that stays inside the day.
 
 ### The overflow was a margin, not a missing guard
 

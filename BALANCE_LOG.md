@@ -11,10 +11,14 @@ npm run sim -- --era=e1 --bot=<bot> --runs=2000 --seed=base
 npm run sim -- --era=e2 --bot=all --runs=200 --seed=base   # e1 -> e2, the transition
 npm run sim -- --era=e3 --bot=cautious --runs=30 --seed=base # e1 -> e2 -> e3
 npm run sim -- --sea --runs=200
+npm run sim -- --sea --runs=10000 --seed=alpha   # §14.4 step 4
 ```
 
 §14.4 step 4 closes a layer only when its targets pass three consecutive runs of
-10,000 seeds. **No layer is closed.** Every entry here is a single measurement.
+10,000 seeds. **No layer is closed.** Every entry here is a single measurement —
+with one exception, recorded in "The sortie target passes three times" below:
+that target has now been run three times on three different seed bases and
+passed all three, and the reason the layer is still open is written there too.
 
 ---
 
@@ -978,6 +982,58 @@ to own and it is a guard, not a score.
 **The target can still fail.** A test feeds it ten `sotto_costa` sorties of 14
 blocks and 9 hauls and requires a FAIL: the scope is a filter that says where
 the band applies, not one that rescues the verdict.
+
+---
+
+## The sortie target passes three times, and the layer is still open
+
+`§14.4` step 4: _"A layer is closed only when its targets pass for 3
+consecutive runs of 10,000 seeds."_ Three runs, **three different seed bases** —
+three runs on one base would prove the harness is deterministic, which it is and
+which is not what the clause asks for.
+
+| seed base | sortie blocks 5–8   | sortie hauls 2–4    | verdict |
+| --------- | ------------------- | ------------------- | ------- |
+| `alpha`   | 38016/40000 (95.0%) | 34613/40000 (86.5%) | PASS    |
+| `bravo`   | 37948/40000 (94.9%) | 34608/40000 (86.5%) | PASS    |
+| `charlie` | 37985/40000 (95.0%) | 34627/40000 (86.6%) | PASS    |
+
+360,000 sorties, 12 cells a run. The spread across bases is 0.1 points on blocks
+and 0.1 on hauls, so the figure is a property of the sea table and not of a
+seed. The guard at 0.75 has 20 points of headroom on blocks and 11 on hauls.
+
+**That is the whole of what the clause asks for, and the layer is still open.**
+M1 is _"Layer 1 — Sea table: Weather, travel, hauls, catch, storms (core + sim +
+**debug UI**)"_, and two of the three are not done:
+
+**The debug UI does not exist.** `src/App.tsx` is 14 lines. §15 lists it as a
+deliverable of this milestone and it has never been built; the sea table has been
+reachable only through `npm run sim`.
+
+**A quarter of all sorties run past the end of the day.** §5.1 is "a day is at
+most 8 blocks", and measured over 120,000 sorties the distribution runs to 19:
+
+| zone          | mean blocks | past 8 blocks | stranded |
+| ------------- | ----------- | ------------- | -------- |
+| `sotto_costa` | 6.44        | 3.3%          | 5.7%     |
+| `mezzo`       | 7.07        | 18.2%         | 12.4%    |
+| `largo`       | 8.59        | **54.8%**     | 32.6%    |
+| all           | 7.40        | **25.4%**     | 16.9%    |
+
+The campaign has `MAX_DAY_ACTIONS` and the sea loop has no equivalent, so nothing
+stops a policy spending a day it does not have. It is worst where the water is
+far, which is the same arithmetic as everywhere else in this file: §5.3.3 charges
+the crossing, so a boat at `largo` spends 6 of its 8 blocks getting there and
+home before it has fished at all.
+
+**And this is the honest caveat on the scope decision.** The target is scoped to
+`sotto_costa`, and `sotto_costa` is green at 94.6% partly _because_ it is the
+water that stays inside the day — 3.3% overrun against `largo`'s 54.8%. The
+scope was right about what a sortie is; it is not a claim that the other water is
+healthy, and the overrun below is exactly the part of Layer 1 the scoped target
+cannot see. Scoping a target to where its band applies and treating the water
+outside the band as a different shape are two different acts, and the first one
+does not make the second one true.
 
 ---
 
