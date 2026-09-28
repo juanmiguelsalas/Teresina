@@ -179,6 +179,18 @@ interface RunRow {
   /** Seasons at or below §5.14's distrusted floor of 30. */
   seasonsDistrusted: number
   /**
+   * §5.14's pescheria column, measured on the same per-season series as the
+   * fleet's: a final value alone cannot say whether the counter's opinion ever
+   * reached the thresholds that price the advance and the −5% shave.
+   */
+  pescheriaRep: number
+  pescheriaRepMax: number
+  pescheriaRepMin: number
+  /** Seasons at or above the respected floor — the "advance limit 60" cell. */
+  seasonsPescheriaRespected: number
+  /** Seasons at or below the distrusted floor — no advance, −5% price. */
+  seasonsPescheriaDistrusted: number
+  /**
    * §6.2's `p2_respect`, as the run ended it.
    *
    * The promise was unreachable for as long as the fleet's opinion sat at
@@ -232,6 +244,11 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     fleetRepMin: 100,
     seasonsAtCap: 0,
     seasonsDistrusted: 0,
+    pescheriaRep: 0,
+    pescheriaRepMax: 0,
+    pescheriaRepMin: 100,
+    seasonsPescheriaRespected: 0,
+    seasonsPescheriaDistrusted: 0,
     promiseKept: false,
     aborted: '',
   }
@@ -296,6 +313,14 @@ function campaignRun(bot: BotId, i: number): RunRow {
     row.seasonsAtCap = reps.filter((v) => v >= ERA2.prejudice.fleetRepCap).length
     row.seasonsDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
     row.promiseKept = r.promises[ERA2.prejudice.promise] === 'kept'
+  }
+  {
+    const reps = r.seasons.map((s) => s.settlement.pescheriaRepAfter)
+    row.pescheriaRep = reps.length > 0 ? reps[reps.length - 1]! : 0
+    row.pescheriaRepMax = reps.length > 0 ? Math.max(...reps) : 0
+    row.pescheriaRepMin = reps.length > 0 ? Math.min(...reps) : 50
+    row.seasonsPescheriaRespected = reps.filter((v) => v >= REPUTATION.respectedFloor).length
+    row.seasonsPescheriaDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
   }
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
@@ -835,6 +860,10 @@ if (CAMPAIGN && ERA_CHAIN.length > 1) {
         `   at cap ${P(rows.filter((r) => r.seasonsAtCap > 0).length / Math.max(1, rows.length))}` +
         `   distrusted ${P(rows.filter((r) => r.seasonsDistrusted > 0).length / Math.max(1, rows.length))}` +
         `   p2_respect ${P(rows.filter((r) => r.promiseKept).length / Math.max(1, rows.length))}` +
+        `   pescheria rep ${f2(mean(rows.map((r) => r.pescheriaRep)))}` +
+        `   p.range ${f2(mean(rows.map((r) => r.pescheriaRepMin)))}-${f2(mean(rows.map((r) => r.pescheriaRepMax)))}` +
+        `   p.respected ${P(rows.filter((r) => r.seasonsPescheriaRespected > 0).length / Math.max(1, rows.length))}` +
+        `   p.distrusted ${P(rows.filter((r) => r.seasonsPescheriaDistrusted > 0).length / Math.max(1, rows.length))}` +
         `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
         (signed.length > 0
           ? `   loan repaid ${P(

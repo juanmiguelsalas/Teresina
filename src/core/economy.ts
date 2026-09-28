@@ -50,6 +50,12 @@ export interface SettlementReport {
   /** The fleet's opinion after step 7, for the summary §4.2.4 asks for. */
   fleetRepAfter: number
   /**
+   * The counter's opinion after step 7, on the same terms as `fleetRepAfter`:
+   * the harness records one number per season, and a column that only ever
+   * reports the final value cannot say whether the thresholds were ever met.
+   */
+  pescheriaRepAfter: number
+  /**
    * §5.14's squero column judged over the same season, for the same summary.
    *
    * The yard's opinion is not the fleet's wearing another name: it is earned at
@@ -59,6 +65,8 @@ export interface SettlementReport {
    * faction.
    */
   squero: YardStanding
+  /** §5.14's pescheria column over the same season, on the same terms. */
+  pescheria: CounterStanding
 }
 
 export interface SettlementLine {
@@ -172,6 +180,13 @@ export function creditLimit(state: GameState, creditor: string): number {
   const c = ECONOMY.credit
   switch (creditor) {
     case 'pescheria':
+      // §5.14's pescheria column: "Advance limit 60" when respected, "Advance
+      // unavailable" when distrusted. The distrusted half is the yard's "Credit
+      // 0" in the counter's handwriting: a wall, not a curve with a hedge.
+      if (state.reputation.pescheria <= REPUTATION.distrustedFloor) return 0
+      if (state.reputation.pescheria >= REPUTATION.respectedFloor) {
+        return c.pescheria.respectedLimit
+      }
       return c.pescheria.limit
     case 'squero':
       return Math.round(c.squero.limitBase + (state.reputation.squero / 2) * c.squero.limitPerRep)
@@ -332,6 +347,11 @@ export function settleSeason(
         // strike, §5.12.4's own consequence.
         state.flags.squeroStrikes = Number(state.flags.squeroStrikes ?? 0) + 1
       }
+      if (note.creditor === 'pescheria') {
+        // The counter keeps the same book: a missed anticipo is §5.12.4's
+        // strike, priced like the yard's because it is the same disappointment.
+        state.flags.pescheriaStrikes = Number(state.flags.pescheriaStrikes ?? 0) + 1
+      }
       emitted.push({ type: 'EVENT_FIRED', eventId: `note.missed.${note.creditor}` })
     } else if (missed > 0.01) {
       // Short, not default. It is still a strike on the record — the family did
@@ -345,6 +365,11 @@ export function settleSeason(
       // meeting that term is the whole of what §5.14's "credit limit up" is
       // made of.
       state.flags.squeroPaidNotes = Number(state.flags.squeroPaidNotes ?? 0) + 1
+    } else if (note.creditor === 'pescheria' && charge > 0.01) {
+      // §5.14's pescheria column, same lender's book as the yard's: the
+      // counter's opinion of a boat is how its anticipo was met. Settling one
+      // in full earns the season's tally; a miss takes the strike above.
+      state.flags.pescheriaPaidNotes = Number(state.flags.pescheriaPaidNotes ?? 0) + 1
     }
     if (note.instalments && note.amount > 0.01 && missed <= 0.01) {
       // Paid in full. The season counts only when the money actually moved.
@@ -408,11 +433,15 @@ export function settleSeason(
   // would make the drift a reward for having earned nothing.
   const standing = applyFleetStanding(state)
   const yard = applySqueroStanding(state)
+  const counter = applyPescheriaStanding(state)
   const parts = [
     standing.delta === 0
       ? null
       : `fleet ${standing.delta > 0 ? '+' : ''}${standing.delta} (${standing.reason})`,
     yard.delta === 0 ? null : `squero ${yard.delta > 0 ? '+' : ''}${yard.delta} (${yard.reason})`,
+    counter.delta === 0
+      ? null
+      : `pescheria ${counter.delta > 0 ? '+' : ''}${counter.delta} (${counter.reason})`,
   ].filter(Boolean)
   steps.push({
     step: 'reputation',
@@ -455,7 +484,9 @@ export function settleSeason(
     net: state.cash - before,
     fleet: standing,
     fleetRepAfter: state.reputation.fleet,
+    pescheriaRepAfter: state.reputation.pescheria,
     squero: yard,
+    pescheria: counter,
   }
 }
 
@@ -701,6 +732,68 @@ export function applySqueroStanding(state: GameState): YardStanding {
   return {
     delta,
     reason: parts.length > 0 ? parts.join(', ') : "nothing on the yard's book this season",
+  }
+}
+
+export interface CounterStanding {
+  delta: number
+  reason: string
+}
+
+/**
+ * §5.14's pescheria column, judged at the same step 7.
+ *
+ * The counter is two things to a family — §5.6's daily buyer and §5.12.4's
+ * other lender — and both leave a mark the guide connects:
+ *
+ * - §5.3.6 opens the market only "if arriving before the end of B7", and
+ *   §5.6.4 prices a crate held overnight at 0.7. The counter therefore sees
+ *   every sale at the top of its freshness table, and buying at day 0 is the
+ *   behaviour "fresh fish at honest prices" actually is. The gain is +1 per
+ *   fresh pescheria sale, capped at +3 — the small coin of a working
+ *   relationship, not a second score.
+ * - A market day that ended in a spoiled discard (§5.6.4) is waste the
+ *   counter watched happen. The loss is charged once for the season, not per
+ *   crate: §5.14 is an opinion, and a bad week is one bad week whether one
+ *   crate rotted or ten.
+ * - The anticipo is §5.12.4's table with the yard's: settled in full is +1
+ *   (capped with the fresh sales at +3), a miss is the strike at −5, a seizure
+ *   of a pescheria note is the guide's −10 via `applySeizures`.
+ *
+ * What deliberately earns nothing: selling more, selling dearer, or selling to
+ * the quay. A buyer does not owe the counter its surplus, and a rule that paid
+ * for volume would rank the bots by how much they catch — which is the
+ * customership mistake the squero's column already made once.
+ */
+export function applyPescheriaStanding(state: GameState): CounterStanding {
+  const freshSales = Number(state.flags.pescheriaFreshSales ?? 0)
+  const spoilage = Number(state.flags.pescheriaSpoilage ?? 0)
+  const paidNotes = Number(state.flags.pescheriaPaidNotes ?? 0)
+  const strikes = Number(state.flags.pescheriaStrikes ?? 0)
+
+  const gain = Math.min(
+    freshSales * REPUTATION.pescheriaFreshGain + paidNotes * REPUTATION.pescheriaPayGain,
+    REPUTATION.pescheriaGainMax,
+  )
+  const loss =
+    (spoilage > 0 ? REPUTATION.pescheriaSpoilLoss : 0) + strikes * REPUTATION.pescheriaStrikeLoss
+  const delta = gain - loss
+  const before = state.reputation.pescheria
+  state.reputation.pescheria = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  delete state.flags.pescheriaFreshSales
+  delete state.flags.pescheriaSpoilage
+  delete state.flags.pescheriaPaidNotes
+  delete state.flags.pescheriaStrikes
+
+  const parts: string[] = []
+  if (freshSales > 0) parts.push(`${freshSales} fresh sale${freshSales === 1 ? '' : 's'}`)
+  if (paidNotes > 0) parts.push(`${paidNotes} note${paidNotes === 1 ? '' : 's'} settled`)
+  if (spoilage > 0) parts.push(`${spoilage} spoiled discard${spoilage === 1 ? '' : 's'}`)
+  if (strikes > 0) parts.push(`${strikes} strike${strikes === 1 ? '' : 's'}`)
+  return {
+    delta,
+    reason: parts.length > 0 ? parts.join(', ') : "nothing on the counter's book this season",
   }
 }
 

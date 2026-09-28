@@ -1370,9 +1370,84 @@ narrowing, not of any reputation coefficient), `traditionalistHiVsGreedyHi`
 rarely visited in Era I — the standing travels at most a few points a season
 under the drift, and §5.12.4's strikes are the only writer that moves it far.
 Whether that is enough for a player to _feel_ priority at 70 is a question for
-the M4 land-day UI, where the quote is on screen. The four remaining factions
-(`pescheria`, `village`, `capitaneria`, `hoteliers`) are still pinned at 50, and
-`p2_respect` is measured but still not written to the save.
+the M4 land-day UI, where the quote is on screen. `pescheria` has since had its
+counter's book wired — see `reputation.pescheria` above — and the three
+remaining factions (`village`, `capitaneria`, `hoteliers`) are still pinned at
+50, as is `p2_respect`'s write to the save.
+
+---
+
+## `reputation.pescheria` — the counter's book is written at the market
+
+The third faction of §5.14, read the same way as the other two: the table gives
+the cells ("Advance limit 60; 1 free price-board peek per week" against "Advance
+unavailable; −5% price") and never says what produces them. The counter is two
+things to a family — §5.6's daily buyer and §5.12.4's other lender — and the
+guide connects one behaviour on each side:
+
+- **Gain, +1 per fresh sale, capped with anticipo settlements at +3**
+  (`pescheriaFreshGain`, `pescheriaPayGain`, `pescheriaGainMax`). §5.3.6 opens
+  the market only to the boat that arrives before the end of B7, and §5.6.4
+  prices a held crate at ×0.7, so a sale at day-0 freshness is what "fresh fish
+  at honest prices" actually is. A crate sold overnight is already cheaper in
+  coins — the counter's opinion is already expressed in its price — so it earns
+  no standing on top.
+- **Waste, −1 per season that ended in a spoiled discard**
+  (`pescheriaSpoilLoss`), charged once and not per crate. §5.14 is an opinion,
+  and a bad week is one bad week whether one crate rotted or ten. The first
+  draft multiplied the tally by the crate; the test that caught it is kept
+  (`charges waste once, whatever rotted`).
+- **Strike, −5** (`pescheriaStrikeLoss`) — a missed anticipo is §5.12.4's own
+  consequence, tallied at step 2 and spent at step 7 like the yard's. And a
+  **seizure, −10**, is the guide's explicit cell, already wired in
+  `applySeizures`.
+- **Nothing for volume.** Selling more, selling dearer, or selling to the quay
+  earns nothing, for the same reason the squero's first draft was falsified: a
+  rule that pays for volume ranks the bots by how much they catch, and a buyer
+  does not owe the counter its surplus.
+
+The cells were wired, not tuned. `creditLimit` returns the respected 60 at
+rep ≥ 70 and 0 at rep ≤ 30 — "Advance unavailable" is the yard's "Credit 0" in
+the counter's handwriting, a wall and not a curve with a hedge — with
+§5.12.4's 40 between. `pescheriaPriceModifier` shaves the −5% off the
+pescheria's own lines after §5.6.1's formula, so it can never disguise itself
+as one of the formula's factors; the ≥70 side of the price is the list itself,
+because the guide's respected rewards are the advance and the peek, not a price
+bonus. The free price-board peek needs the land-day UI (M4) and is declared
+rather than faked, and the advance's interest stays 0.1 — §5.12.4 prices the
+advance per season and says nothing about standing changing it.
+
+**Measured.** Era I, 200 runs a bot, seed `base`, reading the per-season series:
+`cautious` ends at 58.65 (range 50–64), `traditionalist` 59.08 (50–64),
+`greedy` 52.23 (50–60), `pro` 52.30 (50–60), `random` 50.00 (50–55). That
+ordering is the derivation made visible: the families that sell fresh climb six
+to nine points, the one that lets catch rot pays for it, and the bot that sells
+almost nothing stays where the drift holds it. Neither floor is reached in Era
+I by any bot. Era II (`--era=e2 --bot=all --runs=200 --seed=base`): `cautious`
+63.16 (range 52–66, respected in 30.0% of runs), `traditionalist` 63.41
+(39.0%), `greedy` 51.41 (0%), `pro` 51.38 (0%), `random` 50.00 (0%) — the
+respected cell (advance 60) is reached by exactly the bots the derivation says
+should reach it, and nobody is distrusted. Sea table untouched (94.5% / 85.1%),
+and the two chronic Era I failures are unchanged at 35.3% and +12.6, argued in
+their own entries.
+
+**One half of the book is wired but idle.** No bot takes a pescheria anticipo —
+`takeLoan` is called for the squero and the engine's bank only — so the strike,
+the settlement gain and both credit cells are exercised by unit tests and not
+by the campaigns; the measured movement above is all fresh sales and spoilage.
+The advance is the bots' next door, not this change's, and no synthetic
+settlement was written to make the ledger look lived-in: a test that writes its
+own flags measures the test.
+
+**Targets untouched, and untouched on purpose.** No §14.3 band moved, and the
+golden seeds hold exactly: `cautiousPaysAllNotes` 74.5%,
+`greedySinksAtLeastOnce` 40.0%. The standing rides on top of §5.12.3's +2 drift
+like the fleet's and the yard's, and the price shave is a small fraction of one
+buyer's share of a season's gross — its cash effect is below the run-to-run
+spread of the sim, which is the honest description of a rule priced as a slight
+discount. The harness now reports the counter's rep per season beside the
+fleet's (`pescheria rep`, `p.respected`, `p.distrusted`), so the next entry
+does not have to probe for it.
 
 ---
 
@@ -1405,7 +1480,8 @@ a constant. The fleet's respect now comes from §5.2.4.3's escorts and §5.5.3's
 release share, measured from 50 to past 70 across fifty-five years, and the cap
 bites in 86.7% of `cautious` runs by Era III. The other four factions of §5.14
 are still where this paragraph leaves the fleet; `squero` has since had its
-gain, its strike and both §5.14 cells wired — see `reputation.squero` above.
+gain, its strike and both §5.14 cells wired — see `reputation.squero` above,
+and `pescheria` its counter's book — see `reputation.pescheria` above.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

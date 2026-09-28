@@ -434,6 +434,12 @@
     "squeroPayGainMax": 3,
     "squeroStrikeLoss": 5,
     "squeroSeizureLoss": 10,
+    "pescheriaFreshGain": 1,
+    "pescheriaPayGain": 1,
+    "pescheriaGainMax": 3,
+    "pescheriaSpoilLoss": 1,
+    "pescheriaStrikeLoss": 5,
+    "$pescheriaNote": "§5.14's pescheria column, read the way the squero's was read - from what the guide connects, not from what would be nice. The counter is §5.6's daily buyer and §5.12.4's other lender, and both leave a mark: a fresh sale (a crate sold at §5.6.4 day 0, which is what arriving before B7 and selling the same day is) earns +1, capped with anticipo settlements at +3; a season whose market days ended in a spoiled discard is -1 once, not per crate (an opinion about waste, not an invoice); a missed anticipo is the strike at -5; a pescheria seizure is the guide's explicit -10. Selling more, dearer or to the quay earns nothing - a buyer does not owe the counter its surplus, and a rule that paid for volume would rank the bots by catch. The respected advance (60) and distrusted wall (0) live in economy.credit.pescheria; the -5% price lives in market.pescheriaDistrustedPrice. The '1 free price-board peek per week' needs the land-day UI (M4) and is declared rather than faked; the advance interest stays 0.1 because §5.12.4's table prices the advance per season and says nothing about standing changing it.",
     "$squeroNote": "§5.14's squero column, read the way §5.8 reads the yard: as a lender. The guide gives the effects (credit limit up, priority at 70; 'Credit 0' and slower work at 30) and never says what produces them; the connection it does draw is §5.8's own - credit is 'as a cambiale due next season', so the yard's opinion of a boat is formed by how those cambiali were met. Gains are tallied at §5.12.3 step 2, one per squero note settled in full that season (capped at 3), because a family that borrows and settles is exactly the one 'credit limit up' is written for; cash on the counter earns nothing, since §5.8's price table has no opinion about who is paying. Losses: a missed squero payment is §5.12.4's strike at 5 - a fifth of the seizure's explicit 'Creditor reputation -10', because a strike is a disappointment and a seizure is the yard's work taken for nothing. Measured (BALANCE_LOG.md): the deltas ride on top of §5.12.3's +2 drift, so the standing only travels on a sustained verdict; greedy's strikes and settlements nearly cancel and it stays near 50, which means the distrusted cell is a door for the truly deadbeat, not a tax on the occasional miss."
   },
   "market": {
@@ -494,11 +500,13 @@
     },
     "freshnessSpoiledAt": 3,
     "spoiledMorale": -1,
+    "pescheriaDistrustedPrice": -0.05,
     "buyers": {
       "pescheria": {
         "modifier": 1.0,
         "limitPerDay": -1,
-        "minVillageRep": 0
+        "minVillageRep": 0,
+        "$repNote": "§5.14's pescheria column, on the price side: the distrusted −5% is applied by market.pescheriaPriceModifier after §5.6.1's formula, so it can never disguise itself as one of the formula's factors. The ≥70 side of the price is the list itself — the guide's respected rewards are the advance and the peek, not a price bonus."
       },
       "quay": {
         "modifier": 1.25,
@@ -575,6 +583,7 @@
     "credit": {
       "pescheria": {
         "limit": 40,
+        "respectedLimit": 60,
         "interest": 0.1
       },
       "squero": {

@@ -21,13 +21,19 @@
 import { describe, expect, it } from 'vitest'
 import { ERA2, REPUTATION, RECOGNITION } from '../../src/core/balance.js'
 import { createCampaignState } from '../../src/core/campaign/campaign.js'
+import { pescheriaPriceModifier, sellAll } from '../../src/core/market.js'
 import {
   applyFleetStanding,
   applySqueroStanding,
+  applyPescheriaStanding,
+  creditLimit,
   settleSeason,
   takeLoan,
   fleetGainMultiplier,
 } from '../../src/core/economy.js'
+import { ECONOMY, MARKET } from '../../src/core/balance.js'
+import type { SaleResult } from '../../src/core/market.js'
+import { dayStreams } from '../../src/core/rng.js'
 import { escortChance } from '../../src/core/sea/fleet.js'
 import { capFleetReputation } from '../../src/core/campaign/handover.js'
 import { creditLimitFor, dayModifierFor, quoteRepair } from '../../src/core/squero.js'
@@ -443,5 +449,129 @@ describe("§5.12.3: the yard's opinion is earned the way the season is played", 
     })
     expect(lent).not.toBeNull()
     expect(s.notes.filter((n) => n.creditor === 'squero').length).toBe(1)
+  })
+})
+
+describe("§5.14: the pescheria keeps the counter's book", () => {
+  it("pays for fresh fish, and caps the season's goodwill", () => {
+    const one = applyPescheriaStanding(
+      Object.assign(state(), { flags: { pescheriaFreshSales: 1 } }),
+    )
+    const many = applyPescheriaStanding(
+      Object.assign(state(), { flags: { pescheriaFreshSales: 9 } }),
+    )
+    expect(one.delta).toBe(REPUTATION.pescheriaFreshGain)
+    expect(many.delta).toBe(REPUTATION.pescheriaGainMax)
+    expect(many.delta).toBeGreaterThan(one.delta)
+    // Settling an anticipo rides the same cap: one lender's book, one season.
+    const notes = applyPescheriaStanding(
+      Object.assign(state(), { flags: { pescheriaFreshSales: 2, pescheriaPaidNotes: 5 } }),
+    )
+    expect(notes.delta).toBe(REPUTATION.pescheriaGainMax)
+  })
+
+  it('charges waste once, whatever rotted', () => {
+    // §5.6.4's discard is an opinion about waste, not an invoice per crate.
+    const one = applyPescheriaStanding(Object.assign(state(), { flags: { pescheriaSpoilage: 1 } }))
+    const ten = applyPescheriaStanding(Object.assign(state(), { flags: { pescheriaSpoilage: 10 } }))
+    expect(one.delta).toBe(-REPUTATION.pescheriaSpoilLoss)
+    expect(ten.delta).toBe(one.delta)
+  })
+
+  it('charges the strike, and a strike outweighs the capped season', () => {
+    const struck = applyPescheriaStanding(
+      Object.assign(state(), { flags: { pescheriaStrikes: 1 } }),
+    )
+    expect(struck.delta).toBe(-REPUTATION.pescheriaStrikeLoss)
+    const mixed = applyPescheriaStanding(
+      Object.assign(state(), { flags: { pescheriaFreshSales: 9, pescheriaStrikes: 1 } }),
+    )
+    expect(mixed.delta).toBeLessThan(0)
+  })
+
+  it('spends the tallies, and drifts when the book is empty', () => {
+    const s = Object.assign(state(), { flags: { pescheriaFreshSales: 2 } })
+    applyPescheriaStanding(s)
+    for (const key of [
+      'pescheriaFreshSales',
+      'pescheriaSpoilage',
+      'pescheriaPaidNotes',
+      'pescheriaStrikes',
+    ]) {
+      expect(s.flags[key]).toBeUndefined()
+    }
+    expect(applyPescheriaStanding(s).delta).toBe(0)
+  })
+
+  it('stays inside the 0-100 the table is built on', () => {
+    const low = Object.assign(state(), { flags: { pescheriaStrikes: 4 } })
+    low.reputation.pescheria = 3
+    applyPescheriaStanding(low)
+    expect(low.reputation.pescheria).toBe(REPUTATION.bounds.min)
+
+    const high = Object.assign(state(), { flags: { pescheriaFreshSales: 9 } })
+    high.reputation.pescheria = 97
+    applyPescheriaStanding(high)
+    expect(high.reputation.pescheria).toBe(REPUTATION.bounds.max)
+  })
+
+  it('advances 60 when respected and nothing when distrusted, on the same 40 between', () => {
+    // §5.14's table against §5.12.4's row: the advance is a standing rule, not
+    // a curve. The distrusted half is the yard's "Credit 0" in the counter's
+    // handwriting.
+    const s = state()
+    s.reputation.pescheria = REPUTATION.respectedFloor
+    expect(creditLimit(s, 'pescheria')).toBe(ECONOMY.credit.pescheria.respectedLimit)
+    s.reputation.pescheria = REPUTATION.distrustedFloor
+    expect(creditLimit(s, 'pescheria')).toBe(0)
+    s.reputation.pescheria = REPUTATION.distrustedFloor + 1
+    expect(creditLimit(s, 'pescheria')).toBe(ECONOMY.credit.pescheria.limit)
+    s.reputation.pescheria = REPUTATION.respectedFloor - 1
+    expect(creditLimit(s, 'pescheria')).toBe(ECONOMY.credit.pescheria.limit)
+  })
+
+  it("shaves five percent off the counter's own coins, and only there", () => {
+    expect(pescheriaPriceModifier(REPUTATION.distrustedFloor)).toBe(
+      1 + MARKET.pescheriaDistrustedPrice,
+    )
+    expect(pescheriaPriceModifier(REPUTATION.distrustedFloor + 1)).toBe(1)
+    expect(pescheriaPriceModifier(REPUTATION.respectedFloor)).toBe(1)
+  })
+
+  it('pays the shaved price in a sale, and the list price when trusted', () => {
+    // One crate through the whole pipeline: the distrusted family sells at the
+    // shaved price, the trusted one at the list.
+    const makeSale = (rep: number): SaleResult => {
+      const s = state()
+      s.catchStore = [
+        {
+          cardId: 'c1',
+          species: 'mixed_fish',
+          size: 'M',
+          value: 2,
+          caughtOn: { year: 1948, season: 'spring', day: 1 },
+          freshness: 0,
+          sold: false,
+        },
+      ]
+      return sellAll(s, {
+        era: s.era,
+        season: 'spring',
+        supply: { coastal: 1, pelagic: 1, offshore: 1 },
+        iceBox: false,
+        beforeMarket: true,
+        villageRep: 50,
+        pescheriaRep: rep,
+        rng: dayStreams('pescheria-price', 0).market,
+      })
+    }
+    const distrusted = makeSale(REPUTATION.distrustedFloor)
+    const trusted = makeSale(REPUTATION.distrustedFloor + 1)
+    expect(trusted.lines[0]?.buyer).toBe('pescheria')
+    expect(distrusted.lines[0]?.coins).toBeLessThan(trusted.lines[0]!.coins)
+    expect(distrusted.lines[0]!.coins).toBeCloseTo(
+      Math.round(trusted.lines[0]!.coins * (1 + MARKET.pescheriaDistrustedPrice) * 10) / 10,
+      5,
+    )
   })
 })

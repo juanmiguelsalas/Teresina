@@ -51,7 +51,7 @@ import type {
 } from '../types.js'
 import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../sea/sortie.js'
 import { ZONES } from '../sea/catch.js'
-import { sellAll, isSpoiled } from '../market.js'
+import { sellAll, isSpoiled, daysSince } from '../market.js'
 import {
   advanceSeason,
   boatDebtDue,
@@ -563,10 +563,29 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
         iceBox: state.boat.hasIceBox,
         beforeMarket: marketOpen,
         villageRep: state.reputation.village,
+        pescheriaRep: state.reputation.pescheria,
         rng: streams.market,
       })
       record.soldCoins = sale.coins
       seasonEarned += sale.coins
+      // §5.14's pescheria tally: what the counter bought, in crates that were
+      // still worth full freshness when it bought them (§5.6.4 day 0). A crate
+      // held overnight sold at ×0.7 or worse, which is the counter's opinion
+      // already expressed in coins, so it earns no standing on top.
+      for (const line of sale.lines) {
+        if (line.buyer === 'pescheria') {
+          const crate = state.catchStore.find((c) => c.cardId === line.crateId)
+          if (crate && daysSince(crate, state.date) === 0) {
+            addSeasonTally(state, 'pescheriaFreshSales', 1)
+          }
+        }
+      }
+      if (sale.spoiled.length > 0) {
+        // §5.6.4's discard is the waste the counter watches rot through its
+        // wall: one entry per day it watched waste happen, whether one crate
+        // rotted or ten — the standing charges the season once, not per crate.
+        addSeasonTally(state, 'pescheriaSpoilage', 1)
+      }
     }
 
     // The day is closed: the sale has been paid, so this is the money the

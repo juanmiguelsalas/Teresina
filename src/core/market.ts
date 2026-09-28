@@ -13,6 +13,7 @@
 import {
   CATCH as CATCH_TUNING,
   MARKET,
+  REPUTATION,
   buyerLimit,
   buyerModifier,
   demand,
@@ -158,6 +159,8 @@ export interface SaleOptions {
   iceBox: boolean
   beforeMarket: boolean
   villageRep: number
+  /** §5.14: the pescheria's opinion of this boat, for the distrusted −5%. */
+  pescheriaRep: number
   /** The `market` stream. Unused today; see the note in sellAll. */
   rng: Rng
 }
@@ -246,6 +249,11 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
     let placed = false
     for (const option of best) {
       if (remaining(option.buyer) < 1) continue
+      // §5.14's distrusted cell, applied to the pescheria's own coins after
+      // the formula has priced the crate. Every other buyer pays the list.
+      const standing =
+        option.buyer === 'pescheria' ? pescheriaPriceModifier(options.pescheriaRep) : 1
+      const paid = option.buyer === 'pescheria' ? roundCrate(option.price * standing) : option.price
       // A buyer at the list price is not worth more than a premium buyer
       // further down the list, but a premium buyer that cannot be used is.
       take(option.buyer)
@@ -253,10 +261,10 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
       result.lines.push({
         crateId: crate.cardId,
         buyer: option.buyer,
-        coins: option.price,
+        coins: paid,
         breakdown: option.breakdown,
       })
-      result.coins += option.price
+      result.coins += paid
       placed = true
       break
     }
@@ -306,6 +314,20 @@ const MARKET_MIN_REP: Record<BuyerId, number> = {
   trattoria: 40,
   hotel: 0,
   wholesaler: 0,
+}
+
+/**
+ * §5.14's pescheria column, read as the price of the counter.
+ *
+ * "−5% price" at or below 30 is not a discount the counter grants, it is the
+ * price the counter pays a family it has stopped trusting — the few coins the
+ * master shaves off the list because the family's word no longer covers a
+ * crate. It is applied after the formula, so it can never disguise itself as
+ * one of §5.6.1's factors: a crate priced by `cratePrice` reads the table, and
+ * the standing reads the family.
+ */
+export function pescheriaPriceModifier(pescheriaRep: number): number {
+  return pescheriaRep <= REPUTATION.distrustedFloor ? 1 + MARKET.pescheriaDistrustedPrice : 1
 }
 
 export { CATCH_TUNING }

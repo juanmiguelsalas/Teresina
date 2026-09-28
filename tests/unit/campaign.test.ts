@@ -159,6 +159,7 @@ describe('the money a catch actually earns', () => {
       iceBox: false,
       beforeMarket: true,
       villageRep: 50,
+      pescheriaRep: 50,
       rng: dayStreams('probe', 0).market,
     })
     expect(sale.coins).toBeGreaterThan(0)
