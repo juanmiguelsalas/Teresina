@@ -10,7 +10,16 @@
  * compounds. Following it in a different order would quietly change who gets
  * seized, and that is the target §14.3 measures.
  */
-import { BANK, BOAT, ECONOMY, fleetPressure, livingCost, wearPerSeasonIdle } from './balance.js'
+import {
+  BANK,
+  BOAT,
+  ECONOMY,
+  RECOGNITION,
+  REPUTATION,
+  fleetPressure,
+  livingCost,
+  wearPerSeasonIdle,
+} from './balance.js'
 import type { Cambiale, ComponentId, EmittedEvent, EraId, GameState, Season } from './types.js'
 
 export interface SettlementReport {
@@ -28,6 +37,18 @@ export interface SettlementReport {
   seized: boolean
   bankAfter: Record<string, number>
   net: number
+  /**
+   * §5.14: what the season did to the fleet's opinion, and why.
+   *
+   * §4.2.4 lists "reputation changes" among the things the season summary shows
+   * and there was nothing to show: the number drifted 2 toward 50 forever and
+   * that was the whole of it. Carried on the report rather than recomputed by
+   * the view, because the tally that produced it is spent at step 7 and a
+   * summary that had to guess would be a summary that guessed.
+   */
+  fleet: FleetStanding
+  /** The fleet's opinion after step 7, for the summary §4.2.4 asks for. */
+  fleetRepAfter: number
 }
 
 export interface SettlementLine {
@@ -359,10 +380,31 @@ export function settleSeason(
     const value = state.reputation[faction]
     state.reputation[faction] = value < 50 ? Math.min(50, value + 2) : Math.max(50, value - 2)
   }
-  steps.push({ step: 'reputation', amount: 0, detail: 'each faction 2 toward 50' })
+  // …and the fleet's opinion of this boat is judged before the forgetting, not
+  // after. A season is what the fleet did with you in it; the drift is the world
+  // going back to normal once it is over. Running them the other way round
+  // would make the drift a reward for having earned nothing.
+  const standing = applyFleetStanding(state)
+  steps.push({
+    step: 'reputation',
+    amount: 0,
+    detail:
+      standing.delta === 0
+        ? 'each faction 2 toward 50'
+        : `each faction 2 toward 50; fleet ${standing.delta > 0 ? '+' : ''}${standing.delta} (${standing.reason})`,
+  })
 
   // 8. Family morale. No event engine yet, so this is the check and nothing else.
   steps.push({ step: 'morale', amount: 0, detail: `morale ${state.family.morale}` })
+
+  // §5.9.3's "Season decay". It sits here rather than at step 7 because it is
+  // the same forgetting the reputation drift is: the season ends, and both the
+  // fleet's opinion of you and the town's memory of your sails are two points
+  // closer to nothing. Written next to the drift it is also legible next to it
+  // — a boat that sails four `mezzo` days and loses two of them to the season
+  // decay is exactly the boat §5.9.3's table is describing.
+  const forgotten = RECOGNITION.seasonDecay
+  state.recognition = Math.max(0, state.recognition - forgotten)
 
   // 9. Seizure, which is the consequence of step 2's strikes.
   const seized = applySeizures(state, emitted)
@@ -382,6 +424,8 @@ export function settleSeason(
     seized,
     bankAfter,
     net: state.cash - before,
+    fleet: standing,
+    fleetRepAfter: state.reputation.fleet,
   }
 }
 
@@ -460,6 +504,18 @@ export function updateBanks(state: GameState, season: Season): Record<string, nu
     releaseShareThisSeason(state) >= BANK.practiceReleaseShare
   const effectivePressure = practice ? pressure + BANK.practicePressureBonus : pressure
 
+  // §5.5.3's gate is answered here and the season's small-fish tallies are
+  // spent at the end of this function, so step 7 cannot ask the same question
+  // again. The answer is what the fleet's standing is built on: a season that
+  // released the share is a season the fleet saw the practice happen.
+  //
+  // The *behaviour* is what is recorded, not the gate. The gate also asks
+  // whether the fleet already respects this boat, and a reputation that can
+  // only be earned by already being respected is a number that can only go
+  // down — §5.5.3's 70 would be unreachable by construction, and so would
+  // §6.2's promise of lifting a cap that needs the number to rise.
+  state.flags.fleetSharedThisSeason = releaseShareThisSeason(state) >= BANK.practiceReleaseShare
+
   const net = (state.flags.playerBankNet ?? {}) as Record<string, number>
   const out: Record<string, number> = {}
 
@@ -493,6 +549,97 @@ function releaseShareThisSeason(state: GameState): number {
   const kept = Number(state.flags.smallKept ?? 0)
   const total = released + kept
   return total > 0 ? released / total : 0
+}
+
+export interface FleetStanding {
+  /** What the season did to the fleet's opinion, before the drift's forgetting. */
+  delta: number
+  /** The gains, the losses, and the multiplier, printed into the season log. */
+  reason: string
+}
+
+/**
+ * §5.14: what one season did to the fleet's opinion of this boat.
+ *
+ * The guide gives the thresholds and the effects and never says what produces
+ * a gain, so the two connections it does draw are the whole of it. An escort
+ * of §5.2.4.3 is the fleet choosing to put a second hull beside this one in a
+ * storm, and §5.5.3's release share is the behaviour §5.5.3 says the fleet
+ * adopts when enough of it watches. The losses are the same sentence backwards:
+ * a boat the fleet had to look after in the dark is a boat it stops vouching
+ * for, and §5.14's distrusted column — no escorts — is what that looks like
+ * when it compounds.
+ *
+ * Gains are multiplied by §5.9.3's `0.5 + recognition / 200` and losses are
+ * not. That asymmetry is the guide's word ("gains") and it is the difference
+ * between reputation and fame: being widely known should make the fleet warmer
+ * towards you, and it should not make them look away a little less when you
+ * come in at two in the morning with the boat full.
+ *
+ * The per-season caps are what keep a single storm from being worth a decade.
+ * Without them a rough autumn is a permanent promotion, and the number stops
+ * describing an opinion and starts describing the weather.
+ */
+export function applyFleetStanding(state: GameState): FleetStanding {
+  const escorts = Number(state.flags.fleetEscorts ?? 0)
+  const nights = Number(state.flags.fleetNightsAtSea ?? 0)
+  const strandings = Number(state.flags.fleetStrandings ?? 0)
+  const sinkings = Number(state.flags.fleetSinkings ?? 0)
+  const shared = state.flags.fleetSharedThisSeason === true
+
+  const escortGain = Math.min(escorts * REPUTATION.escortGain, REPUTATION.escortGainMax)
+  const rawGain = escortGain + (shared ? REPUTATION.practiceGain : 0)
+  const multiplier = fleetGainMultiplier(state)
+  const gain = Math.round(rawGain * multiplier)
+  const uncapped =
+    Math.min(nights * REPUTATION.nightAtSeaLoss, REPUTATION.nightAtSeaLossMax) +
+    strandings * REPUTATION.strandingLoss +
+    sinkings * REPUTATION.sinkingLoss
+  // The season's total loss is capped as well as each of its terms. A boat
+  // that strands four days in a row has already paid for it four times over in
+  // the simulation — the lost day, the catch that spoiled, the gear — and §5.14
+  // is an opinion, not a second invoice.
+  const loss = Math.min(uncapped, REPUTATION.lossMax)
+
+  const delta = gain - loss
+  const before = state.reputation.fleet
+  state.reputation.fleet = clamp(before + delta, REPUTATION.bounds.min, REPUTATION.bounds.max)
+
+  // The season's tally is spent with it, in the same spirit as the small-fish
+  // counters: a number that survives a settlement is a number that is
+  // counted twice.
+  delete state.flags.fleetEscorts
+  delete state.flags.fleetNightsAtSea
+  delete state.flags.fleetStrandings
+  delete state.flags.fleetSinkings
+  delete state.flags.fleetSharedThisSeason
+
+  const parts: string[] = []
+  if (escortGain > 0) parts.push(`${escorts} escort${escorts === 1 ? '' : 's'}`)
+  if (shared) parts.push('§5.5.3 release share')
+  if (gain > 0) parts.push(`x${multiplier.toFixed(2)} recognition`)
+  if (loss > 0) {
+    const lost: string[] = []
+    if (nights > 0) lost.push(`${nights} night${nights === 1 ? '' : 's'} at sea`)
+    if (strandings > 0) lost.push(`${strandings} stranding${strandings === 1 ? '' : 's'}`)
+    if (sinkings > 0) lost.push(`${sinkings} sinking${sinkings === 1 ? '' : 's'}`)
+    parts.push(`−${loss} for ${lost.join(', ')}`)
+  }
+  return {
+    delta,
+    reason: parts.length > 0 ? parts.join(', ') : 'nothing the fleet had an opinion about',
+  }
+}
+
+/**
+ * §5.9.3: "fleet reputation gains x (0.5 + recognition / 200)", and §5.9.4's
+ * `assunta_penelo` adds a fifth to the gain for carrying the *Assunta*'s vane.
+ */
+export function fleetGainMultiplier(state: GameState): number {
+  const m = REPUTATION.gainMultiplier
+  const raw = m.base + state.recognition / m.recognitionDivisor
+  const penelo = (state.knowledge?.owner ?? []).includes('assunta_penelo') ? m.assuntaPenelo : 0
+  return Math.max(m.min, raw + penelo)
 }
 
 function summarise(banks: Record<string, number>): string {

@@ -10,7 +10,7 @@
  * 7. That population is a function of the era and nothing else, so it is built
  * deterministically; only the per-day noise is random.
  */
-import { FLEET, fleetSize } from '../balance.js'
+import { FLEET, REPUTATION, fleetSize } from '../balance.js'
 import type { Rng } from '../rng.js'
 import type { BankGroup, EraId, FleetSignal } from '../types.js'
 import { cardOf, type WeatherCard } from './weather.js'
@@ -157,6 +157,12 @@ export function escortChance(input: {
   paired: boolean
 }): number {
   if (input.paired) return 1
+  // §5.14's distrusted column: "No escorts". The scaling below already makes an
+  // escort unlikely at 30 and impossible at 0, but "unlikely" is not the rule —
+  // a fleet that mocks the practice does not put a second hull beside a boat it
+  // is mocking, and a continuous curve cannot say that. It was harmless while
+  // reputation could not move; now it can, and this is where the floor bites.
+  if (input.fleetRep <= REPUTATION.distrustedFloor) return 0
   return clamp(
     input.ratio *
       (FLEET.escort.base + input.fleetRep / FLEET.escort.repDivisor) *

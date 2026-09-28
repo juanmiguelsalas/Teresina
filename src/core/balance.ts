@@ -57,6 +57,30 @@ export const ZONE_TUNING = balance.zones
 export const STAMINA = balance.stamina
 export const PROVISIONS = balance.provisions
 export const FLEET = balance.fleet
+
+/**
+ * §5.9.3: what a sortie is worth to the fleet's memory of you, and what the
+ * world forgets by the end of a season.
+ *
+ * The multiplier on fleet reputation gains lives in `REPUTATION` and reads this
+ * number, so the two sections are one system: recognition is the lever, fleet
+ * reputation is what it moves.
+ */
+export const RECOGNITION = balance.recognition
+
+/**
+ * §5.14 and §5.5.3: how the fleet's opinion of one boat moves over a season.
+ *
+ * The guide tabulates the thresholds (70 respected, 30 distrusted) and the
+ * effects of each, and says at §5.9.3 that recognition multiplies "fleet
+ * reputation gains" - so it knows gains exist without saying what produces one.
+ * This is that half, and it is built from the two connections the guide does
+ * draw: an escort of §5.2.4.3, which is the fleet choosing to sail with this
+ * boat, and the release share of §5.5.3, which is the behaviour §5.5.3 says
+ * the fleet adopts.
+ */
+export const REPUTATION = balance.reputation
+
 export const MARKET = balance.market
 export const ECONOMY = balance.economy
 export const BANK = balance.bank

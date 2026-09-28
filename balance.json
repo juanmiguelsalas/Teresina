@@ -16,8 +16,17 @@
       "gear": 90,
       "engine": 100
     },
-    "hi": { "hull": 100, "rigging": 100, "sails": 100, "paint": 100 },
-    "banks": { "coastal": 85, "pelagic": 80, "offshore": 85 },
+    "hi": {
+      "hull": 100,
+      "rigging": 100,
+      "sails": 100,
+      "paint": 100
+    },
+    "banks": {
+      "coastal": 85,
+      "pelagic": 80,
+      "offshore": 85
+    },
     "reputation": {
       "fleet": 50,
       "squero": 50,
@@ -26,16 +35,45 @@
       "capitaneria": 50,
       "hoteliers": 50
     },
-    "notes": { "count": 6, "amount": 24, "creditor": "family", "firstDue": "summer" }
+    "notes": {
+      "count": 6,
+      "amount": 24,
+      "creditor": "family",
+      "firstDue": "summer"
+    }
   },
   "eras": {
     "$note": "§6. Each era opens in a calendar year and plays `years` of it before the handover. The chapter-years the guide lists (1948, 1952, 1956) are four apart because the interludes between them are not played - §4.6 auto-simulates those - so a run plays `years` contiguous years from `startYear` and the handover jumps the calendar forward to the next era's `startYear`. `order` is what a campaign crosses and `next` is the edge a handover takes; `rules:check` fails if they disagree, and fails if an era's span reaches into the era after it. `e4` and `epilogue` have rows and are not in `order` because the era sections this milestone builds are e1 to e3; the rows exist so `e3.next` is a name the table can resolve rather than a string pointing at nothing.",
     "order": ["e1", "e2", "e3", "e4"],
-    "e1": { "label": "Era I - Senza Motore", "startYear": 1948, "years": 3, "next": "e2" },
-    "e2": { "label": "Era II - Motore", "startYear": 1959, "years": 3, "next": "e3" },
-    "e3": { "label": "Era III - Hotel", "startYear": 1972, "years": 3, "next": "e4" },
-    "e4": { "label": "Era IV - Vongolara", "startYear": 1983, "years": 3, "next": "epilogue" },
-    "epilogue": { "label": "Epilogue", "startYear": 1990, "years": 1 }
+    "e1": {
+      "label": "Era I - Senza Motore",
+      "startYear": 1948,
+      "years": 3,
+      "next": "e2"
+    },
+    "e2": {
+      "label": "Era II - Motore",
+      "startYear": 1959,
+      "years": 3,
+      "next": "e3"
+    },
+    "e3": {
+      "label": "Era III - Hotel",
+      "startYear": 1972,
+      "years": 3,
+      "next": "e4"
+    },
+    "e4": {
+      "label": "Era IV - Vongolara",
+      "startYear": 1983,
+      "years": 3,
+      "next": "epilogue"
+    },
+    "epilogue": {
+      "label": "Epilogue",
+      "startYear": 1990,
+      "years": 1
+    }
   },
   "era2": {
     "$note": "§6.2 'Starting state (Spring 1959)' writes 'Carried over from Era I, plus: fleet reputation capped at 60'. That is a delta on the era it inherits, not a second opening position, so this section holds only what changes and `carryOver` says which state it is a delta on. A cold start of Era II - what `--era=e2` measures - is therefore Era I's opening position with these applied, which is the same state a handover from Era I would arrive at. Transcribing a second full starting state here would be a second set of numbers to keep in sync and a way for the two to disagree.",
@@ -364,6 +402,35 @@
       "base": 0.5
     }
   },
+  "recognition": {
+    "$note": "§5.9.3, the rows that exist yet. 'Sortie in mezzo/largo / sotto_costa' and 'Season decay' are wired; 'Festival attended with paint >= 40' and the two repaint multipliers are not, because a festival is a land day and a repaint is a yard action and both of those are M4. §5.9.2's confusion halving is not wired either: it needs the 20 NPC sails per era, which do not exist. The season decay is the row that makes the other two mean something - without it recognition only climbs, and §5.9.3's multiplier on fleet reputation gains would approach its ceiling on any boat that ever sailed.",
+    "farSortie": 2,
+    "nearSortie": 1,
+    "seasonDecay": 2
+  },
+  "reputation": {
+    "$note": "§5.14 and §5.5.3. The guide tabulates the thresholds and the effects of fleet reputation and never says what produces a gain - it only says at §5.9.3 that recognition multiplies 'fleet reputation gains', which implies gains exist. This section is the missing half, built from the two things the guide does connect the fleet's opinion to: an escort of §5.2.4.3, which is the fleet choosing to sail with this boat, and the release share of §5.5.3, which is the behaviour §5.5.3 says the fleet adopts. The losses are the same story read backwards: a boat the fleet had to look after is a boat the fleet stops vouching for. Per-season caps exist so that one storm-heavy season cannot swing the number thirty points, and the multiplier is applied to gains only - §5.9.3 says 'gains', and a rule that made being caught out at night hurt less the more you were known would be a rule about fame, not about trust. The two floors are §5.14's column headers, transcribed: at or above 70 the fleet's escort chance and rumour improve, at or below 30 it mocks the practice and sends no escorts at all. The 70 was already a number in `bank.practiceFleetRep` because §5.5.3 needed it; the 30 was only prose, and it was harmless while the number could not move. It is a rule now: a distrusted fleet does not put a second hull beside yours.",
+    "escortGain": 3,
+    "escortGainMax": 6,
+    "practiceGain": 5,
+    "nightAtSeaLoss": 2,
+    "nightAtSeaLossMax": 4,
+    "strandingLoss": 2,
+    "sinkingLoss": 5,
+    "gainMultiplier": {
+      "base": 0.5,
+      "recognitionDivisor": 200,
+      "assuntaPenelo": 0.2,
+      "min": 0
+    },
+    "bounds": {
+      "min": 0,
+      "max": 100
+    },
+    "respectedFloor": 70,
+    "distrustedFloor": 30,
+    "lossMax": 8
+  },
   "market": {
     "$note": "§5.6. price = base x sizeMult x seasonPrice x demand x supply x fresh x buyerMod, rounded to 0.1 per crate.",
     "roundTo": 0.1,
@@ -555,7 +622,12 @@
   "boat": {
     "$note": "§5.7.2. Wear is per SORTIE and per HAUL, not per block: a boat that spends four blocks fighting a storm is not more worn than one that spends four blocks fishing. The strength-3 row is the exception — it is charged per CARD revealed, because that is what the blow actually was.",
     "$hiNote": "§5.7.1's 'Counts for HI' weights, transcribed. §5.7.4 defines total HI as their weighted average, and gear and engine are not historic fabric, so they have no weight. These were transcribed and unread until §14.3's traditionalist-vs-greedy HI target needed a total; `rules:check` fails if they stop summing to 1, because a total HI of 130 or 70 would still look like a number.",
-    "hiWeights": { "hull": 0.45, "rigging": 0.2, "sails": 0.15, "paint": 0.2 },
+    "hiWeights": {
+      "hull": 0.45,
+      "rigging": 0.2,
+      "sails": 0.15,
+      "paint": 0.2
+    },
     "wearPerSeasonIdle": {
       "hull": -2,
       "rigging": 0,

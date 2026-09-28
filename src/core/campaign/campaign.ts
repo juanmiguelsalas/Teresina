@@ -22,6 +22,7 @@ import {
   FUEL_PER_BLOCK,
   MAX_CAMPAIGN_STEPS,
   PROVISIONS,
+  RECOGNITION,
   SQUERO,
   balanceSeasonDays,
   eraStartYear,
@@ -121,6 +122,10 @@ export interface DayRecord {
   soldCoins: number
   storms: number
   endedAt: 'arrived' | 'sunk' | 'stranded'
+  /** §5.2.4.3: fleet boats that sailed with this one. */
+  escorts: number
+  /** §5.1: nights the boat spent at sea. */
+  nightsAtSea: number
   /** Coins spent at the squero, and what it was spent on (§5.8). */
   repairCoins: number
   /** Borrowed from the yard rather than paid (§5.8 credit). */
@@ -463,6 +468,8 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       soldCoins: 0,
       storms: 0,
       endedAt: 'arrived',
+      escorts: 0,
+      nightsAtSea: 0,
       repairCoins: 0,
       repairCredit: 0,
       visibleTension: view.visibleTension,
@@ -523,6 +530,8 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       record.crates = run.crates
       record.grossCoins = run.gross
       record.endedAt = run.ended
+      record.escorts = run.escorts
+      record.nightsAtSea = run.nightsAtSea
       marketOpen = run.beforeMarket
       seasonSorties += 1
       seasonGross += run.gross
@@ -558,6 +567,24 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     result.totalDays += 1
     seasonDays += 1
     if (record.endedAt === 'sunk') result.sinkings += 1
+
+    // §5.9.3: a sortie is worth remembering, and how much depends on how far
+    // it went. Counted for every sortie that sailed, because the table says
+    // "sortie in" and the fleet saw the boat leave either way — the decay at
+    // the end of the season is what makes the ledger not run away. A land day
+    // is worth nothing here: nobody remembers a boat that stayed in.
+    if (record.zone !== undefined) {
+      state.recognition +=
+        (ZONES[record.zone]?.distance ?? 0) > 1 ? RECOGNITION.farSortie : RECOGNITION.nearSortie
+    }
+
+    // The season's ledger for §5.14, tallied here because this is the only
+    // place that sees a whole day. `settleSeason` reads it at step 7 and spends
+    // it, so nothing here has to know when the season ends.
+    addSeasonTally(state, 'fleetEscorts', record.escorts)
+    addSeasonTally(state, 'fleetNightsAtSea', record.nightsAtSea)
+    if (record.endedAt === 'stranded') addSeasonTally(state, 'fleetStrandings', 1)
+    if (record.endedAt === 'sunk') addSeasonTally(state, 'fleetSinkings', 1)
     result.totalGross += record.soldCoins
     state.sortie = undefined
     // §13.8: the live generators go in the save, not the date. This is the
@@ -654,6 +681,10 @@ interface DayRun {
   ended: 'arrived' | 'sunk' | 'stranded'
   /** §5.1: the boat was in before B7, so the pescheria took the catch. */
   beforeMarket: boolean
+  /** §5.2.4.3: fleet boats that sailed with this one today. */
+  escorts: number
+  /** §5.1: nights the boat spent at sea. */
+  nightsAtSea: number
 }
 
 function runDay(
@@ -673,6 +704,8 @@ function runDay(
     gross: 0,
     ended: 'arrived',
     beforeMarket: true,
+    escorts: 0,
+    nightsAtSea: 0,
   }
   // Mid-day the bot acts on the live day, not on the dawn snapshot.
   const dayView: BotView = { ...view, rng: streams.events, state }
@@ -716,6 +749,12 @@ function tally(run: DayRun, emitted: EmittedEvent[]): void {
       case 'STORM':
         run.storms += 1
         break
+      case 'ESCORT_SAILING':
+        if (e.escorted) run.escorts += 1
+        break
+      case 'NIGHT_AT_SEA':
+        run.nightsAtSea += 1
+        break
       case 'ARRIVED':
         run.crates = e.crates
         run.gross = e.crates
@@ -728,6 +767,21 @@ function tally(run: DayRun, emitted: EmittedEvent[]): void {
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Add to one of the season's fleet tallies, which `settleSeason` reads at
+ * §5.12.3 step 7 and then spends.
+ *
+ * A function for `state.flags[key] = (state.flags[key] ?? 0) + n` because there
+ * are four of them and the type of the bag is a union; a cast on every line
+ * would be four chances to spell a key wrong, and a key that is wrong is a
+ * tally that quietly stops counting.
+ */
+function addSeasonTally(state: GameState, key: string, n: number): void {
+  if (n === 0) return
+  const current = state.flags[key]
+  state.flags[key] = (typeof current === 'number' ? current : 0) + n
+}
 
 export function paySortieCosts(
   state: GameState,

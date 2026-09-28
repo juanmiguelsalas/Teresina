@@ -1169,6 +1169,127 @@ still open for the reasons in "The sortie target passes three times" above.
 
 ---
 
+## `reputation.fleet` and `recognition` — two new sections, and a number that moves
+
+**Reason.** §5.12.3 step 7 drifted every faction 2 points toward 50 and no other
+writer existed. Measured, every bot in every run read `fleet rep 50.00`. Two
+rules hung off that number doing nothing at all:
+
+- §5.5.3's practice needed fleet reputation ≥ 70, and §6.2's `fleet_prejudice`
+  capped it at 60 until the cap was hit three seasons running. Both were wired,
+  counted and unreachable. `capFleetReputation` was a branch that could not be
+  taken.
+- §5.14's whole table — the two columns at 70 and 30, the escorts, the rumours —
+  described a number that never left its starting value.
+
+The guide is the awkward part and it is worth being precise about why. §5.14
+tabulates the thresholds and the effects and **never says what produces a
+gain**. §5.9.3 then says recognition multiplies "fleet reputation gains", which
+implies gains exist without saying what they are. So the gain is built from the
+two connections the guide _does_ draw:
+
+- an **escort** of §5.2.4.3 — the fleet choosing to put a second hull beside this
+  one in a storm;
+- §5.5.3's **release share** — the behaviour §5.5.3 itself explains as the reason
+  the fleet adopts anything ("the fleet adopts the practice because it watched
+  boats do it", which is the existing comment on `releaseShareThisSeason`).
+
+The losses are the same sentence read backwards: nights at sea, strandings and
+sinkings. And two properties were chosen deliberately rather than tuned into:
+
+- **Gains are multiplied, losses are not.** §5.9.3 says "gains". A rule that made
+  being caught out at night hurt less the more famous you were would be a rule
+  about fame, not about trust.
+- **The gate is the behaviour, not the bonus.** The first attempt keyed the gain
+  on §5.5.3's whole gate, which also asks whether the fleet already respects this
+  boat — so a reputation that could only be earned by already being respected
+  could only fall, 70 was unreachable by construction, and so was the promise of
+  lifting a cap that needs the number to rise. Fixed before it was measured, and
+  it is a test now.
+
+**The finding that shaped the coefficients.** The first run of this read
+`cautious 51.6 / greedy 49.9 / pro 54.5` — a 4.5-point spread, which looked like
+a system that moved and was really a system that had not. §5.12.3's drift is a
+**restoring force**, not a tax: a season above 50 is pulled down 2 and a season
+below 50 is pushed up 2, so anything averaging out sits on 50 forever. A number
+only travels on a sustained verdict of ±2 a season _past_ the drift, which is
+why the gains and losses are an order of magnitude larger than a first reading
+of "a few points a season" suggests. That is also why `fleetRep` alone cannot
+certify the two dead rules: a number that never leaves 50 satisfies them
+vacuously, so the harness now reports the range and the seasons at each
+threshold.
+
+**Measured**, `--era=e2 --bot=all --runs=200 --seed=base`, mean fleet
+reputation, its range, and the share of runs that ever reached §6.2's cap or
+§5.14's distrust floor:
+
+| bot            | mean | range       | at cap 60 | distrusted ≤30 |
+| -------------- | ---- | ----------- | --------- | -------------- |
+| cautious       | 56.1 | 50.0 – 62.0 | **72.5%** | 0.0%           |
+| traditionalist | 56.1 | 50.1 – 62.4 | **74.5%** | 0.0%           |
+| pro            | 55.8 | 48.1 – 71.4 | **77.5%** | 0.0%           |
+| random         | 41.6 | 36.6 – 50.5 | 0.0%      | 16.5%          |
+| greedy         | 35.5 | 30.1 – 48.1 | 0.0%      | **31.5%**      |
+
+`--era=e3 --bot=cautious --runs=30`: mean 58.3, range **50.1 – 72.5**, at the
+cap in 86.7% of runs. So across fifty-five years the fleet's opinion of one
+family travels from 50 to past §5.5.3's 70, and §6.2's cap is a live branch.
+
+**The gradient is conduct, not exposure.** `cautious` and `traditionalist` never
+sail further than `sotto_costa` — 0 far days in 1,020 — and they climb, because
+they release the share and come home. `greedy` and `pro` do sail far, and
+recognition follows (a `mezzo`/`largo` sortie is §5.9.3's +2 against +1 inshore,
+so a far-water boat's gain multiplier climbs from 0.55 to about 0.95 and is
+measured doing it), and `greedy` still falls, because 35% of its days end
+stranded. A number that rewarded volume would have ranked these the other way
+round.
+
+**Two things became rules only because the number moved.** §5.14's distrust
+column says "No escorts", and `escortChance` now returns 0 at or below 30
+instead of a curve that merely got small — a continuous curve cannot say "the
+fleet does not come out", and a boat that is distrusted now loses the escort
+gains that would have brought it back, which is a trap a reckless boat earns.
+And §5.9.3's "Season decay −2" is wired, because without it recognition only
+climbs and the multiplier on fleet gains approaches its ceiling on any boat that
+ever sailed.
+
+**`recognition` was dead too, and had to be fixed to be a lever.** It started at
+10 and the only writer in the codebase was §5.13.4's handover tax (×0.8), so it
+only ever fell. The multiplier on fleet reputation gains would have been 0.55
+forever. §5.9.3's two wirable rows are now in: the sortie gain by distance and
+the season decay. The festival row needs a land day and the repaint multipliers
+need a yard action, both M4, and §5.9.2's confusion halving needs the 20 NPC
+sails per era, which do not exist — the section says so rather than pretending.
+
+**The escort is now an event.** `ESCORT_SAILING` carries the roll, the
+reputation and the recognition that produced it. It used to live and die inside
+`stormChoice`, so nothing outside the sea loop could know a fleet boat had
+sailed with this one — not the campaign, not the harness, not the M1 debug UI.
+`tests/unit/lab.test.ts` caught the omission the moment the event was added,
+which is what its `EVENT_RULES` test is for.
+
+**§4.2.4 asks the season summary to show reputation changes and there was
+nothing to show.** `SettlementReport` now carries the standing — the delta, the
+terms and the multiplier — and the value after step 7. The tally is spent at
+step 7, so a summary that recomputed it would be a summary that guessed.
+
+**What this did not move.** The sea table is untouched: `npm run sim -- --sea`
+still reads 94.5% / 85.1% on seed `base`, because a sortie begins at 50 and the
+number only moves at a settlement. The two Era I targets that fail —
+`cashGapCautiousVsGreedy` at 32.5% against a <25% band and
+`traditionalistHiVsGreedyHi` at +12.8 against ≥ +40 — failed before this change
+too, at 36.4% and +12.9, and are argued in their own entries above. The gap
+target moved 3.9 points the right way, which is a side effect of `greedy` losing
+escorts rather than a reason for any of the coefficients.
+
+**Still open.** The other five factions of §5.14 — `squero`, `pescheria`,
+`village`, `capitaneria`, `hoteliers` — are still pinned at 50 by the same drift,
+and `squero` has a formula waiting on it (`40 + squeroRep/2`, a constant 45).
+§5.5.3's `false rumors` for a distrusted fleet, and the `p2_respect` promise
+being _kept_ in campaigns, are both measurable now and neither is written down.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
@@ -1190,12 +1311,15 @@ boat is Era II. What is still unmeasured is a bot that reaches Era II, buys the
 engine, and plays three years of it — measured above, at 54.5% of cautious runs
 and 0.0% of `largo` days for a boat without one.
 
-**Fleet reputation never moves.** §5.12.3 step 7 drifts every faction 2 toward
-50 and no other writer exists, so §6.2's `fleet_prejudice` cap of 60 binds
-nothing and the `p2_respect` promise is unreachable. The cap is wired, counted
-and lifted; the number it caps is a constant. Whatever gives a family the
-fleet's respect — §5.5.3's practice, §5.14's escorted hauls — is not built, and
-until it is, Era II's whole subject is a mood with no lever.
+**Fleet reputation never moves.** _Closed by `reputation.fleet` above; kept as
+the record of what it was._ §5.12.3 step 7 drifted every faction 2 toward 50 and
+no other writer existed, so §6.2's cap of 60 bound nothing and `p2_respect` was
+unreachable — the cap was wired, counted and lifted, and the number it capped was
+a constant. The fleet's respect now comes from §5.2.4.3's escorts and §5.5.3's
+release share, measured from 50 to past 70 across fifty-five years, and the cap
+bites in 86.7% of `cautious` runs by Era III. The other five factions of §5.14
+are still where this paragraph leaves the fleet, and `squero` is the one with a
+formula already waiting on it.
 
 **The banks saturate.** `fleetPressure` at 3 fixes the drift in Era I, but
 §5.6.3 makes a healthy ground bad for the fisher — `supply` is

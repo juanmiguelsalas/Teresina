@@ -402,6 +402,19 @@ function resolveStorm(
       }),
     )
 
+  // Said out loud, because §5.14 hangs the fleet's opinion of this boat on
+  // escorts and nothing outside this function could see one. Pair fishing
+  // counts: Tonino is a partner of the fleet by another name, and §5.5.3's
+  // practice is the fleet's own, so a boat that never draws a stranger out
+  // into a storm is not a boat the fleet stopped sailing with.
+  emitted.push({
+    type: 'ESCORT_SAILING',
+    escorted: escort,
+    fleetRep: state.reputation.fleet,
+    recognition: state.recognition,
+    paired: sortie.paired,
+  })
+
   const { byComponent } = stormDamage({
     wind: storm.wind,
     lighten: action.lighten,

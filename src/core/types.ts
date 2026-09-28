@@ -647,6 +647,19 @@ export type EmittedEvent =
   | { type: 'CARD_REVEALED'; cardId: string; block: number }
   | { type: 'TENSION_CHANGED'; tension: number; delta: number }
   | { type: 'STORM'; damage: number; wind: Wind }
+  // §5.2.4.3's escort, said out loud. The roll used to live and die inside
+  // `stormChoice`, so nothing outside the sea loop could know a fleet boat had
+  // sailed with this one - not the campaign, not the simulation harness, and
+  // not the debug UI. §5.14 makes the fleet's opinion of you depend on escorts,
+  // so the escort has to be an event like the damage it prevents.
+  | {
+      type: 'ESCORT_SAILING'
+      /** Whether a fleet boat actually sailed with this one. */
+      escorted: boolean
+      fleetRep: number
+      recognition: number
+      paired: boolean
+    }
   | { type: 'SCAR_CREATED'; scar: Scar }
   | { type: 'BOAT_SUNK' }
   | { type: 'CARD_KEPT'; cardId: string }

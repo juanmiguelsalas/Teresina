@@ -236,6 +236,12 @@ function eventLine(e: EmittedEvent): string {
       return `discarded ${e.cardId} — ${e.reason}`
     case 'STORM':
       return `storm, ${e.damage} damage under ${WIND_NAME[e.wind.direction] ?? ''} ${e.wind.strength}`
+    case 'ESCORT_SAILING':
+      return e.escorted
+        ? e.paired
+          ? 'sailed with the Assunta — §5.10 pair'
+          : 'a fleet boat sailed with you — §5.2.4.3'
+        : 'the fleet did not come out'
     case 'TENSION_CHANGED':
       return `tension ${e.delta >= 0 ? '+' : ''}${e.delta} → ${e.tension}`
     case 'COMPONENT_DAMAGED':

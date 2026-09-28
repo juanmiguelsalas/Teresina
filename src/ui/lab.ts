@@ -455,6 +455,7 @@ export const EVENT_RULES: Partial<Record<EmittedEvent['type'], string>> = {
   CARD_RELEASED: '§5.4.3',
   CARD_DISCARDED: '§5.3.4',
   STORM: '§5.2.4',
+  ESCORT_SAILING: '§5.2.4.3',
   TENSION_CHANGED: '§5.2.4',
   COMPONENT_DAMAGED: '§5.7.2',
   GEAR_WORN: '§5.7.2',

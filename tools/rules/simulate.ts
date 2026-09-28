@@ -28,7 +28,7 @@ import { createStreams, dayIndex, dayStreams } from '../../src/core/rng.js'
 import { beginDay, seaStep, type SeaStreams } from '../../src/core/sea/sortie.js'
 import { defaultPolicy } from '../../src/core/sea/policy.js'
 import { BOT_IDS, PROFILES, type BotId } from '../../src/core/campaign/bots.js'
-import { ERA_ORDER, totalHi } from '../../src/core/balance.js'
+import { ERA2, ERA_ORDER, REPUTATION, totalHi } from '../../src/core/balance.js'
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
 import {
   ERA1_TARGETS,
@@ -164,6 +164,20 @@ interface RunRow {
   knowledgePassed: number
   fleetRep: number
   prejudiceSeasons: number
+  /**
+   * §5.14: how far the fleet's opinion actually travelled, and whether it ever
+   * reached the two thresholds the guide gives it.
+   *
+   * `fleetRep` alone cannot answer whether §6.2's cap or §5.5.3's practice are
+   * live rules, because both read the number and a number that never leaves 50
+   * satisfies them vacuously. These two are the evidence.
+   */
+  fleetRepMax: number
+  fleetRepMin: number
+  /** Seasons that ended at or above §6.2's cap — the ones the cap bit. */
+  seasonsAtCap: number
+  /** Seasons at or below §5.14's distrusted floor of 30. */
+  seasonsDistrusted: number
   aborted: string
 }
 
@@ -205,6 +219,10 @@ function emptyRow(seed: string, bot: BotId): RunRow {
     knowledgePassed: 0,
     fleetRep: 0,
     prejudiceSeasons: 0,
+    fleetRepMax: 0,
+    fleetRepMin: 100,
+    seasonsAtCap: 0,
+    seasonsDistrusted: 0,
     aborted: '',
   }
 }
@@ -261,6 +279,13 @@ function campaignRun(bot: BotId, i: number): RunRow {
   row.knowledgePassed = r.handovers.reduce((sum, h) => sum + h.knowledgePassed.length, 0)
   row.fleetRep = last?.fleetRep ?? 0
   row.prejudiceSeasons = r.prejudiceSeasons
+  {
+    const reps = r.seasons.map((s) => s.settlement.fleetRepAfter)
+    row.fleetRepMax = reps.length > 0 ? Math.max(...reps) : 0
+    row.fleetRepMin = reps.length > 0 ? Math.min(...reps) : 50
+    row.seasonsAtCap = reps.filter((v) => v >= ERA2.prejudice.fleetRepCap).length
+    row.seasonsDistrusted = reps.filter((v) => v <= REPUTATION.distrustedFloor).length
+  }
   row.hiTotal = totalHi(r.finalHi)
   row.hiHull = r.finalHi.hull
   row.condHull = r.finalCondition.hull
@@ -792,6 +817,9 @@ if (CAMPAIGN && ERA_CHAIN.length > 1) {
         `   install days ${f2(mean(rows.map((r) => r.engineDays)))}` +
         `   knowledge passed ${f2(mean(rows.map((r) => r.knowledgePassed)))}` +
         `   fleet rep ${f2(mean(rows.map((r) => r.fleetRep)))}` +
+        `   range ${f2(mean(rows.map((r) => r.fleetRepMin)))}-${f2(mean(rows.map((r) => r.fleetRepMax)))}` +
+        `   at cap ${P(rows.filter((r) => r.seasonsAtCap > 0).length / Math.max(1, rows.length))}` +
+        `   distrusted ${P(rows.filter((r) => r.seasonsDistrusted > 0).length / Math.max(1, rows.length))}` +
         `   late seasons ${f2(mean(rows.map((r) => r.lateSeasons)))}` +
         (signed.length > 0
           ? `   loan repaid ${P(
