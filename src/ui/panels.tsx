@@ -18,7 +18,8 @@ import {
   type LabState,
   type LabStep,
 } from './lab.js'
-import type { EmittedEvent, Wind } from '../core/types.js'
+import type { SaleResult } from '../core/market.js'
+import type { BuyerId, EmittedEvent, Wind } from '../core/types.js'
 
 /** §5.2.1's wind names, written out. The core stores a direction, not a name. */
 const WIND_NAME: Record<string, string> = {
@@ -213,6 +214,71 @@ export function HoldPanel({ lab }: { lab: LabState }): JSX.Element {
       <p className="hint">
         Stamina is §5.3.5's 4 + 2 a crew. Fuel is §5.16's 1 coin a block, and it is the number that
         decides whether the engine is still running on the way home.
+      </p>
+    </section>
+  )
+}
+
+/** §5.6.5's buyer names, written out. The core stores an id, not a name. */
+const BUYER_NAME: Record<BuyerId, string> = {
+  pescheria: 'Pescheria',
+  quay: 'Quay sale',
+  trattoria: 'Trattoria',
+  hotel: 'Hotel',
+  wholesaler: 'Wholesaler',
+}
+
+/** One crate of the settlement sale, for the panel's table. */
+function SaleRow({ line }: { line: SaleResult['lines'][number] }): JSX.Element {
+  const f = line.breakdown
+  return (
+    <li className="sale-row" title={`${line.crateId} — ${line.breakdown.total} coins`}>
+      <span className="sale-buyer">{BUYER_NAME[line.buyer] ?? line.buyer}</span>
+      <span className="sale-coins">
+        {line.coins.toFixed(1)} <i>coin(s)</i>
+      </span>
+      <span className="sale-factors">
+        {f.base} × {f.size} × {f.season} × {f.demand} × {f.supply} × {f.fresh} × {f.buyer} ×{' '}
+        {f.village}
+      </span>
+      <span className="rule">§5.6.1</span>
+    </li>
+  )
+}
+
+/**
+ * The settlement's sale, line by line, straight off the `SaleResult`.
+ *
+ * Rendered beside the faction summary because the sale is where one of those
+ * opinions comes from: a crate that reads a buyer factor of 1.25 and a
+ * village factor of 1 is the quay's premium the village is still granting.
+ * Every number on every line is the core's own `SaleResult` — the view
+ * formats, and formats nothing else.
+ */
+export function SalePanel({ lab }: { lab: LabState }): JSX.Element | null {
+  const sale = lab.settlement?.sale
+  if (!sale) return null
+  return (
+    <section className="panel">
+      <h2>
+        The sale <span className="rule">§5.6</span>
+      </h2>
+      <ul className="sales">
+        {sale.lines.map((line, i) => (
+          <SaleRow key={`${line.crateId}-${i}`} line={line} />
+        ))}
+      </ul>
+      <p className="hint">
+        {sale.coins} coin(s) landed (§5.6.1 rounds the total to whole coins).
+        {sale.spoiled.length > 0 && (
+          <> {sale.spoiled.length} crate(s) were discarded spoiled before the sale (§5.6.4).</>
+        )}
+        {sale.unsold.length > 0 && (
+          <>
+            {' '}
+            {sale.unsold.length} crate(s) found no buyer — {sale.unsold[0]!.reason}.
+          </>
+        )}
       </p>
     </section>
   )

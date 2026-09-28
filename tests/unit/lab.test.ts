@@ -523,4 +523,39 @@ describe('§5.14: the settlement summary reads the core, not a picture of it', (
     expect(pescheria.reason).toContain('fresh sale')
     expect(settled.game.catchStore.every((c) => c.sold)).toBe(true)
   })
+
+  it('carries the sale whole, and the lines are the crate-level arithmetic', () => {
+    // The sale panel's whole claim: every coin it shows is the core's
+    // SaleResult, not a view-side re-derivation. Per line: the breakdown's
+    // own factors multiply to the crate's price at §5.6.1's 0.1 rounding.
+    const lab = playLab(createLab(config()))
+    const settled = settleLab(lab)
+    const sale = settled.settlement!.sale
+    expect(sale).not.toBeNull()
+    if (!sale) return
+    expect(sale.lines.length).toBeGreaterThan(0)
+    for (const line of sale.lines) {
+      const f = line.breakdown
+      const factors =
+        f.base * f.size * f.season * f.demand * f.supply * f.fresh * f.buyer * f.village
+      expect(line.coins).toBeCloseTo(Math.round(factors * 10) / 10, 5)
+    }
+    // The crates sold are exactly the ones the store held unsold, marked so
+    // on the settled copy — the settle runs on the clone, not on the lab's
+    // original game.
+    const soldIds = sale.lines.map((l) => l.crateId)
+    const held = settled.game.catchStore
+    expect(soldIds.every((id) => held.find((c) => c.cardId === id && c.sold))).toBe(true)
+  })
+
+  it('the landed coins are the lines summed, rounded once', () => {
+    // §5.6.1 rounds the total to whole coins, so the hint line's number is
+    // the sum of the crates at the crate rounding, then one rounding more.
+    const settled = settleLab(playLab(createLab(config())))
+    const sale = settled.settlement!.sale
+    expect(sale).not.toBeNull()
+    if (!sale) return
+    const sum = sale.lines.reduce((acc, l) => acc + l.coins, 0)
+    expect(sale.coins).toBe(Math.round(sum))
+  })
 })

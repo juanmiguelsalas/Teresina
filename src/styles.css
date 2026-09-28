@@ -479,6 +479,56 @@ body {
   gap: 0.35rem;
 }
 
+/* §5.6: the settlement's sale, one row per crate. */
+.sales {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.sale-row {
+  display: grid;
+  grid-template-columns: 8em 9em 1fr auto;
+  gap: 0.6em;
+  align-items: baseline;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted var(--filler-grey);
+  font-size: 0.9em;
+}
+
+.sale-row:last-child {
+  border-bottom: none;
+}
+
+.sale-buyer {
+  font-weight: 600;
+}
+
+.sale-coins {
+  font-variant-numeric: tabular-nums;
+}
+
+.sale-coins i {
+  color: var(--filler-grey);
+}
+
+.sale-factors {
+  color: var(--filler-grey);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 48rem) {
+  .sale-row {
+    grid-template-columns: 8em 9em;
+  }
+  .sale-factors,
+  .sale-row .rule {
+    grid-column: 1 / -1;
+  }
+}
+
 .faction {
   display: grid;
   grid-template-columns: 9em minmax(9em, auto) 1fr auto;

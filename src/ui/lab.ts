@@ -24,7 +24,7 @@
 import { BLOCKS_PER_DAY, BLOCK_HOURS, BLOCK_START_HOUR, eraStartYear } from '../core/balance.js'
 import { createCampaignState, tallyPescheriaSales } from '../core/campaign/campaign.js'
 import { settleSeason, type SettlementReport } from '../core/economy.js'
-import { sellAll } from '../core/market.js'
+import { sellAll, type SaleResult } from '../core/market.js'
 import { defaultPolicy, type Policy } from '../core/sea/policy.js'
 import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../core/sea/sortie.js'
 import { cardOf, WEATHER_CARDS, type Forecast } from '../core/sea/weather.js'
@@ -114,9 +114,8 @@ export interface LabState {
   /** The reason the lab stopped, for the view to print. */
   stop: string | null
   /**
-   * §5.12.3's settlement, once `settleLab` has run it, with §5.14's six
-   * opinions read off the report. `null` until then: the settlement mutates
-   * the game it runs on, so it happens when asked for and exactly once.
+   * §5.12.3's settlement, once `settleLab` has run it on a copy of the game,
+   * with §5.14's six opinions read off the report. `null` until then.
    */
   settlement: LabSettlement | null
 }
@@ -140,6 +139,12 @@ export interface LabSettlement {
   /** The full report, for anything the rows do not carry. */
   report: SettlementReport
   rows: FactionView[]
+  /**
+   * The sale that opened the settlement, exactly as `sellAll` returned it —
+   * the same call the campaign makes after a landing. `null` when the store
+   * had nothing unsold, which is what a land day's dawn settles from.
+   */
+  sale: SaleResult | null
 }
 
 /** The six report fields that carry a faction's season verdict. */
@@ -203,12 +208,15 @@ export function settleLab(lab: LabState): LabState {
   // pescheria row that never moves, which is the campaign's behaviour with
   // the sale cut out. So the store sells first, on the core's own terms: the
   // market-open flag is the one the core's ARRIVED event reported, and the
-  // numbers land in the standing, not in a lab-side rule.
+  // numbers land in the standing, not in a lab-side rule. The result is kept
+  // whole for the sale panel: the view may not re-derive a coin the core
+  // already counted.
+  let sale: SaleResult | null = null
   if (game.catchStore.some((c) => !c.sold)) {
     const arrived = lab.steps
       .flatMap((s) => s.events)
       .find((e): e is Extract<EmittedEvent, { type: 'ARRIVED' }> => e.type === 'ARRIVED')
-    const sale = sellAll(game, {
+    sale = sellAll(game, {
       era: lab.config.era,
       season: lab.config.season,
       supply: lab.context.fleet.supply,
@@ -237,7 +245,7 @@ export function settleLab(lab: LabState): LabState {
       rule: f.rule,
     }
   })
-  return { ...lab, game, settlement: { report, rows } }
+  return { ...lab, game, settlement: { report, rows, sale } }
 }
 
 /**

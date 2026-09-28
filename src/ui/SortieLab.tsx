@@ -27,7 +27,7 @@ import {
   zoneDraw,
   type LabConfig,
 } from './lab.js'
-import { BlockStrip, DeckStrip, EventLog, FactionSummary, HoldPanel } from './panels.js'
+import { BlockStrip, DeckStrip, EventLog, FactionSummary, HoldPanel, SalePanel } from './panels.js'
 import type { EraId, Season, ZoneId } from '../core/types.js'
 
 const ERAS: EraId[] = ['e1', 'e2', 'e3']
@@ -210,6 +210,7 @@ export function SortieLab(): JSX.Element {
       <BlockStrip lab={lab} />
       <DeckStrip lab={lab} />
       <HoldPanel lab={lab} />
+      <SalePanel lab={lab} />
       <FactionSummary lab={lab} />
       <EventLog lab={lab} />
     </div>

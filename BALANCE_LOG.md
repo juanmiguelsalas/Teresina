@@ -1573,7 +1573,12 @@ measurement that says the extraction moved nothing. The second finding was
 React's: development double-invokes state updaters, and a settle that mutates
 its game ran twice under StrictMode — so `settleLab` settles on a copy of the
 game and is idempotent by construction, which is the lab's own
-returns-a-new-state contract held to where it was cheapest to break.
+returns-a-new-state contract held to where it was cheapest to break. The
+summary gained its sale beside the factions: the `SaleResult` the settle
+produced is carried whole onto the report, and the panel prints one row per
+crate — buyer, coins, the §5.6.1 factors in order — because a reputation that
+came from a sale should be readable next to the sale that earned it, and a
+number the view re-derived would be a second implementation of the formula.
 
 ---
 
