@@ -16,9 +16,12 @@ npm run sim -- --sea --runs=10000 --seed=alpha   # §14.4 step 4
 
 §14.4 step 4 closes a layer only when its targets pass three consecutive runs of
 10,000 seeds. **No layer is closed.** Every entry here is a single measurement —
-with one exception, recorded in "The sortie target passes three times" below:
-that target has now been run three times on three different seed bases and
-passed all three, and the reason the layer is still open is written there too.
+with two exceptions, both recorded below: the sortie target has been run three
+times on three different seed bases and passed all three, and §14.3's four Era I
+economy targets have been run as three pools of 10,000 seeds and passed all four
+in all three. In both cases the reason the layer is still open is written where
+the measurement is: the clause is about the measurement, not about the
+milestone's deliverables.
 
 ---
 
@@ -2039,6 +2042,71 @@ and out-earns the careful household, so the "no dominant strategy" band opens to
 knob buys a careful boat with the cautious family's finishing rate, and §14.3
 does not have a band for "careful boat, tight purse".
 
+### The frontier again at 2000 runs a family, because the table above was not
+
+The numbers above were taken at 200–500 runs a family, and this file has just
+spent two entries learning what a small sample does to a rate. So the whole
+frontier was re-measured at **8 families × 2000 runs** (16,000 seeds a cell),
+with the standard error of the pooled reading printed beside it. The columns are
+pooled reading ± SE, the range across the eight families, and how many of the
+eight are inside:
+
+| thr    | sinking 30–50                  | notes 70–85                    | gap <25                     | HI ≥+40        |
+| ------ | ------------------------------ | ------------------------------ | --------------------------- | -------------- |
+| 70     | 50.0 ±0.6, 4/8 (48.0–51.9)     | 81.8 ±0.4, 8/8                 | 41.1 ±0.8, 0/8              | +56.9, 8/8     |
+| 71     | 44.1 ±0.5, 8/8                 | 83.7 ±0.4, 8/8                 | 23.6 ±0.6, 7/8 (max 26.5)   | +58.8, 8/8     |
+| **72** | **39.7 ±0.6, 8/8 (37.0–41.1)** | **83.6 ±0.4, 8/8 (82.3–84.7)** | **7.5 ±0.6, 8/8 (4.3–9.3)** | **+59.9, 8/8** |
+| 72.5   | 37.7 ±0.6, 8/8                 | 83.4 ±0.4, 8/8                 | 5.7 ±0.7, 8/8               | +60.1, 8/8     |
+| 73     | 29.8 ±0.5, 5/8                 | 87.0 ±0.4, 0/8                 | 56.9 ±0.6, 0/8              | +63.8, 8/8     |
+
+**The window is about two points wide, and 72 is in the middle of it rather than
+on its edge.** 72.5 is as comfortable as 72 on every band and better on two, so
+the setting is not balanced on a knife edge of its own making: 71 and 73 are the
+edges, 71 failing the cash gap by 1.4 points (one family of eight at 26.5) and
+73 failing two bands outright. The sinking band is nowhere near the edge at
+72 — 8.3 points clear of the nearer bound, 14 standard errors, 8 of 8 families,
+and it holds all the way from 71 to 72.5.
+
+**The knife edge in this configuration is the notes band, and it is a ceiling.**
+`cautiousPaysAllNotes` reads 83.6 ±0.4 against §14.3's 85 — **1.3 points, five
+standard errors** — and the mend target spent 1.9 of the 3.2 points of headroom
+it had at 70. There is nothing left in that direction: any further improvement
+to the boat crosses 85, which is the same 87.0 that 73 measures. So the shape of
+the finding is that the sinking band was fixed with room to spare and paid for
+out of the notes band's margin, and the notes band is now the one that decides
+how much better this boat may get.
+
+**§14.4's own standard, run properly: three pools of 10,000 seeds, all four
+bands, all three pools** (30 families × 1000 runs, 90,000 campaigns):
+
+| pool | notes 70–85 | sinking 30–50 | gap <25 | HI ≥+40 |
+| ---- | ----------- | ------------- | ------- | ------- |
+| 1    | 84.2%       | 39.1%         | 8.9%    | +59.8   |
+| 2    | 83.3%       | 39.9%         | 7.1%    | +59.7   |
+| 3    | 83.5%       | 39.2%         | 7.8%    | +60.0   |
+
+Every band passes in every pool, which is the sentence §14.4 asks for and the
+first time in this file that all four Era I targets have said it. Thirty
+families of 1000 runs put `cautiousPaysAllNotes` inside on 27 of 30, the three
+exceptions reading 85.1–85.8: a rate 1.3 points under a ceiling crosses it
+often enough in a thousand-run sample, and the pooled reading is the one §14.4
+counts.
+
+**So §14.4 step 4's clause is met for these four targets**, which the sortie
+target has already met once (see "The sortie target passes three times" above,
+three different seed bases, 360,000 sorties). The clause is a necessary
+condition and the layer it belongs to is still open, for the reason that entry
+gives: the clause is about the measurement being trustworthy, and closing a
+layer is a claim about the milestone's deliverables, which is a different
+question and not one this file answers. Three pools of 10,000 seeds is what the
+balance side has to offer; what is built is a separate list.
+
+**This corrects the closing paragraph of the entry it follows**, which called
+`cautiousPaysAllNotes` a failure at 83.0–86.8% on 5 of 7 families. That was a
+500-run reading. It is not a failure at 2000 runs, and it is not one at
+10,000-seed pools, and the correct statement of where this configuration sits
+is: three bands with between 10 and 20 points of margin, and one with 1.3.
+
 **Everything else was measured and rejected before this.** `replaceCost.hull`
 80 → 45 also holds the sinking band (41–52) and leaves the notes rate at 74–81
 with room, but it is a 44% cut to a price §5.8 transcribes. `squero.creditBase`
@@ -2063,11 +2131,16 @@ shape it protects is untouched: greedy at 32.1 against 77.9–99.8 for the four
 that mend traditionally, which is §5.7.4's quick/traditional split doing what it
 says.
 
-**Still failing, on purpose and now for a different reason.**
-`cautiousPaysAllNotes` reads 83.0–86.8% against §14.3's 85 ceiling, 5 of 7
-families inside. The cash gap is no longer one of the two failures — it has
-never been inside its band before and now is on every family, which is the first
-time all but one of §14.3's four Era I bands holds on its own.
+**Nothing is failing now, and the one to watch is `cautiousPaysAllNotes`.**
+It reads 83.6 ±0.4 against §14.3's 85 ceiling — inside on 8 of 8 families at
+2,000 runs and on 3 of 3 pools of 10,000 — with 1.3 points of margin, which is
+the tightest thing in the table and a fifth of the 5.8 the same band had at 70.
+The cash gap has never been inside its band before this entry and now sits
+15.7 points clear of a 25 ceiling, 26 standard errors. The sinking band, which
+is what the change was for, is 8.3 points clear with 30 of 30 families inside.
+So the standing risk is not a target outside its band: it is that the mend
+target has spent the notes band's headroom, and any future work that makes the
+boat better crosses 85 rather than 70.
 
 ---
 

@@ -728,10 +728,11 @@ describe('§6.1, the opening cambiali', () => {
   // greedy sinking at 51.9% pooled with 4 of 7 inside the 30-50 band — outside
   // it, on a set of families nobody picked — so what this test pinned was
   // "these families land inside the band", not "the design does". At 72 the
-  // sinking band and the cash gap hold on all seven (35.8-41.6% and
-  // 3.4-13.4%) and the band that is pressed is `cautiousPaysAllNotes`, which
-  // reads 83.0-86.8% against its 85 ceiling. The frontier is in BALANCE_LOG.md
-  // under the mend target; this test is still the guard for these families.
+  // sinking band holds on every family, measured at 8 families x 2000 runs
+  // (39.7% +-0.6, 37.0-41.1) and on three pools of 10,000 seeds; the band that
+  // is tight is `cautiousPaysAllNotes` at 83.6% +-0.4 against its 85 ceiling.
+  // The frontier is in BALANCE_LOG.md under the mend target; this test is still
+  // the guard for these families.
   it('lands the two §14.3 Era I rates inside their bands', () => {
     const FAMILIES = [
       'debt-band-e1',
