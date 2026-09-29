@@ -49,6 +49,7 @@ import {
   ERA_LABELS,
   ERA_TARGETS,
   familySpread,
+  bandText,
   judgeSortieLength,
   outOfScopeSorties,
   rate,
@@ -698,8 +699,12 @@ interface Verdict {
    * What the reading is counted in, so the spread prints the same unit the
    * verdict did. A range of percentages beside a band of health is how a table
    * stops being readable.
+   *
+   * `ratio` prints as a percentage for the same reason `rate` does — 1.12 is
+   * 112% and the band is 108-118% — and is a separate case only because a ratio
+   * is allowed to sit above 1 where a rate is not.
    */
-  unit?: 'rate' | 'points' | 'health'
+  unit?: 'rate' | 'points' | 'health' | 'ratio'
 }
 
 const P = (v: number): string => `${(v * 100).toFixed(1)}%`
@@ -1016,9 +1021,21 @@ function judge(cells: Cell[]): Verdict[] {
       out.push({
         name: `${label} ${spec.key}`,
         measured: value,
-        // §14.3's own wording beside the measurement, so a FAIL is read against
-        // what the guide asked for and not against the reader's memory of it.
-        text: `${how.text(value, pooled)}  · §14.3: ${spec.metric}`,
+        // The band is printed from `how.band` — the same object `inBand` judges
+        // against — rather than from the metric string beside the row. The three
+        // rewritten Era I rows each moved and their metric strings did not, so
+        // the verdict read "§14.3: 70-85%" while enforcing 88-98%: a report that
+        // describes a target the game no longer has. One number, printed.
+        //
+        // Only the rows counted in a proportion are rendered this way. The
+        // `points` rows are differences in HI rather than proportions, so a
+        // percentage would be a different quantity wearing the same label — the
+        // HI row is min 40 and has to print as "+40 points", not "≥ 4000%".
+        // `ratio` does print as a percentage, and has to: Era IV's income row
+        // is 1.08-1.18, and 108-118% is the only spelling of it that reads.
+        text: `${how.text(value, pooled)}  · §14.3: ${
+          spec.unit === 'rate' || spec.unit === 'ratio' ? bandText(how.band) : spec.metric
+        }`,
         pass: inBand(value, how.band.min, how.band.max),
         spread,
         unit: spec.unit,
@@ -1291,10 +1308,11 @@ if (spreads.length > 0) {
   console.log('─'.repeat(73))
   for (const v of spreads) {
     const s = v.spread!
-    // Three units, three spellings. A health band is 0-100, so it prints as a
+    // Three spellings for four units. A health band is 0-100, so it prints as a
     // plain number: a column of "40.0%" beside a band of 30-60 would be a rate
     // the guide never asked for, and the `+` belongs to a difference and not to
-    // a level.
+    // a level. `ratio` falls through to the percentage with `rate`, which is
+    // right: it is a proportion, and only its ceiling is different.
     const fmt = (n: number): string =>
       v.unit === 'points'
         ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}`

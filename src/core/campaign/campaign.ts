@@ -37,11 +37,13 @@ import {
   livingCost,
 } from '../balance.js'
 import {
+  quoteRepair,
   REPLACE_THRESHOLD,
   repair,
   repairOnCredit,
   replaceComponent,
   replaceOnCredit,
+  eraMultiplier,
   type RepairMode,
 } from '../squero.js'
 import { captureState, createStreams, dayIndex, dayStreams } from '../rng.js'
@@ -73,7 +75,7 @@ import {
   boatDebtDue,
   seedBoatNotes,
   settleSeason,
-  takeLoan,
+  writeNote,
   type SettlementReport,
 } from '../economy.js'
 import {
@@ -638,11 +640,35 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     // The yard comes before the sea. §5.7.2 spends 3 gear points a haul, so a
     // bot that fishes until the net is gone has no campaign left; the repair is
     // a land slot spent before the decision, not a rescue after it.
-    const repaired = visitSquero(state, profile)
+    //
+    // The guard is what makes §5.8's time column real. `quoteRepair` has always
+    // computed "1 day per 15 points (boat unavailable)" and nothing read it, so
+    // a mend cost coins and no time, and a bot that visited the yard on every
+    // dawn came away with a boat mended to 72 by lunchtime, repeatedly, at
+    // 18-33 coins a visit — §5.7.2's 3 points a haul putting it back under the
+    // threshold about two days later. A careful family spent 973 coins and 2003
+    // more on credit in Era I, 41% of everything it sold, and finished with a
+    // hull at 12 and a net at 7.
+    //
+    // A boat already in the yard is not sent back in, so a two-day mend costs
+    // two dawns rather than two for every dawn of its duration. Charging the
+    // days without the guard is strictly worse than the original bug: the
+    // family would be billed for the same work on each day of doing it.
+    const inTheYard = ((state.flags.installDaysLeft as number | undefined) ?? 0) > 0
+    const repaired = inTheYard
+      ? { coins: 0, credit: 0, component: undefined, days: 0 }
+      : visitSquero(state, profile)
     record.repairCoins = repaired.coins
     record.repairCredit = repaired.credit
     record.repaired = repaired.component
     seasonSpent += repaired.coins
+
+    // §5.8: the boat is unavailable for the mend and those dawns are not
+    // sailing days. Shared with §5.16's engine, which means the same thing.
+    if (repaired.days > 0) {
+      state.flags.installDaysLeft = repaired.days
+      result.installDaysLost += repaired.days
+    }
 
     // §5.15.2's land events. Calendar festivals fire when a playable day
     // falls on their real date, wherever the boat sleeps that night — the
@@ -1270,42 +1296,103 @@ export function collectToninoLoan(
 export function visitSquero(
   state: GameState,
   profile: BotProfile,
-): { coins: number; component?: ComponentId; credit: number } {
+): { coins: number; component?: ComponentId; credit: number; days: number } {
   const worst = WORN_ORDER.map((c) => ({ c, v: state.boat.condition[c] ?? 100 })).sort(
     (a, b) => a.v - b.v,
   )[0]
-  if (!worst || worst.v >= SQUERO.repairToThreshold) return { coins: 0, credit: 0 }
+  if (!worst || worst.v >= SQUERO.repairToThreshold) {
+    return { coins: 0, credit: 0, days: 0 }
+  }
 
   const owed = boatDebtDue(state, state.date.season, state.date.year)
   const reserve = profile.cashReserveSeasons * livingCost(state.era) + owed
   const mode: RepairMode = profile.quickRepairs ? 'quick' : 'traditional'
 
-  if (worst.v < REPLACE_THRESHOLD) {
-    const done = replaceComponent(state, worst.c, reserve)
-    if (done) return { coins: done.coins, component: worst.c, credit: 0 }
-    // A new net is 15 coins where mending the same points back up to 70 is more
-    // than five times that, so an unaffordable replacement is not the cue to buy
-    // the expensive repair. It is the cue to borrow, and to do nothing if the
-    // yard will not lend.
-    const lent = replaceOnCredit(state, worst.c)
-    if (!lent) return { coins: 0, credit: 0 }
+  // §5.8's own two prices, compared before either is paid. The table gives a
+  // traditional mend at 1.5 a point and **1 day per 15 points**, and a
+  // replacement at a flat cost and **0 days**, so the two cross in coins at
+  // condition 62 and the replacement is never worse on days at all. A family
+  // that mends a net at 40 pays 48 coins and loses three days to do it; the
+  // guide's own answer is a 15-coin net and no time at all.
+  //
+  // The mend is not therefore *wrong* — above 62 it is genuinely cheaper, and a
+  // traditionalist who keeps the original plank is playing §5.7.4 rather than
+  // racing it. But a mend that costs a day is a day of not fishing, and the
+  // choice has to be made with the day in it rather than without, which is what
+  // the `profile.quickRepairs` switch below is for.
+  const points = SQUERO.repairToThreshold - worst.v
+  const mendQuote = quoteRepair(state.era, mode, worst.c, points, state.reputation.squero)
+  const replacePrice = replacePriceFor(state, worst.c)
+  const preferReplace =
+    worst.v < REPLACE_THRESHOLD ||
+    (replacePrice !== null && replacePrice <= mendQuote.coins && mendQuote.days > 0)
+
+  if (preferReplace) {
+    if (replacePrice === null) return { coins: 0, credit: 0, days: 0 }
+    // `worst.v + 1` as the exclusive bound, because the decision to replace was
+    // made above on the two prices and §5.8's own 20 is the floor of what the
+    // yard offers rather than the whole of when it is worth taking. Without it
+    // the crossing was dead code: the yard refused everything above 20 and the
+    // family paid 33 coins and two days for a gear a 15-coin net would have put
+    // to 90. The bound is exclusive, so it is one above the condition priced.
+    const at = worst.v + 1
+    const done = replaceComponent(state, worst.c, reserve, at)
+    if (done) return { coins: done.coins, component: worst.c, credit: 0, days: 0 }
+    // A new net the yard will not sell on credit is a net the family goes
+    // without, and the next visit asks again.
+    const lent = replaceOnCredit(state, worst.c, reserve, at)
+    if (!lent) return { coins: 0, credit: 0, days: 0 }
     borrowFor(state, lent.credit)
-    return { coins: 0, component: worst.c, credit: lent.credit }
+    return { coins: 0, component: worst.c, credit: lent.credit, days: 0 }
   }
 
-  const points = SQUERO.repairToThreshold - worst.v
   const paid = repair(state, { component: worst.c, points, mode, reserve })
-  if (paid) return { coins: paid.coins, component: worst.c, credit: 0 }
+  if (paid) return { coins: paid.coins, component: worst.c, credit: 0, days: paid.days }
 
-  const lent = repairOnCredit(state, { component: worst.c, points, mode })
-  if (!lent) return { coins: 0, credit: 0 }
+  const lent = repairOnCredit(state, { component: worst.c, points, mode, reserve })
+  if (!lent) return { coins: 0, credit: 0, days: 0 }
   borrowFor(state, lent.credit)
-  return { coins: 0, component: worst.c, credit: lent.credit }
+  return {
+    coins: 0,
+    component: worst.c,
+    credit: lent.credit,
+    days: quoteRepair(state.era, mode, worst.c, points, state.reputation.squero).days,
+  }
 }
 
-/** The yard's answer to a repair it cannot be paid for: a cambiale (§5.8). */
+/** §5.8's flat replacement price for a component, or null if it has no row. */
+function replacePriceFor(state: GameState, component: ComponentId): number | null {
+  const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
+  if (cost === undefined) return null
+  return Math.round(cost * eraMultiplier(state.era))
+}
+
+/**
+ * The yard's answer to a repair it cannot be paid for: a cambiale (§5.8).
+ *
+ * Written with `writeNote` and not `takeLoan`, because `takeLoan` refuses a
+ * loan the family can already afford — right for a bot *deciding* to borrow,
+ * wrong for a lender *billing* for work it has already done. Reading the two as
+ * one call was a free-net bug: `replaceOnCredit` restores the component first,
+ * so a family holding enough for the 15-coin net had `takeLoan` decline, no
+ * cambiale written, and the net kept. Measured on a wrecked Era I boat with 40
+ * coins: six consecutive visits each put the gear back to 90, charged nothing,
+ * and left §5.8's credit line at its full 53.
+ *
+ * `bill: true`, because §5.8's credit line is unpaid *work* and not a loan. A
+ * loan hands the family the money; a bill has already had the money, spent on
+ * the boat. Without the flag the yard was paying the customer: every mend taken
+ * on credit came with the price of the mend in the pocket, which is where most
+ * of the careful household's unspent cash came from.
+ */
 function borrowFor(state: GameState, coins: number): void {
-  takeLoan(state, { creditor: 'squero', amount: coins, dueInSeasons: 1, interestPerSeason: 0 })
+  writeNote(state, {
+    creditor: 'squero',
+    amount: coins,
+    dueInSeasons: 1,
+    interestPerSeason: 0,
+    bill: true,
+  })
 }
 
 /** Worst-first, and the gear first among equals: without it nothing else helps. */

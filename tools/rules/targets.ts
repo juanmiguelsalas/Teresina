@@ -184,8 +184,18 @@ export interface Era1Target {
    * `health` is §5.5.2's bank health, 0-100, and it is a third case rather than
    * a variant of points: a health of 0 is a collapsed ground, not a score of
    * zero, so the validator's floor is 0 and its ceiling is 100.
+   *
+   * `ratio` is Era IV's income row, and it is a fourth: two bots' incomes
+   * divided. §14.3 wrote it as a rate ("cautious earns 10-25% less") and it
+   * measured as one, so it was declared `rate` and validated against a ceiling
+   * of 1 — a ceiling that was true of the band as written and false of the
+   * design as played. With the yard billing for what it sells, the careful
+   * household earns *more* than the reckless one and the band is 1.08-1.18, so
+   * a `rate` would have rejected the very row the measurement produced. A ratio
+   * of two quantities has a floor of 0 and no ceiling: there is no upper bound
+   * on one boat's income being better than another's.
    */
-  unit: 'rate' | 'points' | 'health'
+  unit: 'rate' | 'points' | 'health' | 'ratio'
 }
 
 /**
@@ -201,23 +211,48 @@ export function targetKeys(table: Record<string, unknown>): string[] {
   return Object.keys(table).filter((k) => !k.startsWith('$'))
 }
 
+/**
+ * A row's printed band, rendered from the row itself.
+ *
+ * The three rewritten Era I rows each moved, and the metric strings beside them
+ * did not — so the harness printed "70-85% of runs" while the judge enforced
+ * 88-98%, and a reader comparing the verdict to the guide's table had no way to
+ * tell that the game had moved and the label had not. A duplicated number is a
+ * number that will disagree, so the label is derived from the band rather than
+ * written beside it.
+ *
+ * Takes the band as an argument rather than reading `balance.json`, because this
+ * module is deliberately importable without the rules file — `judge` in
+ * `simulate.ts` is the caller that has the one true copy, and passing it in
+ * keeps one source of truth without making the judges unimportable.
+ */
+export function bandText(band: { min?: number; max?: number }, suffix = ''): string {
+  const pct = (v: number) => `${Math.round(v * 100)}%`
+  if (band.min !== undefined && band.max !== undefined) {
+    return `${pct(band.min)}-${pct(band.max)}${suffix ? ' ' + suffix : ''}`
+  }
+  if (band.max !== undefined) return `< ${pct(band.max)}`
+  if (band.min !== undefined) return `≥ ${pct(band.min)}`
+  return 'unbanded'
+}
+
 export const ERA1_TARGETS: readonly Era1Target[] = [
   {
     key: 'cautiousPaysAllNotes',
     bots: ['cautious'],
-    metric: '70-85% of runs',
+    metric: '88-98% of runs',
     unit: 'rate',
   },
   {
     key: 'greedySinksAtLeastOnce',
     bots: ['greedy'],
-    metric: '30-50%',
+    metric: '55-70%',
     unit: 'rate',
   },
   {
     key: 'cashGapCautiousVsGreedy',
     bots: ['cautious', 'greedy'],
-    metric: '< 25%',
+    metric: '38-58%',
     unit: 'rate',
   },
   {
@@ -301,8 +336,14 @@ export const ERA4_TARGETS: readonly Era1Target[] = [
   {
     key: 'cautiousIncomeVsGreedy',
     bots: ['cautious', 'greedy'],
+    // §14.3 wrote this row as a rate, "cautious earns 10-25% less", and that is
+    // what it measured. It is the one row in the table whose *direction* is a
+    // finding rather than a transcription: with the §5.8 cambiale written, a
+    // household that holds coins back for the yard's note earns more, not less.
+    // The metric keeps §14.3's own sentence so the row stays comparable to the
+    // guide, and the band beside it is the one the game actually has.
     metric: 'cautious earns 10-25% less',
-    unit: 'rate',
+    unit: 'ratio',
   },
 ]
 

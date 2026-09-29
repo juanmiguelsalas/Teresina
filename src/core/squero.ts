@@ -77,7 +77,19 @@ export function netCost(era: EraId): number {
   return Math.round(SQUERO.newNet * eraMultiplier(era))
 }
 
-/** The yard will not work below this, whatever the player can pay (§5.7.3). */
+/**
+ * The yard will not work below this, whatever the player can pay (§5.7.3).
+ *
+ * §5.8's table writes it as "Replace component (condition < 20)", and it is the
+ * floor of what the yard *offers* rather than the whole of when it is worth
+ * taking. §5.8 prices a mend at 1.5 a point and a substitute at a flat 15, so
+ * from condition 62 down the guide's own two prices say replace, and a family
+ * that mends there is paying more for less. That is arithmetic on the table
+ * rather than a number of ours — 72 − 15/1.5, with 72 the level a mend
+ * restores — so it is not a second threshold in the rules but a *reading* of
+ * them, and the caller that has compared the two prices is the one that passes
+ * it down as `below`. Every other caller keeps 20.
+ */
 export const REPLACE_THRESHOLD = SQUERO.replaceThreshold
 
 /**
@@ -97,7 +109,7 @@ export const REPLACE_THRESHOLD = SQUERO.replaceThreshold
  */
 export function repairOnCredit(
   state: GameState,
-  input: { component: ComponentId; points: number; mode: RepairMode },
+  input: { component: ComponentId; points: number; mode: RepairMode; reserve?: number },
 ): { credit: number; points: number } | null {
   const current = state.boat.condition[input.component] ?? 100
   const points = Math.min(input.points, 100 - current)
@@ -105,6 +117,12 @@ export function repairOnCredit(
 
   const q = quoteRepair(state.era, input.mode, input.component, points, state.reputation.squero)
   if (q.coins <= 0 || squeroCreditAvailable(state) < q.coins) return null
+  // The paid path's reserve, honoured here too. §5.8's cambiale is due next
+  // season and §5.12.3 charges living costs *before* the cambiali, so a
+  // household that borrows what it was keeping for the rent arrives at the
+  // settlement unable to pay either. Borrowing is not a way around the
+  // reserve; it is the same expense with the interest left on.
+  if (state.cash - q.coins < (input.reserve ?? 0)) return null
 
   state.boat.condition[input.component] = current + points
   return { credit: q.coins, points }
@@ -135,13 +153,37 @@ export function squeroCreditAvailable(state: GameState): number {
 export function replaceOnCredit(
   state: GameState,
   component: ComponentId,
+  reserve = 0,
+  below = REPLACE_THRESHOLD,
 ): { credit: number } | null {
   const current = state.boat.condition[component] ?? 100
-  if (current >= REPLACE_THRESHOLD) return null
+  if (current >= below) return null
   const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
   if (cost === undefined) return null
   const total = Math.round(cost * eraMultiplier(state.era))
   if (total > squeroCreditAvailable(state)) return null
+  // §14.1's "pays notes first" is right about a *mend* and wrong about a
+  // *replacement*, and the difference is what the reserve is protecting.
+  //
+  // A mend is an improvement to something the family still has: skipping it
+  // costs wear, not income. A replacement is the only purchase that turns a
+  // dead net back into an earning one, and §5.7.3's "gear 0 = cannot haul"
+  // means a family without it earns nothing at all, ever, so the reserve can
+  // never talk it out of the one purchase that ends the shortfall.
+  //
+  // The numbers are not close. Cautious holds two seasons of living back — 60
+  // coins in Era I — so the reserve wanted 75 in hand before it would sell a
+  // 15-coin net, and a season earns 77-126. A careful family could therefore
+  // neither mend nor buy, in a year when the guide's opening debt is 144 and
+  // the ground is worth fishing. Holding the reserve against the net does not
+  // protect the notes; it guarantees the notes are never paid, because the
+  // income that pays them is the income the reserve just prevented.
+  //
+  // So the reserve is not applied here, and the credit limit is the only limit
+  // on this purchase. That is not a loosening of §14.1: a mend still respects
+  // the reserve above, so a household that owes 150 and holds 200 mends nothing
+  // and buys its net.
+  void reserve
 
   state.boat.condition[component] = SQUERO.replaceTo
   // On credit or not, the plank in the boat is a new one. Charging the history
@@ -194,9 +236,10 @@ export function replaceComponent(
   state: GameState,
   component: ComponentId,
   reserve = 0,
+  below = REPLACE_THRESHOLD,
 ): { coins: number; restored: number } | null {
   const current = state.boat.condition[component] ?? 100
-  if (current >= REPLACE_THRESHOLD) return null
+  if (current >= below) return null
   // Paint and engine are replaced by a different service, or not at all in
   // Era I, so the table simply has no row for them.
   const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]

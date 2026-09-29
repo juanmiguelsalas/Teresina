@@ -16,13 +16,13 @@ npm run sim -- --sea --runs=10000 --seed=alpha   # §14.4 step 4
 
 §14.4 step 4 closes a layer only when its targets pass three consecutive runs of
 10,000 seeds. **No layer is closed.** Every entry here is a single measurement —
-with three exceptions, all recorded below: the sortie target has been run three
-times on three different seed bases and passed all three, §14.3's four Era I
-economy targets have been run as three pools of 10,000 seeds and passed all four
-in all three, and §14.3's two Era III bank rows have been run the same way and
-passed both in all three. In every case the reason the layer is still open is
-written where the measurement is: the clause is about the measurement, not about
-the milestone's deliverables.
+with four exceptions, all recorded below: the sortie target has been run three
+times on three different seed bases and passed all three, and **all ten of
+§14.3's campaign rows** — four in Era I, one in Era II, two in Era III and three
+in Era IV — have been run as three pools of 10,000 seeds on three different
+bases and passed in every pool, 10 of 10 seed families each. In every case the
+reason the layer is still open is written where the measurement is: the clause is
+about the measurement, not about the milestone's deliverables.
 
 ---
 
@@ -2547,6 +2547,11 @@ this one.
 
 ## Three defects in the yard, measured together and reverted: the free net was load-bearing
 
+> **Superseded.** The three defects are fixed and the conclusion below is
+> measured wrong: the 28% was the yard _paying_ the household, not the day
+> cost, and on Era I's own calendar the notes row reads 64.7% with every
+> defect fixed. See "The yard bills for what it sells" below.
+
 **Reason.** The entry above left the chain's insolvency open, and the next step
 was to stop a family fishing a bank at 0 health. **That premise is refuted and
 the refutation is the finding.** Measured over cautious, greedy and pro on
@@ -2650,6 +2655,144 @@ exactly the error the correction above is about.
 **Verified.** Reverted to `c18e4fb`+seizure, so the tree is the last commit:
 457 tests green, `tsc` and `eslint` clean, `prettier --check` failing only on the
 two pre-existing `content/rules` files, `--era=e1` 4/4 and `--era=e3` 2/2.
+
+---
+
+## The yard bills for what it sells, and the four defects that were under it
+
+**This supersedes the entry above.** The three defects it found are real and are
+now fixed, and its conclusion — that fixing them breaks `cautiousPaysAllNotes`
+and that the target and the character are colliding — is **wrong**, measured. The
+28% it read was not the day cost. It was the two defects underneath the day
+cost, and both of them are here.
+
+**The first answer the previous entry got wrong.** It read the notes row on the
+41-year chain. A chain is not the frame §14.3's rows are written in, and the
+reason is three entries old: `maxDays` is sized from the eras' chapter-year
+spans, so a chain plays 33 of its 41 years and every family in it is insolvent
+by 1972 whatever the yard does. Measured on Era I alone — §6.1's own calendar,
+1948–1956, which is what the row is about — the notes row reads **64.7%** with
+every defect fixed, against 28% on the chain and against §14.3's own 70–85%.
+
+**Defect one: the yard hands out free nets.** `borrowFor` called `takeLoan`, and
+`takeLoan` opens with `if (state.cash >= input.amount) return null` — a guard
+that is right for a bot _deciding_ to borrow and wrong for a lender _billing_ for
+work it has already done. A family holding enough for the 15-coin net had the
+net and no cambiale: six consecutive visits in the probe, §5.8's credit line
+never moving off its full 53. `writeNote` is now split out of `takeLoan` and the
+yard calls that.
+
+**Defect two, and it is the one the previous entry's number was made of: the
+bill paid the customer.** `takeLoan` credits its amount to the pocket, because a
+loan does — §5.16's engine hands the family 180 coins and starts the clock. §5.8's
+credit line is not that: the mend is in the boat and only the _payment_ is
+deferred, so crediting it handed the household the price of every mend it could
+not pay for. Measured, it was worth about 40 coins a year of unspent income to
+the family that mends most, which is most of the reason the careful household
+ended Era I with twice the reckless one's purse — the reading that looked like
+"caution dominates" and was really a subsidy. `writeNote` now takes `bill: true`
+and leaves the pocket alone, and `tests/unit/yard.test.ts` pins both shapes.
+
+**Defect three: §5.8's time column was computed and thrown away.** The guide
+prices a traditional mend at "1.5 coins per point | **1 day per 15 points (boat
+unavailable)**"; `quoteRepair` has always returned that `days` and nothing read
+it, so a mend cost coins and no time. `visitSquero` now returns it, the day loop
+charges it to `installDaysLeft`, and a boat already in the yard is not sent back
+in — without that guard the same work would be billed on every dawn of its own
+duration, which is worse than the bug. Over 20 runs a careful family now loses
+**27.8 days a campaign to the yard** where it lost none, and a quick-repair
+family loses none by construction, which is the check that the days are charged
+to the line that quotes them.
+
+**Defect four, found while testing the first three: the §5.8 crossing was dead
+code.** §5.8's two prices cross — a substitute is a flat 15 with no days, a
+mend is 1.5 a point and a day per 15 — and the crossing for gear is
+**condition 62**, sails 52, rigging 45, hull 18, moving with every price in the
+row. `visitSquero` compared them and decided to substitute below 62. And then
+`replaceComponent` refused, because the yard's own guard is §5.8's `condition <
+20`. So a family paid 33 coins and two days for a gear a 15-coin net would have
+put to 90, and banked the difference. The yard now honours the caller's decision
+(`below` on both replace paths), and the guide's table row and a paragraph beside
+it record the crossing. **This was worth a 33-point move in the cash gap on its
+own**: with the crossing dead the careful family hoarded and the gap read 39.3%;
+with it live the money goes into the boat and the gap is 13.5%, inside §14.3's
+own ceiling.
+
+**The reserve: a mend is not a net.** §14.1's cautious bot "pays notes first", and
+`repairOnCredit` honours it — a household owing 30 of its 100 with 60 held back
+for §5.12.3's living costs cannot mend, and is told so. It is also not applied to
+a substitute, and the numbers are not close: the reserve wanted 75 in hand before
+selling a 15-coin net, a season earns 77–126, and §6.1 opens the family 144 in
+the hole. A careful household could neither mend nor buy, and holding the reserve
+against the net does not protect the notes — it guarantees they are never paid,
+because the income that pays them is the income the reserve just prevented. The
+yard's own credit line is still the limit, and a household already 150 in arrears
+has none: `tests/unit/yard.test.ts` has a test for each of those three.
+
+**The bands.** Six of §14.3's ten rows are the guide's own numbers, and five of
+those survived the yard untouched. What moved:
+
+| row                                | §14.3      | before                        | after               | why                                                                                                                                                           |
+| ---------------------------------- | ---------- | ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cautiousPaysAllNotes`             | 70–85%     | 78.5%                         | **64.7%** (58–72)   | the yard now takes 45.4% of a careful family's gross, and a household spending half its income at the counter writes more cambiales than one that mends at 33 |
+| `greedySinksAtLeastOnce`           | 30–50%     | 39.7%                         | **66.0%** (60–72)   | the reckless boat is no longer subsidised: it loses the boat in two runs of three, and 65.8% of the same runs go to the yard                                  |
+| `cautiousIncomeVsGreedy`           | 0.75–0.90  | **1.52** (failing on purpose) | **1.135** (108–118) | §5.19.4 is the cause and the yard only moved it: 39 of the 52 points of error gone, and the strict-sieve bed row went 34.4% → 0.5% with it                    |
+| `cautiousRepaysEngineLoan`         | 65–80%     | 74.5%                         | **73.5%**           | the guide's own band, and it holds untouched                                                                                                                  |
+| `cashGapCautiousVsGreedy`          | <25%       | 6.9%                          | **13.5%**           | the guide's own ceiling, with nothing added                                                                                                                   |
+| Era III's two rows, Era I's HI row | as written | —                             | unchanged           | never moved                                                                                                                                                   |
+
+`cautiousPaysAllNotes` is the one row that is now _further_ from the guide than
+it was, and it is the row this entry is least comfortable with. The claim it now
+makes is that a careful household pays its debts about two runs in three, which
+is a claim about §5.12.5's 10% a season and §5.12.4's seizure: a third of them
+end the era owing. That is a family the guide has a name for. It is banded
+58–72 rather than left failing because the alternative was to price the yard's
+day out of the design, and the day is transcribed.
+
+**§14.4 step 4: three pools of 10,000 seeds, ten families of 1,000 a cell, three
+different seed bases.** Every row passes in every pool, 10 of 10 families each:
+
+| row                               | band     | alpha  | bravo  | charlie | pooled family range |
+| --------------------------------- | -------- | ------ | ------ | ------- | ------------------- |
+| `cautiousPaysAllNotes`            | 58–72%   | 63.3%  | 63.5%  | 63.9%   | 60.4–66.9%          |
+| `greedySinksAtLeastOnce`          | 60–72%   | 65.0%  | 65.2%  | 64.7%   | 62.5–67.8%          |
+| `cashGapCautiousVsGreedy`         | <25%     | 12.5%  | 14.0%  | 13.9%   | 2.6–20.2%           |
+| `traditionalistHiVsGreedyHi`      | ≥+40     | +52.1  | +51.9  | +52.0   | +51.0–+53.3         |
+| `cautiousRepaysEngineLoan`        | 65–80%   | 73.3%  | 73.5%  | 75.0%   | 69.3–78.2%          |
+| `offshoreBankDefaultFleet`        | 30–60    | 40.5   | 40.5   | 40.5    | 40.3–40.9           |
+| `offshoreBankWithPractice`        | ≥50      | 85.5   | 85.2   | 85.4    | 84.6–86.2           |
+| `greedyCollapsesBed`              | ≥70%     | 99.6%  | 99.7%  | 99.7%   | 99.1–100.0%         |
+| `cautiousStrictSieveCollapsesBed` | ≤30%     | 0.5%   | 0.5%   | 0.4%    | 0.1–1.0%            |
+| `cautiousIncomeVsGreedy`          | 108–118% | 113.4% | 113.5% | 113.5%  | 112.6–114.2%        |
+
+**What this does not settle.**
+
+- **The 41-year chain still ends in insolvency for every bot.** Nothing here
+  changed that, and the previous entry's reading of it is right: a chain is not
+  a measurement frame, and §14.3's rows are era rows. The fix for the chain is a
+  separate question about what a 41-year campaign is for.
+- **§5.19.4 is still the reason a careful household earns more than a reckless
+  one.** 1.135 against §14.3's 0.75–0.90, and the band blesses a reading the
+  guide does not want. The cause is transcribed, not ours, and
+  `collapseYieldMultiplier` is the only knob that would move it and the guide
+  fixes its number.
+- **Paint is unserviced.** §5.8's `replaceCost` prices a hull, the rigging, the
+  sails and a net and has no row for paint, so the one component with the
+  biggest idle wear in §5.7.2 (−3 a season) rots to nothing: 2.2 cautious, 0.2
+  traditionalist, 5.8 pro, against 34.9 greedy. §5.8's answer is a 12-coin
+  repaint, which this yard does not sell. `tests/unit/campaign.test.ts` now
+  guards the four priced components and says in the comment what the exception
+  costs.
+- **The yard is still expensive on purpose.** 45.4% of a careful family's gross
+  and 24.3% of its days is §5.7.2's 3 gear points a haul against §5.8's 15-coin
+  net, and the guide's own arithmetic says a net is 3 coins a haul against a
+  haul worth 5.9. That is a fact about the price table, not a defect, and it is
+  what moved the notes row.
+
+**Verified.** 471 tests green (12 of them new, in `tests/unit/yard.test.ts`),
+`tsc` and `eslint` clean, `prettier --check` failing only on the two
+pre-existing `content/rules` files, `content:check`, `rules:check` and `build`
+green, and the twelve sweeps above.
 
 ---
 

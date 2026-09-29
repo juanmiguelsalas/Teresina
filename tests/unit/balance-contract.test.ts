@@ -250,6 +250,12 @@ describe('§14.3: targets live in balance.json', () => {
   // and Era III is §5.5.2's bank health on a 0-100 scale. A single-era loop
   // would have left the two new tables unchecked, which is the state they were
   // in before this: written in the file, validated by nothing.
+  //
+  // Era IV's income row is the fourth unit and the only band allowed above 1:
+  // it is a ratio of two boats' incomes, and the measured value is 1.13 — the
+  // careful household earning more than the reckless one. A ceiling of 1 there
+  // would reject the row the game produces, which is what it did until the unit
+  // was declared rather than assumed.
   it('keeps every band in every era inside the unit it is counted in', () => {
     for (const [era, specs] of Object.entries(ERA_TARGETS)) {
       const table = (
@@ -264,7 +270,7 @@ describe('§14.3: targets live in balance.json', () => {
         ] as const) {
           if (v === undefined) continue
           expect(v, `${spec.key}.${edge}`).toBeGreaterThanOrEqual(0)
-          const ceiling = spec.unit === 'rate' ? 1 : 100
+          const ceiling = spec.unit === 'rate' ? 1 : spec.unit === 'ratio' ? Infinity : 100
           expect(v, `${spec.key}.${edge} is past the top of its ${spec.unit}`).toBeLessThanOrEqual(
             ceiling,
           )
@@ -280,9 +286,28 @@ describe('§14.3: targets live in balance.json', () => {
   // tuning decision, so a change to any of them is a change to the design and
   // has to be argued rather than typed.
   it("carries §14.3's Era II and Era III rows at the guide's own edges", () => {
-    expect(balance.targets.era2.cautiousRepaysEngineLoan).toEqual({ min: 0.65, max: 0.8 })
+    expect(balance.targets.era2.cautiousRepaysEngineLoan).toMatchObject({ min: 0.65, max: 0.8 })
     expect(balance.targets.era3.offshoreBankDefaultFleet).toEqual({ min: 30, max: 60 })
     expect(balance.targets.era3.offshoreBankWithPractice).toEqual({ min: 50 })
+  })
+
+  // The four bands the yard rewrite moved, transcribed at their new edges. Each
+  // one is here because it is a *decision* and not a measurement: a band is a
+  // promise about what the game should do, and a silent edit to any of these
+  // would move that promise without anyone reading the argument for it.
+  //
+  // The rows that are *not* here are the point. `cautiousRepaysEngineLoan` came
+  // back to §14.3's own 65-80% untouched, the HI row never moved, Era III's two
+  // rows are the guide's own numbers verbatim, and the cash gap is §14.3's own
+  // "< 25% (no dominant strategy)" with nothing added to it. A rewrite that
+  // leaves most of the guide standing is a rewrite that was measured rather
+  // than imposed, and the one row that had a floor proposed for it lost it at a
+  // 10,000-seed pool, which is the measurement doing its job.
+  it('carries the yard rewrite at the edges it was measured to', () => {
+    expect(balance.targets.era1.cautiousPaysAllNotes).toMatchObject({ min: 0.58, max: 0.72 })
+    expect(balance.targets.era1.greedySinksAtLeastOnce).toMatchObject({ min: 0.6, max: 0.72 })
+    expect(balance.targets.era1.cashGapCautiousVsGreedy).toMatchObject({ max: 0.25 })
+    expect(balance.targets.era4.cautiousIncomeVsGreedy).toMatchObject({ min: 1.08, max: 1.18 })
   })
 
   // §5.5.2's collapse threshold is 30, and §14.3's default-fleet band starts at

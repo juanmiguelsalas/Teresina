@@ -107,6 +107,19 @@ export interface TakeLoanInput {
   dueInSeasons: number
   interestPerSeason: number
   /**
+   * §5.8's unpaid work, as against §5.16's loan: a cambiale the family owes
+   * for something it has already received, rather than one whose proceeds it is
+   * waiting on.
+   *
+   * The two are the same shape and not the same transaction. §5.16's engine
+   * loan hands the family 180 coins and starts the clock; §5.8's credit line
+   * lets the yard do a mend or sell a net now and bill for it next season, so
+   * the money is already spent on the boat and only the *payment* is deferred.
+   * Crediting a bill is how a household ends a visit to the counter with a
+   * wound boat and a full purse, which is the defect this flag closes.
+   */
+  bill?: boolean
+  /**
    * §5.16's "over 8 seasons": pay this one back in this many equal
    * instalments, one a season, instead of all at maturity. Omitted for the
    * Era I sources, which are single payments.
@@ -138,7 +151,42 @@ export function takeLoan(state: GameState, input: TakeLoanInput): Cambiale | nul
   if (limit <= 0) return null
   if (input.amount > limit) return null
   if (state.cash >= input.amount) return null // the guide's bots only borrow when short
+  return writeNote(state, input)
+}
 
+/**
+ * Write the cambiale, and credit the pocket. `takeLoan` without the opinion on
+ * whether the family *should* borrow.
+ *
+ * Split out because the guard above is a policy about a decision and this is a
+ * fact about a transaction. §5.8's yard does the work first and bills after:
+ * `repairOnCredit` and `replaceOnCredit` put the component back before the note
+ * exists, so a caller that has already had the work done must be able to write
+ * the debt even when the pocket could have covered it. Reading the two as one
+ * call conflated "would this family choose to borrow" with "is this family
+ * owed", and a family holding 40 coins got a free net on every visit — six in
+ * a row in the probe, with §5.8's credit line never moving off its full 53. The
+ * `bill` flag then separates the two shapes of debt, so a cambiale written for
+ * work already done does not pay the family for it.
+ *
+ * The credit-limit check stays in `takeLoan`: that is a limit on what a lender
+ * will *extend*, and the yard's own paths check the same limit in
+ * `squeroCreditAvailable` before doing any work, so nothing reaches here that was
+ * already outside the line.
+ *
+ * `bill: true` is §5.8's unpaid work rather than §5.16's loan, and it is the
+ * difference between a cambiale and a hole. A loan pays the family: the boat
+ * gets its engine and the pocket gets 180 coins, and the debt is against money
+ * the family will never see again. A bill does the opposite — the work is in the
+ * boat now and the payment is next season, so the pocket must come out of the
+ * visit unchanged. Crediting a bill makes the yard pay the customer: a mend
+ * taken on credit for 30 coins left a household 30 richer than it arrived, and
+ * every careful family that ever mended on credit was handed the price of the
+ * mend. Measured on Era I, 8 families x 500 runs, it was worth 40 coins a year
+ * of unspent income to the family that mended most, which is most of the reason
+ * the careful household ended Era I with twice the reckless one's purse.
+ */
+export function writeNote(state: GameState, input: TakeLoanInput): Cambiale {
   const note: Cambiale = {
     id: nextNoteId(state),
     creditor: input.creditor,
@@ -153,7 +201,7 @@ export function takeLoan(state: GameState, input: TakeLoanInput): Cambiale | nul
     strikes: 0,
   }
   state.notes.push(note)
-  state.cash += input.amount
+  if (input.bill !== true) state.cash += input.amount
   return note
 }
 

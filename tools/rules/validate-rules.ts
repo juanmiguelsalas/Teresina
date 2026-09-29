@@ -457,7 +457,8 @@ if (!Array.isArray(t.scope) || t.scope.length === 0) {
 // Era I targets are rates and one is a difference in HI points out of 100, and a
 // check that assumed "rate" for all four rejected the HI target's `min: 40` as
 // out of range the moment it was transcribed — which is the check being wrong,
-// not the number. Era III adds a third: §5.5.2's bank health, 0-100.
+// not the number. Era III adds a third: §5.5.2's bank health, 0-100. Era IV's
+// income row adds a fourth: a ratio, whose ceiling is nothing at all.
 for (const [era, specs] of Object.entries(ERA_TARGETS)) {
   const units = new Map(specs.map((t) => [t.key, t.unit]))
   // `era` is the era's id and the table is `era<N>`, so the name has to be
@@ -491,6 +492,12 @@ for (const [era, specs] of Object.entries(ERA_TARGETS)) {
       // impossible one, so the floor is 0 and the ceiling is the scale.
       if (unit === 'health' && (v < 0 || v > 100)) {
         fail(`targets.${tableName}.${key}.${edge}: ${v} is not a health between 0 and 100`)
+      }
+      // A ratio of two boats' incomes has a floor and no ceiling. §14.3 wrote
+      // the row as a rate and the game measured it above 1, so a ceiling of 1
+      // would have failed the row the measurement produced.
+      if (unit === 'ratio' && v < 0) {
+        fail(`targets.${tableName}.${key}.${edge}: ${v} is a negative ratio of two incomes`)
       }
     }
   }

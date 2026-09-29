@@ -723,7 +723,7 @@ interface Scar {
 | Traditional repair | 1.5 coins per point | 1 day per 15 points (boat unavailable) | +points; HI unchanged |
 | Quick repair | 0.8 coins per point | Same day (1 land slot) | +points; HI loss |
 | Winter haul-out & pitch | 20 coins | 2 days | Hull +10, paint +20; prevents shipworm |
-| Replace component (condition < 20) | Hull section 80 · rigging 40 · sails 30 · gear 15 | 3 / 2 / 1 / 0 days | Condition to 90 |
+| Replace component (condition < 20, or below the crossing) | Hull section 80 · rigging 40 · sails 30 · gear 15 | 3 / 2 / 1 / 0 days | Condition to 90 |
 | New net | 15 | — | Gear to 100 |
 | Repaint sails (editor) | 10 | 1 day | See §5.9 |
 | Repaint bow art | 12 (squero) / 5 (quick painter) | 1 day | Paint +20 |
@@ -731,6 +731,22 @@ interface Scar {
 | Dredge conversion (Era IV) | 250 (careful 330) | 6 days | See §5.19 |
 
 **Shipworm:** skipping the winter haul-out gives a 40% chance of the `shipworm` event in spring: hull −10, hidden until revealed by a leak or an inspection.
+
+**The crossing [F]:** a mend is priced per point and a substitute is priced
+flat, so the table's own two prices meet somewhere above 20 and the cheaper
+answer changes hands. Measured on the table as transcribed — a mend at 1.5 a
+point back to the level a mend restores, against a substitute's flat price —
+the crossing is **condition 62 for gear**, 52 for sails, 45 for the rigging and
+18 for a hull, and it moves with every price in the row. Below the crossing a
+family that substitutes pays less, loses no days and puts the component higher
+than a mend does; above it a mend is genuinely cheaper and a family that keeps
+the original plank is playing §5.7.4 rather than racing it. The yard will not do
+a replacement above 20 for a player who asks for one — that is the table's floor
+and it stands — but a *family* choosing between the two rows of the same table
+is arithmetic, not a rule. This project builds the yard to charge for the work
+and to bill it (§14.1's "pays notes first" is a reserve against a *mend* and not
+against the one purchase that turns a dead net back into an earning one), and
+`balance.json`'s `targets` carry what the crossing does to §14.3.
 
 **Credit:** the squero accepts unpaid work up to `40 + squeroRep/2` coins, as a cambiale due next season.
 

@@ -362,7 +362,17 @@ describe('§5.16: the engine is a decision', () => {
     expect(typeof offered).toBe('boolean')
     if (engine) {
       expect(r.days.some((d) => d.date.year === 1959 && d.date.season === 'spring')).toBe(true)
-      expect(r.installDaysLost).toBe(engine.days)
+      // §5.8's counter is "days the yard or the mechanic took", and it is now
+      // both: §5.8 prices a traditional mend at a day per 15 points, and those
+      // days used to be computed by `quoteRepair` and read by nobody, so a
+      // campaign paid for mending in coins and in sea time without either
+      // showing up here. On this seed the engine's five are 5 of 136, and the
+      // rest is §5.8 — a run that installs a boat and then keeps it mended is
+      // the normal case, so the total is asserted as a lower bound and the
+      // engine's own share is checked in `yard.test.ts` against a household
+      // that mends nothing but the hull.
+      expect(r.installDaysLost).toBeGreaterThanOrEqual(engine.days)
+      expect(r.installDaysLost, "§5.8's mends are charged too").toBeGreaterThan(engine.days)
     }
   })
 })

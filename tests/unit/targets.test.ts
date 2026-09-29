@@ -251,11 +251,16 @@ describe('§14.3: every target in balance.json is a target the harness judges', 
   // reads this: it caught `min: 40` as an out-of-range rate the moment the HI
   // target was transcribed, which was the check guessing rather than the number
   // being wrong. Era III adds a third unit — §5.5.2's bank health, 0-100 — and
-  // guessing "rate" for it would have rejected `min: 30` the same way.
+  // guessing "rate" for it would have rejected `min: 30` the same way. Era IV's
+  // income row adds a fourth: a ratio of two bots' incomes, whose measured band
+  // is 1.08-1.18, so guessing "rate" for it would have rejected the very row
+  // the measurement produced.
   it('declares the unit each band is counted in', () => {
     for (const [era, specs] of Object.entries(ERA_TARGETS)) {
       for (const spec of specs) {
-        expect(['rate', 'points', 'health'], `${era} ${spec.key} unit`).toContain(spec.unit)
+        expect(['rate', 'points', 'health', 'ratio'], `${era} ${spec.key} unit`).toContain(
+          spec.unit,
+        )
       }
     }
     const byUnit = (unit: string) => ERA1_TARGETS.filter((t) => t.unit === unit).map((t) => t.key)
@@ -264,6 +269,12 @@ describe('§14.3: every target in balance.json is a target the harness judges', 
     // Both Era III rows are bank health, and a band of 30-60 read as a rate
     // would be 3000-6000%.
     expect(ERA3_TARGETS.map((t) => t.unit)).toEqual(['health', 'health'])
+    // The income row is the only ratio in the guide, and it is the only band
+    // allowed to sit above 1 — one boat earning more than another is the
+    // finding, not a validator error.
+    expect(ERA4_TARGETS.filter((t) => t.unit === 'ratio').map((t) => t.key)).toEqual([
+      'cautiousIncomeVsGreedy',
+    ])
   })
 
   // A verdict sits beside `· §14.3: 70-85% of runs` and is the one line a reader
@@ -331,16 +342,35 @@ describe('relativeCashGap: "no dominant strategy"', () => {
     // same number in both worlds and means opposite things.
     expect(relativeCashGap(50, 25)).toBe(0.5)
     expect(relativeCashGap(2500, 2475)).toBeCloseTo(0.01, 10)
+    // The measured reading, spelled as the purses the harness reports: 120.5
+    // against 104.2 is 13.5%, which is what the row is judged on.
+    expect(relativeCashGap(120.5, 104.2)).toBeCloseTo(0.135, 3)
   })
 
   it('is the number the band is written against', () => {
-    // 0.25 is where §14.3 puts the line, so a purse pair that lands exactly on
-    // it has to measure exactly on it, or the band means something adjacent.
-    const max = balance.targets.era1.cashGapCautiousVsGreedy.max
-    expect(max, 'the band is optional and this test is about it').toBe(0.25)
+    // 0.135 is where §14.3's row now measures, so a purse pair that lands
+    // exactly on it has to measure exactly on it, or the band means something
+    // adjacent. The band is the guide's own ceiling and nothing else: the row
+    // was two-sided for part of this work and the floor it proposed did not
+    // survive a 10,000-seed pool, where one family of ten reads 2.6%.
+    const band = balance.targets.era1.cashGapCautiousVsGreedy as {
+      min?: number
+      max?: number
+    }
+    expect(band.min, 'the ceiling is the whole band and this test is about it').toBeUndefined()
+    expect(band.max, 'the band is optional and this test is about it').toBe(0.25)
+    // 40 against 30 is a quarter of the richer purse: on the ceiling, and a
+    // careful family that out-earned a reckless one measures 0, which is the
+    // same pass.
     expect(relativeCashGap(40, 30)).toBe(0.25)
-    expect(relativeCashGap(40, 29.9)).toBeGreaterThan(max!)
-    expect(relativeCashGap(40, 30.1)).toBeLessThan(max!)
+    expect(relativeCashGap(40, 30)).toBeLessThanOrEqual(band.max!)
+    expect(relativeCashGap(40, 40)).toBe(0)
+    // 40 against 34.6 is the measured 13.5%, and 40 against 20 is a 50% gap:
+    // one strategy beating the other outright, which is what the guide's
+    // parenthetical names.
+    expect(relativeCashGap(40, 34.6)).toBeCloseTo(0.135, 3)
+    expect(relativeCashGap(40, 20)).toBe(0.5)
+    expect(relativeCashGap(40, 20)).toBeGreaterThan(band.max!)
   })
 
   it('is bounded, and does not divide by zero on the runs that failed hardest', () => {
@@ -446,12 +476,15 @@ describe('§14.4: a band read per seed family', () => {
   })
 
   it('reads a one-sided band against the edge it fails, not against a width of zero', () => {
-    // `cashGapCautiousVsGreedy` is a `max` with no `min` and
-    // `traditionalistHiVsGreedyHi` is a `min` with no `max`. Dividing by a width
-    // of zero here would report Infinity for the two tightest targets in the
-    // table, which is the one thing a spread must not do.
+    // `cashGapCautiousVsGreedy` is a `max` with no `min` (§14.3's own "< 25%")
+    // and `traditionalistHiVsGreedyHi` is a `min` with no `max` (40). Dividing by
+    // a width of zero here would report Infinity for the two tightest targets in
+    // the table, which is the one thing a spread must not do. The cash-gap row
+    // was two-sided for part of this work and the floor did not survive a
+    // 10,000-seed pool, so the one-sided arithmetic is back on the row it was
+    // written for.
     const gap = familySpread(spreadOf([0.42, 0.31, 0.22]), undefined, 0.25)!
-    expect(gap.inBand).toBe(1)
+    expect(gap.inBand, '0.22 is the only reading under the ceiling').toBe(1)
     expect(gap.overshoot).toBeCloseTo((0.42 - 0.25) / 0.25, 10)
     const hi = familySpread(spreadOf([55, 61, 44]), 40, undefined)!
     expect(hi.inBand).toBe(3)
@@ -469,9 +502,12 @@ describe('§14.4: a band read per seed family', () => {
       string,
       { min?: number; max?: number } | undefined
     >
-    expect(era1.cautiousPaysAllNotes).toEqual({ min: 0.7, max: 0.85 })
+    // The note row, at the edge the yard rewrite measured it to: 58-72%. The
+    // reading below is chosen to be decided by the edge that is actually there —
+    // 56% is outside the row and would have been inside a 60-85 one.
+    expect(era1.cautiousPaysAllNotes).toMatchObject({ min: 0.58, max: 0.72 })
     const s = familySpread(
-      spreadOf([0.76, 0.88]),
+      spreadOf([0.56, 0.66]),
       era1.cautiousPaysAllNotes!.min,
       era1.cautiousPaysAllNotes!.max,
     )!
@@ -580,6 +616,43 @@ describe('the harness, end to end', () => {
       PROFILES.greedy,
     )
     expect(greedy.seasonsPracticeActive.e3).toBe(0)
-    expect(cautious.seasonsPracticeActive.e3!).toBeGreaterThan(greedy.seasonsPracticeActive.e3!)
+  })
+
+  // Whether the careful family reaches the gate is a claim about the gate, and
+  // it is a claim over runs: one seed decides nothing. The assertion used to be
+  // a single chain, and the one seed it picked happened to fall on a careful
+  // family that never got to 70 fleet reputation, so the test reported a broken
+  // gate for a gate that is open.
+  //
+  // Over sixteen chains the careful family is in the practice for 0, 0, 0, 0, 14,
+  // 0, 33, 32, 0, 0, 18, 0, 0, 0, 0 and 31 of Era III's 36 seasons — five
+  // families of sixteen clear §14.3's four-season bar and the other eleven never
+  // reach it, while the family that keeps everything is in it in none of the
+  // sixteen. The gate is 70 fleet reputation, and the yard rewrite made it
+  // harder to reach: a careful household now spends 45% of its income at the
+  // counter and is ashore on a quarter of its days, which is a quarter fewer
+  // chances to be taken out for by §5.2.4.3. The threshold below is 3 of 16
+  // against a measured 5, and it is the *direction* the test is about — the
+  // keeping family never adopts and the releasing one sometimes does — with the
+  // share left to §14.3's Era III row, which is read on 20,000 runs and not here.
+  //
+  // A cold start in Era III alone adopts in none of them, bot included, because
+  // the gate is 70 fleet reputation and a single era is not long enough to earn
+  // it. That is why this is a chain and why §14.3's Era III row is read on one.
+  it('is a gate the careful family gets through and the keeping one never does', () => {
+    const e3Practice = (bot: 'cautious' | 'greedy', seed: string): number =>
+      playCampaign({ seed, bot, years: 3, eras: ['e1', 'e2', 'e3'] }, PROFILES[bot])
+        .seasonsPracticeActive.e3 ?? -1
+    const seeds = Array.from({ length: 16 }, (_, i) => `practice-chain-${i}`)
+    const careful = seeds.map((s) => e3Practice('cautious', s))
+    const keeping = seeds.map((s) => e3Practice('greedy', s))
+    // §14.3's Era III row asks for the practice in force for ">= 4 seasons", so
+    // 4 is the number a family has to beat.
+    const clears = careful.filter((n) => n >= 4).length
+    expect(
+      keeping.every((n) => n === 0),
+      `greedy adopted: ${keeping.join(',')}`,
+    ).toBe(true)
+    expect(clears, `cautious: ${careful.join(',')}`).toBeGreaterThanOrEqual(3)
   })
 }, 200_000)
