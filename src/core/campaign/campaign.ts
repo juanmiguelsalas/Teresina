@@ -257,8 +257,14 @@ export interface CampaignResult {
    * §5.5.3 practice active ≥ 4 seasons | ≥ 50", and it is a claim about a whole
    * era rather than a season. Carried here because the era is the unit the
    * target is written in, and it is the only place that sees every settlement.
+   *
+   * Counted **per era**, not for the run. A campaign that plays e1→e2→e3 settles
+   * 104 seasons and the fleet is watching in more than one of them, so a
+   * whole-run total is a number about the campaign and not about Era III, where
+   * the row lives: §14.3's "≥ 4 seasons" would be a filter on an era the
+   * practice was adopted in a different one.
    */
-  seasonsPracticeActive: number
+  seasonsPracticeActive: Record<string, number>
   /**
    * §9.4's `e1_tonino_loan`, read at both ends.
    *
@@ -470,7 +476,11 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     purchases: [],
     installDaysLost: 0,
     prejudiceSeasons: 0,
-    seasonsPracticeActive: 0,
+    // Seeded to zero for every era this run plays, so `seasonsPracticeActive[e3]`
+    // is a number whoever reads it. A key that only appears when the practice
+    // fires makes "never adopted" and "not measured" the same value, and the
+    // harness would read a missing key as a pass.
+    seasonsPracticeActive: Object.fromEntries(eras.map((e) => [e, 0])),
     toninoLoans: 0,
     toninoLoansRepaid: 0,
     promises: {},
@@ -764,7 +774,9 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // seasons", which is a claim about a run's whole era rather than a season,
       // so the campaign has to carry the count or the harness cannot filter on
       // it.
-      if (state.flags.fleetPracticeActiveSeason === true) result.seasonsPracticeActive += 1
+      if (state.flags.fleetPracticeActiveSeason === true) {
+        result.seasonsPracticeActive[state.era] = (result.seasonsPracticeActive[state.era] ?? 0) + 1
+      }
       if (settlement.overdueNotes > 0) paidAllNotesEver = false
       if (settlement.seized) result.bankSeized += 1
       result.seasons.push({

@@ -29,6 +29,7 @@ import {
   type SortieLengthBand,
 } from '../../tools/rules/targets.js'
 import { BOT_IDS, PROFILES } from '../../src/core/campaign/bots.js'
+import { eraChapterYears, eraEndYear, eraSpanYears } from '../../src/core/balance.js'
 import { playCampaign } from '../../src/core/campaign/campaign.js'
 
 describe('§14.3: the sortie target is a verdict, not a constant', () => {
@@ -535,23 +536,42 @@ describe('the harness, end to end', () => {
   })
 
   // §5.5.3's gate is a count the campaign has to carry, because §14.3's Era III
-  // row is a claim about a whole run. Nothing else in the harness reads it, so
+  // row is a claim about a whole era. Nothing else in the harness reads it, so
   // without this the flag could be dropped and every Era III row would silently
   // measure the same runs twice.
-  it("counts the seasons §5.5.3's practice was in force", () => {
+  it("counts the seasons §5.5.3's practice was in force, per era", () => {
     const cautious = playCampaign(
-      { seed: 'practice-cautious', bot: 'cautious', years: 3 },
+      { seed: 'practice-cautious', bot: 'cautious', years: 3, eras: ['e1', 'e2', 'e3'] },
       PROFILES.cautious,
     )
     // The careful family releases small fish, so the behaviour is there and the
     // gate is the fleet's opinion of it; either way the count is a number and
-    // not a boolean, because the target is "≥ 4 seasons".
-    expect(Number.isInteger(cautious.seasonsPracticeActive)).toBe(true)
-    expect(cautious.seasonsPracticeActive).toBeLessThanOrEqual(cautious.seasons.length)
+    // not a boolean, because the target is "≥ 4 seasons". And it is per era, not
+    // one total: a campaign plays three eras and a whole-run sum would be a
+    // filter on an era the practice was adopted in a different one.
+    expect(Object.keys(cautious.seasonsPracticeActive).sort()).toEqual(['e1', 'e2', 'e3'])
+    for (const era of ['e1', 'e2', 'e3'] as const) {
+      const count = cautious.seasonsPracticeActive[era]!
+      expect(Number.isInteger(count), `${era} is a count`).toBe(true)
+      expect(count).toBeGreaterThanOrEqual(0)
+      // §6.1's chapter-years decide the era's length, so the count cannot
+      // outlast the era it belongs to. The span follows the list, which is why
+      // Era II is eight years and the other two are nine.
+      const eraSeasons = eraSpanYears(era, 3) * 4
+      expect([32, 36]).toContain(eraSeasons)
+      const played = cautious.seasons.filter(
+        (s) => s.year >= eraChapterYears(era)[0]! && s.year <= eraEndYear(era, 3),
+      ).length
+      expect(played, `${era} played its whole span`).toBe(eraSeasons)
+      expect(count, `${era} cannot outlast its era`).toBeLessThanOrEqual(eraSeasons)
+    }
+    // An era nobody adopts in reads zero, and reads it as a key: a missing key
+    // would make "never adopted" indistinguishable from "not measured".
     const greedy = playCampaign(
-      { seed: 'practice-greedy', bot: 'greedy', years: 3 },
+      { seed: 'practice-greedy', bot: 'greedy', years: 3, eras: ['e1', 'e2', 'e3'] },
       PROFILES.greedy,
     )
-    expect(greedy.seasonsPracticeActive).toBeGreaterThanOrEqual(0)
+    expect(greedy.seasonsPracticeActive.e3).toBe(0)
+    expect(cautious.seasonsPracticeActive.e3!).toBeGreaterThan(greedy.seasonsPracticeActive.e3!)
   })
 }, 200_000)

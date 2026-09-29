@@ -641,7 +641,7 @@
     }
   },
   "bank": {
-    "$note": "§5.5.2. health += natural - fleetPressure + playerNet, clamped 0-100.",
+    "$note": "§5.5.2. health += natural - fleetPressure + playerNet, clamped 0-100. `fleetPressure` is the guide's [TUNE] row (Era I 2 / II 4 / III 6 / IV 7), and two of its four numbers have been retuned because §6.1's chapter-years made an era 36 seasons rather than 12: Era I 2 -> 3 (a ground nobody fished rose to the 100 clamp and stopped having decisions in it) and Era III 6 -> 4.6, below.",
     "naturalPerSeason": 3,
     "naturalWinter": 5,
     "collapseThreshold": 30,
@@ -650,14 +650,15 @@
       "prologue": 3,
       "e1": 3,
       "e2": 4,
-      "e3": 6,
+      "e3": 4.6,
       "e4": 7,
       "epilogue": 7
     },
     "practiceFleetRep": 70,
     "practiceMoleRep": 30,
     "practiceReleaseShare": 0.7,
-    "practicePressureBonus": -1
+    "practicePressureBonus": -1,
+    "$e3Note": "Era III's pressure was 6 and the arithmetic could not work. An era is 36 seasons, and against `natural` 3 a season and 5 in winter (126 points over the era) a pressure of 6 is 90 points of deficit. §5.5.3's practice is worth exactly `fleetPressure -1` for a season, which is 36 points across an era - it was fighting a 90-point hole with a 36-point spade, and it is the strongest lever in §5.5 by design ('this is the only way one boat changes the sea'), so the spade cannot grow. It does not need to: the bots that hold the gate release 100% of their S cards (cautious, traditionalist and pro all read a 100% release share, against 12% for greedy), so there is no `playerNet` headroom left above them either. §5.4.3 says the individual effect is small by design, and at 6 the individual effect was not small - it was the only thing standing between the ground and 0, which is the same collapse the practice was supposed to prevent. At 4.6 the two §14.3 Era III rows both hold: measured over 8 seed families x 60 runs x 5 bots, the default fleet reads 35.2 (range 33.7-37.1, band 30-60) and the practice fleet 89.4 (band >= 50), 8/8 families in band on both. The level, not the practice, was the broken number: the default-fleet row read exactly 0.0 in all 2,604 runs before, which is a band no amount of good play could reach. What the practice buys is visible in single runs - cautious ends Era III at 95 holding the gate for 35 of 36 seasons, at 44 without it, and traditionalist reads 65 / 74 / 95 at 5 / 14 / 35 seasons of it."
   },
   "boat": {
     "$note": "§5.7.2. Wear is per SORTIE and per HAUL, not per block: a boat that spends four blocks fighting a storm is not more worn than one that spends four blocks fishing. The strength-3 row is the exception — it is charged per CARD revealed, because that is what the blow actually was.",
@@ -760,7 +761,7 @@
       "offshoreBankWithPractice": {
         "min": 50
       },
-      "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates now that an era is 27 seasons of chapter-years rather than 12 of calendar years."
+      "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
     }
   },
   "squero": {

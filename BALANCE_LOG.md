@@ -2197,14 +2197,21 @@ is measuring cautious's own practice and calling it the default. Once the split
 is the one the row names, the default reading is not marginal, it is total.
 
 **The condition has stopped selecting anything, and that is the chapter-years'
-doing.** A family that adopts the practice at all holds it for **59.2 seasons a
-run** out of 27 in Era III — so "≥ 4 seasons" excludes precisely the runs that
+doing.** A family that adopts the practice at all holds it for **28.3 seasons a
+run** out of 36 in Era III — so "≥ 4 seasons" excludes precisely the runs that
 never adopt it and nothing else. The guide wrote 4 when an era was three calendar
 years and 12 seasons, where four was a third of the era; §6.1's chapter-years made
-an era 27 seasons and the same number is now 15% of it, and no run is anywhere
-near it. The two Era III rows are not a conditional and its baseline. They are
-"adopted" and "never adopted", which is a useful pair and not the one the table
-asks for.
+Era III nine calendar years and 36 seasons, and the same number is now 11% of it,
+and no run is anywhere near it. The two Era III rows are not a conditional and its
+baseline. They are "adopted" and "never adopted", which is a useful pair and not
+the one the table asks for.
+
+> **Corrected below, and this paragraph had two numbers wrong in it.** It said 27
+> seasons and 59.2; an era is 36 (Era II is 32, because its chapter-years span
+> 1959–1966 rather than nine years), and 59.2 was a campaign total being read as
+> an era figure. The harness now seeds `seasonsPracticeActive` to 0 for every era
+> a run plays, so an era nobody adopts in reads 0 instead of being a missing key,
+> and the test pins the count against the era's own span.
 
 **Why the ≥ 50 row is not reachable by any of the five bots.** §5.5.2 gives a
 ground `natural − fleetPressure + playerNet`, and in Era III `fleetPressure` is 6
@@ -2216,6 +2223,14 @@ enough to reach 50. The best any profile measures is cautious at 34.7 with its
 practice runs included. So the row is measuring the fleet's lever and the band was
 written about the household's, and that is a design question rather than a number
 to move.
+
+> **This is the paragraph that was wrong, and it was wrong in its arithmetic.**
+> It blames the bots for not releasing hard enough. They do: `cautious`,
+> `traditionalist` and `pro` release **100%** of their S cards, against 12% for
+> `greedy`, and the three that hold the gate at all are exactly those three. The
+> 36-point practice and a maximal `playerNet` still end the era at 36.8, because
+> the deficit they are both paying is 90. `bank.fleetPressure.e3` 6 → 4.6 fixes
+> it, and the entry after this one is that change.
 
 **The promises: nine claimed, one evaluated, none judged.** §6.1, §6.2 and §6.3
 each list three promises with a condition — `p1_pay_for_her`, `p1_the_assunta`,
@@ -2237,6 +2252,86 @@ structural (a lever the band does not name, a condition that no longer selects).
 The one that is a plain number — the engine loan at 97.1% against a 65–80% band
 — is measured and left, because deciding how hard a 180-coin motor should be to
 pay off is a design call and not a sweep result.
+
+---
+
+## `bank.fleetPressure.e3` — 6 → 4.6
+
+**Reason.** The question was whether §5.5.3's practice can hold the offshore
+ground over §14.3's 50, or whether it is the wrong lever for that band. It is
+the right lever and the opposition was wrong, and the arithmetic says so before
+any of it is simulated.
+
+§5.5.2 gives a ground `natural − fleetPressure + playerNet`. An era is **36
+seasons** under §6.1's chapter-years (Era III is 1972–1980, nine years), and
+`natural` is 3 a season and 5 in winter: 126 points over the era. At
+`fleetPressure` 6 that is **162 points of pressure against 126 of recovery — a
+90-point deficit**. §5.5.3's practice is worth exactly `fleetPressure −1` for a
+season, which over 36 seasons is **36 points**. It was fighting a 90-point hole
+with a 36-point spade, and there was no version of playing well that closed the
+rest: the bots that hold the gate release **100%** of their S cards — `cautious`,
+`traditionalist` and `pro` all measure a 100% release share against `greedy`'s
+12% — so there is no `playerNet` headroom left above them either. The three
+families that do everything §5.5.3 asks of them ended Era III at 36.8, and
+`greedy` and `random`, which keep everything, ended at 0.
+
+That is the failure in one line: **the practice was the only thing standing
+between the ground and 0**, which is the same collapse it exists to prevent. §5.4.3
+says the individual effect is small by design and the moral weight comes from the
+fleet; at 6 the individual effect was not small, it was load-bearing, and the
+fleet's lever had to carry a deficit 2.5× its size. So the practice was not the
+wrong lever — it was the only lever, pointed at a hole too deep to fill.
+
+`fleetPressure` is the one row in §5.5.2 the guide marks **[TUNE]**, and this is
+the second of its four numbers to move for the same reason (`e1` 2 → 3 earlier,
+because a ground nobody fished rose to the 100 clamp and stopped having decisions
+in it). Both retunes come from the same cause: the row is a **per-season rate**
+and §6.1 made an era three times longer than the contiguous years the numbers
+were written against, so every point of pressure now applies 36 times instead of 12.
+
+**Result.** 4.6, measured over 8 seed families × 60 runs × 5 bots (2,400
+campaigns): the default-fleet row reads **35.2, range 33.7–37.1** against its
+30–60 band, and the practice row **89.4** against its ≥ 50 — **8/8 families in
+band on both**, and both for the first time. Before, the default-fleet row read
+**exactly 0.0 in all 2,604 runs**, which is not a marginal miss but a band no
+amount of good play could reach: 85 entering the era against a 90-point deficit
+is arithmetic, not luck.
+
+**What the practice buys is now visible per run**, which is the shape §5.5.3
+promises and the thing a single pooled number hid. `cautious` ends Era III at 95
+holding the gate for 35 of 36 seasons, and at 44 without it; `traditionalist`
+reads **65 / 74 / 95** at 5 / 14 / 35 seasons of it. The gradient is monotone in
+the practice and the band is measuring a lever that exists.
+
+**The window, and why 4.6 and not 4.7.** The two rows separate by the practice's
+36 points, and the bands are 30–60 and ≥ 50, so the binding constraint is the
+default-fleet row's **floor**. Measured at 8 × 60 a point: 4.8 → 29.6 (below the
+floor, 2/6 families), 4.75 → 31.5, **4.7 → 31.8 pooled, worst family 30.5 —
+half a point of margin**, 4.65 → 33.5, 4.6 → **35.2, worst family 33.7**, 4.5 →
+40.1. 4.6 is where the row that can fail has real room. It also costs the
+practice row headroom it does not need (89.4 against a floor of 50) and puts that
+group at the 100 clamp for **one season a run** — a touch at the top of a ground
+that then declines all era, not a plateau. My own sweep first reported 33
+clamped seasons a run; that was an arithmetic slip in the sweep's own summary
+line (a mean multiplied by 36 a second time), and the per-season trajectories
+show one.
+
+**What it does not touch.** Era I cannot see it: an `e1`-only chain never reads
+`e3`'s pressure, and Era I is 4/4 where it was. Era II is the same. The ground
+still declines across eras — offshore ends **98 → 84 → 47** at e1 / e2 / e3 — so
+§5.5's story of a sea worked out is intact, and it declines mostly by inheritance
+now rather than by a steeper rate, which is the honest shape: the pressure
+schedule escalates 3 / 4 / 4.6 / 7 and the level falls because of what the last
+era left behind.
+
+**Still open, and measured.** Era IV's pressure is 7 against the same 3-and-5
+recovery, so it has Era III's arithmetic in a worse form and no band to say so —
+the three Era IV rows in §14.3 are all about clam beds and income, none about the
+fish grounds. The guide's "≥ 4 seasons" still does not discriminate (28.3 seasons
+for an adopter, so the test is "adopted" versus "never adopted"), which is
+written down rather than papered over. And the Era II engine-loan row is still
+97.1% against 65–80%, untouched, because that is a different subsystem and a
+different decision.
 
 ---
 

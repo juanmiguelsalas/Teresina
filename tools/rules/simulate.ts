@@ -223,13 +223,15 @@ interface RunRow {
   fleetRep: number
   prejudiceSeasons: number
   /**
-   * Seasons §5.5.3's practice was in force, over the whole run.
+   * Seasons §5.5.3's practice was in force, per era.
    *
    * §14.3's Era III row is "offshore bank health at era end, with the §5.5.3
-   * practice active ≥ 4 seasons", and that is a claim about a run rather than
-   * about a season, so the run is where the count has to live.
+   * practice active ≥ 4 seasons", and that is a claim about a whole era. A
+   * campaign plays e1→e2→e3 and the fleet is watching in all three, so a
+   * whole-run total would be a number about the campaign rather than about the
+   * era the row is written for.
    */
-  practiceSeasons: number
+  practiceSeasons: Record<string, number>
   /**
    * §5.14: how far the fleet's opinion actually travelled, and whether it ever
    * reached the two thresholds the guide gives it.
@@ -329,7 +331,7 @@ function emptyRow(seed: string, bot: BotId, family = SEED_BASE): RunRow {
     knowledgePassed: 0,
     fleetRep: 0,
     prejudiceSeasons: 0,
-    practiceSeasons: 0,
+    practiceSeasons: {},
     fleetRepMax: 0,
     fleetRepMin: 100,
     seasonsAtCap: 0,
@@ -410,7 +412,7 @@ function campaignRun(bot: BotId, i: number, family = SEED_BASE): RunRow {
   row.knowledgePassed = r.handovers.reduce((sum, h) => sum + h.knowledgePassed.length, 0)
   row.fleetRep = last?.fleetRep ?? 0
   row.prejudiceSeasons = r.prejudiceSeasons
-  row.practiceSeasons = r.seasonsPracticeActive
+  row.practiceSeasons = { ...r.seasonsPracticeActive }
   {
     const reps = r.seasons.map((s) => s.settlement.fleetRepAfter)
     row.fleetRepMax = reps.length > 0 ? Math.max(...reps) : 0
@@ -775,7 +777,7 @@ function judge(cells: Cell[]): Verdict[] {
     // §5.5.3's practice, as the campaign counted it: the gate (fleet respect at
     // 70 and the season's release share at 0.7), not the behaviour alone.
     const withPractice = (rows: RunRow[], want: boolean): RunRow[] =>
-      rows.filter((r) => r.practiceSeasons >= 4 === want)
+      rows.filter((r) => (r.practiceSeasons[judgedEra] ?? 0) >= 4 === want)
     const health = (rows: RunRow[]): number => mean(rows.map((r) => r.bankOffshore))
     const measure: Record<
       string,
@@ -866,8 +868,8 @@ function judge(cells: Cell[]): Verdict[] {
         value: (pick) => health(withPractice(allBots(pick), true)),
         text: (v, pick) => {
           const rows = withPractice(allBots(pick), true)
-          if (rows.length === 0) return 'no run carried the practice for 4 seasons'
-          return `${v.toFixed(1)} health over ${rows.length} runs with it (${mean(rows.map((r) => r.practiceSeasons)).toFixed(1)} seasons a run)`
+          if (rows.length === 0) return `no run carried the practice for 4 seasons in ${label}`
+          return `${v.toFixed(1)} health over ${rows.length} runs with it (${mean(rows.map((r) => r.practiceSeasons[judgedEra] ?? 0)).toFixed(1)} seasons in ${label})`
         },
         band: t.era3.offshoreBankWithPractice,
       },
