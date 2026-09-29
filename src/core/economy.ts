@@ -20,7 +20,16 @@ import {
   livingCost,
   wearPerSeasonIdle,
 } from './balance.js'
-import type { Cambiale, ComponentId, EmittedEvent, EraId, GameState, Season } from './types.js'
+import { netCost, squeroCreditAvailable } from './squero.js'
+import type {
+  Cambiale,
+  ComponentId,
+  EmittedEvent,
+  EraId,
+  GameState,
+  Season,
+  SeizureLoss,
+} from './types.js'
 
 export interface SettlementReport {
   /** What the season cost and where it went, in the order §5.12.3 gives. */
@@ -311,6 +320,7 @@ export function advanceSeason(season: Season, year: number): { season: Season; y
 export function settleSeason(
   state: GameState,
   previous: { season: Season; year: number },
+  seizureLoss: SeizureLoss = 'heirloom',
 ): SettlementReport {
   const emitted: EmittedEvent[] = []
   const steps: SettlementLine[] = []
@@ -496,7 +506,7 @@ export function settleSeason(
   state.recognition = Math.max(0, state.recognition - forgotten)
 
   // 9. Seizure, which is the consequence of step 2's strikes.
-  const seized = applySeizures(state, emitted)
+  const seized = applySeizures(state, emitted, chooseSeizureLoss(state, seizureLoss))
   if (seized) steps.push({ step: 'seizure', amount: 0, detail: 'a creditor took something' })
 
   return {
@@ -552,8 +562,63 @@ function addOverdue(
   emitted.push({ type: 'EVENT_FIRED', eventId: `overdue.${creditor}` })
 }
 
+/**
+ * §5.12.4's choice, taken on the family's behalf when nobody chose.
+ *
+ * The guide offers three prices and this function used to charge the gear
+ * unconditionally. Gear 0 is "cannot haul" (§5.7.3) and a new net is 15 coins
+ * (§5.8), so a family that was seized while broke could not fish and could not
+ * buy its way back to fishing: `shouldSail` refuses a dead net and the yard
+ * will not mend what it cannot be repaid for. That is not a difficulty curve,
+ * it is a stopped clock — over the 41-year chain it held a greedy campaign in
+ * a permanent lockout for the last 23 years, sailing 3 days in 24 and measuring
+ * a frozen state as though it were a played one.
+ *
+ * So the loss is a parameter and the callers pick. The fallback is the heirloom
+ * rather than the gear, and that ordering is the whole point: every other price
+ * in §5.12.4 is a thing the family can earn back, and the one that cannot is
+ * the one you do not pick for someone who is already out of options.
+ */
+export function chooseSeizureLoss(state: GameState, prefer: SeizureLoss = 'heirloom'): SeizureLoss {
+  // A family that cannot replace the net cannot be charged with the net.
+  //
+  // This is the floor under the whole choice, and it is a rule rather than a
+  // bot setting because it is true of a player too: §5.12.4 offers three prices
+  // and a household with 0 coins and no credit left has no way to pay this one
+  // again, so taking it is not a difficulty, it is the end of the campaign. With
+  // greedy on the gear preference and no floor, a broke run was seized 44 times
+  // in 41 years — 24 of them inside Era III alone — because every seizure took
+  // the gear, the gear meant no fishing, and no fishing meant the 15 coins that
+  // would have bought it back.
+  if (prefer === 'gear' && !canReplaceGear(state)) {
+    return state.heirloom === undefined ? 'festival' : 'heirloom'
+  }
+  if (prefer === 'heirloom' && state.heirloom === undefined) return 'festival'
+  return prefer
+}
+
+/**
+ * Whether this family could buy a new net (§5.8) if it had to — in coins, or
+ * on the yard's own credit.
+ *
+ * Deliberately not "can it afford it right now": the net is bought at the yard
+ * before the sortie, and a family that has 15 coins and owes 40 is worse off
+ * than a family that has none and owes none. What matters is whether the
+ * purchase is reachable at all, and the yard's §5.8 line is the only other
+ * route to it.
+ */
+function canReplaceGear(state: GameState): boolean {
+  const cost = netCost(state.era)
+  if (state.cash >= cost) return true
+  return squeroCreditAvailable(state) >= cost
+}
+
 /** §5.12.4: three strikes with one creditor and the player loses something. */
-function applySeizures(state: GameState, emitted: EmittedEvent[]): boolean {
+function applySeizures(
+  state: GameState,
+  emitted: EmittedEvent[],
+  loss: SeizureLoss = 'heirloom',
+): boolean {
   let seized = false
   const byCreditor = new Map<string, number>()
   for (const note of state.notes) {
@@ -562,9 +627,10 @@ function applySeizures(state: GameState, emitted: EmittedEvent[]): boolean {
   for (const [creditor, strikes] of byCreditor) {
     if (strikes < ECONOMY.strikesBeforeSeizure) continue
     seized = true
-    // The boat is never seized. The gear goes, because it is the cheapest thing
-    // that is both the boat's and not the family's history.
-    state.boat.condition.gear = 0
+    // The boat is never seized. Which of the three prices is taken is the
+    // guide's "the player chooses", resolved above.
+    applySeizureLoss(state, loss)
+    if (loss === 'festival') state.flags.festivalNextYear = false
     state.family.morale += ECONOMY.seizureMoraleCost
     state.reputation[creditor as keyof typeof state.reputation] = Math.max(
       0,
@@ -577,6 +643,33 @@ function applySeizures(state: GameState, emitted: EmittedEvent[]): boolean {
     emitted.push({ type: 'EVENT_FIRED', eventId: `seizure.${creditor}` })
   }
   return seized
+}
+
+/**
+ * The three prices of §5.12.4, applied one at a time.
+ *
+ * The festival is the guide's "a family festival next year": the loss is the
+ * festival, not the morale, so the flag is what the calendar reads and the
+ * morale is §5.12.4's own -15 charged by the caller on the same line it always
+ * was. Written as a function rather than three branches at the call site
+ * because the heirloom is optional — `handover.ts` can leave the slot empty —
+ * and a seizure that "loses" a thing the family does not have is a seizure
+ * that took nothing at all.
+ */
+function applySeizureLoss(state: GameState, loss: SeizureLoss): void {
+  switch (loss) {
+    case 'gear':
+      // The boat is never seized. The gear goes, because it is the cheapest
+      // thing that is both the boat's and not the family's history.
+      state.boat.condition.gear = 0
+      break
+    case 'heirloom':
+      state.heirloom = undefined
+      break
+    case 'festival':
+      state.flags.festivalNextYear = false
+      break
+  }
 }
 
 // ---------------------------------------------------------------------------

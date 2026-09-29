@@ -798,7 +798,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // ground: the beds are a bank group like any other and a family that
       // has just arrived has this season's take to answer for.
       settleClamBeds(state, season)
-      const settlement = settleSeason(state, { season, year })
+      // §5.12.4's seizure is the player's choice of three prices; a bot has to
+      // be told which one it is, or the guide's menu collapses onto the gear
+      // every time and a family that is already broke can never fish again.
+      const settlement = settleSeason(state, { season, year }, profile.seizureLoss)
       // §6.2's `fleet_prejudice`: after the season's drift, not before it, so
       // a season that ends at 61 is counted as a season the cap bit. Called
       // twice — the settlement and the mid-season one — because the cap is a
@@ -853,7 +856,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       dayStreams(options.seed, dayIndex(year, season, daysInSeason(season))).events,
       result,
     )
-    const settlement = settleSeason(state, { season, year })
+    const settlement = settleSeason(state, { season, year }, profile.seizureLoss)
     capFleetReputation(state)
     if (settlement.overdueNotes > 0) paidAllNotesEver = false
     if (settlement.seized) result.bankSeized += 1

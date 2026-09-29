@@ -36,7 +36,7 @@ import {
   TRAVEL_OUT_PER_UNIT,
   holdCapacity,
 } from '../balance.js'
-import type { Action, CatchCard, GameState, ZoneId } from '../types.js'
+import type { Action, CatchCard, GameState, SeizureLoss, ZoneId } from '../types.js'
 import { ZONES, hullPenalty } from '../sea/catch.js'
 import { travelCost, WEATHER_CARDS } from '../sea/weather.js'
 
@@ -98,6 +98,18 @@ export interface BotProfile {
    * the sea under a single sieve would be measuring neither of them.
    */
   sieve: 'strict' | 'loose'
+  /**
+   * §5.12.4's seizure: which of the three prices this family pays.
+   *
+   * The guide's three are not equal in what they cost, and the difference is
+   * the whole of the field. Losing the heirloom costs a thing the boat is named
+   * for; losing the festival costs next year's; losing the gear costs the
+   * ability to fish at all, which is unrecoverable for a family with no coins
+   * and no credit left. So this is a policy and not a constant: a family that
+   * has kept the plate its whole life gives up the festival, and only a family
+   * that is already out of options is left holding the gear.
+   */
+  seizureLoss: SeizureLoss
 }
 
 export const PROFILES: Record<BotId, BotProfile> = {
@@ -115,6 +127,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     cashReserveSeasons: 2,
     pairsWithTonino: false,
     sieve: 'strict',
+    seizureLoss: 'heirloom',
   },
   greedy: {
     sailIfVisibleTensionBelow: 6,
@@ -130,6 +143,12 @@ export const PROFILES: Record<BotId, BotProfile> = {
     cashReserveSeasons: 1,
     pairsWithTonino: true,
     sieve: 'loose',
+    // The one bot that will take the gear. §5.12.4's three prices are a menu
+    // and greedy is the household that orders the destructive one, which is
+    // what §14.1's "hauls until hold full" is asking of it in every other
+    // column too. It is also the only policy under which the gear branch is
+    // ever exercised, so a band that reads it is reading a real run.
+    seizureLoss: 'gear',
   },
   traditionalist: {
     sailIfVisibleTensionBelow: 3,
@@ -145,6 +164,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     cashReserveSeasons: 2,
     pairsWithTonino: false,
     sieve: 'strict',
+    seizureLoss: 'heirloom',
   },
   random: {
     sailIfVisibleTensionBelow: 99,
@@ -160,6 +180,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     cashReserveSeasons: 1,
     pairsWithTonino: true,
     sieve: 'loose',
+    seizureLoss: 'festival',
   },
   pro: {
     sailIfVisibleTensionBelow: 5,
@@ -175,6 +196,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     cashReserveSeasons: 2,
     pairsWithTonino: true,
     sieve: 'loose',
+    seizureLoss: 'festival',
   },
 }
 

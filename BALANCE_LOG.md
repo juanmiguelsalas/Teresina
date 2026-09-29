@@ -2455,6 +2455,86 @@ worth measuring.
 
 ---
 
+## §5.12.4's seizure was one price, and it was the one a broke family cannot pay twice
+
+**Reason.** The entry above closed §5.19 with the chain's insolvency explicitly
+unfixed: _"The chain's insolvency is a larger finding than this entry and it is
+not fixed here"_ — greedy sailing **165 / 92 / 1 / 3** days across e1→e2→e3→e4,
+which is not a family having a bad time, it is a family that stops playing.
+
+**The diagnosis, from one traced run** (`spiral-greedy-3`, per-season and
+per-day). Nothing in the economy is broken in the way it looked. The family
+earns normally through 1964 — 150–330 coins a season — and then a single season
+in 1964 autumn earns **0**, and every season after it earns near nothing. The
+cause is in that one row, and it is `largo`:
+
+| year | sotto_costa | mezzo | largo | gross  |
+| ---- | ----------- | ----- | ----- | ------ |
+| 1961 | 4           | 16    | **0** | 55     |
+| 1963 | 11          | 11    | **0** | 54     |
+| 1964 | 4           | 17    | **0** | 81     |
+| 1965 | 5           | 16    | **0** | **13** |
+
+`largo` is the only zone that draws the **offshore** bank, and offshore sat at
+52–64 for the whole run while `coastal` and `pelagic` were both at 0. Greedy
+sailed it **0 days in 41 years**. `chooseZone` walks out only when
+`fleetRatio * 3 >= distance`, and `largo` is distance 3, so it needs a fleet
+ratio of 1.0 — every other boat out on the same forecast. So the one living
+ground was unreachable, `mezzo` averaged (0 + 0 + 60) / 3 = 20 health, §5.4.2's
+low-health rule gave 55% small fish, and a good day landed 13 coins against ~90
+of repairs. Then the notes went unpaid, the yard's line filled, and by 1965
+winter the family was seized.
+
+**The defect.** §5.12.4 reads in full: _"3 strikes with the same creditor → the
+player **chooses** one to lose: the heirloom, the gear (to 0), or a family
+festival next year (morale −15)."_ The code had one branch and it was the gear,
+unconditionally. And the gear is the one price with no way back: §5.7.3 makes
+gear 0 _"cannot haul"_, §5.8 prices a new net at 15 coins, `shouldSail` refuses
+a dead net, and a family that was seized **while broke** could neither fish nor
+buy its way back to fishing. A guide that offers a menu of three and charges the
+one that ends the campaign is not a difficulty curve.
+
+**Result.** The loss is a parameter (`SeizureLoss` in `types.ts`), the bots each
+carry a policy in `BotProfile.seizureLoss`, and `chooseSeizureLoss` is the
+resolver. Under it `largo` becomes reachable and the chain plays: greedy's Era
+III goes from **1 sailing day to 38**, and `largo` from 0 days to 89 over the
+run.
+
+**The floor, which is the part that matters.** A policy field alone was not
+enough, because it reproduced the same trap one layer down: with greedy on the
+gear, a broke run was **seized 44 times in 41 years, 24 of them inside Era
+III**. Every seizure took the gear, the gear meant no fishing, no fishing meant
+the 15 coins that would have bought it back. So the gear price is conditional on
+being payable at all — `canReplaceGear` checks the coins _or_ §5.8's credit
+line — and a family that cannot pay it twice is charged the heirloom instead.
+That is a rule and not a bot setting because it is true of a player too, and
+§5.12.4's menu is only a menu if the household can choose between the prices.
+
+**Guards.** `tests/unit/seizure.test.ts`, 13 tests: the three prices separately,
+the strikes being cleared so a loss is paid for rather than repeated, the floor
+on all three of its edges (no coins, spent credit line, no heirloom left), and
+the profiles not all sharing one answer — a field every bot agreed on would make
+the menu decorative and the gear branch untested.
+
+**Not touched.** No transcribed number moved, and none of this is a tuning
+entry. `sim --era=e1` is 4/4 and `--era=e3` is 2/2 as before; Era II's
+`cautiousRepaysEngineLoan` 100% and Era IV's two rows fail exactly as they did
+before this change, verified by stashing it and re-running. 457 tests green
+(444 + 13), `tsc` and `eslint` clean, `prettier --check` failing only on the two
+pre-existing `content/rules` files, `content:check`, `rules:check` and `build` ok.
+
+**Still open, and it is the honest next lever.** This entry fixes the lockout,
+not the decline. Greedy still ends the chain at 0 cash, and the reason is now
+legible rather than mysterious: greedy works 6 days a season, pays ~90 in
+repairs, and lands 13. A family whose ground is at 0 health still needs to stop
+sailing it, and no bot in §14.1 has that judgement — `chooseZone` picks by
+fleet appetite and distance, and never reads bank health. `largo` is reachable
+now and it is a worse bet than `mezzo` on a collapsed ground. That is a bot
+capability question rather than a rule question, and it is a bigger change than
+this one.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

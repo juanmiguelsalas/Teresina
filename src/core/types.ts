@@ -409,6 +409,20 @@ export interface KnowledgeState {
 
 export type HeirloomId = 'penelo' | 'bepi_knife' | 'saint_card' | 'ninas_ledger' | 'assunta_penelo'
 
+/**
+ * §5.12.4's seizure: "3 strikes with the same creditor -> the player chooses one
+ * to lose: the heirloom, the gear (to 0), or a family festival next year
+ * (morale -15)".
+ *
+ * The guide makes this a *choice* between three prices and the code took the
+ * gear every time, which is the one price a family that cannot pay cannot
+ * survive: gear 0 is "cannot haul" (§5.7.3), so a seized boat with an empty
+ * pocket has no way back to the water and the campaign stops producing runs.
+ * Measured over the 41-year chain, that was 23 of the last 24 years of a
+ * greedy campaign spent in a permanent lockout rather than in play.
+ */
+export type SeizureLoss = 'heirloom' | 'gear' | 'festival'
+
 // ---------------------------------------------------------------------------
 // Logbook (§9.7)
 // ---------------------------------------------------------------------------
