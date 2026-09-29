@@ -461,3 +461,100 @@ describe('§5.15.2: the table reaches the campaign, not only the engine', () => 
     }
   })
 })
+
+describe('§9.4: e1_remo_leaves, and the wage that stops with it', () => {
+  const hire = (s: GameState): void => {
+    s.date = { year: 1948, season: 'spring', day: 2 }
+    const remo = byId('e1_remo_asks_work')
+    applyChoice(
+      s,
+      remo,
+      pickChoice(remo, s, (c) => c.id === 'hire_remo'),
+      [],
+    )
+  }
+  // Ids, never a count: the spring pool holds `e1_remo_asks_work` too (§9.4's
+  // catalog row is "Random, spring" with no year), so what a draw returns in
+  // 1956 is a list of two and the question is which of them is in it.
+  const drawn = (s: GameState, pass = true): string[] =>
+    randomLandEvents(s, { chance: () => pass }).map((e) => e.id)
+
+  it("carries §9.4's own line, dated where the guide dates it", () => {
+    const leaves = byId('e1_remo_leaves')
+    expect(leaves.kind).toBe('random')
+    // "Random, 1956" - §6.1's 1956 chapter table puts it in that spring's pool.
+    expect(leaves.trigger.date).toEqual({ year: 1956, season: 'spring' })
+    expect(leaves.once).toBe(true)
+    // No choices in the catalog row, so the single option IS the event, the way
+    // the haul-out reminder and the Tonino break-up are.
+    expect(leaves.choices).toHaveLength(1)
+    expect(leaves.choices[0]!.effects).toContainEqual({
+      kind: 'crew',
+      id: 'remo',
+      mode: 'leave',
+    })
+  })
+
+  it('takes him off the roster and off the payroll in one apply', () => {
+    const s = state()
+    hire(s)
+    expect(s.family.crew).toEqual(['bepi', 'nina', 'remo'])
+    expect(s.flags.hiredCrew).toEqual(['remo'])
+    s.cash = 100
+    expect(paySortieCosts(s, 'standard')).toBe(2 + HIRED_SAILOR_PER_SORTIE.e1)
+
+    // §9.4's "crew −1" is two lists in one effect: a man who is no longer on
+    // the boat is not still owed 4 a sortie. Doing only half of it would be
+    // free labour or a wage for a ghost, and neither shows up on the roster.
+    const leaves = byId('e1_remo_leaves')
+    s.date = { year: 1956, season: 'spring', day: 1 }
+    applyChoice(s, leaves, pickChoice(leaves, s), [])
+    expect(s.family.crew).toEqual(['bepi', 'nina'])
+    expect(s.flags.hiredCrew).toEqual([])
+    expect(paySortieCosts(s, 'standard')).toBe(2)
+    // Idempotent, like the hire: leaving twice is still leaving.
+    applyChoice(s, leaves, pickChoice(leaves, s), [])
+    expect(s.family.crew).toEqual(['bepi', 'nina'])
+    expect(s.flags.hiredCrew).toEqual([])
+  })
+
+  it('is about a man the family hired, and nobody else', () => {
+    // The condition is the whole reason the row can sit in the table: a boat
+    // that never took him on has nothing to lose.
+    const s = state()
+    s.date = { year: 1956, season: 'spring', day: 1 }
+    expect(drawn(s)).not.toContain('e1_remo_leaves')
+    hire(s)
+    s.date = { year: 1956, season: 'spring', day: 1 }
+    expect(drawn(s)).toContain('e1_remo_leaves')
+    // The draw is still §5.15.2's 30% draw: a condition is the reason an event
+    // is allowed to fire, not a promise that it does.
+    expect(drawn(s, false)).toHaveLength(0)
+    // And once: he is gone, and the day he went on is not a second leaving.
+    applyChoice(s, byId('e1_remo_leaves'), pickChoice(byId('e1_remo_leaves'), s), [])
+    s.date = { year: 1956, season: 'spring', day: 3 }
+    expect(drawn(s)).not.toContain('e1_remo_leaves')
+    // The spring pool itself is untouched: Remo's ask is §9.4's "Random,
+    // spring" and does not care whether he is still aboard.
+    expect(drawn(s)).toContain('e1_remo_asks_work')
+  })
+
+  it('sleeps through a played Era I, and says so', () => {
+    // `eras.e1` plays 1948-1950 (§4.6 auto-simulates 1948->1952->1956), so
+    // the 1956 draw is out of reach for the whole era. This is the finding the
+    // last entry left open - the wage runs to the era end - pinned so that the
+    // day the interlude lands, or the year is moved, this is the test that says
+    // so instead of a balance number nobody reads.
+    const s = state()
+    hire(s)
+    for (const year of [1948, 1949, 1950]) {
+      for (const season of ['spring', 'summer', 'autumn', 'winter'] as const) {
+        s.date = { year, season, day: 1 }
+        expect(drawn(s)).not.toContain('e1_remo_leaves')
+      }
+    }
+    const run = playCampaign({ seed: 'probe-7', bot: 'greedy', years: 3 }, PROFILES.greedy)
+    expect(run.finalCrew).toContain('remo')
+    expect(run.days.map((d) => d.eventFired ?? '').join(',')).not.toContain('e1_remo_leaves')
+  })
+})

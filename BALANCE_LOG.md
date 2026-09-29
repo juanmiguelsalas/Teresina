@@ -1768,6 +1768,49 @@ invent a number for it.
 
 ---
 
+## §9.4: e1_remo_leaves, and the wage that still runs to the era end
+
+**Reason.** The last entry left a wage that never stops: Remo is hired in
+spring 1948 and §9.4 (line 1629) has the row that ends it — "Random, 1956 —
+Remo leaves for a factory in the north; crew −1". It is transcribed verbatim,
+trigger `year: 1956, season: spring`, `once: true`, one option, because the
+catalog row has no choices and a single-option event is the way this table
+writes a thing that simply happens.
+
+**"Crew −1" is two lists in one effect.** Once a hand is on the payroll,
+taking him off the roster and leaving him on it are different events, so the
+`crew` effect grew a `mode: 'join' | 'leave'` and the leave branch removes the
+id from `family.crew` _and_ from `flags.hiredCrew` in the same apply. A hand
+who is no longer on the boat is not still owed `hiredSailorPerSortie`; doing
+half of it is free labour or a wage for a ghost, and neither shows up in the
+roster the reader can see.
+
+**The row needs a condition, and randoms did not have one.** The line is about
+a man the family hired, so `Condition` grows `crew: { includes }` — read from
+`family.crew`, not from a flag, because a flag would be a second roster that
+can disagree with the first. §5.15.1's `Condition` is a property of an event,
+not of the kind that schedules it, so `randomLandEvents` evaluates it now
+alongside the date and the once-memory. A draw that cannot tell would fire an
+event about somebody who is not there, at a family that never took him on.
+
+**Result: it sleeps, and that is the finding.** A played Era I is 1948–1950
+(`eras.e1.years = 3`; §4.6 auto-simulates 1948→1952 and 1952→1956), and the
+trigger is a hard year match, so nothing in a run reaches the draw: no season
+of 1948, 1949 or 1950 can produce it whether or not the man was hired. Every
+§14.3 number is therefore **identical to the entry above** — `cautiousPaysAllNotes`
+78.5%, `cashGap` 16.6%, `greedySinks` 29.5%, HI +15.5 — which is the point of
+a transcription that changes nothing. The honest reading of where that leaves
+things: the wage running to the era end is now true _because the guide says so_
+rather than because the row was missing, and a test pins it ("sleeps through a
+played Era I, and says so") so the day §4.6's interlude lands — or the day
+somebody moves that year — it is a failing test rather than a balance number
+nobody re-reads. One piece of the spring pool comes with it and is worth
+knowing: §9.4's `e1_remo_asks_work` is "Random, spring" with no year, so Remo's
+ask is in the 1956 pool beside his leaving, and the pool is read by id rather
+than by count.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

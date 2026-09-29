@@ -38,7 +38,7 @@ export type EventEffect = Extract<
   | { kind: 'recognition'; delta: number }
   | { kind: 'knowledge'; add?: string; remove?: string }
   | { kind: 'partnership'; delta: number }
-  | { kind: 'crew'; id: CharacterId; hired?: boolean }
+  | { kind: 'crew'; id: CharacterId; mode?: 'join' | 'leave'; hired?: boolean }
   | { kind: 'flag'; key: string; value: boolean | number }
   | { kind: 'log'; key: string; vars?: Record<string, string | number> }
 >
@@ -109,6 +109,7 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     rep?: { faction: Faction; gte?: number; lte?: number }
     cash?: { gte?: number; lt?: number }
     partnership?: { gte?: number; lt?: number }
+    crew?: { includes: CharacterId }
   }
   if (c.all) return c.all.every((sub) => eventConditionMet(sub, state))
   if (c.any) return c.any.some((sub) => eventConditionMet(sub, state))
@@ -136,6 +137,15 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     if (c.partnership.gte !== undefined && v < c.partnership.gte) return false
     if (c.partnership.lt !== undefined && v >= c.partnership.lt) return false
     return true
+  }
+  if (c.crew) {
+    // §5.3.5's roster, read as a set: `e1_remo_leaves` is an event about a man
+    // who has to be aboard for it to be about him at all, and no flag can say
+    // that — a flag would be a second roster that can disagree with the first.
+    if (typeof c.crew.includes !== 'string') {
+      throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+    }
+    return state.family.crew.includes(c.crew.includes)
   }
   throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
 }
@@ -276,6 +286,12 @@ export function randomLandEvents(
     // the draw happens on the land day, and the trigger decides whether
     // today is one of its days.
     if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) return false
+    // And it can be conditional too. §5.15.1's `Condition` is a property of
+    // the event, not of the kind that schedules it, and `e1_remo_leaves` is a
+    // random event that only makes sense for a family that hired the man: a
+    // draw that cannot tell is a draw that fires an event about somebody who
+    // is not there.
+    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) return false
     if (fired[firedKey(state, e)]) return false
     return true
   })
@@ -369,22 +385,37 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
       // so the value a table line names is the value the save holds.
       state.partnership = Math.max(0, Math.min(100, (state.partnership ?? 0) + effect.delta))
       break
-    case 'crew':
+    case 'crew': {
       // §5.3.5's pool is 4 + 2 a crew, so a hand is not a name: it is two
-      // points of stamina on every sortie from the day it is hired. The apply
-      // is a set, like `knowledge` — a table line that hires the same man
-      // twice does not sail with him twice.
+      // points of stamina on every sortie from the day it is hired, and the
+      // stamina goes when he does. Both halves are this one case because the
+      // roster and the payroll are two lists that must never disagree: a man
+      // who sails and is not paid is the wage the game stole, and a man who is
+      // paid and does not sail is a wage for a ghost.
+      const hired = (state.flags.hiredCrew as string[] | undefined) ?? []
+      if (effect.mode === 'leave') {
+        // §9.4's `e1_remo_leaves`: "Remo leaves for a factory in the north;
+        // crew −1". Removing from both lists is the whole of "crew −1" once
+        // there is a wage attached to the crew.
+        state.family.crew = state.family.crew.filter((id) => id !== effect.id)
+        if (hired.includes(effect.id)) {
+          state.flags.hiredCrew = hired.filter((id) => id !== effect.id)
+        }
+        break
+      }
+      // The apply is a set, like `knowledge`: a table line that hires the same
+      // man twice does not sail with him twice.
       if (!state.family.crew.includes(effect.id)) {
         state.family.crew = [...state.family.crew, effect.id]
       }
       // `hired` is the half that costs money. Tonino sails for a share of the
       // hold (§5.10) and Remo sails for a wage, so the two go on the crew by
       // different lines and only the wage-payer is listed here.
-      if (effect.hired) {
-        const hired = (state.flags.hiredCrew as string[] | undefined) ?? []
-        if (!hired.includes(effect.id)) state.flags.hiredCrew = [...hired, effect.id]
+      if (effect.hired && !hired.includes(effect.id)) {
+        state.flags.hiredCrew = [...hired, effect.id]
       }
       break
+    }
     case 'flag':
       state.flags[effect.key] = effect.value
       break

@@ -458,6 +458,12 @@ export interface Condition {
   partnership?: { gte?: number; lt?: number }
   component?: { id: ComponentId; lt?: number; gte?: number }
   knowledge?: string
+  /**
+   * §5.3.5's roster. `e1_remo_leaves` is the reason this exists: "Remo leaves
+   * for a factory in the north; crew −1" is an event about a man who has to be
+   * aboard for it to be about him at all, and a flag cannot say that.
+   */
+  crew?: { includes: CharacterId }
   promise?: { id: string; is: 'open' | 'kept' | 'failed' }
   /** Counts scars, optionally narrowed by any one field (§5.7.5). */
   scars?: {
@@ -562,17 +568,22 @@ export type Effect =
   | { kind: 'partnership'; delta: number }
   | { kind: 'recognition'; delta: number }
   /**
-   * A hand on the crew (§5.3.5: "Owner + 1–3 (family or hired)"), and whether
-   * the hand is paid. `hired` is what makes the wage bite: §9.4's Remo is
-   * "crew +1, 4/sortie", so the crew grows and `paySortieCosts` charges
-   * `economy.hiredSailorPerSortie` for him and not for Bepi or Nina.
+   * A hand on the crew (§5.3.5: "Owner + 1–3 (family or hired)"), whether the
+   * hand is paid, and whether he is leaving rather than joining.
+   *
+   * `hired` is what makes the wage bite: §9.4's Remo is "crew +1, 4/sortie", so
+   * the crew grows and `paySortieCosts` charges `economy.hiredSailorPerSortie`
+   * for him and not for Bepi or Nina. `mode: 'leave'` is the other end of the
+   * same line — §9.4's `e1_remo_leaves`, "crew −1" — and it takes the hand off
+   * the roster *and* off the payroll in the same apply, because a roster and a
+   * payroll that can disagree is free labour or a wage for a ghost.
    *
    * Not one of §13.4's transcribed kinds. The guide's union has no crew line
    * because its own catalog writes "crew +1" in prose, so the effect the line
    * implies is the one the union had to grow. Everything else in this union is
    * a transcription; this is the fill-in the transcription needed.
    */
-  | { kind: 'crew'; id: CharacterId; hired?: boolean }
+  | { kind: 'crew'; id: CharacterId; mode?: 'join' | 'leave'; hired?: boolean }
   | { kind: 'note'; creditor: string; amount: number; dueInSeasons: number }
   | { kind: 'bank'; group: string; delta: number }
   | { kind: 'loseDays'; days: number }

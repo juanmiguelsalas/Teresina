@@ -1195,6 +1195,7 @@ function botPrefers(bot: BotId, eventId: string, choiceId: string): boolean {
       return choiceId === 'return_it_to_old_berto'
     case 'e1_tonino_leaves':
     case 'e1_tonino_reconcile':
+    case 'e1_remo_leaves':
       // Single-choice events: the walk fires them for their side effects.
       return true
     case 'e1_tonino_loan':

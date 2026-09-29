@@ -235,6 +235,26 @@
             ]
           }
         ]
+      },
+      {
+        "id": "e1_remo_leaves",
+        "$why": "§9.4: 'Random, 1956 — Remo leaves for a factory in the north; crew −1.' No choices, so the single option is the event, the way e1_haul_out_reminder and e1_tonino_leaves are. The condition is not decoration: the line is about a man the family hired, so a boat that never took him on has nothing to lose and must not hear of it. And 'crew −1' is two lists in one effect - the roster and the payroll - because a hand who is no longer on the boat is not still owed 4 a sortie. It sleeps where §9.4 puts it: a played Era I is 1948-1950 (eras.e1.years = 3, §4.6 auto-simulates the interludes), so nothing in a run reaches 1956 until the interlude lands. That is the finding, not a bug - see BALANCE_LOG.md.",
+        "kind": "random",
+        "trigger": { "date": { "year": 1956, "season": "spring" }, "phase": "land" },
+        "weight": 1,
+        "once": true,
+        "textKey": "event.e1_remo_leaves",
+        "condition": { "crew": { "includes": "remo" } },
+        "choices": [
+          {
+            "id": "he_goes",
+            "textKey": "choice.e1_remo_leaves.he_goes",
+            "effects": [
+              { "kind": "crew", "id": "remo", "mode": "leave" },
+              { "kind": "log", "key": "log.event.e1_remo_leaves" }
+            ]
+          }
+        ]
       }
     ]
   },
