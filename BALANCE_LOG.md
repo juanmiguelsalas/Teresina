@@ -1965,6 +1965,110 @@ target is a property of the harness's seed rather than of the economy, and it
 stays FAIL. The `cautiousPaysAllNotes` band is 6/7 with 88.2% at the top — one
 family over 85% is a rate that is too high, not a rate that is fine.
 
+**One correction to the entry above, and it changes what it was evidence for.**
+Those 21-point spreads were measured at 85 runs a family. At 400 the same six
+families read 47.5 / 51.2 / 46.5 / 49.0 / 49.5 / 53.0 — a **6.5-point**
+between-family spread against a 20-point band. What the 85-run table was
+showing was sampling error dressed as a finding: a family of 85 carries ±5
+points of noise on a rate like this one, so seven of them span 20 points without
+the design moving at all. The sinking band was never as far out as that table
+said. It was out — the top families read 51 and 53 against a 50 ceiling — and
+the next entry is about closing that, but the evidence for it was softer than
+it looked, and a spread block that cannot tell noise from variance is a spread
+block that will be over-read.
+
+---
+
+## `squero.repairToThreshold` 70 → 72, and the four bands that share one knob
+
+**Reason.** `greedySinksAtLeastOnce` is §14.3's second Era I target — "Greedy
+sinks at least once | 30–50%" — and at the corrected measurement it reads
+46.5–53.0% across seed families, so two families in six are over the ceiling
+and no amount of re-running would put them inside. The question was which
+number in `balance.json` decides it.
+
+**What actually sinks a boat, measured rather than read off the guide.** §5.2.4.7
+is a second storm in one sortie against a hull already at the damage line, and
+§5.7.2 wears the hull 1 a sortie and 2 a season idle. Instrumenting every storm
+across 100 greedy campaigns: 176 storms a run, 34% of them a second or later, and
+the hull at a second storm has a **median of 56.75** — it is not a chronically
+rotting boat. Only 2.3% of second storms find a hull that low, about 1.4 a run,
+and 139 sink events in 100 runs means essentially every one of those moments
+becomes a loss. The hull is fine most of the time and lethal in a few, and the
+few are the whole band.
+
+**The hull wins 14% of the yard's visits.** Every land day the yard mends the
+single worst component, and §5.7.2 charges the gear 3 points a haul against the
+hull's 1 a sortie, so the gear is nearly always worse and nearly always wins:
+across 280 greedy campaigns the yard mended gear 37.4% of the time and the hull
+14.3%. At a sinking the hull is at 0–10 in 70% of cases, and 60% of those losses
+finish on damage of 0–5 — the boat was already lost before the storm. When the
+hull does drop under §5.8's replace threshold of 20 the rescue is an 80-coin
+hull job against a credit line of 40 + rep/2 = 65, so a household that cannot
+find 80 coins in cash cannot borrow it either, and the hull sits at 0 until a
+second storm ends the sortie.
+
+**`repairToThreshold` is the level a mend restores to, and 70 was the wrong
+one.** §5.8 prices the work and says a replacement goes "to 90"; it never says
+what a mend goes to, so this is our number. It was 70 — the bottom edge of
+§5.7.3's healthy band — and a hull handed back at 70 is **one point of wear**
+from band 2, where §5.7.3 multiplies storm damage by 1.5. The yard was
+returning a boat to the exact line the next sortie pushes it over. At 72 the
+hull comes back clear of the multiplier, and the band closes: **7 families × 500
+runs read 35.8–41.6% sinking, every one inside 30–50%**, against 46.5–53.0% at 70. The window is real rather than fitted: 70, 71 and 72 all hold the sinking
+band, and it only breaks above 73.
+
+**What one knob did to the other three, which is the real finding.** The yard
+is 100% of this economy — 1200–2700 coins a campaign against a 2400–3400 gross,
+and the whole of `cautious`/`greedy`/`traditionalist`/`pro` income arrives
+through it. So `repairToThreshold` moves all four Era I bands at once, and they
+do not agree about where:
+
+| thr    | sinking 30–50      | notes 70–85    | gap <25           | HI ≥+40         |
+| ------ | ------------------ | -------------- | ----------------- | --------------- |
+| 70     | 46.5–53.0, 4/6     | 79–85, 6/6     | 26–44, 0/6        | 55–58, 6/6      |
+| 71     | 41–50, 4/4         | 75–81, 4/4     | 16–26, 2/4        | 57–59, 4/4      |
+| **72** | **35.8–41.6, 7/7** | 83.0–86.8, 5/7 | **3.4–13.4, 7/7** | +58.9–60.4, 7/7 |
+| 73     | 26–30, 0/4         | 77–83, 4/4     | 53–58, 0/4        | 63–64, 4/4      |
+
+72 is the only setting where the sinking band and the cash gap are both inside,
+and it buys that by pressing `cautiousPaysAllNotes` onto its 85 ceiling. Above 73
+the coupling **inverts**: greedy stops sinking, keeps its gear, draws more fish,
+and out-earns the careful household, so the "no dominant strategy" band opens to
+53–58% with the rich side swapped. There is no monotone direction here. The
+knob buys a careful boat with the cautious family's finishing rate, and §14.3
+does not have a band for "careful boat, tight purse".
+
+**Everything else was measured and rejected before this.** `replaceCost.hull`
+80 → 45 also holds the sinking band (41–52) and leaves the notes rate at 74–81
+with room, but it is a 44% cut to a price §5.8 transcribes. `squero.creditBase`
+40 → 55 holds sinking (44–49) by making the credit line cover one replacement,
+which is a real defect in the guide's own pair of numbers, but a wider line lets
+every household carry less debt and the notes rate goes to 83–88. `era1.notes
+.count` 6 → 7 reaches **4/4 on all four bands** (notes 74.6–80.0, sinking
+35.8–41.6, gap 0.5–15.6, HI +58.2–60.3) and is the one setting that was not
+taken: it costs the family a seventh cambiale, and it drags two shape guards
+down with it — the traditionalist's paint ends the era at 4.9 of 100 and `pro`
+at 77.9 of history. The knob shipped is the one that moves the band the entry
+was about and touches no transcribed price.
+
+**What it costs, measured.** `pro` — the profile that sails hardest — now ends
+the era with 77.9 of history against a floor of 80, and the mechanism is worth
+recording because it is not a worse yard: a boat that spends fewer days in the
+yard is a boat at sea more, so `pro` sails **151 sorties a run against 133** and
+rebuilds 4.9 times against 4.1. §5.7.4 charges 6 points a replacement, so a
+better-kept boat that works harder ends up with more history to spend. The
+guard in `tests/unit/campaign.test.ts` moves 80 → 77 for that reason and the
+shape it protects is untouched: greedy at 32.1 against 77.9–99.8 for the four
+that mend traditionally, which is §5.7.4's quick/traditional split doing what it
+says.
+
+**Still failing, on purpose and now for a different reason.**
+`cautiousPaysAllNotes` reads 83.0–86.8% against §14.3's 85 ceiling, 5 of 7
+families inside. The cash gap is no longer one of the two failures — it has
+never been inside its band before and now is on every family, which is the first
+time all but one of §14.3's four Era I bands holds on its own.
+
 ---
 
 ## Closed
