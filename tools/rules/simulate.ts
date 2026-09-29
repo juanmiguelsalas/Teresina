@@ -3,6 +3,7 @@
  *
  *   npm run sim -- --era=e1 --bot=cautious --runs=10000 --seed=base
  *   npm run sim -- --era=e1 --bot=all --runs=2000   # every bot, one cell each
+ *   npm run sim -- --era=e1 --bot=all --families=7 --runs=85   # §14.4 spread
  *   npm run sim -- --campaign --bot=traditionalist --runs=2000
  *   npm run sim -- --sea                      # the sortie table of §5.12.5
  *   npm run sim -- --csv=out.csv --era=e1      # one row per run, to a file
@@ -16,6 +17,13 @@
  * sorties out of a fresh state and answers "is a sortie the right length".
  * `--campaign` (the default) plays a family through the years and answers the
  * economy questions, which are the ones the milestone exit criteria name.
+ *
+ * One seed base is one reading, and §14.4 asks for 10,000 of them. `--families=N`
+ * runs the whole sweep N times over N seed bases and adds a §14.4 block under
+ * the verdicts: the range each target reads across families, how many families
+ * hold the band on their own, and how far the worst one sits outside it. It is
+ * the report that says a band holds everywhere rather than on average, which is
+ * the difference between a target and a variance.
  *
  * Nothing here is written back into the rules. The harness reads `balance.json`
  * through `src/core` and never the other way round, so a target can never
@@ -39,10 +47,13 @@ import {
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
 import {
   ERA1_TARGETS,
+  familySpread,
   judgeSortieLength,
   outOfScopeSorties,
   rate,
   relativeCashGap,
+  inBand,
+  type FamilySpread,
   type SortieLengthBand,
 } from './targets.js'
 import type { Action, EraId, GameState, Season, ZoneId } from '../../src/core/types.js'
@@ -86,6 +97,25 @@ const ERA_CHAIN: EraId[] = (() => {
   return at < 0 ? [ERA] : ERA_ORDER.slice(0, at + 1)
 })()
 const BOT_FLAG = flag('bot') ?? 'cautious'
+// §14.4 reads a band over 10,000 seeds, and one seed base is not that. A
+// campaign is 36 seasons of dice, so a 200-run cell has a sampling error of a
+// few points on any rate, and a target can sit inside its band on one seed base
+// and outside it on the next. `--families=N` measures the same target over N
+// seed bases instead, so the harness reports a range and the number of families
+// that hold the band on their own rather than one pooled reading that is really
+// a reading of the family.
+//
+// The default is 1, and it is `SEED_BASE` itself rather than a derived name, so
+// every measurement this project has already taken is unchanged by the flag
+// existing: `--seed=base` runs the seeds it has always run. The parse is
+// `|| 1` rather than `?? 1` on purpose: `--families=nope` is a typo, and NaN
+// would make `Array.from({length: NaN})` an empty list — a sweep that printed a
+// header and no rows instead of the one family it meant to run.
+const FAMILIES = Math.max(1, Math.floor(Number(flag('families')) || 1))
+const FAMILY_SEEDS: string[] =
+  FAMILIES <= 1
+    ? [SEED_BASE]
+    : Array.from({ length: FAMILIES }, (_, f) => (f === 0 ? SEED_BASE : `${SEED_BASE}-f${f}`))
 // §6's chapter-years, as a span, because that is what a run of an era occupies
 // now: three chapter-years of Era I is 1948-1956, not 1948-1950. The heading
 // used to say "3 years a era" and that sentence is what the last bug hid in.
@@ -135,6 +165,15 @@ const BOT = BOTS[0]!
 interface RunRow {
   seed: string
   bot: BotId
+  /**
+   * The seed base this run was drawn from, which is what the §14.3 spread reads.
+   *
+   * It is the seed with the run index and the bot taken off, so a family can be
+   * re-run on its own (`--seed=<family> --families=1`) and the whole family is
+   * one string rather than a convention the reader has to reverse-engineer from
+   * a seed column.
+   */
+  family: string
   era: EraId
   blocks: number
   hauls: number
@@ -242,9 +281,10 @@ interface RunRow {
   aborted: string
 }
 
-function emptyRow(seed: string, bot: BotId): RunRow {
+function emptyRow(seed: string, bot: BotId, family = SEED_BASE): RunRow {
   return {
     seed,
+    family,
     bot,
     era: ERA,
     blocks: 0,
@@ -312,13 +352,13 @@ function emptyRow(seed: string, bot: BotId): RunRow {
 // the mode the milestone exit criteria are written against.
 // ---------------------------------------------------------------------------
 
-function campaignRun(bot: BotId, i: number): RunRow {
-  const seed = `${SEED_BASE}-${ERA_CHAIN.join('-')}-${bot}-${i}`
+function campaignRun(bot: BotId, i: number, family = SEED_BASE): RunRow {
+  const seed = `${family}-${ERA_CHAIN.join('-')}-${bot}-${i}`
   const r: CampaignResult = playCampaign(
     { seed, bot, years: CHAPTER_YEARS, eras: ERA_CHAIN },
     PROFILES[bot],
   )
-  const row = emptyRow(seed, bot)
+  const row = emptyRow(seed, bot, family)
   for (const d of r.days) {
     if (!d.sailed) continue
     row.blocks += d.blocks
@@ -539,7 +579,7 @@ function sweep(): Cell[] {
   if (CAMPAIGN) {
     return BOTS.map((bot) => ({
       label: `${ERA_CHAIN.join('→')} ${bot} ${SPAN}`,
-      rows: range(RUNS, (i) => campaignRun(bot, i)),
+      rows: FAMILY_SEEDS.flatMap((family) => range(RUNS, (i) => campaignRun(bot, i, family))),
     }))
   }
   const seasons = ONLY_SEASON ? [ONLY_SEASON] : SEASONS
@@ -589,12 +629,19 @@ interface Verdict {
   pass: boolean
   /** True when the target is not reachable yet, so a fail is a gap not a bug. */
   pending?: boolean
-}
-
-function inBand(v: number, min?: number, max?: number): boolean {
-  if (min !== undefined && v < min) return false
-  if (max !== undefined && v > max) return false
-  return true
+  /**
+   * The same target read once per seed family, when the sweep ran more than
+   * one. Absent otherwise: one family is not a spread, and printing a range
+   * whose two ends are the same number would dress a single reading up as
+   * evidence it is not.
+   */
+  spread?: FamilySpread
+  /**
+   * What the reading is counted in, so the spread prints the same unit the
+   * verdict did. A range of percentages beside a band of points is how a table
+   * stops being readable.
+   */
+  unit?: 'rate' | 'points'
 }
 
 const P = (v: number): string => `${(v * 100).toFixed(1)}%`
@@ -667,34 +714,44 @@ function judge(cells: Cell[]): Verdict[] {
         (bot) => [bot, cells.find((c) => c.rows.length > 0 && c.rows[0]!.bot === bot)] as const,
       ),
     )
-    const rowsOf = (bot: string): RunRow[] | undefined => {
+    const rowsOf = (bot: string, family?: string): RunRow[] | undefined => {
       const cell = cellsByBot.get(bot as BotId)
-      return cell && cell.rows.length > 0 ? cell.rows : undefined
+      if (!cell || cell.rows.length === 0) return undefined
+      const rows = family === undefined ? cell.rows : cell.rows.filter((r) => r.family === family)
+      return rows.length > 0 ? rows : undefined
     }
-    const meanCash = (bot: string): number | undefined => {
-      const rows = rowsOf(bot)
-      return rows ? mean(rows.map((r) => r.finalCash)) : undefined
+    const meanOf = (
+      pick: (bot: string) => RunRow[] | undefined,
+      bot: string,
+      field: 'finalCash' | 'hiTotal',
+    ) => {
+      const rows = pick(bot)
+      return rows ? mean(rows.map((r) => r[field])) : undefined
     }
 
     // How each of §14.3's three Era I targets is read off the cells. The key is
     // `ERA1_TARGETS`, so a target added to balance.json without a measurement
     // here is a test failure rather than a number nobody ever looks at.
-    const meanHi = (bot: string): number | undefined => {
-      const rows = rowsOf(bot)
-      return rows ? mean(rows.map((r) => r.hiTotal)) : undefined
-    }
-
+    //
+    // Every measurement takes a *picker* rather than a row list, because the
+    // same four functions have to answer two questions: what does the target
+    // read over the whole sweep (the pooled reading, the one §14.3 asks for),
+    // and what does it read on one seed family (the spread). Passing rows in
+    // would have meant writing each measurement twice, and the two copies would
+    // have drifted, which is the failure this file keeps paying for.
+    type Pick = (bot: string) => RunRow[] | undefined
+    const pooled: Pick = (bot) => rowsOf(bot)
     const measure: Record<
       string,
-      { value: (rows: RunRow[]) => number; text: (v: number) => string; band: Band }
+      { value: (pick: Pick) => number; text: (v: number, pick: Pick) => string; band: Band }
     > = {
       cautiousPaysAllNotes: {
-        value: (rows) => rate(rows, (r) => r.paidAllNotes),
+        value: (pick) => rate(pick('cautious') ?? [], (r) => r.paidAllNotes),
         text: P,
         band: t.era1.cautiousPaysAllNotes,
       },
       greedySinksAtLeastOnce: {
-        value: (rows) => rate(rows, (r) => r.sinkings > 0),
+        value: (pick) => rate(pick('greedy') ?? [], (r) => r.sinkings > 0),
         text: P,
         band: t.era1.greedySinksAtLeastOnce,
       },
@@ -703,14 +760,14 @@ function judge(cells: Cell[]): Verdict[] {
       // the claim is that the careful boat keeps 40 points of history the
       // reckless one does not.
       traditionalistHiVsGreedyHi: {
-        value: () => {
-          const a = meanHi('traditionalist')
-          const b = meanHi('greedy')
+        value: (pick) => {
+          const a = meanOf(pick, 'traditionalist', 'hiTotal')
+          const b = meanOf(pick, 'greedy', 'hiTotal')
           return a === undefined || b === undefined ? 0 : a - b
         },
-        text: (v) => {
-          const a = meanHi('traditionalist')
-          const b = meanHi('greedy')
+        text: (v, pick) => {
+          const a = meanOf(pick, 'traditionalist', 'hiTotal')
+          const b = meanOf(pick, 'greedy', 'hiTotal')
           return a === undefined || b === undefined
             ? v.toFixed(1)
             : `+${v.toFixed(1)} pts (${a.toFixed(1)} traditionalist vs ${b.toFixed(1)} greedy)`
@@ -718,14 +775,14 @@ function judge(cells: Cell[]): Verdict[] {
         band: t.era1.traditionalistHiVsGreedyHi,
       },
       cashGapCautiousVsGreedy: {
-        value: () => {
-          const a = meanCash('cautious')
-          const b = meanCash('greedy')
+        value: (pick) => {
+          const a = meanOf(pick, 'cautious', 'finalCash')
+          const b = meanOf(pick, 'greedy', 'finalCash')
           return a === undefined || b === undefined ? 0 : relativeCashGap(a, b)
         },
-        text: (v) => {
-          const a = meanCash('cautious')
-          const b = meanCash('greedy')
+        text: (v, pick) => {
+          const a = meanOf(pick, 'cautious', 'finalCash')
+          const b = meanOf(pick, 'greedy', 'finalCash')
           return a === undefined || b === undefined
             ? P(v)
             : `${P(v)} (${a.toFixed(1)} cautious vs ${b.toFixed(1)} greedy)`
@@ -761,16 +818,30 @@ function judge(cells: Cell[]): Verdict[] {
         })
         continue
       }
-      // Two cells for the gap, one for a rate: the first is the whole story.
-      const rows = rowsOf(spec.bots[0]!)!
-      const value = how.value(rows)
+      // The pooled reading is the one §14.3 asks for, and it is what the verdict
+      // says. The spread is the same four functions over one seed family each,
+      // so the verdict can report how many families hold the band on their own
+      // rather than leaving one pooled number to stand in for all of them.
+      const value = how.value(pooled)
+      const spread = familySpread(
+        FAMILY_SEEDS.flatMap((family) => {
+          const pick: Pick = (bot) => rowsOf(bot, family)
+          return spec.bots.every((b) => pick(b) !== undefined)
+            ? [{ family, value: how.value(pick) }]
+            : []
+        }),
+        how.band.min,
+        how.band.max,
+      )
       out.push({
         name: `era1 ${spec.key}`,
         measured: value,
         // §14.3's own wording beside the measurement, so a FAIL is read against
         // what the guide asked for and not against the reader's memory of it.
-        text: `${how.text(value)}  · §14.3: ${spec.metric}`,
+        text: `${how.text(value, pooled)}  · §14.3: ${spec.metric}`,
         pass: inBand(value, how.band.min, how.band.max),
+        spread,
+        unit: spec.unit,
       })
     }
   }
@@ -783,6 +854,7 @@ function judge(cells: Cell[]): Verdict[] {
 
 const CSV_COLUMNS: Array<keyof RunRow> = [
   'seed',
+  'family',
   'bot',
   'era',
   'blocks',
@@ -844,6 +916,10 @@ if (AS_JSON) {
         bots: BOTS,
         runs: RUNS,
         seed: SEED_BASE,
+        // A saved sweep is a record, and a record of 595 runs has to say
+        // whether that is 595 seeds or seven families of 85 — the two have very
+        // different standard errors and the file alone cannot tell them apart.
+        families: FAMILY_SEEDS,
         csv: CSV_PATH ?? null,
         cells: cells.map((c) => ({
           label: c.label,
@@ -880,7 +956,13 @@ const mode = CAMPAIGN
   ? `campaign, ${ERA_CHAIN.join('→')}, ${BOTS.join(' + ')}, ${CHAPTER_YEARS} chapter-years, ${SPAN}`
   : 'sortie'
 console.log(
-  `§14.2 simulation — ${mode}, ${RUNS} runs per cell, seed "${SEED_BASE}"\n` +
+  `§14.2 simulation — ${mode}, ${RUNS} runs per cell` +
+    // A cell of 595 is not 595 independent runs: with `--families=7` it is
+    // seven families of 85, and the difference is the whole reason the spread
+    // below exists. A reader who takes 595 as one sample is reading a number
+    // with a standard error a third of what they think it is.
+    (FAMILIES > 1 ? ` x ${FAMILIES} seed families` : '') +
+    `, seed "${SEED_BASE}"\n` +
     (CSV_PATH ? `CSV: ${CSV_PATH}\n` : ''),
 )
 
@@ -996,7 +1078,44 @@ const verdicts = judge(cells)
 console.log('\n§14.3 targets (from balance.json):')
 for (const v of verdicts) {
   const mark = v.pending ? '—' : v.pass ? 'PASS' : 'FAIL'
-  console.log(`  ${mark}  ${v.name.padEnd(34)} ${v.text}`)
+  // A pooled PASS that only some seed families hold is the reading that has been
+  // misleading this table since the era grew to 36 seasons, so the count is on
+  // the line itself rather than in a footnote three rows down.
+  const held = v.spread ? `  · ${v.spread.inBand}/${v.spread.total} families in band` : ''
+  console.log(`  ${mark}  ${v.name.padEnd(34)} ${v.text}${held}`)
+}
+const spreads = verdicts.filter((v) => v.spread)
+if (spreads.length > 0) {
+  // The range, per target, over seed families rather than over runs. This is
+  // the reading §14.4 actually asks for - "three runs of 10,000" - compressed
+  // into something a terminal can print, and the reason a band that holds on
+  // the average and on four families out of seven is not a band.
+  console.log(
+    `\n§14.4 seed-family spread (${FAMILIES} families x ${RUNS} runs a cell, ${FAMILY_SEEDS.join(', ')}):`,
+  )
+  console.log(
+    'target'.padEnd(34) +
+      'min'.padStart(9) +
+      'max'.padStart(9) +
+      'in band'.padStart(10) +
+      'overshoot'.padStart(11),
+  )
+  console.log('─'.repeat(73))
+  for (const v of spreads) {
+    const s = v.spread!
+    const points = v.unit === 'points'
+    const fmt = (n: number): string => (points ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}` : P(n))
+    console.log(
+      v.name.padEnd(34) +
+        fmt(s.min).padStart(9) +
+        fmt(s.max).padStart(9) +
+        `${s.inBand}/${s.total}`.padStart(10) +
+        (s.overshoot > 0 ? `${s.overshoot.toFixed(2)} bands`.padStart(11) : '—'.padStart(11)),
+    )
+  }
+  console.log(
+    'overshoot is how far the worst family sits outside its band, in band widths; 0 is a band the families all hold.',
+  )
 }
 const blocking = verdicts.filter((v) => !v.pending && !v.pass)
 if (blocking.length > 0) {

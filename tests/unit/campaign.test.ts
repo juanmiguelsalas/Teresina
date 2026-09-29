@@ -718,6 +718,14 @@ describe('§6.1, the opening cambiali', () => {
   // over 10,000 seeds. 595 runs (7 x 85) puts the sampling error near a point,
   // which is what these assertions need; the readings it produces (cautious
   // 83.4%, greedy 47.2%) sit inside §14.3's bands with room on both sides.
+  //
+  // These seven are named, and the names are a choice. The harness's
+  // `--families=7` sweep draws seven unnamed families from one seed base and
+  // reads greedy sinking at 51.9% pooled with 4 of the 7 inside the 30-50 band —
+  // outside it, on a set of families nobody picked. So what this test pins is
+  // "these families land inside the band", which is a real regression guard and
+  // not the same claim as "the design does". The gap is written up in
+  // BALANCE_LOG.md under the seed-family spread.
   it('lands the two §14.3 Era I rates inside their bands', () => {
     const FAMILIES = [
       'debt-band-e1',

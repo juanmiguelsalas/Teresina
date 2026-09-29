@@ -1904,6 +1904,69 @@ them.
 
 ---
 
+## §14.4: a band read per seed family, and the one that was not a band
+
+**Reason.** The entry above re-tuned the economy against four bands and reported
+three of them inside, on a 200-run cell. A 200-run cell is one seed base, and
+§14.4 — the paragraph every one of these entries quotes — says a layer closes
+when its targets pass _three runs of 10,000 seeds_. One base of 200 is not that
+and the harness never said so: `judge()` pooled whatever rows it had and
+printed a single number with a PASS beside it, which is a reading of the family
+wearing the grammar of a measurement. The era had just tripled in length, so
+that gap got much more expensive to ignore.
+
+**`--families=N`.** The whole sweep now runs N times over N seed bases
+(`SEED_BASE` itself first, so every measurement already in this log is
+unchanged and the default is byte-identical), each row carries the family it was
+drawn from, and `familySpread()` in `tools/rules/targets.ts` reports the range,
+how many families hold the band on their own, and the worst family's
+overshoot measured in band widths. One family returns `undefined` rather than a
+range whose two ends are the same number.
+
+**The four measurements are written once.** `judge`'s table used to close over
+`meanCash`/`meanHi`, which read the whole cell — so a per-family reading was
+impossible without writing each of the four a second time. They now take a
+picker, and the same function answers both questions. A second copy of a
+measurement is a second thing to forget, which is how `cashGapCautiousVsGreedy`
+became `void needsBothBots` in the first place.
+
+**Result — `npm run sim -- --era=e1 --bot=all --families=7 --runs=85`, seven
+families of 85 against 595 pooled:**
+
+| target                       | pooled    | band   | min–max    | families in band | overshoot |
+| ---------------------------- | --------- | ------ | ---------- | ---------------- | --------- |
+| `cautiousPaysAllNotes`       | 81.2%     | 70–85% | 76.5–88.2% | 6/7              | 0.22      |
+| `greedySinksAtLeastOnce`     | **51.9%** | 30–50% | 41.2–62.4% | **4/7**          | 0.62      |
+| `cashGapCautiousVsGreedy`    | 37.5%     | < 25%  | 22.0–47.2% | 1/7              | 0.89      |
+| `traditionalistHiVsGreedyHi` | +56.7     | ≥ +40  | +54.7–58.0 | 7/7              | —         |
+
+**`greedySinksAtLeastOnce` was not in its band either, and the spread is what
+said so.** On `base` alone it reads 46.0% and PASSes. On seven families the
+pooled reading is 51.9% — outside the 30–50 band — with only four families
+inside it. The previous entry's "all four inside, on the pooled centre" was
+true of the centre and is not true of the design, and the way it was found is
+the point of the flag: nothing about the rules changed between the two
+measurements. Only the number of seed bases did. Nothing is re-tuned here
+because a band that a variance can push out is a fact about the variance first
+and about the band second, and that is the next entry's decision, not this one's.
+
+**The golden test named its families, and now says so.** The §14.3 regression in
+`tests/unit/campaign.test.ts` picks seven families by hand
+(`debt-band-e1`, `sinker-e1`, …) and reads greedy sinking at 47.2% inside the
+band. Those are real runs and the assertion is a real guard, but it is the claim
+"these seven families land inside", which is not the claim "the design does" —
+and on a set of families nobody picked, it does not. The comment in the test
+now carries that distinction, because a test that quietly answers a narrower
+question is how a band stops being checked.
+
+**The cash gap is worse than the last entry recorded.** 1 of 7 families holds it,
+against the 22.0% best case and 47.2% worst, so the honest reading is that this
+target is a property of the harness's seed rather than of the economy, and it
+stays FAIL. The `cautiousPaysAllNotes` band is 6/7 with 88.2% at the top — one
+family over 85% is a rate that is too high, not a rate that is fine.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

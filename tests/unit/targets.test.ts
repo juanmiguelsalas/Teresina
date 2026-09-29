@@ -10,14 +10,17 @@
  * whole life of the file. These are the tests that make that unrepeatable.
  */
 import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import balance from '../../balance.json' with { type: 'json' }
 import {
   ERA1_TARGETS,
+  familySpread,
   judgeSortieLength,
   outOfScopeSorties,
   rate,
   relativeCashGap,
   targetKeys,
+  type FamilyReading,
   type SortieLengthBand,
 } from '../../tools/rules/targets.js'
 
@@ -298,3 +301,124 @@ describe('rate', () => {
     expect(rate([], Boolean)).toBe(0)
   })
 })
+
+// §14.4 reads a band over 10,000 seeds, and a single seed base is not that. The
+// harness used to report one pooled reading and call it the measurement; these
+// are the tests that make the range the thing a band is compared against.
+describe('§14.4: a band read per seed family', () => {
+  const spreadOf = (values: number[]): FamilyReading[] =>
+    values.map((value, i) => ({ family: `f${i}`, value }))
+
+  it('refuses to call one family a spread', () => {
+    // A range whose two ends are the same number is a single reading wearing a
+    // range's clothes, and printing one would make a 200-run cell look like the
+    // evidence §14.4 asks for.
+    expect(familySpread(spreadOf([0.83]), 0.7, 0.85)).toBeUndefined()
+    expect(familySpread([], 0.7, 0.85)).toBeUndefined()
+  })
+
+  it('reports the range and how many families hold the band on their own', () => {
+    const s = familySpread(spreadOf([0.83, 0.79, 0.88, 0.81]), 0.7, 0.85)!
+    expect(s.min).toBe(0.79)
+    expect(s.max).toBe(0.88)
+    // 0.88 is over the ceiling, so the pooled reading can sit inside the band
+    // while one family in four does not. That is the case this exists for.
+    expect(s.inBand).toBe(3)
+    expect(s.total).toBe(4)
+    expect(s.readings.map((r) => r.family)).toEqual(['f0', 'f1', 'f2', 'f3'])
+  })
+
+  // The pooled reading is a mean over families, so it can pass while the band
+  // holds nowhere. If a spread could not be that bad, nothing would read it.
+  it('says so when the band holds on the average and on no family', () => {
+    const s = familySpread(spreadOf([0.88, 0.9, 0.86]), 0.7, 0.85)!
+    expect(s.inBand).toBe(0)
+    expect(s.overshoot).toBeGreaterThan(0)
+  })
+
+  // A range on its own is not a verdict: 0.70-0.88 around a 15-point band is
+  // three bands wide and alarming, and the same range inside a band five
+  // times that wide is noise. The overshoot is measured in band widths so the
+  // two can be read on one scale.
+  it('measures the overshoot in band widths, so bands are comparable', () => {
+    const narrow = familySpread(spreadOf([0.88, 0.9]), 0.7, 0.85)!
+    expect(narrow.overshoot).toBeCloseTo((0.9 - 0.85) / 0.15, 10)
+    const wide = familySpread(spreadOf([0.88, 0.9]), 0.1, 1.0)!
+    expect(wide.overshoot).toBe(0)
+    expect(wide.inBand).toBe(2)
+  })
+
+  it('reads a one-sided band against the edge it fails, not against a width of zero', () => {
+    // `cashGapCautiousVsGreedy` is a `max` with no `min` and
+    // `traditionalistHiVsGreedyHi` is a `min` with no `max`. Dividing by a width
+    // of zero here would report Infinity for the two tightest targets in the
+    // table, which is the one thing a spread must not do.
+    const gap = familySpread(spreadOf([0.42, 0.31, 0.22]), undefined, 0.25)!
+    expect(gap.inBand).toBe(1)
+    expect(gap.overshoot).toBeCloseTo((0.42 - 0.25) / 0.25, 10)
+    const hi = familySpread(spreadOf([55, 61, 44]), 40, undefined)!
+    expect(hi.inBand).toBe(3)
+    expect(hi.overshoot).toBe(0)
+    const hiLow = familySpread(spreadOf([55, 31, 44]), 40, undefined)!
+    expect(hiLow.inBand).toBe(2)
+    expect(hiLow.overshoot).toBeCloseTo((40 - 31) / 40, 10)
+  })
+
+  // The bands the spread is compared against are §14.3's, read from the file
+  // rather than retyped, so a band that moves and a spread measured against the
+  // old edge cannot disagree.
+  it('is read against the bands balance.json actually carries', () => {
+    const era1 = balance.targets.era1 as unknown as Record<
+      string,
+      { min?: number; max?: number } | undefined
+    >
+    expect(era1.cautiousPaysAllNotes).toEqual({ min: 0.7, max: 0.85 })
+    const s = familySpread(
+      spreadOf([0.76, 0.88]),
+      era1.cautiousPaysAllNotes!.min,
+      era1.cautiousPaysAllNotes!.max,
+    )!
+    expect(s.inBand).toBe(1)
+  })
+})
+
+// The spread above is arithmetic on readings the harness supplies, and nothing
+// checks that the harness supplies them. `--families` is a flag on a script that
+// runs on import, so the only way to know the rows are actually tagged with the
+// family they were drawn from is to run it.
+describe('the harness, end to end', () => {
+  const run = (args: string[]): string =>
+    execFileSync('npx', ['tsx', 'tools/rules/simulate.ts', ...args], {
+      encoding: 'utf8',
+      timeout: 120_000,
+    })
+
+  it('says nothing about a spread it did not measure', () => {
+    // One family is one reading. Printing a range there would be inventing
+    // evidence, and this is the flag combination every measurement in the log
+    // was taken with, so it has to stay quiet.
+    const out = run(['--era=e1', '--bot=cautious', '--runs=2'])
+    expect(out).toContain('§14.3 targets')
+    expect(out).not.toContain('seed-family spread')
+    expect(out).not.toContain('families in band')
+  })
+
+  it('runs one family when the flag is a typo rather than none', () => {
+    // `Number('nope')` is NaN, and `Array.from({ length: NaN })` is an empty
+    // list: a sweep that printed a header, a table of zeros and a verdict read
+    // off nothing at all. A typo has to cost the reader the flag, not the run.
+    const out = run(['--era=e1', '--bot=cautious', '--families=nope', '--runs=1'])
+    expect(out).toContain('1 runs per cell')
+    expect(out).not.toContain('seed-family spread')
+  })
+
+  it('reports the range and the families in band when it runs more than one', () => {
+    const out = run(['--era=e1', '--bot=cautious', '--families=3', '--runs=2'])
+    expect(out).toContain('3 seed families')
+    expect(out).toContain('§14.4 seed-family spread')
+    expect(out).toMatch(/era1 cautiousPaysAllNotes\s+\d+\.\d%.*3/)
+    // The spread is the same verdict, read again, so a target that could not be
+    // reached says so rather than growing a range out of nothing.
+    expect(out).not.toMatch(/cashGapCautiousVsGreedy\s+\d+\.\d%/)
+  })
+}, 130_000)

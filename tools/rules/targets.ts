@@ -27,6 +27,108 @@ export function rate<T>(rows: T[], pred: (row: T) => boolean): number {
   return rows.filter(pred).length / rows.length
 }
 
+/** One seed family's reading of one target. */
+export interface FamilyReading {
+  /** The family's seed base, so a reader can re-run it on its own. */
+  family: string
+  value: number
+}
+
+/**
+ * A target read per seed family instead of pooled over all of them.
+ *
+ * §14.4 says a layer closes when its targets pass three runs of 10,000 seeds,
+ * and a pooled reading is what a 200-run sweep has been reporting. The problem
+ * is that a pooled rate is a mean over seed families, and the sampling error of
+ * a *family* is what the band is being compared against: a 36-season campaign
+ * is a Bernoulli sum, and at 200 runs a cell the cautious family's
+ * `cautiousPaysAllNotes` reads anywhere in the high seventies to the high
+ * eighties depending on nothing but the seed base. One family of 200 was
+ * measuring the family, not the design.
+ *
+ * So the harness now measures the same target once per family and reports the
+ * range, plus how many families land in the band on their own. A band that
+ * holds on the average and on four families out of seven is not a band; that
+ * is a variance, and the difference is the whole reason this is printed.
+ *
+ * `min` and `max` are the same edges the pooled verdict uses, so the spread is
+ * read against the band rather than against a tolerance invented here.
+ */
+export interface FamilySpread {
+  readings: FamilyReading[]
+  min: number
+  max: number
+  /** How many families land inside the band on their own. */
+  inBand: number
+  /** How many families were measured. */
+  total: number
+  /**
+   * The worst family's distance outside the band, as a fraction of the band's
+   * own width — 0 when the band is a single point, and the reason a spread is
+   * not just a range. Two readings 0.70 and 0.88 are 0.18 apart around a band
+   * that is 0.15 wide; the same range inside a band five points wide is noise.
+   */
+  overshoot: number
+}
+
+/**
+ * The spread of one target across seed families, or `undefined` when there is
+ * nothing to spread.
+ *
+ * One family is not a spread, and returning a spread for a single family would
+ * print a min and a max that are the same number and call it a range. The
+ * caller gets `undefined` and says nothing, which is the honest report for a
+ * sweep that ran one seed base.
+ */
+export function familySpread(
+  readings: FamilyReading[],
+  min?: number,
+  max?: number,
+): FamilySpread | undefined {
+  if (readings.length < 2) return undefined
+  const values = readings.map((r) => r.value)
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const held = readings.filter((r) => inBand(r.value, min, max)).length
+  return {
+    readings,
+    min: lo,
+    max: hi,
+    inBand: held,
+    total: readings.length,
+    overshoot: bandOvershoot(lo, hi, min, max),
+  }
+}
+
+/** Is this value inside the band, with either edge possibly absent. */
+export function inBand(v: number, min?: number, max?: number): boolean {
+  if (min !== undefined && v < min) return false
+  if (max !== undefined && v > max) return false
+  return true
+}
+
+/**
+ * How far the worst family sits outside the band, in band widths.
+ *
+ * Zero is the answer for a spread that is entirely inside, and it is also the
+ * answer for a band with no width to measure against — a `max: 0.25` edge on
+ * its own is a half-band, and dividing by zero would report Infinity for the
+ * one target that has the tightest reading in the table.
+ */
+function bandOvershoot(lo: number, hi: number, min?: number, max?: number): number {
+  const width = (max ?? 0) - (min ?? 0)
+  if (width <= 0) {
+    // A one-sided band: measure the distance from the edge it fails against,
+    // scaled by the value itself so a rate and a points target stay comparable.
+    if (min !== undefined && lo < min) return (min - lo) / Math.max(Math.abs(min), 1e-9)
+    if (max !== undefined && hi > max) return (hi - max) / Math.max(Math.abs(max), 1e-9)
+    return 0
+  }
+  const below = min !== undefined ? (min - lo) / width : 0
+  const above = max !== undefined ? (hi - max) / width : 0
+  return Math.max(0, below, above)
+}
+
 /**
  * §14.3, Era I: "Final cash difference cautious vs greedy — < 25% (no dominant
  * strategy)".
