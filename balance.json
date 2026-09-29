@@ -744,6 +744,23 @@
       "traditionalistHiVsGreedyHi": {
         "min": 40
       }
+    },
+    "era2": {
+      "cautiousRepaysEngineLoan": {
+        "min": 0.65,
+        "max": 0.8
+      },
+      "$note": "§14.3: 'Cautious repays the engine loan | 65-80%'. The condition is §6.2's own promise `p2_engine_paid` - 'Engine loan fully repaid' - so this row and that promise are the same measurement: the promise answers it per run and this band answers it over runs. Measured on the shares that are the denominator's business: a run that never bought the engine cannot repay it, so the rate is over the runs that took the loan, and the harness says so when there are no borrowers rather than reading 0%. §5.16's `engine.loanSeasons` is the term that decides this, and §5.16's `engine.loanAmount` (180) is what has to come back. See BALANCE_LOG.md."
+    },
+    "era3": {
+      "offshoreBankDefaultFleet": {
+        "min": 30,
+        "max": 60
+      },
+      "offshoreBankWithPractice": {
+        "min": 50
+      },
+      "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates now that an era is 27 seasons of chapter-years rather than 12 of calendar years."
     }
   },
   "squero": {

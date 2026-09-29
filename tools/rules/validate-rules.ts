@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { ERA1_TARGETS } from './targets.js'
+import { ERA_TABLES, ERA_TARGETS } from './targets.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -152,6 +152,8 @@ interface BalanceFile {
       scope: string[]
     }
     era1?: Record<string, { min?: number; max?: number }>
+    era2?: Record<string, { min?: number; max?: number }>
+    era3?: Record<string, { min?: number; max?: number }>
   }
   limits: { maxSeaBlocks: number }
   squero: { repairToThreshold: number; replaceThreshold: number }
@@ -451,31 +453,45 @@ if (!Array.isArray(t.scope) || t.scope.length === 0) {
     )
   }
 }
-// The unit of a band is declared in `ERA1_TARGETS`, not guessed. Three Era I
-// targets are rates and one is a difference in HI points out of 100, and a check
-// that assumed "rate" for all four rejected the HI target's `min: 40` as
+// The unit of a band is declared in the era's target list, not guessed. Three
+// Era I targets are rates and one is a difference in HI points out of 100, and a
+// check that assumed "rate" for all four rejected the HI target's `min: 40` as
 // out of range the moment it was transcribed — which is the check being wrong,
-// not the number.
-const era1Units = new Map(ERA1_TARGETS.map((t) => [t.key, t.unit]))
-for (const [key, band] of Object.entries(bal.targets.era1 ?? {}).filter(
-  ([k]) => !k.startsWith('$'),
-) as Array<[string, { min?: number; max?: number }]>) {
-  const b = band
-  const unit = era1Units.get(key)
-  if (!unit) {
-    fail(`targets.era1.${key}: declared here but not in ERA1_TARGETS, so no sweep judges it`)
-  }
-  if (b.min !== undefined && b.max !== undefined && b.min >= b.max) {
-    fail(`targets.era1.${key}: min ${b.min} >= max ${b.max}, so no run could pass`)
-  }
-  for (const edge of ['min', 'max'] as const) {
-    const v = b[edge]
-    if (v === undefined) continue
-    if (unit === 'rate' && (v < 0 || v > 1)) {
-      fail(`targets.era1.${key}.${edge}: ${v} is not a rate between 0 and 1`)
+// not the number. Era III adds a third: §5.5.2's bank health, 0-100.
+for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+  const units = new Map(specs.map((t) => [t.key, t.unit]))
+  // `era` is the era's id and the table is `era<N>`, so the name has to be
+  // translated rather than indexed: looking up `bal.targets[era]` with an id
+  // finds nothing and validates nothing, which reads as a clean check.
+  const tableName = ERA_TABLES[era] ?? era
+  const table =
+    (bal.targets as unknown as Record<string, Record<string, { min?: number; max?: number }>>)[
+      tableName
+    ] ?? {}
+  for (const [key, b] of Object.entries(table).filter(([k]) => !k.startsWith('$'))) {
+    const unit = units.get(key)
+    if (!unit) {
+      fail(
+        `targets.${tableName}.${key}: declared here but not in ${era}'s target list, so no sweep judges it`,
+      )
     }
-    if (unit === 'points' && v < 0) {
-      fail(`targets.era1.${key}.${edge}: ${v} is a negative number of points`)
+    if (b.min !== undefined && b.max !== undefined && b.min >= b.max) {
+      fail(`targets.${tableName}.${key}: min ${b.min} >= max ${b.max}, so no run could pass`)
+    }
+    for (const edge of ['min', 'max'] as const) {
+      const v = b[edge]
+      if (v === undefined) continue
+      if (unit === 'rate' && (v < 0 || v > 1)) {
+        fail(`targets.${tableName}.${key}.${edge}: ${v} is not a rate between 0 and 1`)
+      }
+      if (unit === 'points' && v < 0) {
+        fail(`targets.${tableName}.${key}.${edge}: ${v} is a negative number of points`)
+      }
+      // §5.5.2's health is 0-100, and 0 is a collapsed ground rather than an
+      // impossible one, so the floor is 0 and the ceiling is the scale.
+      if (unit === 'health' && (v < 0 || v > 100)) {
+        fail(`targets.${tableName}.${key}.${edge}: ${v} is not a health between 0 and 100`)
+      }
     }
   }
 }

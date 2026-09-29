@@ -180,8 +180,12 @@ export interface Era1Target {
    * HI target's `min: 40` as an out-of-range rate the moment it was transcribed.
    * The unit is declared here rather than guessed, so the check and the verdict
    * read the same list.
+   *
+   * `health` is §5.5.2's bank health, 0-100, and it is a third case rather than
+   * a variant of points: a health of 0 is a collapsed ground, not a score of
+   * zero, so the validator's floor is 0 and its ceiling is 100.
    */
-  unit: 'rate' | 'points'
+  unit: 'rate' | 'points' | 'health'
 }
 
 /**
@@ -223,6 +227,96 @@ export const ERA1_TARGETS: readonly Era1Target[] = [
     unit: 'points',
   },
 ]
+
+/**
+ * §14.3's Era II row, and the first target in this file that is not about Era I.
+ *
+ * Two things are different about it and both are in the declaration rather than
+ * in the judge. The denominator is the runs that **took** the loan: §5.16 buys
+ * an engine for 180 on credit and a family that never bought one cannot repay
+ * it, so a rate over every run would be a rate about how often the engine is
+ * attractive. And it is measured at the end of the *chain*, because the loan
+ * is taken in Era II and the campaign that ends in Era II is one that came
+ * through Era I.
+ */
+export const ERA2_TARGETS: readonly Era1Target[] = [
+  {
+    key: 'cautiousRepaysEngineLoan',
+    bots: ['cautious'],
+    metric: '65-80% of runs',
+    unit: 'rate',
+  },
+]
+
+/**
+ * §14.3's two Era III rows, and the first pair where one is a condition on the
+ * other rather than a second measurement.
+ *
+ * Both are §5.5.2's offshore ground at the end of Era III, 0-100. The split is
+ * on §5.5.3's practice — the only rule in §5.5 that moves a ground the family
+ * does not fish — and `seasonsPracticeActive` is what the campaign counts for
+ * it. The default row is the runs **without** the practice, which is what
+ * "default fleet" has to mean if the second row is to be a different
+ * measurement rather than the same one twice.
+ */
+export const ERA3_TARGETS: readonly Era1Target[] = [
+  {
+    key: 'offshoreBankDefaultFleet',
+    bots: ['cautious', 'greedy', 'traditionalist', 'random', 'pro'],
+    metric: '30-60 health',
+    unit: 'health',
+  },
+  {
+    key: 'offshoreBankWithPractice',
+    bots: ['cautious', 'greedy', 'traditionalist', 'random', 'pro'],
+    metric: '≥ 50 health, practice active ≥ 4 seasons',
+    unit: 'health',
+  },
+]
+
+/**
+ * Every campaign target, keyed by the era whose end it is read at.
+ *
+ * The harness can only judge a target whose era the sweep actually reached, so
+ * the era is the fact that decides whether a verdict is possible at all: an
+ * `--era=e1` sweep has nothing to say about Era III and must say so rather than
+ * skip the row.
+ */
+export const ERA_TARGETS: Record<string, readonly Era1Target[]> = {
+  e1: ERA1_TARGETS,
+  e2: ERA2_TARGETS,
+  e3: ERA3_TARGETS,
+}
+
+/**
+ * How §14.3's own table labels each era's rows, so a verdict reads the way the
+ * guide's row does.
+ *
+ * The guide's first column is `I`, `II`, `III`, and the harness's own vocabulary
+ * everywhere else is the id: `--era=e1`, and a cell labelled `e1 cautious
+ * 1948-1956`. Neither is wrong and the verdict is the one line a reader
+ * compares against the guide's table, so it takes the guide's spelling.
+ */
+export const ERA_LABELS: Record<string, string> = {
+  e1: 'Era I',
+  e2: 'Era II',
+  e3: 'Era III',
+}
+
+/**
+ * The `balance.targets` table each era's rows live in.
+ *
+ * The two names are not the same and guessing between them fails silently: an
+ * era's id is `e1` and its table is `era1`, so a reader that looks up
+ * `bal.targets[era]` with the id finds nothing and validates nothing at all.
+ * That is a check that reports "ok" because it looked in the wrong place, which
+ * is the failure this map exists to make impossible.
+ */
+export const ERA_TABLES: Record<string, string> = {
+  e1: 'era1',
+  e2: 'era2',
+  e3: 'era3',
+}
 
 /**
  * §14.3, "All · Sortie length · 5–8 blocks, 2–4 hauls", and the only target

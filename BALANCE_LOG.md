@@ -2144,6 +2144,102 @@ boat better crosses 85 rather than 70.
 
 ---
 
+## §14.3's Era II and Era III rows: three bands, three failures, one vacuous condition
+
+**Reason.** `balance.targets` had exactly two tables — `sortieLength` and
+`era1`. §14.3's table has fourteen rows. Everything from Era II onwards was
+transcribed into the guide and into nothing else: no band in the file, no
+measurement in the harness, no verdict printed. An `--era=e2` sweep printed the
+heading "§14.3 targets (from balance.json):" and then nothing, which reads like a
+sweep that judged everything and found nothing wrong.
+
+**The three rows, as §14.3 writes them.**
+
+| row                                            | band   | measured                                 | families in band |
+| ---------------------------------------------- | ------ | ---------------------------------------- | ---------------- |
+| II · cautious repays the engine loan           | 65–80% | **97.1%** of 1,848 borrowers (95.1–98.7) | 0/8              |
+| III · offshore bank health, default fleet      | 30–60  | **0.0** health over 2,604 runs           | 0/4              |
+| III · same, §5.5.3 practice active ≥ 4 seasons | ≥ 50   | **29.0** health (28.4–29.5)              | 0/4              |
+
+Eight families × 600 runs for Era II, four × 250 × every bot for Era III — 4,800
+and 5,000 campaigns. The between-family spreads are 3.6 points and 1.1, so these
+are not noise.
+
+**The Era II row says the engine loan should be hard to repay, and it is not.**
+96.2% at 120 runs and 97.1% at 4,800: a cautious household that bought §5.16's
+180-coin motor pays it off essentially every time, 17 points above the ceiling.
+The band wants two cautious campaigns in five to end up still owing on the engine,
+and the campaign's own numbers say 0.05 in 100. `engine.loanSeasons` is the term
+that decides this and it is the obvious place to look; nothing in this entry
+changes it, because the Era II economy is a different subsystem from the Era I
+yard and the same discipline applies — measure the cause before moving a number.
+
+**§5.5.3's gate was computed every season and thrown away.** Era III's second
+row is a claim about the practice being "active", which in §5.5.3 is a _gate_:
+fleet reputation at 70 **and** the season's small-fish release share at 0.7. The
+code evaluated exactly that conjunction to hand out `fleetPressure −1` and then
+discarded it; the only flag it kept was the _behaviour_ (the release share), and
+the behaviour is not the gate. So there was no way to answer §14.3's Era III row
+at all — not "measured badly", not measured. `updateBanks` now records
+`fleetPracticeActiveSeason` beside the behaviour flag, and the campaign counts it
+as `seasonsPracticeActive`, because the target is written about a whole run
+("≥ 4 seasons") and the run is the only place that sees every settlement.
+
+**"Default fleet" had to be read, and the reading is what makes it 0.0.** §14.3
+puts two rows side by side — the default fleet, and the same with the practice —
+so "default" can only mean the runs that did **not** carry the practice. That
+matters more than it sounds: the runs without the practice are exactly the
+profiles that keep every small fish (`greedy` and `random`), and both end Era III
+with the offshore ground at **0 in every run**. Measured the other way — per bot,
+practice runs included — `cautious` reads 34.7 and looks like it is inside the
+30–60 band, and that reading is the one this entry started from. It is wrong: it
+is measuring cautious's own practice and calling it the default. Once the split
+is the one the row names, the default reading is not marginal, it is total.
+
+**The condition has stopped selecting anything, and that is the chapter-years'
+doing.** A family that adopts the practice at all holds it for **59.2 seasons a
+run** out of 27 in Era III — so "≥ 4 seasons" excludes precisely the runs that
+never adopt it and nothing else. The guide wrote 4 when an era was three calendar
+years and 12 seasons, where four was a third of the era; §6.1's chapter-years made
+an era 27 seasons and the same number is now 15% of it, and no run is anywhere
+near it. The two Era III rows are not a conditional and its baseline. They are
+"adopted" and "never adopted", which is a useful pair and not the one the table
+asks for.
+
+**Why the ≥ 50 row is not reachable by any of the five bots.** §5.5.2 gives a
+ground `natural − fleetPressure + playerNet`, and in Era III `fleetPressure` is 6
+against 3 a season and 5 in winter. The practice is worth 1 of that 6, and it is
+conditional on the fleet already respecting the boat, which is a reputation the
+family has to earn first. What actually holds a ground up is `playerNet` — the
+family's own small-fish release effects (§5.4.3) — and no bot releases hard
+enough to reach 50. The best any profile measures is cautious at 34.7 with its
+practice runs included. So the row is measuring the fleet's lever and the band was
+written about the household's, and that is a design question rather than a number
+to move.
+
+**The promises: nine claimed, one evaluated, none judged.** §6.1, §6.2 and §6.3
+each list three promises with a condition — `p1_pay_for_her`, `p1_the_assunta`,
+`p1_teach_nina`, `p2_engine_paid`, `p2_keep_the_sail`, `p2_respect`, and
+`p3_keep_her_wooden`, `p3_feed_the_town`, `p3_ivo_chooses`. `p2_respect` is the
+only one in `balance.json`: it is §6.2's prejudice promise, kept in
+`handover.ts` when the fleet cap lifts, and the harness prints its keep rate in
+the transition block. The other eight have no condition in code and no band
+anywhere, so they are neither kept nor failed — they do not exist as
+measurements. One of them is already covered: `p2_engine_paid` is "Engine loan
+fully repaid", which is the Era II row's condition, so the promise and the band
+are one measurement and the band is the one worth having. The other seven need
+both a condition and a band, and neither exists. That is a feature, not a knob,
+and it is written down here rather than pretended into a verdict.
+
+**What this entry does not do.** It adds the bands, the measurements and the
+verdicts. It moves no number: all three rows fail, and two of the three are
+structural (a lever the band does not name, a condition that no longer selects).
+The one that is a plain number — the engine loan at 97.1% against a 65–80% band
+— is measured and left, because deciding how hard a 180-coin motor should be to
+pay off is a design call and not a sweep result.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

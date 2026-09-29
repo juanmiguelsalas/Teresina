@@ -249,6 +249,17 @@ export interface CampaignResult {
   /** §6.2: settlements that ended with `fleet_prejudice` still capping. */
   prejudiceSeasons: number
   /**
+   * Seasons in which §5.5.3's practice was in force — the gate, not the
+   * behaviour: fleet reputation at 70 and the season's small-fish release share
+   * at 0.7, which is what earns `fleetPressure - 1`.
+   *
+   * §14.3's third Era III row is "offshore bank health at era end, with the
+   * §5.5.3 practice active ≥ 4 seasons | ≥ 50", and it is a claim about a whole
+   * era rather than a season. Carried here because the era is the unit the
+   * target is written in, and it is the only place that sees every settlement.
+   */
+  seasonsPracticeActive: number
+  /**
    * §9.4's `e1_tonino_loan`, read at both ends.
    *
    * A pair of counters rather than one, because the event is a gamble and the
@@ -459,6 +470,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     purchases: [],
     installDaysLost: 0,
     prejudiceSeasons: 0,
+    seasonsPracticeActive: 0,
     toninoLoans: 0,
     toninoLoansRepaid: 0,
     promises: {},
@@ -747,6 +759,12 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // season-boundary rule and both places are a season boundary.
       capFleetReputation(state)
       if (state.flags.fleetPrejudice === true) result.prejudiceSeasons += 1
+      // §5.5.3's practice, counted where the season turns. §14.3's Era III row
+      // asks for offshore bank health "with the §5.5.3 practice active ≥ 4
+      // seasons", which is a claim about a run's whole era rather than a season,
+      // so the campaign has to carry the count or the harness cannot filter on
+      // it.
+      if (state.flags.fleetPracticeActiveSeason === true) result.seasonsPracticeActive += 1
       if (settlement.overdueNotes > 0) paidAllNotesEver = false
       if (settlement.seized) result.bankSeized += 1
       result.seasons.push({

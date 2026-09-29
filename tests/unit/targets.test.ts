@@ -14,6 +14,11 @@ import { execFileSync } from 'node:child_process'
 import balance from '../../balance.json' with { type: 'json' }
 import {
   ERA1_TARGETS,
+  ERA2_TARGETS,
+  ERA3_TARGETS,
+  ERA_LABELS,
+  ERA_TABLES,
+  ERA_TARGETS,
   familySpread,
   judgeSortieLength,
   outOfScopeSorties,
@@ -23,6 +28,8 @@ import {
   type FamilyReading,
   type SortieLengthBand,
 } from '../../tools/rules/targets.js'
+import { BOT_IDS, PROFILES } from '../../src/core/campaign/bots.js'
+import { playCampaign } from '../../src/core/campaign/campaign.js'
 
 describe('§14.3: the sortie target is a verdict, not a constant', () => {
   // M1's exit criterion is "§14.3 sortie-length target passes", and the harness
@@ -158,34 +165,69 @@ describe('§14.3: the sortie target is a verdict, not a constant', () => {
 describe('§14.3: every target in balance.json is a target the harness judges', () => {
   // The promise. A band nobody computes is worse than no band: `rules:check`
   // validates it, `BALANCE_LOG.md` cites it, and it looks measured.
-  it('lists every Era I target the balance declares', () => {
-    const declared = targetKeys(balance.targets.era1).sort()
-    const judged = ERA1_TARGETS.map((t) => t.key).sort()
-    expect(judged, 'a target in balance.json that no sweep can judge').toEqual(declared)
+  it('lists every target the balance declares, in every era', () => {
+    for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+      const table = (balance.targets as unknown as Record<string, Record<string, unknown>>)[
+        ERA_TABLES[era]!
+      ]!
+      const declared = targetKeys(table).sort()
+      const judged = specs.map((t) => t.key).sort()
+      expect(judged, `a target in balance.targets.${era} that no sweep can judge`).toEqual(declared)
+    }
   })
 
   it('judges no target the balance does not declare', () => {
-    const declared = new Set(targetKeys(balance.targets.era1))
-    for (const spec of ERA1_TARGETS) {
-      expect(declared.has(spec.key), `${spec.key} is judged but not in balance.json`).toBe(true)
+    for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+      const table = (balance.targets as unknown as Record<string, Record<string, unknown>>)[
+        ERA_TABLES[era]!
+      ]!
+      const declared = new Set(targetKeys(table))
+      for (const spec of specs) {
+        expect(
+          declared.has(spec.key),
+          `${spec.key} is judged but not in balance.targets.${era}`,
+        ).toBe(true)
+      }
     }
+  })
+
+  // §14.3 gives Era I four rows, Era II one and Era III two, and the harness
+  // judges whichever era the sweep ended in. An era in `ERA_TARGETS` with no
+  // rows in the balance is a band that exists only in code; an era in the
+  // balance with no list is a band nobody computes.
+  it('covers exactly the eras §14.3 gives rows to', () => {
+    expect(Object.keys(ERA_TARGETS).sort()).toEqual(['e1', 'e2', 'e3'])
+    expect(ERA1_TARGETS).toHaveLength(4)
+    expect(ERA2_TARGETS).toHaveLength(1)
+    expect(ERA3_TARGETS).toHaveLength(2)
   })
 
   // `$hiNote` lives inside `targets.era1` because that is where its number is.
   // Reading it as a target would make the file's own reasoning an error.
   it('does not mistake a comment key for a target', () => {
-    expect(Object.keys(balance.targets.era1).some((k) => k.startsWith('$'))).toBe(true)
-    expect(targetKeys(balance.targets.era1).some((k) => k.startsWith('$'))).toBe(false)
+    for (const era of Object.values(ERA_TABLES)) {
+      const table = (balance.targets as unknown as Record<string, Record<string, unknown>>)[era]!
+      expect(
+        Object.keys(table).some((k) => k.startsWith('$')),
+        `${era} has no reasoning beside its numbers`,
+      ).toBe(true)
+      expect(
+        targetKeys(table).some((k) => k.startsWith('$')),
+        `${era} reads a $note as a target`,
+      ).toBe(false)
+    }
   })
 
   it('names real bots, and a bot that exists', () => {
-    for (const spec of ERA1_TARGETS) {
-      expect(spec.bots.length, `${spec.key} names no bot`).toBeGreaterThan(0)
-      expect(spec.metric, `${spec.key} has no §14.3 wording`).not.toBe('')
-      for (const bot of spec.bots) {
-        expect(bot, `${spec.key} names an unknown bot`).toMatch(
-          /^(cautious|greedy|traditionalist|random|pro)$/,
-        )
+    for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+      for (const spec of specs) {
+        expect(spec.bots.length, `${era} ${spec.key} names no bot`).toBeGreaterThan(0)
+        expect(spec.metric, `${era} ${spec.key} has no §14.3 wording`).not.toBe('')
+        for (const bot of spec.bots) {
+          expect(bot, `${era} ${spec.key} names an unknown bot`).toMatch(
+            /^(cautious|greedy|traditionalist|random|pro)$/,
+          )
+        }
       }
     }
   })
@@ -205,14 +247,60 @@ describe('§14.3: every target in balance.json is a target the harness judges', 
   // Three of §14.3's Era I bands are rates and one is HI points. The validator
   // reads this: it caught `min: 40` as an out-of-range rate the moment the HI
   // target was transcribed, which was the check guessing rather than the number
-  // being wrong.
+  // being wrong. Era III adds a third unit — §5.5.2's bank health, 0-100 — and
+  // guessing "rate" for it would have rejected `min: 30` the same way.
   it('declares the unit each band is counted in', () => {
-    for (const spec of ERA1_TARGETS) {
-      expect(['rate', 'points'], `${spec.key} unit`).toContain(spec.unit)
+    for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+      for (const spec of specs) {
+        expect(['rate', 'points', 'health'], `${era} ${spec.key} unit`).toContain(spec.unit)
+      }
     }
     const byUnit = (unit: string) => ERA1_TARGETS.filter((t) => t.unit === unit).map((t) => t.key)
     expect(byUnit('points')).toEqual(['traditionalistHiVsGreedyHi'])
     expect(byUnit('rate')).toHaveLength(3)
+    // Both Era III rows are bank health, and a band of 30-60 read as a rate
+    // would be 3000-6000%.
+    expect(ERA3_TARGETS.map((t) => t.unit)).toEqual(['health', 'health'])
+  })
+
+  // A verdict sits beside `· §14.3: 70-85% of runs` and is the one line a reader
+  // compares against the guide's table, so it takes the guide's spelling of the
+  // era rather than the harness's id. Every era with rows needs a label, or the
+  // fallback prints the id and nobody notices.
+  it("labels every era that has rows, the way §14.3's table does", () => {
+    for (const era of Object.keys(ERA_TARGETS)) {
+      expect(ERA_LABELS[era], `${era} has no §14.3 label`).toBeDefined()
+      expect(ERA_LABELS[era], `${era} is labelled with an id`).not.toBe(era)
+    }
+    expect(Object.keys(ERA_TARGETS).map((e) => ERA_LABELS[e])).toEqual([
+      'Era I',
+      'Era II',
+      'Era III',
+    ])
+    // And the table each era reads its numbers from is not the id: looking up
+    // `balance.targets.e1` finds nothing, which is a check that validates
+    // nothing and says ok.
+    expect(Object.keys(ERA_TARGETS).map((e) => ERA_TABLES[e])).toEqual(['era1', 'era2', 'era3'])
+    for (const table of Object.values(ERA_TABLES)) {
+      expect(
+        balance.targets[table as keyof typeof balance.targets],
+        `balance.targets.${table} does not exist`,
+      ).toBeDefined()
+    }
+  })
+
+  // The Era III rows are about the sea and not about one policy, so they pool
+  // every cell. A row naming one bot would silently measure a different thing
+  // from the one the guide's table names, which names no bot at all.
+  it('reads the Era III rows over every cell, and the named ones over one', () => {
+    for (const spec of ERA3_TARGETS) {
+      expect([...spec.bots].sort(), `${spec.key} is not pooled over every bot`).toEqual(
+        [...BOT_IDS].sort(),
+      )
+    }
+    for (const spec of ERA2_TARGETS) {
+      expect(spec.bots, `${spec.key} should be about the cautious family`).toEqual(['cautious'])
+    }
   })
 })
 
@@ -416,9 +504,54 @@ describe('the harness, end to end', () => {
     const out = run(['--era=e1', '--bot=cautious', '--families=3', '--runs=2'])
     expect(out).toContain('3 seed families')
     expect(out).toContain('§14.4 seed-family spread')
-    expect(out).toMatch(/era1 cautiousPaysAllNotes\s+\d+\.\d%.*3/)
+    expect(out).toMatch(/Era I cautiousPaysAllNotes\s+\d+\.\d%.*3/)
     // The spread is the same verdict, read again, so a target that could not be
     // reached says so rather than growing a range out of nothing.
     expect(out).not.toMatch(/cashGapCautiousVsGreedy\s+\d+\.\d%/)
   })
-}, 130_000)
+
+  // A sweep that ends in an era §14.3 gives rows to has to judge them. Before
+  // this, `--era=e2` and `--era=e3` printed the heading "§14.3 targets" and
+  // nothing under it: the judge only knew about Era I, so the Era II and III
+  // rows were in neither the harness nor the file, and a target nobody computes
+  // looks exactly like a target that passes.
+  it('judges the rows of whichever era the sweep ended in', () => {
+    const e1 = run(['--era=e1', '--bot=cautious', '--runs=2'])
+    expect(e1).toContain('Era I cautiousPaysAllNotes')
+    expect(e1).not.toContain('Era II')
+    const e2 = run(['--era=e2', '--bot=cautious', '--runs=2'])
+    expect(e2).toContain('Era II cautiousRepaysEngineLoan')
+    expect(e2).not.toContain('Era I cautiousPaysAllNotes')
+    const e3 = run(['--era=e3', '--bot=all', '--runs=2'])
+    expect(e3).toContain('Era III offshoreBankDefaultFleet')
+    expect(e3).toContain('Era III offshoreBankWithPractice')
+  })
+
+  // The Era III rows need every cell, and say so rather than judging a pool of
+  // one: "default fleet" is about the sea, not about one policy.
+  it('says what the Era III rows still need instead of judging one cell', () => {
+    const out = run(['--era=e3', '--bot=cautious', '--runs=2'])
+    expect(out).toContain('not run — needs 5 cells')
+  })
+
+  // §5.5.3's gate is a count the campaign has to carry, because §14.3's Era III
+  // row is a claim about a whole run. Nothing else in the harness reads it, so
+  // without this the flag could be dropped and every Era III row would silently
+  // measure the same runs twice.
+  it("counts the seasons §5.5.3's practice was in force", () => {
+    const cautious = playCampaign(
+      { seed: 'practice-cautious', bot: 'cautious', years: 3 },
+      PROFILES.cautious,
+    )
+    // The careful family releases small fish, so the behaviour is there and the
+    // gate is the fleet's opinion of it; either way the count is a number and
+    // not a boolean, because the target is "≥ 4 seasons".
+    expect(Number.isInteger(cautious.seasonsPracticeActive)).toBe(true)
+    expect(cautious.seasonsPracticeActive).toBeLessThanOrEqual(cautious.seasons.length)
+    const greedy = playCampaign(
+      { seed: 'practice-greedy', bot: 'greedy', years: 3 },
+      PROFILES.greedy,
+    )
+    expect(greedy.seasonsPracticeActive).toBeGreaterThanOrEqual(0)
+  })
+}, 200_000)

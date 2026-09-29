@@ -26,7 +26,7 @@ import {
   eraYears,
   totalHi,
 } from '../../src/core/balance.js'
-import { ERA1_TARGETS } from '../../tools/rules/targets.js'
+import { ERA1_TARGETS, ERA_TABLES, ERA_TARGETS } from '../../tools/rules/targets.js'
 
 const CORE = join(process.cwd(), 'src', 'core')
 
@@ -243,6 +243,55 @@ describe('§14.3: targets live in balance.json', () => {
         expect(b.min, `${key}: no run could pass`).toBeLessThan(b.max)
       }
     }
+  })
+
+  // The same check over every era, because Era II and Era III arrived with
+  // their own units: Era II is a rate over the runs that took the engine loan
+  // and Era III is §5.5.2's bank health on a 0-100 scale. A single-era loop
+  // would have left the two new tables unchecked, which is the state they were
+  // in before this: written in the file, validated by nothing.
+  it('keeps every band in every era inside the unit it is counted in', () => {
+    for (const [era, specs] of Object.entries(ERA_TARGETS)) {
+      const table = (
+        balance.targets as unknown as Record<string, Record<string, { min?: number; max?: number }>>
+      )[ERA_TABLES[era]!]!
+      for (const spec of specs) {
+        const b = table[spec.key]!
+        expect(b, `targets.${ERA_TABLES[era]}.${spec.key} is missing`).toBeDefined()
+        for (const [edge, v] of [
+          ['min', b.min],
+          ['max', b.max],
+        ] as const) {
+          if (v === undefined) continue
+          expect(v, `${spec.key}.${edge}`).toBeGreaterThanOrEqual(0)
+          const ceiling = spec.unit === 'rate' ? 1 : 100
+          expect(v, `${spec.key}.${edge} is past the top of its ${spec.unit}`).toBeLessThanOrEqual(
+            ceiling,
+          )
+        }
+        if (b.min !== undefined && b.max !== undefined) {
+          expect(b.min, `${spec.key}: no run could pass`).toBeLessThan(b.max)
+        }
+      }
+    }
+  })
+
+  // §14.3's own numbers, transcribed. These are the guide's bands and not a
+  // tuning decision, so a change to any of them is a change to the design and
+  // has to be argued rather than typed.
+  it("carries §14.3's Era II and Era III rows at the guide's own edges", () => {
+    expect(balance.targets.era2.cautiousRepaysEngineLoan).toEqual({ min: 0.65, max: 0.8 })
+    expect(balance.targets.era3.offshoreBankDefaultFleet).toEqual({ min: 30, max: 60 })
+    expect(balance.targets.era3.offshoreBankWithPractice).toEqual({ min: 50 })
+  })
+
+  // §5.5.2's collapse threshold is 30, and §14.3's default-fleet band starts at
+  // 30. That is not a coincidence to leave unguarded: it means the bottom of the
+  // band is the point at which a ground stops recovering at full rate, so the
+  // band is "above collapse" and not "not collapsed".
+  it("starts the Era III band at §5.5.2's own collapse threshold", () => {
+    expect(balance.targets.era3.offshoreBankDefaultFleet.min).toBe(balance.bank.collapseThreshold)
+    expect(balance.bank.collapseThreshold).toBe(30)
   })
 })
 

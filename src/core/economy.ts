@@ -613,6 +613,14 @@ export function updateBanks(state: GameState, season: Season): Record<string, nu
   // down — §5.5.3's 70 would be unreachable by construction, and so would
   // §6.2's promise of lifting a cap that needs the number to rise.
   state.flags.fleetSharedThisSeason = releaseShareThisSeason(state) >= BANK.practiceReleaseShare
+  // The gate, which is a different question from the behaviour above and the
+  // one §5.5.3's `fleetPressure -1` actually hangs on. Without it the campaign
+  // cannot say whether the practice was ever *in force* as opposed to performed,
+  // and §14.3's Era III row - "offshore bank health with the §5.5.3 practice
+  // active ≥ 4 seasons" - is a target about the gate that could not be measured
+  // at all. The two flags are separate on purpose: the behaviour is the fleet's
+  // standing, the gate is the standing plus the behaviour.
+  state.flags.fleetPracticeActiveSeason = practice
 
   const net = (state.flags.playerBankNet ?? {}) as Record<string, number>
   const out: Record<string, number> = {}

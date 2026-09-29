@@ -46,7 +46,8 @@ import {
 } from '../../src/core/balance.js'
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
 import {
-  ERA1_TARGETS,
+  ERA_LABELS,
+  ERA_TARGETS,
   familySpread,
   judgeSortieLength,
   outOfScopeSorties,
@@ -222,6 +223,14 @@ interface RunRow {
   fleetRep: number
   prejudiceSeasons: number
   /**
+   * Seasons §5.5.3's practice was in force, over the whole run.
+   *
+   * §14.3's Era III row is "offshore bank health at era end, with the §5.5.3
+   * practice active ≥ 4 seasons", and that is a claim about a run rather than
+   * about a season, so the run is where the count has to live.
+   */
+  practiceSeasons: number
+  /**
    * §5.14: how far the fleet's opinion actually travelled, and whether it ever
    * reached the two thresholds the guide gives it.
    *
@@ -320,6 +329,7 @@ function emptyRow(seed: string, bot: BotId, family = SEED_BASE): RunRow {
     knowledgePassed: 0,
     fleetRep: 0,
     prejudiceSeasons: 0,
+    practiceSeasons: 0,
     fleetRepMax: 0,
     fleetRepMin: 100,
     seasonsAtCap: 0,
@@ -400,6 +410,7 @@ function campaignRun(bot: BotId, i: number, family = SEED_BASE): RunRow {
   row.knowledgePassed = r.handovers.reduce((sum, h) => sum + h.knowledgePassed.length, 0)
   row.fleetRep = last?.fleetRep ?? 0
   row.prejudiceSeasons = r.prejudiceSeasons
+  row.practiceSeasons = r.seasonsPracticeActive
   {
     const reps = r.seasons.map((s) => s.settlement.fleetRepAfter)
     row.fleetRepMax = reps.length > 0 ? Math.max(...reps) : 0
@@ -638,10 +649,10 @@ interface Verdict {
   spread?: FamilySpread
   /**
    * What the reading is counted in, so the spread prints the same unit the
-   * verdict did. A range of percentages beside a band of points is how a table
+   * verdict did. A range of percentages beside a band of health is how a table
    * stops being readable.
    */
-  unit?: 'rate' | 'points'
+  unit?: 'rate' | 'points' | 'health'
 }
 
 const P = (v: number): string => `${(v * 100).toFixed(1)}%`
@@ -662,6 +673,8 @@ function judge(cells: Cell[]): Verdict[] {
       cashGapCautiousVsGreedy: { max: number }
       traditionalistHiVsGreedyHi: { min: number }
     }
+    era2: { cautiousRepaysEngineLoan: { min: number; max: number } }
+    era3: { offshoreBankDefaultFleet: Band; offshoreBankWithPractice: { min: number } }
   }
   const out: Verdict[] = []
 
@@ -704,11 +717,19 @@ function judge(cells: Cell[]): Verdict[] {
     }
   }
 
-  // §14.3's Era I economy targets. Each names the bot it is about, and one of
+  // §14.3's era economy targets. Each names the bot it is about, and one of
   // them names two, so a sweep is judged on whatever cells it actually has and
   // says plainly which it could not reach. A target silently skipped is worse
   // than a target that fails: the reader assumes it was checked.
-  if (ERA_CHAIN.length === 1 && ERA_CHAIN[0] === 'e1' && CAMPAIGN) {
+  //
+  // The era is the last one the sweep reached, because every one of these rows
+  // is about the state of a household at the *end* of an era. An `--era=e2`
+  // sweep ends in Era II and can say nothing about Era I's targets, and used to
+  // print an empty verdict list rather than saying so.
+  const judgedEra = ERA_CHAIN[ERA_CHAIN.length - 1] ?? 'e1'
+  const label = ERA_LABELS[judgedEra] ?? judgedEra
+  const specs = CAMPAIGN ? ERA_TARGETS[judgedEra] : undefined
+  if (specs) {
     const cellsByBot = new Map(
       BOT_IDS.map(
         (bot) => [bot, cells.find((c) => c.rows.length > 0 && c.rows[0]!.bot === bot)] as const,
@@ -741,6 +762,21 @@ function judge(cells: Cell[]): Verdict[] {
     // have drifted, which is the failure this file keeps paying for.
     type Pick = (bot: string) => RunRow[] | undefined
     const pooled: Pick = (bot) => rowsOf(bot)
+    /**
+     * Every bot a target names, in one list: the Era III rows are about the sea
+     * rather than about one policy, so they pool every cell the sweep has.
+     *
+     * Deduped, because the two Era III rows name the same five bots between
+     * them and pooling the union with a repeat in it would count every run
+     * twice — which shows up as a run count twice the number of runs.
+     */
+    const everyBot = [...new Set(specs.flatMap((s) => s.bots))]
+    const allBots = (pick: Pick): RunRow[] => everyBot.flatMap((b) => pick(b) ?? [])
+    // §5.5.3's practice, as the campaign counted it: the gate (fleet respect at
+    // 70 and the season's release share at 0.7), not the behaviour alone.
+    const withPractice = (rows: RunRow[], want: boolean): RunRow[] =>
+      rows.filter((r) => r.practiceSeasons >= 4 === want)
+    const health = (rows: RunRow[]): number => mean(rows.map((r) => r.bankOffshore))
     const measure: Record<
       string,
       { value: (pick: Pick) => number; text: (v: number, pick: Pick) => string; band: Band }
@@ -789,18 +825,64 @@ function judge(cells: Cell[]): Verdict[] {
         },
         band: t.era1.cashGapCautiousVsGreedy,
       },
+
+      // --- Era II ---------------------------------------------------------
+      // §14.3: "Cautious repays the engine loan | 65-80%". §5.16 buys the
+      // engine on credit and §6.2's promise `p2_engine_paid` asks the same
+      // question per run, so this row and that promise are one measurement.
+      //
+      // The denominator is the runs that *took* the loan. A family that never
+      // bought the engine has not failed to repay it, and counting those runs
+      // would make the band a statement about how attractive a 180-coin motor
+      // is — which is §5.16's own question, not §14.3's.
+      cautiousRepaysEngineLoan: {
+        value: (pick) =>
+          rate(
+            (pick('cautious') ?? []).filter((r) => r.engineLoanTaken > 0),
+            (r) => r.engineLoanPaidOut >= r.engineLoanTaken - 0.01,
+          ),
+        text: (v, pick) => {
+          const n = (pick('cautious') ?? []).filter((r) => r.engineLoanTaken > 0).length
+          return `${P(v)}${n === 0 ? ' — no run bought the engine' : ` of ${n} that did`}`
+        },
+        band: t.era2.cautiousRepaysEngineLoan,
+      },
+
+      // --- Era III --------------------------------------------------------
+      // §5.5.2's offshore ground at the end of Era III, 0-100, split on §5.5.3's
+      // practice. "Default fleet" is the runs *without* the practice: the
+      // practice is the only rule in §5.5 that moves a ground the family does
+      // not fish, so a "default" row that included the practice runs would be
+      // the second row again.
+      offshoreBankDefaultFleet: {
+        value: (pick) => health(withPractice(allBots(pick), false)),
+        text: (v, pick) => {
+          const n = withPractice(allBots(pick), false).length
+          return `${v.toFixed(1)} health over ${n} runs without the practice`
+        },
+        band: t.era3.offshoreBankDefaultFleet,
+      },
+      offshoreBankWithPractice: {
+        value: (pick) => health(withPractice(allBots(pick), true)),
+        text: (v, pick) => {
+          const rows = withPractice(allBots(pick), true)
+          if (rows.length === 0) return 'no run carried the practice for 4 seasons'
+          return `${v.toFixed(1)} health over ${rows.length} runs with it (${mean(rows.map((r) => r.practiceSeasons)).toFixed(1)} seasons a run)`
+        },
+        band: t.era3.offshoreBankWithPractice,
+      },
     }
 
-    for (const spec of ERA1_TARGETS) {
+    for (const spec of specs) {
       const how = measure[spec.key]
       const missing = spec.bots.filter((b) => rowsOf(b) === undefined)
       if (!how) {
-        // Unreachable: a key in ERA1_TARGETS with no measurement. The test that
-        // every key in balance.targets.era1 is listed here does not catch this
-        // one, because the list and the measurement can both be forgotten
+        // Unreachable: a key in the era's list with no measurement here. The
+        // test that every key in balance.targets.<era> is listed does not catch
+        // this one, because the list and the measurement can both be forgotten
         // together — so it says so out loud rather than reporting a false PASS.
         out.push({
-          name: `era1 ${spec.key}`,
+          name: `${label} ${spec.key}`,
           measured: 0,
           text: 'no measurement defined',
           pass: true,
@@ -810,17 +892,17 @@ function judge(cells: Cell[]): Verdict[] {
       }
       if (missing.length > 0) {
         out.push({
-          name: `era1 ${spec.key}`,
+          name: `${label} ${spec.key}`,
           measured: 0,
-          text: `not run — needs ${spec.bots.join(' + ')}; try --bot=all`,
+          text: `not run — needs ${spec.bots.length} cells (${spec.bots.join(' + ')}); try --bot=all`,
           pass: true,
           pending: true,
         })
         continue
       }
       // The pooled reading is the one §14.3 asks for, and it is what the verdict
-      // says. The spread is the same four functions over one seed family each,
-      // so the verdict can report how many families hold the band on their own
+      // says. The spread is the same measurement over one seed family each, so
+      // the verdict can report how many families hold the band on their own
       // rather than leaving one pooled number to stand in for all of them.
       const value = how.value(pooled)
       const spread = familySpread(
@@ -834,7 +916,7 @@ function judge(cells: Cell[]): Verdict[] {
         how.band.max,
       )
       out.push({
-        name: `era1 ${spec.key}`,
+        name: `${label} ${spec.key}`,
         measured: value,
         // §14.3's own wording beside the measurement, so a FAIL is read against
         // what the guide asked for and not against the reader's memory of it.
@@ -1076,6 +1158,14 @@ if (CAMPAIGN) {
 
 const verdicts = judge(cells)
 console.log('\n§14.3 targets (from balance.json):')
+if (verdicts.length === 0) {
+  // An `--era=epilogue` sweep ends in an era §14.3 gives no rows, and printing
+  // the heading with nothing under it reads like a run that judged nothing and
+  // found nothing wrong.
+  console.log(
+    `  —  the sweep ends in ${ERA_CHAIN[ERA_CHAIN.length - 1] ?? 'e1'}, which has no §14.3 rows`,
+  )
+}
 for (const v of verdicts) {
   const mark = v.pending ? '—' : v.pass ? 'PASS' : 'FAIL'
   // A pooled PASS that only some seed families hold is the reading that has been
@@ -1103,8 +1193,16 @@ if (spreads.length > 0) {
   console.log('─'.repeat(73))
   for (const v of spreads) {
     const s = v.spread!
-    const points = v.unit === 'points'
-    const fmt = (n: number): string => (points ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}` : P(n))
+    // Three units, three spellings. A health band is 0-100, so it prints as a
+    // plain number: a column of "40.0%" beside a band of 30-60 would be a rate
+    // the guide never asked for, and the `+` belongs to a difference and not to
+    // a level.
+    const fmt = (n: number): string =>
+      v.unit === 'points'
+        ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}`
+        : v.unit === 'health'
+          ? n.toFixed(1)
+          : P(n)
     console.log(
       v.name.padEnd(34) +
         fmt(s.min).padStart(9) +
