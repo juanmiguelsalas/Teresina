@@ -11,9 +11,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  ERA1_CONDITIONAL_EVENTS,
   ERA1_EVENTS,
   RANDOM_EVENT_CHANCE,
   applyChoice,
+  eligibleConditionalEvents,
   eligibleEvents,
   eventConditionMet,
   pickChoice,
@@ -120,5 +122,114 @@ describe('§5.15: the table is data, and the engine reads it', () => {
 
   it('rejects a condition the engine cannot read', () => {
     expect(() => eventConditionMet({ nonsense: true }, state())).toThrow(/unreadable/)
+  })
+})
+
+describe('§5.15.2: conditional events, in priority order in data', () => {
+  it('carries the guide’s conditional lines at their own numbers', () => {
+    const celebrate = ERA1_CONDITIONAL_EVENTS.find((e) => e.id === 'e1_first_good_catch')!
+    const round = celebrate.choices.find((c) => c.id === 'celebrate_at_the_osteria')!
+    expect(round.cost).toEqual({ cash: 3 })
+    expect(round.effects).toContainEqual({ kind: 'rep', faction: 'fleet', delta: 5 })
+    expect(celebrate.choices.find((c) => c.id === 'save_it')!.effects).toContainEqual({
+      kind: 'morale',
+      delta: 2,
+    })
+    const berto = ERA1_CONDITIONAL_EVENTS.find((e) => e.id === 'e1_lost_gear_owner')!
+    expect(berto.choices.find((c) => c.id === 'return_it_to_old_berto')!.effects).toContainEqual({
+      kind: 'knowledge',
+      add: 'sole_whisperer',
+    })
+    expect(berto.choices.find((c) => c.id === 'sell_it')!.effects).toContainEqual({
+      kind: 'cash',
+      delta: 4,
+    })
+  })
+
+  it('fires the first matching entry and no other', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'summer', day: 2 }
+    // A winter land day with no haul-out booked meets only the reminder.
+    s.date = { year: 1948, season: 'winter', day: 2 }
+    s.flags.winterHaulOut = false
+    const eligible = eligibleConditionalEvents(s, 'land')
+    expect(eligible).toHaveLength(1)
+    expect(eligible[0]!.id).toBe('e1_haul_out_reminder')
+    // The reminder is informational and its choice logs; the day is the
+    // occurrence, so the next winter land day does not remind again.
+    applyChoice(s, eligible[0]!, eligible[0]!.choices[0]!, [])
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+  })
+
+  it('fires first_good_catch on a big first sale, once, and prices the round', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'spring', day: 3 }
+    // No sale yet: the catch is still in the water.
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+    s.flags.sortiesSailed = 1
+    s.flags.lastSaleCoins = 29
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+    s.flags.lastSaleCoins = 30
+    const [first] = eligibleConditionalEvents(s, 'land')
+    expect(first!.id).toBe('e1_first_good_catch')
+    s.cash = 10
+    applyChoice(
+      s,
+      first!,
+      pickChoice(first!, s, (c) => c.id === 'celebrate_at_the_osteria'),
+      [],
+    )
+    expect(s.cash).toBe(7)
+    expect(s.reputation.fleet).toBe(55)
+    // `once` means once: the second good sale is not a first good catch.
+    s.flags.lastSaleCoins = 40
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+  })
+
+  it('runs the Tonino pair through leaving and reconciling', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'autumn', day: 1 }
+    s.partnership = 19
+    const [leaves] = eligibleConditionalEvents(s, 'land')
+    expect(leaves!.id).toBe('e1_tonino_leaves')
+    applyChoice(s, leaves!, leaves!.choices[0]!, [])
+    expect(s.flags.toninoLeft).toBe(true)
+    // Below 30 the reconciliation is not on offer; the memory of the
+    // break-up is what puts it there once the visits have earned it.
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+    s.partnership = 30
+    const [reconcile] = eligibleConditionalEvents(s, 'land')
+    expect(reconcile!.id).toBe('e1_tonino_reconcile')
+    applyChoice(s, reconcile!, reconcile!.choices[0]!, [])
+    expect(s.partnership).toBe(45)
+    expect(s.flags.toninoLeft).toBe(false)
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+  })
+
+  it('adds knowledge the handover can pass on', () => {
+    const s = state()
+    s.flags.lostGearHauled = true
+    const [gear] = eligibleConditionalEvents(s, 'evening')
+    expect(gear!.id).toBe('e1_lost_gear_owner')
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+    applyChoice(
+      s,
+      gear!,
+      pickChoice(gear!, s, (c) => c.id === 'return_it_to_old_berto'),
+      [],
+    )
+    expect(s.knowledge.owner).toContain('sole_whisperer')
+    // Idempotent even where the table is not: the owner list holds one copy.
+    expect(s.knowledge.owner.filter((k) => k === 'sole_whisperer')).toHaveLength(1)
+  })
+
+  it('keeps sleeping while nothing sets the confusion or the salvage flag', () => {
+    const s = state()
+    // The sail editor (M4) and the sea loop do not write these yet; the
+    // events exist so that when they do, the table is already the writer.
+    expect(eligibleConditionalEvents(s, 'land')).toHaveLength(0)
+    expect(eligibleConditionalEvents(s, 'evening')).toHaveLength(0)
+    s.flags.sailConfused = true
+    expect(eligibleConditionalEvents(s, 'land')[0]!.id).toBe('e1_mistaken_sail')
   })
 })

@@ -34,6 +34,8 @@ export type EventEffect = Extract<
   | { kind: 'morale'; delta: number }
   | { kind: 'call'; heir: CharacterId; sea?: number; shore?: number }
   | { kind: 'recognition'; delta: number }
+  | { kind: 'knowledge'; add?: string; remove?: string }
+  | { kind: 'partnership'; delta: number }
   | { kind: 'flag'; key: string; value: boolean | number }
   | { kind: 'log'; key: string; vars?: Record<string, string | number> }
 >
@@ -47,7 +49,7 @@ export interface EventChoice {
 
 export interface GameEvent {
   id: string
-  kind: 'story' | 'calendar' | 'random'
+  kind: 'story' | 'calendar' | 'conditional' | 'random'
   trigger: {
     date?: {
       year?: number
@@ -56,7 +58,10 @@ export interface GameEvent {
       month?: number
       dayOfMonth?: number
     }
+    phase?: 'land' | 'evening'
   }
+  /** §5.15.1's condition, as data. A conditional event without one always matches. */
+  condition?: object
   weight?: number
   once: boolean
   textKey: string
@@ -64,6 +69,7 @@ export interface GameEvent {
 }
 
 interface EventsFile {
+  conditional?: { table?: GameEvent[] }
   random: { chancePerLandDay: number; table?: GameEvent[] }
   story: GameEvent[]
   calendar: GameEvent[]
@@ -82,6 +88,12 @@ export const ERA1_EVENTS: GameEvent[] = [
 export const RANDOM_EVENT_CHANCE = FILE.random.chancePerLandDay
 
 /**
+ * §5.15.2's conditional list, in the file's own order — "priority order in
+ * data" is the order the array is written in, not a field on the entries.
+ */
+export const ERA1_CONDITIONAL_EVENTS: GameEvent[] = FILE.conditional?.table ?? []
+
+/**
  * §5.15.1's `Condition` over `GameState`, as far as Era I's table needs it.
  * A condition the engine cannot read is a content error, not a false.
  */
@@ -90,17 +102,36 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     all?: object[]
     any?: object[]
     not?: object
-    flag?: { key: string; equals: boolean | number }
+    flag?: { key: string; equals?: boolean | number; gte?: number; lte?: number }
     rep?: { faction: Faction; gte?: number; lte?: number }
+    cash?: { gte?: number; lt?: number }
+    partnership?: { gte?: number; lt?: number }
   }
   if (c.all) return c.all.every((sub) => eventConditionMet(sub, state))
   if (c.any) return c.any.some((sub) => eventConditionMet(sub, state))
   if (c.not) return !eventConditionMet(c.not, state)
-  if (c.flag) return state.flags[c.flag.key] === c.flag.equals
+  if (c.flag) {
+    const v = state.flags[c.flag.key]
+    if (c.flag.equals !== undefined) return v === c.flag.equals
+    if (c.flag.gte !== undefined) return (typeof v === 'number' ? v : 0) >= c.flag.gte
+    if (c.flag.lte !== undefined) return (typeof v === 'number' ? v : 0) <= c.flag.lte
+    return v !== undefined && v !== false
+  }
   if (c.rep) {
     const v = state.reputation[c.rep.faction]
     if (c.rep.gte !== undefined && v < c.rep.gte) return false
     if (c.rep.lte !== undefined && v > c.rep.lte) return false
+    return true
+  }
+  if (c.cash) {
+    if (c.cash.gte !== undefined && state.cash < c.cash.gte) return false
+    if (c.cash.lt !== undefined && state.cash >= c.cash.lt) return false
+    return true
+  }
+  if (c.partnership) {
+    const v = state.partnership ?? 0
+    if (c.partnership.gte !== undefined && v < c.partnership.gte) return false
+    if (c.partnership.lt !== undefined && v >= c.partnership.lt) return false
     return true
   }
   throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
@@ -185,6 +216,31 @@ export function eligibleEvents(state: GameState, _phase: 'land'): GameEvent[] {
   return ERA1_EVENTS.filter((e) => {
     if (e.trigger.date === undefined) return false
     if (!dateMatches(e.trigger.date, state.date)) return false
+    if (fired[firedKey(state, e)]) return false
+    return true
+  })
+}
+
+/**
+ * §5.15.2: "Conditional events are checked at their phase; the first matching
+ * one fires (priority order in data)." The array order is the priority, so
+ * the walk stops at the first entry whose condition the state meets — a
+ * saved flag (`eventsFired`) keeps a `once` event from firing twice and a
+ * season-scoped one from firing twice in its occurrence.
+ *
+ * Returns every match in priority order; the caller applies the phase cap.
+ */
+export function eligibleConditionalEvents(
+  state: GameState,
+  phase: 'land' | 'evening',
+): GameEvent[] {
+  const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
+  return ERA1_CONDITIONAL_EVENTS.filter((e) => {
+    if ((e.trigger.phase ?? 'land') !== phase) return false
+    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) return false
+    // A conditional trigger carries no date, but a season-scoped one (the
+    // haul-out reminder is a winter event) still fires per occurrence.
+    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) return false
     if (fired[firedKey(state, e)]) return false
     return true
   })
@@ -286,6 +342,21 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
     }
     case 'recognition':
       state.recognition = Math.max(0, state.recognition + effect.delta)
+      break
+    case 'knowledge':
+      // §5.7.3: knowledge lives on the owner until a handover teaches it away.
+      if (effect.add !== undefined && !state.knowledge.owner.includes(effect.add)) {
+        state.knowledge.owner = [...state.knowledge.owner, effect.add]
+      }
+      if (effect.remove !== undefined) {
+        state.knowledge.owner = state.knowledge.owner.filter((k) => k !== effect.remove)
+      }
+      break
+    case 'partnership':
+      // §5.10: partnership 0–100. Undefined outside Era I–II, and an event
+      // that moves it without a partner boat has no reader — written anyway
+      // so the value a table line names is the value the save holds.
+      state.partnership = Math.max(0, Math.min(100, (state.partnership ?? 0) + effect.delta))
       break
     case 'flag':
       state.flags[effect.key] = effect.value

@@ -460,6 +460,11 @@ export function chooseZone(view: BotView, options: ZoneId[]): ZoneId {
  */
 export function shouldPair(view: BotView, zone: ZoneId, weekPairDays: number): boolean {
   if (!view.profile.pairsWithTonino) return false
+  // §5.10's break-up: after e1_tonino_leaves there is no *Assunta* to pair
+  // with until e1_tonino_reconcile clears the flag. Reading the partnership
+  // number alone would let the pair days continue through a break-up the
+  // event table has already played.
+  if (view.state.flags.toninoLeft === true) return false
   if (weekPairDays >= PAIR_DAYS_PER_WEEK) return false
   if ((view.state.partnership ?? 0) < PARTNERSHIP_TO_OFFER) return false
   if (view.state.era !== 'prologue' && view.state.era !== 'e1' && view.state.era !== 'e2') {

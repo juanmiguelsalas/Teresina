@@ -56,7 +56,13 @@ import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../sea/sort
 import { ZONES } from '../sea/catch.js'
 import type { Rng } from '../rng.js'
 import { sellAll, isSpoiled, daysSince, type SaleResult } from '../market.js'
-import { applyChoice, eligibleEvents, pickChoice, randomLandEvents } from '../events/engine.js'
+import {
+  applyChoice,
+  eligibleConditionalEvents,
+  eligibleEvents,
+  pickChoice,
+  randomLandEvents,
+} from '../events/engine.js'
 import {
   advanceSeason,
   boatDebtDue,
@@ -507,10 +513,12 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
 
     // §5.15.2's land events. Calendar festivals fire when a playable day
     // falls on their real date, wherever the boat sleeps that night — the
-    // fair is the village's. The 30% random draw is a land day's, and at
-    // most one non-story event fires per phase. The bots pick by their
-    // characters; the table prices both choices.
-    runDateEvents(state, record, result.bot)
+    // fair is the village's. The conditional walk runs first (priority order
+    // in data), the 30% random draw last; at most one non-story event fires
+    // per phase. The bots pick by their characters; the table prices both
+    // choices.
+    let firedToday = runDateEvents(state, record, result.bot)
+    if (!firedToday) firedToday = runConditionalEvents(state, record, result.bot, 'land')
 
     // §5.16's install days: the boat is in the yard, not on the water. The
     // check is outside `shouldSail` because a bot that would not have sailed
@@ -609,6 +617,13 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     result.totalDays += 1
     seasonDays += 1
     if (record.endedAt === 'sunk') result.sinkings += 1
+    // §5.9.2's "first sortie ≥ 30 coins": the flag the conditional table
+    // reads. The sea loop's salvage discard is the other writer — see the
+    // CARD_DISCARDED arm of `tally` for e1_lost_gear_owner's "after
+    // `lost_gear`". Both live here rather than in the engine because they
+    // are facts the campaign observed, not facts an event choice made.
+    if (record.soldCoins > 0) state.flags.lastSaleCoins = record.soldCoins
+    if (record.sailed) state.flags.sortiesSailed = Number(state.flags.sortiesSailed ?? 0) + 1
 
     // §5.9.3: a sortie is worth remembering, and how much depends on how far
     // it went. Counted for every sortie that sailed, because the table says
@@ -759,7 +774,7 @@ function runDay(
   const apply = (action: Action): void => {
     const { emitted } = seaStep(input, action)
     result.actions.push(action)
-    tally(run, emitted)
+    tally(state, run, emitted)
   }
 
   apply(prep)
@@ -786,11 +801,18 @@ function runDay(
   return run
 }
 
-function tally(run: DayRun, emitted: EmittedEvent[]): void {
+function tally(state: GameState, run: DayRun, emitted: EmittedEvent[]): void {
   for (const e of emitted) {
     switch (e.type) {
       case 'HAUL_DRAWN':
         run.hauls += 1
+        break
+      // §5.3.4's salvage card: the conditional table's e1_lost_gear_owner is
+      // "after `lost_gear`", so the campaign writes the flag the condition
+      // reads. The sea loop's own +1 salvage coin (balance.json's "effect:
+      // salvage: +1 coin") is the sea half; the table is the shore half.
+      case 'CARD_DISCARDED':
+        if (e.cardId === 'lost_gear') state.flags.lostGearHauled = true
         break
       case 'STORM':
         run.storms += 1
@@ -954,7 +976,7 @@ function borrowFor(state: GameState, coins: number): void {
  * when a playable day falls on them, wherever the boat sleeps that night —
  * the festival is the village's, not the boat's.
  */
-function runDateEvents(state: GameState, record: DayRecord, bot: BotId): void {
+function runDateEvents(state: GameState, record: DayRecord, bot: BotId): boolean {
   const fired: string[] = []
   for (const event of eligibleEvents(state, 'land')) {
     applyChoice(
@@ -966,6 +988,28 @@ function runDateEvents(state: GameState, record: DayRecord, bot: BotId): void {
     fired.push(event.id)
   }
   if (fired.length > 0) record.eventFired = fired.join(',')
+  return fired.length > 0
+}
+
+/**
+ * §5.15.2's conditional walk, in the file's own priority order: the first
+ * matching entry fires. Like the date events, the choices are the bots' and
+ * the engine applies them; the record notes it so the harness can see the
+ * walk is alive.
+ */
+function runConditionalEvents(
+  state: GameState,
+  record: DayRecord,
+  bot: BotId,
+  phase: 'land' | 'evening',
+): boolean {
+  const eligible = eligibleConditionalEvents(state, phase)
+  if (eligible.length === 0) return false
+  const event = eligible[0]!
+  const choice = pickChoice(event, state, (c) => botPrefers(bot, event.id, c.id))
+  applyChoice(state, event, choice, [])
+  record.eventFired = `${event.id}:${choice.id}`
+  return true
 }
 
 /**
@@ -1019,6 +1063,24 @@ function botPrefers(bot: BotId, eventId: string, choiceId: string): boolean {
       // "inspection risk" — the papers bite the family the harbour already
       // distrusts.
       return choiceId === (bot === 'greedy' ? 'delay' : 'pay_the_registration')
+    case 'e1_first_good_catch':
+      // The good catch is spent at the osteria — fleet +5 against morale +2
+      // is the guide pricing the round, and both characters drink. The
+      // default would be celebrate anyway; the case is spelled out because
+      // the choice ids are the table's.
+      return choiceId === 'celebrate_at_the_osteria'
+    case 'e1_mistaken_sail':
+      // The confusion is cleared at the osteria (fleet +3 and a land slot);
+      // a repaint is a yard day the table does not price here.
+      return choiceId === 'clear_it_up_at_the_osteria'
+    case 'e1_lost_gear_owner':
+      // Returning the gear to Berto buys fleet +5 and `sole_whisperer`; the
+      // 4 coins of selling it are the temptation the choice exists to price.
+      return choiceId === 'return_it_to_old_berto'
+    case 'e1_tonino_leaves':
+    case 'e1_tonino_reconcile':
+      // Single-choice events: the walk fires them for their side effects.
+      return true
     default:
       return choiceId === 'arrive'
   }

@@ -1635,6 +1635,58 @@ their shape (greedy 28.0 was 40.0, Hi +15.5 was +12.6).
 
 ---
 
+## §5.15.2's conditional half: priority order in data
+
+The other two scheduling kinds of §5.15.2 land: the conditional walk, in the
+file's own array order ("the first matching one fires (priority order in
+data)" — order IS the priority, so there is no weight field to keep honest),
+and the phase, which the trigger carries (`land`, `evening`). The conditions
+the Era I table needs that the engine did not read yet — `cash`,
+`partnership`, and a `flag` threshold beside `flag.equals` — are read now; a
+condition the engine cannot read is still a content error, not a false.
+`EventEffect` widens by the same test: `knowledge` (e1_lost_gear_owner's
+`sole_whisperer`, added to `state.knowledge.owner` once — the list is a set
+and the apply is idempotent) and `partnership` (the reconcile's "partnership
+45"), both of which existed in the guide's `Effect` union and had no Era I
+line using them.
+
+Five events land: `e1_first_good_catch` ("first sortie ≥ 30 coins" — read as
+`lastSaleCoins >= 30` after the first sale, the flag the campaign writes when
+it closes a day that sold), `e1_haul_out_reminder` (winter, `winterHaulOut`
+not yet booked — info only, a log line), `e1_mistaken_sail` (flag
+`sailConfused`; §5.9.2's confusion needs the 20 NPC sails, M4, so nothing
+writes the flag yet and the event sleeps — the table is the writer for when
+the editor arrives), and the Tonino pair. `e1_tonino_leaves` fires at
+`partnership < 20` and writes `toninoLeft`; `e1_tonino_reconcile` needs that
+flag **and** `partnership >= 30`, sets partnership to 45 (the +15 from the
+30 the visits earned), and clears the flag. `shouldPair` now reads
+`toninoLeft` too: a break-up the table has played must stop the pair days,
+or §5.10's own break-up rule contradicts §5.10's pair-day rule.
+
+The conditional walk is capped like the rest of §5.15.2 — one non-story event
+per phase — and runs on land days before the 30% random draw; the evening
+walk runs after the market, which is where "the first good catch" is actually
+known. `e1_lost_gear_owner` is the table's first evening event: its condition
+is "after `lost_gear`", and the campaign writes `lostGearHauled` where the
+sea loop already emits the salvage discard.
+
+**The needle, measured twice.** The golden `greedySinksAtLeastOnce` read
+27.5% with the conditionals live against 33.3% with the walk stubbed, and the
+isolation ran event by event: the only mover is `e1_first_good_catch`'s
+**celebrate** cost — 3 coins on a first sale that buys no survival (the
+fleet +5 is reputation, not cash), taken out of the reserve the sink band
+measures. Forced `save_it` reads 27.5% (the morale +2 is no cash either);
+the +2/−3 swing is a band-edge effect (28.3% is 2 seeds from passing), not a
+shift in what the table says: celebrate is the guide's own line and both
+bots drink. `cautiousPaysAllNotes` **76.5%** (unchanged — cautious saves
+too slow to reach the first sale with cash to spend it on), `cashGap`
+**13.7%** PASS, Era II column steady (c.rep 64.00, greedy c.min 50.00,
+village 51.85), sea untouched (94.5 / 85.1). The 28.5% reading stays a
+finding: the event is the guide's, the cost is the guide's, and §14.4
+closes bands over 10,000 seeds, not 200.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The
