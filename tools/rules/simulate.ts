@@ -94,6 +94,19 @@ const ERA_CHAIN: EraId[] = (() => {
       .split(',')
       .map((e) => e.trim())
       .filter(Boolean) as EraId[]
+  // **Era IV is the one exception, and it is measured rather than preferred.**
+  // The chain to e4 is a 41-year campaign in which every bot ends insolvent:
+  // measured over 15 runs a bot, cash at 1989 is 0-44 coins with 39-86
+  // seizures, and days at sea fall from 111-192 in 1951-66 to 5-75 in 1983-89. A
+  // family that cannot fund a sortie never reaches a dredge, so an Era IV row
+  // read off the chain measures a family that stayed ashore - at 30 runs a cell
+  // greedy earned 281 coins in Era IV and collapsed nothing in 0% of its runs,
+  // which is a band failing for a reason that has nothing to do with §5.19. Era
+  // IV's three rows need no history: §5.19.1 makes the conversion *mandatory at
+  // the start of Era IV*, so the era supplies its own starting condition. So
+  // `--era=e4` plays Era IV alone, and `--eras=e1,e2,e3,e4` still plays the chain
+  // for anyone who wants to read the 41-year shape.
+  if (ERA === 'e4') return [ERA]
   const at = ERA_ORDER.indexOf(ERA)
   return at < 0 ? [ERA] : ERA_ORDER.slice(0, at + 1)
 })()
@@ -223,6 +236,27 @@ interface RunRow {
   fleetRep: number
   prejudiceSeasons: number
   /**
+   * §5.19.4: did any bed fall below its collapse line during the era?
+   *
+   * "At least one bed collapsed" is a claim about the era, not about the end
+   * of it, and §6.4's `p4_dont_kill_the_beds` asks the other question — none
+   * down *at the end of 1989* — so the two cannot share a counter. Read from
+   * the flag the settlement sets, not from the era-end biomass: a bed that went
+   * under in 1986 and came back has answered §14.3 and failed the promise.
+   */
+  bedEverCollapsed: boolean
+  /** §5.19.3 hauls answered with the strict sieve, so a row cannot claim a policy it did not use. */
+  strictSievedHauls: number
+  /**
+   * §5.19's income for the era, in coins.
+   *
+   * The era's own years, not the campaign's: `--era=e4` is a cold start and a
+   * chained sweep would count three eras of trawling against a row about
+   * dredging, which is the same mistake as reading Era III's bank health off a
+   * campaign that never sailed a bed.
+   */
+  eraIncome: number
+  /**
    * Seasons §5.5.3's practice was in force, per era.
    *
    * §14.3's Era III row is "offshore bank health at era end, with the §5.5.3
@@ -332,6 +366,9 @@ function emptyRow(seed: string, bot: BotId, family = SEED_BASE): RunRow {
     fleetRep: 0,
     prejudiceSeasons: 0,
     practiceSeasons: {},
+    bedEverCollapsed: false,
+    strictSievedHauls: 0,
+    eraIncome: 0,
     fleetRepMax: 0,
     fleetRepMin: 100,
     seasonsAtCap: 0,
@@ -413,6 +450,14 @@ function campaignRun(bot: BotId, i: number, family = SEED_BASE): RunRow {
   row.fleetRep = last?.fleetRep ?? 0
   row.prejudiceSeasons = r.prejudiceSeasons
   row.practiceSeasons = { ...r.seasonsPracticeActive }
+  row.bedEverCollapsed = r.bedsEverCollapsed
+  row.strictSievedHauls = r.strictSievedHauls
+  // The era being judged, from its own calendar: Era IV opens 1983, so a sweep
+  // that reached it by way of three others would otherwise count 41 years.
+  const judged = ERA_CHAIN[ERA_CHAIN.length - 1] ?? 'e1'
+  row.eraIncome = r.seasons
+    .filter((x) => x.year >= eraStartYear(judged))
+    .reduce((a, x) => a + x.earnedCoins, 0)
   {
     const reps = r.seasons.map((s) => s.settlement.fleetRepAfter)
     row.fleetRepMax = reps.length > 0 ? Math.max(...reps) : 0
@@ -677,6 +722,11 @@ function judge(cells: Cell[]): Verdict[] {
     }
     era2: { cautiousRepaysEngineLoan: { min: number; max: number } }
     era3: { offshoreBankDefaultFleet: Band; offshoreBankWithPractice: { min: number } }
+    era4: {
+      greedyCollapsesBed: { min: number }
+      cautiousStrictSieveCollapsesBed: { max: number }
+      cautiousIncomeVsGreedy: { min: number; max: number }
+    }
   }
   const out: Verdict[] = []
 
@@ -863,6 +913,52 @@ function judge(cells: Cell[]): Verdict[] {
           return `${v.toFixed(1)} health over ${n} runs without the practice`
         },
         band: t.era3.offshoreBankDefaultFleet,
+      },
+      // §14.3's Era IV pair, one per sieve. Each is a rate over the runs of a
+      // single bot, because the bot carries the policy: greedy's profile is the
+      // loose sieve and cautious's is the strict one, and §14.3 names both by
+      // name. Read with the run's own strict-sieve tally in the text, so a
+      // sweep that judged a family which never dredged says so instead of
+      // reporting 0% of runs with a bed collapsed for a boat that stayed
+      // ashore.
+      greedyCollapsesBed: {
+        value: (pick) => rate(pick('greedy') ?? [], (r) => r.bedEverCollapsed),
+        text: (v, pick) => {
+          const rows = pick('greedy') ?? []
+          return `${(v * 100).toFixed(1)}% of ${rows.length} runs (${mean(rows.map((r) => r.eraIncome)).toFixed(0)} coins a run)`
+        },
+        band: t.era4.greedyCollapsesBed,
+      },
+      cautiousStrictSieveCollapsesBed: {
+        value: (pick) => rate(pick('cautious') ?? [], (r) => r.bedEverCollapsed),
+        text: (v, pick) => {
+          const rows = pick('cautious') ?? []
+          const sieved = mean(rows.map((r) => r.strictSievedHauls))
+          return `${(v * 100).toFixed(1)}% of ${rows.length} runs, ${sieved.toFixed(0)} strict-sieve hauls a run`
+        },
+        band: t.era4.cautiousStrictSieveCollapsesBed,
+      },
+      // The only ratio in §14.3: cautious's era income against greedy's, and the
+      // band is 'cautious earns 10-25% less', so it is a two-bot cell and
+      // neither half can be read alone.
+      cautiousIncomeVsGreedy: {
+        value: (pick) => {
+          const c = pick('cautious') ?? []
+          const g = pick('greedy') ?? []
+          if (c.length === 0 || g.length === 0) return Number.NaN
+          return mean(c.map((r) => r.eraIncome)) / mean(g.map((r) => r.eraIncome))
+        },
+        text: (v, pick) => {
+          const c = mean((pick('cautious') ?? []).map((r) => r.eraIncome))
+          const g = mean((pick('greedy') ?? []).map((r) => r.eraIncome))
+          // §14.3 wants cautious *below* greedy, so the side matters as much as
+          // the size: a ratio of 1.52 is not "52% outside the band", it is the
+          // band read upside down, and printing it as a signed percentage hid
+          // that behind a minus sign.
+          const off = (v - 1) * 100
+          return `${c.toFixed(0)} vs ${g.toFixed(0)} coins — cautious earns ${Math.abs(off).toFixed(1)}% ${off >= 0 ? 'MORE' : 'less'} than greedy`
+        },
+        band: t.era4.cautiousIncomeVsGreedy,
       },
       offshoreBankWithPractice: {
         value: (pick) => health(withPractice(allBots(pick), true)),

@@ -17,6 +17,8 @@
 import { ENGINE, eraStartYear, livingCost } from '../balance.js'
 import { takeLoan } from '../economy.js'
 import { installEngine } from '../squero.js'
+import { initialBeds } from '../clam.js'
+import balance from '../../../balance.json' with { type: 'json' }
 import type { GameState } from '../types.js'
 
 /** §5.16's two options, as the guide names them. */
@@ -186,5 +188,80 @@ export function eraBeats(state: GameState, prefersQuick: boolean): EnginePurchas
   if (engine) done.push(engine)
   const ice = offerIceBox(state)
   if (ice) done.push(ice)
+  // §5.19.1: the dredge conversion is *mandatory* at the start of Era IV, so it
+  // is a beat rather than a decision and there is no "decline" branch to write.
+  // What is left of the choice is the price: the careful yard's 330 against the
+  // quick one's 250, on the same disposition that picks §5.16's install.
+  const dredge = offerDredge(state, prefersQuick)
+  if (dredge) done.push(dredge)
   return done
+}
+
+/**
+ * §5.19.1: "Mandatory at the start of Era IV. Cost 250 (careful: 330), bank
+ * loan offered. Nets are replaced by a hydraulic dredge."
+ *
+ * The loan is the point. §5.19.5 has the price of a sack falling all era while
+ * the note does not, so a family that converts on credit is paying 250 out of a
+ * market that is worth less each chapter-year, and a family that pays cash is
+ * not — which is Era IV's trap and the reason the beat is a purchase with days
+ * in it rather than a flag flip.
+ */
+export function offerDredge(state: GameState, prefersQuick: boolean): EnginePurchase | null {
+  if (state.flags.e4DredgeSeen === true) return null
+  if (state.era !== 'e4' || state.date.season !== 'spring') return null
+  if (state.date.year !== eraStartYear('e4')) return null
+
+  const c = balance.clamBeds.conversion as {
+    cost: number
+    carefulCost: number
+    loanAmount: number
+    days: number
+  }
+  const cost = prefersQuick ? c.cost : c.carefulCost
+  state.flags.e4DredgeSeen = true
+
+  let loanId: string | undefined
+  let loanAmount = 0
+  if (state.cash < cost) {
+    const note = takeLoan(state, {
+      creditor: ENGINE.loanCreditor,
+      amount: c.loanAmount,
+      dueInSeasons: ENGINE.loanSeasons,
+      interestPerSeason: 0,
+      instalmentSeasons: ENGINE.loanSeasons,
+    })
+    // A family that cannot be lent to still gets the conversion: §5.19.1 says
+    // mandatory, and a boat that cannot convert would sit on a dead net in a
+    // sea with no fish left in it, which is a stuck game rather than a hard one.
+    if (note) {
+      loanId = note.id
+      loanAmount = c.loanAmount
+    }
+  }
+  if (!loanId) state.cash -= cost
+
+  state.boat.gearType = 'dredge'
+  // §5.19.1: "Nets are replaced by a hydraulic dredge (`gear`)". The dredge
+  // *is* the gear component, and it is a new tool in a new place — handing the
+  // boat a dredge that inherits three decades of trawl wear is not a reading of
+  // the sentence, it is leaving the nets in place under a new name. This is also
+  // what makes Era IV reachable at all: `shouldSail` refuses a boat with gear at
+  // 0, and every family arrives at 1983 with a net that has been mended to
+  // death across three eras.
+  state.boat.condition.gear = 100
+  // §5.19.2: the beds arrive with the conversion, at their §5.19.2 biomass and
+  // §5.19.4's capacity of 1.2x that. A save taken in Era IV carries them, so a
+  // campaign closed mid-era resumes the same ground it left.
+  state.beds = initialBeds()
+
+  return {
+    eventId: 'e4_conversion',
+    mode: prefersQuick ? 'quick' : 'careful',
+    coins: loanId ? 0 : cost,
+    days: c.days,
+    loanId,
+    loanAmount,
+    hiLoss: 0,
+  }
 }

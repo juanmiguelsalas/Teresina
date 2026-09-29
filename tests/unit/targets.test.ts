@@ -16,6 +16,7 @@ import {
   ERA1_TARGETS,
   ERA2_TARGETS,
   ERA3_TARGETS,
+  ERA4_TARGETS,
   ERA_LABELS,
   ERA_TABLES,
   ERA_TARGETS,
@@ -192,15 +193,16 @@ describe('§14.3: every target in balance.json is a target the harness judges', 
     }
   })
 
-  // §14.3 gives Era I four rows, Era II one and Era III two, and the harness
-  // judges whichever era the sweep ended in. An era in `ERA_TARGETS` with no
-  // rows in the balance is a band that exists only in code; an era in the
-  // balance with no list is a band nobody computes.
+  // §14.3 gives Era I four rows, Era II one, Era III two and Era IV three, and
+  // the harness judges whichever era the sweep ended in. An era in
+  // `ERA_TARGETS` with no rows in the balance is a band that exists only in
+  // code; an era in the balance with no list is a band nobody computes.
   it('covers exactly the eras §14.3 gives rows to', () => {
-    expect(Object.keys(ERA_TARGETS).sort()).toEqual(['e1', 'e2', 'e3'])
+    expect(Object.keys(ERA_TARGETS).sort()).toEqual(['e1', 'e2', 'e3', 'e4'])
     expect(ERA1_TARGETS).toHaveLength(4)
     expect(ERA2_TARGETS).toHaveLength(1)
     expect(ERA3_TARGETS).toHaveLength(2)
+    expect(ERA4_TARGETS).toHaveLength(3)
   })
 
   // `$hiNote` lives inside `targets.era1` because that is where its number is.
@@ -277,11 +279,17 @@ describe('§14.3: every target in balance.json is a target the harness judges', 
       'Era I',
       'Era II',
       'Era III',
+      'Era IV',
     ])
     // And the table each era reads its numbers from is not the id: looking up
     // `balance.targets.e1` finds nothing, which is a check that validates
     // nothing and says ok.
-    expect(Object.keys(ERA_TARGETS).map((e) => ERA_TABLES[e])).toEqual(['era1', 'era2', 'era3'])
+    expect(Object.keys(ERA_TARGETS).map((e) => ERA_TABLES[e])).toEqual([
+      'era1',
+      'era2',
+      'era3',
+      'era4',
+    ])
     for (const table of Object.values(ERA_TABLES)) {
       expect(
         balance.targets[table as keyof typeof balance.targets],

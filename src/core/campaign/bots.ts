@@ -87,6 +87,17 @@ export interface BotProfile {
    * thirds of the sea the guide transcribes in §5.3.2.
    */
   pairsWithTonino: boolean
+  /**
+   * §5.19.3's sieve, the one choice Era IV gives a family on every haul.
+   *
+   * `strict` returns the undersized and costs the bed only what it keeps;
+   * `loose` keeps all of them and costs the bed half as much again. It is a
+   * profile field rather than a rule because it is the whole of §14.3's Era IV
+   * pair: "greedy: at least one bed collapsed" and "cautious with strict sieve:
+   * at least one bed collapsed" name two policies, and a band that measured
+   * the sea under a single sieve would be measuring neither of them.
+   */
+  sieve: 'strict' | 'loose'
 }
 
 export const PROFILES: Record<BotId, BotProfile> = {
@@ -103,6 +114,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     homeMargin: 2,
     cashReserveSeasons: 2,
     pairsWithTonino: false,
+    sieve: 'strict',
   },
   greedy: {
     sailIfVisibleTensionBelow: 6,
@@ -117,6 +129,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     homeMargin: 0,
     cashReserveSeasons: 1,
     pairsWithTonino: true,
+    sieve: 'loose',
   },
   traditionalist: {
     sailIfVisibleTensionBelow: 3,
@@ -131,6 +144,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     homeMargin: 2,
     cashReserveSeasons: 2,
     pairsWithTonino: false,
+    sieve: 'strict',
   },
   random: {
     sailIfVisibleTensionBelow: 99,
@@ -145,6 +159,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     homeMargin: 0,
     cashReserveSeasons: 1,
     pairsWithTonino: true,
+    sieve: 'loose',
   },
   pro: {
     sailIfVisibleTensionBelow: 5,
@@ -159,6 +174,7 @@ export const PROFILES: Record<BotId, BotProfile> = {
     homeMargin: 1,
     cashReserveSeasons: 2,
     pairsWithTonino: true,
+    sieve: 'loose',
   },
 }
 
@@ -239,6 +255,10 @@ export function nextAction(view: BotView): Action | null {
 
   if (sortie.phase !== 'fishing') return { type: 'RETURN' }
 
+  // §5.19.3's sieve, answered before anything else: a haul on a bed is only
+  // half a haul, and the profile's disposition is the whole of the choice.
+  if (sortie.pendingSieve) return { type: 'SIEVE', choice: profile.sieve }
+
   // §14.1 "Random: random legal actions". Choosing only whether to go out and
   // then playing carefully is not a random bot, and it is not a fuzzer: the
   // point of this profile is to reach the rules the other four never touch.
@@ -266,6 +286,11 @@ function legalAtSeaActions(view: BotView): Action[] {
   // ends the day on a thrown error, which is the bot's bug and not the rules'.
   const canHaul = !sortie.noMoreHauls && (state.boat.condition.gear ?? 0) > 0
   if (canHaul) legal.push({ type: 'HAUL' })
+
+  // §5.19.3's sieve is the only legal action while a bed haul waits on it, and
+  // the fuzzer has to be able to reach it or the loose branch is never tested.
+  if (sortie.pendingSieve)
+    legal.push({ type: 'SIEVE', choice: 'strict' }, { type: 'SIEVE', choice: 'loose' })
 
   // Moving is only meaningful between zones the boat can actually work.
   for (const zone of Object.keys(ZONES) as ZoneId[]) {
@@ -303,10 +328,15 @@ function mustReturn(view: BotView): boolean {
 
 function holdIsFull(state: GameState): boolean {
   const sortie = state.sortie!
-  if (sortie.hold.length === 0) return false
+  // §5.19.3's dredge hold is in sacks, not cards, so a boat on a bed measures
+  // its own hold in the unit the hold is actually filled in. Reading the crate
+  // count on a dredge day would report a full boat as an empty one and the
+  // bot would keep dredging until the ground was gone.
+  const laden = sortie.sacks ?? sortie.hold.length
+  if (laden === 0) return false
   const capacity = capacityOf(state)
   const { hold: penalty } = hullPenalty(state.boat.condition.hull ?? 100)
-  return sortie.hold.length >= capacity - penalty
+  return laden >= capacity - penalty
 }
 
 function capacityOf(state: GameState): number {
@@ -406,15 +436,28 @@ function crateValue(hauled: { card: CatchCard }): number {
  * a bolder option, it is the one that ends the day at sea.
  */
 export function chooseZone(view: BotView, options: ZoneId[]): ZoneId {
-  const { profile, rng } = view
+  const { profile, rng, state } = view
+  const dredging = state.boat.gearType === 'dredge'
   const reachable = options.filter((z) => {
     const def = ZONES[z]
-    if (!def || def.bed) return false
+    if (!def) return false
+    // §5.19.1 made the dredge mandatory and §6.4 says the nets are gone, so a
+    // bed is reachable exactly when the boat is a dredge. Before this, every bed
+    // was excluded unconditionally and Era IV sailed 6 days in seven years to
+    // fish a bank the guide had already emptied.
+    if (def.bed) return dredging
+    if (dredging) return false
     return profile.cautiousZone ? def.distance === 1 : true
   })
-  if (reachable.length === 0) return 'sotto_costa'
+  if (reachable.length === 0) return options[0] ?? 'sotto_costa'
 
-  if (profile.cautiousZone) return 'sotto_costa'
+  // `cautiousZone` is "only ever goes to the close zone", and on a dredge the
+  // close ground is the distance-1 bed, not `sotto_costa` — which by then has no
+  // clams in it at all.
+  if (profile.cautiousZone) {
+    const close = reachable.filter((z) => ZONES[z]!.distance === 1)
+    return close[0] ?? reachable[0]!
+  }
   if (profile.chaos > 0 && rng.chance(profile.chaos)) return rng.pick(reachable)
 
   // A calm day is worth walking out for, a fleet day is worth staying in: the

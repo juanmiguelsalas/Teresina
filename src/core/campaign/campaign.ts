@@ -89,8 +89,20 @@ import {
 } from './bots.js'
 import { applyHandover, capFleetReputation, type HandoverRecord } from './handover.js'
 import { eraBeats, type EnginePurchase } from './engine-event.js'
+import { collapsedBeds, settleBeds } from '../clam.js'
 
 export const FISHING_ZONES: ZoneId[] = ['sotto_costa', 'mezzo', 'largo']
+
+/**
+ * §5.19.2's four beds, worked with the dredge §5.19.1 makes mandatory.
+ *
+ * A separate list rather than a fifth entry in `FISHING_ZONES`, because they
+ * are not an alternative water: §6.4 says the nets are gone, and a bot that
+ * could still choose a fish zone in Era IV would measure an era where the
+ * trawl never stopped. `chooseZone` filters on the boat's own gear, so a family
+ * that has not converted cannot reach a bed even if it asked to.
+ */
+export const BED_ZONES: ZoneId[] = ['bed_uso', 'bed_cagnona', 'bed_torre', 'bed_fondo']
 
 /** §6.1 "Starting state (Spring 1948)". The numbers are in balance.json; the ids are not. */
 const STARTING = {
@@ -265,6 +277,20 @@ export interface CampaignResult {
    * practice was adopted in a different one.
    */
   seasonsPracticeActive: Record<string, number>
+  /**
+   * §5.19.4's beds as they stood when the campaign stopped, and whether any of
+   * them was ever below the collapse line.
+   *
+   * Two figures because §14.3 and §6.4 ask different questions of the same
+   * ground: the Era IV rows are "at least one bed collapsed" across the era, and
+   * `p4_dont_kill_the_beds` is "no bed collapsed at the end of 1989". A bed that
+   * went down and recovered has answered the first and failed the second.
+   */
+  bedsAtEnd: Record<string, number>
+  bedsEverCollapsed: boolean
+  /** Hauls answered with the strict sieve, and the sacks it returned. */
+  strictSievedHauls: number
+  strictSieveSacks: number
   /**
    * §9.4's `e1_tonino_loan`, read at both ends.
    *
@@ -481,6 +507,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     // fires makes "never adopted" and "not measured" the same value, and the
     // harness would read a missing key as a pass.
     seasonsPracticeActive: Object.fromEntries(eras.map((e) => [e, 0])),
+    bedsAtEnd: {},
+    bedsEverCollapsed: false,
+    strictSievedHauls: 0,
+    strictSieveSacks: 0,
     toninoLoans: 0,
     toninoLoansRepaid: 0,
     promises: {},
@@ -640,7 +670,9 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // weather is not inspected into a worse one.
       record.endedAt = 'arrived'
     } else if (shouldSail(view)) {
-      const zone = chooseZone(view, FISHING_ZONES)
+      // §5.19.1 made the dredge mandatory, so a converted boat has nothing but
+      // beds to fish: the nets are gone and the era is the beds.
+      const zone = chooseZone(view, state.boat.gearType === 'dredge' ? BED_ZONES : FISHING_ZONES)
       // §5.10: up to two pair days a week. The week is the campaign's own
       // `dayIndex` week, so it survives a season that is six days and one that
       // is four, and a bot cannot count it off the date.
@@ -762,6 +794,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       // household to spend it on. It is the same day's `events` stream, so a
       // replay of the date rolls the same dice.
       collectToninoLoan(state, streams.events, result)
+      // §5.19.4's season settlement, spent before `settleSeason` reads the
+      // ground: the beds are a bank group like any other and a family that
+      // has just arrived has this season's take to answer for.
+      settleClamBeds(state, season)
       const settlement = settleSeason(state, { season, year })
       // §6.2's `fleet_prejudice`: after the season's drift, not before it, so
       // a season that ends at 61 is counted as a season the cap bit. Called
@@ -848,6 +884,16 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   // A copy, like `promises` below: the state keeps mutating inside a harness
   // that reuses it, and a roster that aliased it would report the next run's.
   result.finalCrew = [...state.family.crew]
+  // §5.19's two answers, read where the campaign stopped. A campaign that never
+  // reached Era IV has no beds and no sieves, and both say so as zeroes rather
+  // than as a missing field, so a harness row over an e1 chain reads "never
+  // collapsed" instead of throwing.
+  result.bedsAtEnd = Object.fromEntries(
+    Object.entries(state.beds ?? {}).map(([id, bed]) => [id, bed.biomass]),
+  )
+  result.bedsEverCollapsed = state.flags.bedsEverCollapsed === true
+  result.strictSievedHauls = Number(state.flags.strictSievedHauls ?? 0)
+  result.strictSieveSacks = Number(state.flags.strictSieveSacks ?? 0)
   // §5.16's loan is the one note with a term longer than an era, so what is
   // left on it when the run ends is the read of whether Era II was affordable.
   const engineNote = state.notes.find((n) => n.creditor === 'bank')
@@ -962,10 +1008,49 @@ function tally(state: GameState, run: DayRun, emitted: EmittedEvent[]): void {
         run.gross = e.crates
         run.beforeMarket = e.beforeMarket
         break
+      // §5.19.3's take, on the day it was spent. The bed is charged inside the
+      // sortie; this is the season's bill, accumulated where the sortie ends
+      // because the sortie ends before the season does.
+      case 'SIEVE_CHOSEN': {
+        const take = (state.flags.clamBedTake ?? {}) as Record<string, number>
+        take[e.bedId] = (take[e.bedId] ?? 0) + e.take
+        state.flags.clamBedTake = take
+        // §14.3's second Era IV row names the strict sieve, so the campaign has
+        // to be able to show a family actually used it rather than trust the
+        // profile's label: a row measured on a bot that was told to be strict
+        // and never dredged would read as a family that spared the beds.
+        if (e.choice === 'strict') {
+          addSeasonTally(state, 'strictSievedHauls', 1)
+          addSeasonTally(state, 'strictSieveSacks', e.sacks)
+        }
+        break
+      }
       default:
         break
     }
   }
+}
+
+/**
+ * §5.19.4's season settlement for the beds, and the season's take.
+ *
+ * The take is accumulated on `state.flags` rather than on the sortie because
+ * the sortie is gone by the time the season turns: a dredge day that ended on
+ * the ninth and a settlement on the tenth are the same bill. It lives in flags
+ * beside §5.5.2's `playerBankNet` for the same reason and is spent the same
+ * way — a haul is a decision, the ground's response is a season.
+ */
+function settleClamBeds(state: GameState, season: Season): void {
+  if (!state.beds) return
+  const take = (state.flags.clamBedTake ?? {}) as Record<string, number>
+  const beds = settleBeds(state, season, take)
+  delete state.flags.clamBedTake
+  // Two different questions, and the guide asks both. §14.3's Era IV rows are
+  // "at least one bed collapsed", which is a claim about the era; §6.4's
+  // `p4_dont_kill_the_beds` is "no bed collapsed at the end of 1989", which is
+  // a claim about a date. A bed that went down in 1986 and came back has
+  // answered the first and failed the second, so they are not one counter.
+  if (collapsedBeds(beds).length > 0) state.flags.bedsEverCollapsed = true
 }
 
 // ---------------------------------------------------------------------------

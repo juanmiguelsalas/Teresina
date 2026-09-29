@@ -275,6 +275,38 @@ export const ERA3_TARGETS: readonly Era1Target[] = [
 ]
 
 /**
+ * §14.3's three Era IV rows, the first era whose targets are about two
+ * different policies on the same ground rather than one condition and its
+ * absence.
+ *
+ * `greedyCollapsesBed` and `cautiousStrictSieveCollapsesBed` are the same
+ * measurement under §5.19.3's two sieves, so each is read on one bot's runs
+ * and the bot *is* the condition — the same way Era III's practice row names
+ * the condition and Era I's rows name the bot. The income row is the only
+ * ratio in the table, and it is the only one that needs two bots at once.
+ */
+export const ERA4_TARGETS: readonly Era1Target[] = [
+  {
+    key: 'greedyCollapsesBed',
+    bots: ['greedy'],
+    metric: '≥ 70% of runs with a bed collapsed',
+    unit: 'rate',
+  },
+  {
+    key: 'cautiousStrictSieveCollapsesBed',
+    bots: ['cautious'],
+    metric: '≤ 30% of runs with a bed collapsed',
+    unit: 'rate',
+  },
+  {
+    key: 'cautiousIncomeVsGreedy',
+    bots: ['cautious', 'greedy'],
+    metric: 'cautious earns 10-25% less',
+    unit: 'rate',
+  },
+]
+
+/**
  * Every campaign target, keyed by the era whose end it is read at.
  *
  * The harness can only judge a target whose era the sweep actually reached, so
@@ -286,6 +318,7 @@ export const ERA_TARGETS: Record<string, readonly Era1Target[]> = {
   e1: ERA1_TARGETS,
   e2: ERA2_TARGETS,
   e3: ERA3_TARGETS,
+  e4: ERA4_TARGETS,
 }
 
 /**
@@ -301,6 +334,7 @@ export const ERA_LABELS: Record<string, string> = {
   e1: 'Era I',
   e2: 'Era II',
   e3: 'Era III',
+  e4: 'Era IV',
 }
 
 /**
@@ -316,6 +350,7 @@ export const ERA_TABLES: Record<string, string> = {
   e1: 'era1',
   e2: 'era2',
   e3: 'era3',
+  e4: 'era4',
 }
 
 /**

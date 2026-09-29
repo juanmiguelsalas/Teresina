@@ -2357,6 +2357,104 @@ different decision.
 
 ---
 
+## `clamBeds` — new, and §5.19 built whole
+
+**Reason.** §14.3 transcribes three Era IV rows and none of them could be
+computed, because §5.19 had no rules. `ClamBed` was declared on `GameState` and
+read by nothing; the four beds were zones carrying a `sack` unit and a `bed:
+true` flag and no mechanics; `bed_*` was excluded from `chooseZone`
+unconditionally. Era IV was therefore Era III with a later date. Measured before
+any of this, over 40 runs a bot: `greedy` and `random` sailed **zero days** in
+1983–1989 and earned zero coins, because `bank.fleetPressure.e4` is 7 and had
+already stripped the fish banks to 0. The three rows could not have been added
+without the subsystem, and the honest report of that is that they were not
+measurable, not that they were missing a condition.
+
+**What is built.** `src/core/clam.ts` holds the whole of §5.19.3 and §5.19.4 as
+pure functions over a `balance.clamBeds` table: `fleetDredges` (a step that
+holds to the next chapter-year, 8 → 14 → 18), `clamSupply` and the §5.19.5
+price, `bedYield` off the bed's biomass, `applySieve`, the 15% collapse test and
+`settleBeds`. The data layer was already complete and untouched — the guide's
+`5 ×` in §5.19.5 is `species.striped_venus.baseValue`, which was already 5, so
+the price reuses it rather than declaring a second copy that could disagree.
+The rules that hang off it: a `SIEVE` action answered on every haul, a dredge
+hold counted in sacks, `workClosedBed` for §5.19.4's closure and its penalty
+(capitaneria −15, a 30% fine, the `poached_closed_bed` flag), and `offerDredge`
+as a mandatory beat in the spring 1983 that costs four days and can be financed
+by a loan. `bedsEverCollapsed` and `bedsAtEnd` are separate on purpose: §14.3
+asks "at least one bed collapsed" across the era and §6.4's `p4_dont_kill_the_beds`
+asks about the end of 1989, and a bed that went under in 1986 and came back has
+answered one and failed the other.
+
+**Three bugs that each looked like a design problem.** The conversion did not
+reset `gear`, so a family arrived at 1983 with a net mended to death across
+three eras and `shouldSail` refused it — §5.19.1 says the nets are _replaced_,
+and the dredge is the gear component. `chooseZone` excluded beds outright, so
+fixing the gear only produced days spent trawling an empty bank. And the bot
+never answered the sieve, so 264 hauls produced zero sacks. Each was found by
+tracing one day rather than by reading a number, and each is now guarded by
+`tests/unit/clam-campaign.test.ts`.
+
+**`fleetTakePerDredge` 6 → 2, and `haul.yieldPerBiomass` 0.012 → 0.0056.** Both
+are marked [TUNE] or have to move together with one, and §6.1's chapter-years
+made the era 36 seasons where the guide's numbers were written for 12. At the
+guide's 6 the fleet alone kills all four beds — over the era with zero player
+take, `bed_fondo` is down in 14 seasons and `bed_uso` in 33, with no boat
+involved — which makes `p4_dont_kill_the_beds` unkeepable and both bed rows
+read 100%. At the guide's 0.012 a haul takes 1.1% of a full bed's standing stock
+while the bed replaces 4.2% a season, so a family pulling ~9.6 hauls a season
+takes three times what the bed returns and every bed goes under _whatever sieve
+it uses_: measured, cautious and greedy both collapse a bed in 20 runs out of 20. That is the whole of §5.19.3's choice failing, because a 1.5× take penalty
+is small next to the volume.
+
+**The three rows, measured.** 6 seed families × 60 runs a cell, 360 runs each:
+
+| row                                                    | band                 | reading               | in band              |
+| ------------------------------------------------------ | -------------------- | --------------------- | -------------------- |
+| greedy: at least one bed collapsed                     | ≥ 70%                | **82.8%** (73.3–90.0) | 6/6                  |
+| cautious with strict sieve: at least one bed collapsed | ≤ 30%                | **34.4%** (28.3–40.0) | 1/6, 0.33 bands over |
+| income gap, cautious vs greedy                         | cautious 10–25% less | **1.52** (1.47–1.56)  | 0/6, 4.4 bands over  |
+
+**One pass, one narrow, one inverted.** The greedy row passes with 13 points of
+margin on 6 of 6 families. The cautious row is 4.4 points over a 30-point band
+and only one family of six holds it; the window that satisfies both bed rows is
+about 0.0002 wide, and at 0.0055 cautious reads 15% and greedy 62%, at 0.0057
+cautious 41% and greedy 78%. The binding fact is that the strict sieve's 1.5×
+penalty does not outweigh the dredging a careful family still does, so the
+sieve decides less than the volume does. That is a limitation of §5.19.3 as
+transcribed, and it is the honest next lever rather than a number to nudge.
+
+**The income row is inverted, and that is structural.** §14.3 wants cautious to
+earn 10–25% _less_ than greedy. It earns 53% _more_, on every family, because
+the loose sieve's extra half-sack per haul is a one-off and the bed it destroys
+is permanent: §5.19.4 cuts a collapsed bed's yield to ×0.3, so greedy banks a
+good early era and then dredges a third as much out of a wreck. A strict family
+that keeps the ground is the profitable one. Lowering the yield does not fix it
+— it makes the collapse earlier and the gap wider, which the sweep shows
+monotonically — and the only knob that would is `collapseYieldMultiplier`, which
+§5.19.4 transcribes. So the row is left failing, in the direction the guide's own
+numbers produce.
+
+**`--era=e4` is now a cold start, and that is a measurement rather than a
+preference.** The chain to e4 is a 41-year campaign in which every bot ends
+insolvent: over 15 runs a bot, cash at 1989 is 0–44 coins with 39–86 seizures,
+and days at sea fall from 111–192 in 1951–66 to 5–75 in 1983–89. A family that
+cannot fund a sortie never reaches a dredge, so read off the chain the greedy row
+reads 0.0% at 281 coins a run — a band failing for a reason that has nothing to
+do with §5.19. Era IV's rows need no history, because §5.19.1 makes the
+conversion mandatory at the era's own start, so `--era=e4` plays Era IV alone and
+`--eras=e1,e2,e3,e4` still plays the chain for the 41-year shape. **The chain's
+insolvency is a larger finding than this entry and it is not fixed here**: it is
+the same disease as `fleetPressure` across four eras, and it is the next thing
+worth measuring.
+
+**Verification.** 444 tests green (17 new), `tsc`/`eslint` clean, `prettier
+--check` failing only on the two pre-existing `content/rules` files,
+`content:check`, `rules:check` and `build` all ok. Eras I–III are untouched:
+`sim --era=e1` is 4/4 and `--era=e3` is 2/2.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

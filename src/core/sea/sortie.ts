@@ -33,6 +33,7 @@ import type {
   Scar,
   Season,
   SortieCrate,
+  SpeciesId,
   SortieState,
   StepResult,
   Wind,
@@ -51,6 +52,11 @@ import {
   zoneIsAvailable,
 } from './catch.js'
 import { escortChance, simulateFleet, type FleetDay } from './fleet.js'
+import { BED_DEFS, applySieve, bedCollapsed, bedYield, clamSupply } from '../clam.js'
+import balance from '../../../balance.json' with { type: 'json' }
+
+/** §5.19's table, read here for the two numbers the sortie spends. */
+const CLAM_BEDS = balance.clamBeds
 import {
   MAX_SEA_BLOCKS,
   POST_STORM_TENSION,
@@ -66,6 +72,7 @@ import {
   wearPerSortie,
   wearPerStrength3,
   holdCapacity as balanceHoldCapacity,
+  demand,
   PAIR_SHARED_HOLD,
   PAIR_STORM_MULTIPLIER,
   PAIR_VALUE_SHARE,
@@ -459,7 +466,7 @@ function resolveStorm(
   } else {
     // The storm caught the boat before it made any ground, so it is still at
     // the port: it has burned the morning and comes home empty.
-    arrive(state, emitted)
+    arrive(state, input.streams.market, emitted)
   }
 }
 
@@ -575,7 +582,7 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
   if (direction === 'out') {
     sortie.phase = 'fishing'
   } else {
-    arrive(state, emitted)
+    arrive(state, input.streams.market, emitted)
   }
 }
 
@@ -583,7 +590,7 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
 // Arrival (§5.3.6)
 // ---------------------------------------------------------------------------
 
-function arrive(state: GameState, emitted: EmittedEvent[]): void {
+function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
   const sortie = requireSortie(state)
   sortie.phase = 'arrived'
 
@@ -617,6 +624,34 @@ function arrive(state: GameState, emitted: EmittedEvent[]): void {
   }
   const crates = sortie.hold.length
   sortie.hold = []
+
+  // §5.19.5: a dredge day lands sacks, not cards, and the price per sack is
+  // fixed at the moment of landing. The fleet's size is a property of the date,
+  // so a sack in the store in 1989 was dredged at 1989's `clamSupply` and not
+  // at whatever the table says when it is sold — which is the whole of Era IV's
+  // trap, that the price falls under a hold that is already full.
+  if ((sortie.sacks ?? 0) > 0) {
+    const bedId = sortie.zone
+    const supply = clamSupply(state.date.year)
+    const species = (BED_DEFS[bedId]?.species ?? 'striped_venus') as SpeciesId
+    const perSack =
+      baseValue(species, 'M', state.date.season) * demand(state.era, state.date.season) * supply
+    state.catchStore.push({
+      cardId: `sack_${state.date.year}_${state.date.season}_${state.date.day}_${sortie.cardCounter++}`,
+      species,
+      size: 'M',
+      value: perSack,
+      caughtOn: { ...state.date },
+      freshness: 1,
+      sold: false,
+      clam: { bedId, sacks: sortie.sacks!, pricePerSack: perSack },
+    })
+    // §5.19.4's "dredging a closed bed: +50% yield ... 30% chance of a fine".
+    // Charged on landing rather than on the haul, because the hold is already
+    // in and the question the guide asks is whether it was a poached one.
+    workClosedBed(state, rng, bedId, emitted)
+  }
+  sortie.sacks = 0
 
   // Arriving before the end of B7 opens the market; after that, the pescheria
   // is closed and the catch waits for morning.
@@ -711,6 +746,7 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
 
   if (sortie.phase !== 'fishing') throw new Error('sea: HAUL outside the fishing phase')
   if (sortie.noMoreHauls) throw new Error('sea: no more hauls after a storm (§5.2.4.6)')
+  if (sortie.pendingSieve) throw new Error('sea: answer the sieve before the next haul (§5.19.3)')
   if ((state.boat.condition.gear ?? 0) <= 0) throw new Error('sea: gear at 0 cannot haul')
 
   // A haul costs one block, and the card is revealed before anything is drawn.
@@ -724,6 +760,23 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
 
   const zone = ZONES[sortie.zone]
   const gear = state.boat.condition.gear ?? 0
+
+  // §5.19.3: a bed is dredged, not drawn. The haul is a number of sacks read
+  // off the bed's biomass, and the choice of sieve is still ahead of the player,
+  // so this returns before the card deck is touched.
+  if (zone.bed === true) {
+    const bed = state.beds?.[sortie.zone]
+    if (!bed) throw new Error(`sea: "${sortie.zone}" has no bed on this state`)
+    const full = bedYield(bed, gear, balanceHoldCapacity(state.era, true) - (sortie.sacks ?? 0))
+    sortie.pendingSieve = {
+      bedId: sortie.zone,
+      species: BED_DEFS[sortie.zone]!.species as SpeciesId,
+      full,
+    }
+    emitted.push({ type: 'HAUL_DRAWN', cards: [], block: sortie.block, sacks: full })
+    return
+  }
+
   const gearMod = gearDrawMod(gear)
   const fogPenalty = sortie.fogPenalty ?? 0
   const count = Math.max(
@@ -792,6 +845,107 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   sortie.currentHaul = hauled
   if (draw.haulEnded) {
     emitted.push({ type: 'HAUL_ABORTED', reason: 'torn net, gear too low' })
+  }
+}
+
+/**
+ * §5.19.3: answer the sieve, and the two prices of the answer.
+ *
+ * The bed is charged here rather than at the §5.19.4 settlement, for the same
+ * reason §5.4.3's small fish are tallied at the haul and spent at the
+ * settlement: the haul is a decision, the ground's response is a season. The
+ * difference is that the *amount* is not the same on the two branches — the
+ * strict sieve keeps 75% of the yield and costs the bed only that, the loose
+ * one keeps all of it and costs the bed 1.5x — so the take is computed from
+ * the choice and not from the sacks stowed.
+ */
+function sieve(
+  input: SeaInput,
+  action: Extract<Action, { type: 'SIEVE' }>,
+  emitted: EmittedEvent[],
+): void {
+  const { state, streams } = input
+  const sortie = requireSortie(state)
+  const pending = sortie.pendingSieve
+  if (!pending) throw new Error('sea: SIEVE with no dredge haul pending')
+  if (ZONES[sortie.zone]?.bed !== true) throw new Error('sea: SIEVE is only for a bed (§5.19.3)')
+
+  const bed = state.beds?.[pending.bedId]
+  if (!bed) throw new Error(`sea: "${pending.bedId}" has no bed on this state`)
+
+  const { sacks, take } = applySieve(pending.full, action.choice)
+  const before = bedCollapsed(bed)
+
+  bed.biomass = Math.max(0, bed.biomass - take)
+  sortie.bedTake = {
+    ...(sortie.bedTake ?? {}),
+    [pending.bedId]: (sortie.bedTake?.[pending.bedId] ?? 0) + take,
+  }
+  sortie.sacks = (sortie.sacks ?? 0) + sacks
+  sortie.pendingSieve = undefined
+
+  emitted.push({
+    type: 'SIEVE_CHOSEN',
+    bedId: pending.bedId,
+    choice: action.choice,
+    sacks,
+    take,
+  })
+  if (bedCollapsed(bed) !== before) {
+    emitted.push({
+      type: 'BED_SHIFT',
+      bedId: pending.bedId,
+      biomass: bed.biomass,
+      collapsed: bedCollapsed(bed),
+    })
+  }
+
+  // §5.19.3: "Gear -4 per haul", transcribed, and it is the real limiter on how
+  // much ground one boat can take in an era: a dredge at 100 is 25 hauls before
+  // it needs the yard. The fish path's `catch.gearWearPerHaul` is a different
+  // number for a different tool and neither reads the other.
+  const gearAfter = wear(state.boat, 'gear', CLAM_BEDS.haul.gearWearPerHaul)
+  emitted.push({ type: 'GEAR_WORN', gear: gearAfter })
+  sortie.stamina = Math.max(0, sortie.stamina + STAMINA.haul)
+  sortie.haulsThisSortie += 1
+  sortie.fogPenalty = undefined
+
+  if (sortie.sacks >= balanceHoldCapacity(state.era, true)) {
+    emitted.push({ type: 'HOLD_FULL', capacity: balanceHoldCapacity(state.era, true) })
+  }
+  void streams
+}
+
+/**
+ * §5.19.4's capitaneria closing a bed, and the price of working it anyway.
+ *
+ * A closure is not a block: §5.19.4 makes the closed bed *richer* (+50% yield)
+ * and charges for it in capitaneria standing, a fine, and the epilogue flag.
+ * The incentive to poach is the point, so the mechanic is here rather than
+ * prevented, and the flag is set the moment it happens because
+ * `p4_never_closed` is a promise about the whole campaign.
+ */
+export function workClosedBed(
+  state: GameState,
+  rng: Rng,
+  zone: ZoneId,
+  emitted: EmittedEvent[],
+): void {
+  const bed = state.beds?.[zone]
+  if (!bed?.closed) return
+  // §5.19.4's "capitaneria rep -15", clamped the way every other reputation
+  // shift in the game is clamped, so a bed worked a dozen times cannot take the
+  // family below the table's floor and out of the reputation's own scale.
+  const cap = state.reputation.capitaneria
+  state.reputation.capitaneria = Math.max(
+    0,
+    Math.min(100, cap + CLAM_BEDS.closedBed.capitaneriaRep),
+  )
+  state.flags.poachedClosedBed = true
+  emitted.push({ type: 'EVENT_FIRED', eventId: 'e4.closed_bed' })
+  if (rng.chance(CLAM_BEDS.closedBed.fineChance)) {
+    state.cash -= CLAM_BEDS.closedBed.fineCoins
+    emitted.push({ type: 'EVENT_FIRED', eventId: 'e4.closed_bed_fine' })
   }
 }
 
@@ -943,6 +1097,9 @@ export function seaStep(input: SeaInput, action: Action): StepResult {
       break
     case 'SELECT_CATCH':
       selectCatch(input, action, emitted)
+      break
+    case 'SIEVE':
+      sieve(input, action, emitted)
       break
     case 'MOVE_ZONE':
       moveZone(input, action, emitted)

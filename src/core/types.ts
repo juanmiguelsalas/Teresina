@@ -237,6 +237,16 @@ export interface StoredCrate extends SortieCrate {
   caughtOn: GameDate
   freshness: number
   sold: boolean
+  /**
+   * §5.19.5's sack, when the crate is a dredge haul rather than a fish.
+   *
+   * The clam price is `base × demand × clamSupply` per *sack*, with no size
+   * multiplier and no season price, so it cannot be recovered from the fish
+   * fields: `sacks` is the count and `clamSupply` is the year's fleet term,
+   * captured on landing because the fleet's size is a property of the date and
+   * a sack in the store in 1989 was not dredged at 1983's price.
+   */
+  clam?: { bedId: string; sacks: number; pricePerSack: number }
 }
 
 /**
@@ -286,6 +296,24 @@ export interface SortieState {
   stamina: number
   hold: SortieCrate[]
   currentHaul?: HauledCard[]
+  /**
+   * §5.19.3's dredge hold, in sacks, and the haul waiting on a sieve decision.
+   *
+   * A bed is not a card deck: a haul yields a number of sacks computed from the
+   * bed's biomass, and the guide makes the sieve a choice made *on each haul*.
+   * So the two live here rather than in `hold`/`currentHaul`, which are the
+   * fish path's shapes, and the sortie suspends on the choice the same way it
+   * suspends on a storm — a save taken at the sieve prompt has to resume there.
+   */
+  sacks?: number
+  pendingSieve?: PendingSieve
+  /**
+   * §5.19.3's take, tallied per bed for the season and spent by the §5.19.4
+   * settlement. Not the sacks landed: the loose sieve costs the bed half as much
+   * again, and it is the ground's bill, not the hold's, that decides whether a
+   * bed is still there in 1989.
+   */
+  bedTake?: Record<string, number>
   stormsThisSortie: number
   phase: SortiePhase
   distanceLeft: number
@@ -532,6 +560,13 @@ export type Action =
       fuel: number
     }
   | { type: 'HAUL' }
+  /**
+   * §5.19.3's per-haul sieve: `strict` returns the undersized (75% of the
+   * sacks, and the bed is charged only for those), `loose` keeps all of them
+   * and the bed is charged 1.5x. Only meaningful on a bed haul, which is the
+   * only place §5.19.3 draws a sieve.
+   */
+  | { type: 'SIEVE'; choice: 'strict' | 'loose' }
   | { type: 'SELECT_CATCH'; keep: string[] }
   | { type: 'MOVE_ZONE'; zone: ZoneId }
   | { type: 'RETURN' }
@@ -643,6 +678,20 @@ export interface ClamBed {
   closed: boolean
 }
 
+/**
+ * A dredge haul waiting on §5.19.3's sieve choice.
+ *
+ * `full` is the yield the bed could give, which is not the same number as what
+ * either choice stows: the strict sieve keeps 75% of it. The take is not stored
+ * here because it differs per choice and is charged to the bed on the answer,
+ * not on the draw.
+ */
+export interface PendingSieve {
+  bedId: string
+  species: SpeciesId
+  full: number
+}
+
 export interface GameState {
   version: number
   seed: string
@@ -712,7 +761,16 @@ export type EmittedEvent =
       blocks: number
       wind: Wind
     }
-  | { type: 'HAUL_DRAWN'; cards: CatchCard[]; block: number }
+  | { type: 'HAUL_DRAWN'; cards: CatchCard[]; block: number; sacks?: number }
+  /**
+   * §5.19.3's sieve, answered. `sacks` is what was stowed and `take` is what
+   * the bed was charged, and they are reported separately because the gap
+   * between them *is* the choice: on a loose sieve the bed pays half as much
+   * again as the hold gained.
+   */
+  | { type: 'SIEVE_CHOSEN'; bedId: string; choice: 'strict' | 'loose'; sacks: number; take: number }
+  /** §5.19.4's bed moving: a collapse crossing, or a season settlement. */
+  | { type: 'BED_SHIFT'; bedId: string; biomass: number; collapsed: boolean }
   | { type: 'HAUL_ABORTED'; reason: string }
   | { type: 'CARD_DISCARDED'; cardId: string; reason: string }
   | { type: 'COMPONENT_DAMAGED'; component: ComponentId; amount: number }

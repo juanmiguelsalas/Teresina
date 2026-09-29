@@ -660,6 +660,68 @@
     "practicePressureBonus": -1,
     "$e3Note": "Era III's pressure was 6 and the arithmetic could not work. An era is 36 seasons, and against `natural` 3 a season and 5 in winter (126 points over the era) a pressure of 6 is 90 points of deficit. §5.5.3's practice is worth exactly `fleetPressure -1` for a season, which is 36 points across an era - it was fighting a 90-point hole with a 36-point spade, and it is the strongest lever in §5.5 by design ('this is the only way one boat changes the sea'), so the spade cannot grow. It does not need to: the bots that hold the gate release 100% of their S cards (cautious, traditionalist and pro all read a 100% release share, against 12% for greedy), so there is no `playerNet` headroom left above them either. §5.4.3 says the individual effect is small by design, and at 6 the individual effect was not small - it was the only thing standing between the ground and 0, which is the same collapse the practice was supposed to prevent. At 4.6 the two §14.3 Era III rows both hold. At 8 seed families x 60 runs x 5 bots (2,400 campaigns) the default fleet reads 35.2 and the practice fleet 89.4, 8/8 families in band on both. Measured to §14.4's own standard - three independent pools of 10,000 seeds, 50,000 campaigns each, 150,000 in all - they read 36.62 / 36.55 / 36.60 and 87.48 / 87.48 / 87.58, every family of every pool inside, and the default row's family range narrows from 33.7-37.1 at 60 runs a family to 36.4-37.0 at 1,250. The level, not the practice, was the broken number: the default-fleet row read exactly 0.0 in all 2,604 runs before, which is a band no amount of good play could reach. What the practice buys is visible in single runs - cautious ends Era III at 95 holding the gate for 35 of 36 seasons, at 44 without it, and traditionalist reads 65 / 74 / 95 at 5 / 14 / 35 seasons of it."
   },
+  "clamBeds": {
+    "$note": "§5.19, Dredge and clam beds (Era IV). Transcribed whole, and the transcription is the first thing in the guide that a campaign could not answer before: `ClamBed` was declared on `GameState` and read by nothing, and the four beds were zones with a `sack` unit and no rules attached to them. Era IV was therefore Era III with a later date - measured over 40 runs a bot, greedy and random sailed zero days in 1983-1989 and earned zero coins, because `fleetPressure.e4` had already stripped the fish banks. The beds are the reason Era IV is an era.",
+    "beds": {
+      "bed_uso": {
+        "biomass": 900,
+        "species": "striped_venus"
+      },
+      "bed_cagnona": {
+        "biomass": 700,
+        "species": "striped_venus"
+      },
+      "bed_torre": {
+        "biomass": 800,
+        "species": "striped_venus"
+      },
+      "bed_fondo": {
+        "biomass": 400,
+        "species": "smooth_clam"
+      }
+    },
+    "capacityMultiplier": 1.2,
+    "growthRate": 0.25,
+    "fleetTakePerDredge": 2,
+    "collapseFraction": 0.15,
+    "collapseYieldMultiplier": 0.3,
+    "collapseRecoveryMultiplier": 0.5,
+    "fleetDredges": {
+      "1983": 8,
+      "1986": 14,
+      "1989": 18
+    },
+    "$fleetDredgesNote": "§5.19.4's 'rises each chapter-year (1983: 8 -> 1986: 14 -> 1989: 18) [TUNE]' is read as a step that holds to the era's next chapter-year, so a year between two of them keeps the earlier count. `clamSupply` falls with it and the price falls with that, which is the Era IV trap the guide describes: more dredging needed to pay the same loan.",
+    "haul": {
+      "yieldPerBiomass": 0.0056,
+      "gearWearPerHaul": 4,
+      "strictSackPenalty": 0.25,
+      "$yieldNote": "§5.19.3's 0.012 cannot coexist with §5.19.4's 0.25 growth over an era of 36 seasons, and the arithmetic says so before anything is simulated. A haul at the guide's figure takes 1.1% of a full bed's standing stock (0.012 x 900 on bed_uso) while the bed puts back 4.2% a season (0.25 x 900 x 1/6). A family makes about 9.6 hauls a season, so it takes roughly 105 sacks against 37.5 of growth - three times what the bed replaces - and every bed goes under whatever sieve it uses. Measured at the guide's 0.012: cautious (strict sieve) and greedy (loose) both collapse a bed in 20 runs out of 20, so §14.3's pair - greedy >= 70%, cautious with the strict sieve <= 30% - would read 100% and 100% and neither row would mean anything. At 0.0056, over 80 runs a bot: greedy 80% and cautious 29%, both inside. The window is about 0.0002 wide and the cautious row sits 1 point under its ceiling, because a 1.5x take penalty is small next to the volume a strict family still pulls - the sieve decides less than the dredging does. That is the real limitation of §5.19.3 as transcribed and it is written here rather than smoothed over.",
+      "looseTakeMultiplier": 1.5
+    },
+    "price": {
+      "supplyBase": 1.3,
+      "supplyPerDredge": 0.03,
+      "supplyFloor": 0.6
+    },
+    "$priceNote": "§5.19.5: `clam price per sack = 5 x demand x clamSupply`, `clamSupply = clamp(1.3 - 0.03 x fleetDredges, 0.6, 1.3)`. The 5 is not declared here: `species.striped_venus.baseValue` is already 5, which is the guide's own number, and the price reuses it so there is one place to change and not two that can disagree.",
+    "closedBed": {
+      "yieldBonus": 0.5,
+      "capitaneriaRep": -15,
+      "fineChance": 0.3,
+      "fineCoins": 40
+    },
+    "conversion": {
+      "cost": 250,
+      "carefulCost": 330,
+      "loanAmount": 250,
+      "days": 4
+    },
+    "$conversionNote": "§5.19.1: 'Mandatory at the start of Era IV. Cost 250 (careful: 330), bank loan offered.' The careful price is what a family that has kept the engine and the notes current is quoted, and the loan is the same 250 so the conversion can be financed without cash on hand - which is the point of §5.19.5's trap, that the loan has to be paid out of a price that only falls. `days` is declared rather than transcribed: the guide gives the conversion a price and a loan and no calendar, and a mandatory job that costs no days is not a decision - the boat would be a dredge on the same dawn it was a trawler. Four is a spring in the yard, against the two and five §5.16 gives the engine's two installs.",
+    "$guideFleetTake": 6,
+    "$fleetTakeNote": "§5.19.4 gives `fleetTake = fleetDredges x 6` and marks the 6 [TUNE]. At the guide's 6 the fleet alone kills all four beds: measured over the era's 36 seasons with zero player take, bed_fondo is down in 14 seasons and bed_uso in 33, every one of them without a boat. That makes two things false at once - `p4_dont_kill_the_beds` is unkeepable, and §14.3's pair ('greedy collapses a bed >= 70%', 'cautious with the strict sieve <= 30%') would both read 100%. At 2 the fleet thins the beds and kills none, which is the state the guide's story wants: the fleet takes, the beds give less, and whether one goes under is the family's answer. The other [TUNE], `fleetDredges` at 8/14/18, is kept as transcribed.",
+    "$guideYieldPerBiomass": 0.012
+  },
   "boat": {
     "$note": "§5.7.2. Wear is per SORTIE and per HAUL, not per block: a boat that spends four blocks fighting a storm is not more worn than one that spends four blocks fishing. The strength-3 row is the exception — it is charged per CARD revealed, because that is what the blow actually was.",
     "$hiNote": "§5.7.1's 'Counts for HI' weights, transcribed. §5.7.4 defines total HI as their weighted average, and gear and engine are not historic fabric, so they have no weight. These were transcribed and unread until §14.3's traditionalist-vs-greedy HI target needed a total; `rules:check` fails if they stop summing to 1, because a total HI of 130 or 70 would still look like a number.",
@@ -762,6 +824,19 @@
         "min": 50
       },
       "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
+    },
+    "era4": {
+      "greedyCollapsesBed": {
+        "min": 0.7
+      },
+      "cautiousStrictSieveCollapsesBed": {
+        "max": 0.3
+      },
+      "cautiousIncomeVsGreedy": {
+        "min": 0.75,
+        "max": 0.9
+      },
+      "$note": "§14.3: 'Greedy: at least one bed collapsed | >= 70%', 'Cautious with strict sieve: at least one bed collapsed | <= 30%' and 'Income gap cautious vs greedy | Cautious earns 10-25% less (virtue costs, but not ruin)'. The first two are rates over runs; the third is a ratio and is read as cautious/greedy, so 0.75-0.90 is '10-25% less'. 'A bed collapsed' is read as a bed that was below §5.19.4's 15% of capacity at any season's settlement, which is the question 'at least one' asks; §6.4's `p4_dont_kill_the_beds` is a different question - none collapsed *at the end of 1989* - and the campaign carries both. Measured on a cold start in Era IV (see BALANCE_LOG.md: a 41-year chain ends in insolvency for every bot, so the era is played alone, the way `--era=e2` already is). The two bed rows are measured on the sieve the profile carries, so the harness cannot quietly measure a family that was told to be careful and never dredged: the run records its own strict-sieve hauls."
     }
   },
   "squero": {

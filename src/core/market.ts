@@ -56,6 +56,16 @@ export interface PriceInput {
    * factors multiply out to the guide's own numbers.
    */
   village: number
+  /**
+   * §5.19.5's sack, when the crate is a dredge haul rather than a fish.
+   *
+   * The clam price is `base × demand × clamSupply` **per sack**: no size
+   * multiplier, no season price, and a supply term that is the *fleet's* size
+   * rather than the fish supply curve in `supply`. It is captured on landing
+   * rather than recomputed here, because the fleet grows across the era and a
+   * sack dredged in 1983 was not worth what the same bed is worth in 1989.
+   */
+  clam?: { sacks: number; pricePerSack: number }
 }
 
 export interface PriceBreakdown {
@@ -79,6 +89,26 @@ export interface PriceBreakdown {
 export function cratePrice(input: PriceInput): PriceBreakdown {
   const def = SPECIES[input.species]
   if (!def) throw new Error(`cratePrice: unknown species "${input.species}"`)
+
+  // §5.19.5 has its own formula and it is not §5.6.1's: a sack is not a size
+  // and a clam bed is not a bank group, so the size multiplier, the season price
+  // and the fish supply curve are all absent from the guide's sentence. They
+  // are reported as 1 rather than omitted so a breakdown is still the same shape
+  // in both branches and nothing downstream has to know which it read.
+  if (input.clam) {
+    const factors = {
+      base: def.baseValue,
+      size: 1,
+      season: 1,
+      demand: demand(input.era, input.season),
+      supply: input.clam.pricePerSack,
+      fresh: 1,
+      buyer: buyerModifier(input.buyer),
+      village: villagePrice(input.village),
+    }
+    const raw = factors.supply * factors.buyer * factors.village * input.clam.sacks
+    return { total: roundCrate(raw), ...factors }
+  }
 
   const factors = {
     base: def.baseValue,
@@ -263,6 +293,7 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
         iceBox: options.iceBox,
         buyer,
         village: options.villageRep,
+        clam: crate.clam,
       })
       best.push({ buyer, price: breakdown.total, breakdown })
     }
@@ -317,6 +348,9 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
 }
 
 function valueOf(crate: StoredCrate): number {
+  // A sack is not a size, so the size multiplier would rank a dredge day by a
+  // factor of 3 it never had. §5.19.5's own total is what the crate is worth.
+  if (crate.clam) return crate.clam.sacks * crate.clam.pricePerSack
   return crate.value * { S: 1, M: 3, L: 6 }[crate.size]
 }
 
