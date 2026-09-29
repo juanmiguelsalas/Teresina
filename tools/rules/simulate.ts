@@ -28,7 +28,14 @@ import { createStreams, dayIndex, dayStreams } from '../../src/core/rng.js'
 import { beginDay, seaStep, type SeaStreams } from '../../src/core/sea/sortie.js'
 import { defaultPolicy } from '../../src/core/sea/policy.js'
 import { BOT_IDS, PROFILES, type BotId } from '../../src/core/campaign/bots.js'
-import { ERA2, ERA_ORDER, REPUTATION, totalHi } from '../../src/core/balance.js'
+import {
+  ERA2,
+  ERA_ORDER,
+  REPUTATION,
+  eraEndYear,
+  eraStartYear,
+  totalHi,
+} from '../../src/core/balance.js'
 import { playCampaign, type CampaignResult } from '../../src/core/campaign/campaign.js'
 import {
   ERA1_TARGETS,
@@ -79,6 +86,17 @@ const ERA_CHAIN: EraId[] = (() => {
   return at < 0 ? [ERA] : ERA_ORDER.slice(0, at + 1)
 })()
 const BOT_FLAG = flag('bot') ?? 'cautious'
+// §6's chapter-years, as a span, because that is what a run of an era occupies
+// now: three chapter-years of Era I is 1948-1956, not 1948-1950. The heading
+// used to say "3 years a era" and that sentence is what the last bug hid in.
+const CHAPTER_YEARS = 3
+const SPAN = (() => {
+  const first = ERA_CHAIN[0] ?? ERA
+  const last = ERA_CHAIN[ERA_CHAIN.length - 1] ?? ERA
+  const from = eraStartYear(first)
+  const to = eraEndYear(last, CHAPTER_YEARS)
+  return from === to ? `${from}` : `${from}-${to}`
+})()
 const CAMPAIGN = !on('sea') || on('campaign')
 const CSV_PATH = flag('csv')
 const ONLY_SEASON = flag('season') as Season | undefined
@@ -296,7 +314,10 @@ function emptyRow(seed: string, bot: BotId): RunRow {
 
 function campaignRun(bot: BotId, i: number): RunRow {
   const seed = `${SEED_BASE}-${ERA_CHAIN.join('-')}-${bot}-${i}`
-  const r: CampaignResult = playCampaign({ seed, bot, years: 3, eras: ERA_CHAIN }, PROFILES[bot])
+  const r: CampaignResult = playCampaign(
+    { seed, bot, years: CHAPTER_YEARS, eras: ERA_CHAIN },
+    PROFILES[bot],
+  )
   const row = emptyRow(seed, bot)
   for (const d of r.days) {
     if (!d.sailed) continue
@@ -517,7 +538,7 @@ interface Cell {
 function sweep(): Cell[] {
   if (CAMPAIGN) {
     return BOTS.map((bot) => ({
-      label: `${ERA_CHAIN.join('→')} ${bot} (3 years a era)`,
+      label: `${ERA_CHAIN.join('→')} ${bot} ${SPAN}`,
       rows: range(RUNS, (i) => campaignRun(bot, i)),
     }))
   }
@@ -856,7 +877,7 @@ if (AS_JSON) {
 }
 
 const mode = CAMPAIGN
-  ? `campaign, ${ERA_CHAIN.join('→')}, ${BOTS.join(' + ')}, 3 years a era`
+  ? `campaign, ${ERA_CHAIN.join('→')}, ${BOTS.join(' + ')}, ${CHAPTER_YEARS} chapter-years, ${SPAN}`
   : 'sortie'
 console.log(
   `§14.2 simulation — ${mode}, ${RUNS} runs per cell, seed "${SEED_BASE}"\n` +

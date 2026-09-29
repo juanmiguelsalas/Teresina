@@ -17,7 +17,15 @@ import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import balance from '../../balance.json' with { type: 'json' }
-import { TARGETS, totalHi } from '../../src/core/balance.js'
+import {
+  ERA_ORDER,
+  TARGETS,
+  eraChapterYears,
+  eraSpanYears,
+  eraStartYear,
+  eraYears,
+  totalHi,
+} from '../../src/core/balance.js'
 import { ERA1_TARGETS } from '../../tools/rules/targets.js'
 
 const CORE = join(process.cwd(), 'src', 'core')
@@ -235,6 +243,62 @@ describe('§14.3: targets live in balance.json', () => {
         expect(b.min, `${key}: no run could pass`).toBeLessThan(b.max)
       }
     }
+  })
+})
+
+describe('§6: the chapter-years are the calendar the campaign walks', () => {
+  // §6 writes each era's chapter-years in its section heading and `years` has
+  // always been their count. The list is what a run walks, so the loop's bound,
+  // the year-scoped events of §9.4's chapter tables and the interlude marks all
+  // read it — and a list that disagrees with the heading is a run in years the
+  // guide never wrote.
+  it('starts every era in its first chapter-year and walks them in order', () => {
+    for (const era of ERA_ORDER) {
+      const years = [...eraChapterYears(era)]
+      expect(years[0], `${era} does not open in its first chapter-year`).toBe(eraStartYear(era))
+      expect(years.length, `${era}.years is the count of its chapter-years`).toBe(eraYears(era))
+      for (let i = 1; i < years.length; i++) {
+        expect(years[i]!, `${era} chapter-years are not in calendar order`).toBeGreaterThan(
+          years[i - 1]!,
+        )
+      }
+    }
+  })
+
+  it('gives Era I the years §6.1 is titled with', () => {
+    // §6.1 "Era I - Vela (1948, 1952, 1956)". The 1952 and 1956 chapter tables
+    // are what this restores: without the list a run played three contiguous
+    // years from 1948 and every year-scoped row in them slept.
+    expect([...eraChapterYears('e1')]).toEqual([1948, 1952, 1956])
+    expect(eraSpanYears('e1', 3)).toBe(9)
+  })
+})
+
+describe('§5.8: the quick repair is cheaper than the traditional one, and not free', () => {
+  // The measured departure from a transcribed price, in the same genre as
+  // `zones.pair.valueShare` below: the guide writes 0.8 against 1.5, and at
+  // §6.1's real era length that left the reckless bot repairing nothing,
+  // borrowing at the yard and compounding §5.12.5 — 70% sinkings and a
+  // final-cash gap of 54% against §14.3's bands. 0.55 is what the sweep found;
+  // this is the assertion that keeps the two honest, in both directions.
+  it('keeps the quick line cheaper than the traditional one', () => {
+    expect(balance.squero.quickPerPoint).toBeLessThan(balance.squero.traditionalPerPoint)
+  })
+
+  // A quick repair that cost nothing would make the traditional line — which
+  // costs a day of the boat's time — pointless, and §5.8's trade would be gone.
+  // The floor is well under the measured 0.55 so it guards the shape rather
+  // than the reading.
+  it('keeps the quick repair worth having', () => {
+    expect(balance.squero.quickPerPoint).toBeGreaterThanOrEqual(0.3)
+  })
+
+  // §5.7.2's gear wear is read from `catch.gearWearPerHaul`. It was also sitting
+  // in `boat.wearPerHaulGear` with nothing reading it, and a second copy of one
+  // transcribed rule is a knob that can be tuned without the boat noticing.
+  it('keeps one home for the gear wear a haul costs', () => {
+    expect(balance.catch.gearWearPerHaul).toBe(-3)
+    expect(balance.boat).not.toHaveProperty('wearPerHaulGear')
   })
 })
 

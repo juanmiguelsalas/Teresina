@@ -183,12 +183,18 @@
       },
       {
         "id": "e1_remo_asks_work",
-        "$why": "§9.4: '*Hire Remo* (crew +1, 4/sortie) / *Not now* (he asks again next season)'. 'Crew +1' is prose where §13.4's Effect union has no line, so the `crew` effect is the engine's reading of it and `hired` is what makes §5.3.5's wage bite (economy.hiredSailorPerSortie, 4 in Era I — the guide's own number for this event). 'Not now' has no effect at all: the line is about the calendar, and `once: false` on a spring trigger already means he is back next spring and the spring after. Nothing clears the roster — §6.1's `e1_remo_leaves` (1956) is the guide's own way out of a wage that never stops, and it is not transcribed.",
+        "$why": "§9.4: '*Hire Remo* (crew +1, 4/sortie) / *Not now* (he asks again next season)'. 'Crew +1' is prose where §13.4's Effect union has no line, so the `crew` effect is the engine's reading of it and `hired` is what makes §5.3.5's wage bite (economy.hiredSailorPerSortie, 4 in Era I — the guide's own number for this event). 'Not now' has no effect at all: the line is about the calendar, and `once: false` on a spring trigger already means he is back next spring and the spring after. The condition is that line read backwards, and both clauses are needed at §6.1's real span of eight springs: a man already on the crew does not come asking again (without the first clause he was hired three or four times over), and a man who has left it does not come asking either (without the second, the spring after e1_remo_leaves he is hired again weeks after emigrating).",
         "kind": "random",
         "trigger": { "date": { "season": "spring" }, "phase": "land" },
         "weight": 1,
         "once": false,
         "textKey": "event.e1_remo_asks_work",
+        "condition": {
+          "all": [
+            { "not": { "crew": { "includes": "remo" } } },
+            { "not": { "crewLeft": { "id": "remo" } } }
+          ]
+        },
         "choices": [
           {
             "id": "hire_remo",

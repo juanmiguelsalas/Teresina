@@ -464,6 +464,14 @@ export interface Condition {
    * aboard for it to be about him at all, and a flag cannot say that.
    */
   crew?: { includes: CharacterId }
+  /**
+   * The other half of the roster: a hand who has left it. §9.4 has a hire and a
+   * leaving for the same man, so "not aboard" is two different facts — a man
+   * the family never took on, and a man who went off to a factory in the north.
+   * Without the tombstone the spring after his leaving is a spring where he is
+   * eligible to be hired again, and in 9% of campaigns he was.
+   */
+  crewLeft?: { id: CharacterId }
   promise?: { id: string; is: 'open' | 'kept' | 'failed' }
   /** Counts scars, optionally narrowed by any one field (§5.7.5). */
   scars?: {
@@ -576,7 +584,9 @@ export type Effect =
    * for him and not for Bepi or Nina. `mode: 'leave'` is the other end of the
    * same line — §9.4's `e1_remo_leaves`, "crew −1" — and it takes the hand off
    * the roster *and* off the payroll in the same apply, because a roster and a
-   * payroll that can disagree is free labour or a wage for a ghost.
+   * payroll that can disagree is free labour or a wage for a ghost. It also
+   * leaves a tombstone, so "not aboard" stops meaning "never aboard": §9.4
+   * writes both a hire and a leaving for the same man.
    *
    * Not one of §13.4's transcribed kinds. The guide's union has no crew line
    * because its own catalog writes "crew +1" in prose, so the effect the line

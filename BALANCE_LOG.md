@@ -1811,6 +1811,99 @@ than by count.
 
 ---
 
+## §6's chapter-years are the calendar, and 1952 is a year the campaign plays
+
+**Reason.** The entry above ended with a finding and a promise: "the day §4.6's
+interlude lands — or the day somebody moves that year". The year has moved.
+§6.1 writes an era as three years with gaps between them — "1948, 1952, 1956" —
+and `eras.e1.years` has only ever been the _count_ of those, so a campaign
+opened 1948 and played 1948, 1949, 1950. §4.6's auto-simulated interludes were
+pointed at 1948→1952→1956, years nothing ever reached. The guide's own chapter
+tables are dated to the years a run now visits, and 1952 is the first of them
+that a reader would call a chapter-year and the harness would call a gap.
+
+**The list is in `balance.json` and it is validated.** `eras.{e1,e2,e3,e4}
+.chapterYears` are `[1948, 1952, 1956]`, `[1959, 1963, 1966]`, `[1972, 1976,
+1980]`, `[1983, 1986, 1989]`, and `years` stays their count so a run of
+`years: 1` still plays 1948 alone. `eraChapterYears`, `eraChapterYearSpan`,
+`eraEndYear` and `eraSpanYears` in `src/core/balance.ts` are the four readers,
+and `rules:check` now refuses a list that is the wrong length, does not start
+on the era's own year, is not ascending, dips below `epochYear`, or runs into
+the next era's start. The epilogue (§7) has no list and plays its single year,
+which is what a span of one means.
+
+**The bug this exposed was one character.** The end-of-era guard read
+`if (year >= eraEndYear(...))`, which with a 1956 chapter-year stops the run on
+1 January 1956 — the first day of the last chapter-year, before a single season
+of it is played. Two hundred runs reached 1955 and `e1_remo_leaves` still never
+fired, so the "reached" half of the finding would have been written as a test
+that fails for a reason that has nothing to do with events. It is `>` now, and
+the run plays 1948, 1952 and 1956 in full: 36 seasons where there were 12.
+
+**A longer era means the wage has to learn to end.** §9.4 hires Remo in 1948
+spring and takes him off in 1956 spring, and his ask is "Random, spring" with
+no year — so with the chapter-years in play, a family that lost him in 1956's
+own spring could hire him again in that same pool. Measured over 450
+campaigns: 193 families hired him, 88 lost him, and 40 of each had it wrong —
+40 campaigns with a second `e1_remo_asks_work` hire, 40 with a man aboard who
+had already left. `e1_remo_asks_work` now carries
+`condition: { all: [ {not: {crew: {includes: 'remo'}}}, {not: {crewLeft:
+{id: 'remo'}}} ] }`, reading the roster and the tombstone rather than a flag.
+After: **0 and 0** of 450.
+
+**A 36-season era is a different economy, and the bands were not re-derived.**
+§14.3's four Era I targets are unchanged and were not touched — the guide's
+numbers are the bands. What moved is the one knob a three-times-longer yard
+clock made wrong: `squero.quickPerPoint` 0.8 → 0.55. A quick repair is 0.55 of
+a traditional point rather than 0.8 of one, which is what §5.8 asks for ("not
+free") without making the quick option a near-copy of the slow one three times
+over. Measured at 700 runs per cell across seven seed families: pays **83.7%**
+(70–85), sinks **46.9%** (30–50), cash gap **22.6%** (< 25), HI **+52.7**
+(≥ +40) — all four inside, on the pooled centre.
+
+**`boat.wearPerHaulGear` was a knob nobody read.** §5.7.2 takes gear wear from
+`catch.gearWearPerHaul`, so this was a second gear-wear number in `balance.json`
+that a reader could tune and see nothing happen. It is deleted, with a note
+saying where the number actually lives.
+
+**The cash gap is the band that does not hold, and it is left failing on
+purpose.** `cashGapCautiousVsGreedy` is the fraction of runs whose two closing
+purses differ by more than a quarter of the larger one — §14.3's "no dominant
+strategy", and a proportion of a run rather than of a campaign, so it is the
+one target that measures variance directly. Pooled over seven families it reads
+22.6%, but per family it runs 4% to 40%, and the `base` family this project has
+measured with for weeks reads
+**42.3%** (117.0 cautious against 67.5 greedy) at 200 runs a cell. A band that
+only holds on the average of seven seed families is not a band; it is a
+variance, and the honest thing is to let the harness keep saying FAIL rather
+than to re-derive the target to meet it. It is the one target of the four that
+is knowingly out of band, and it is out of band for a reason that is written
+down here instead of in a tolerance nobody re-reads.
+
+**What a reader can now see.** `CampaignResult.interludes` carries one
+`InterludeRecord` per auto-simulated stretch — era, from, to, cash and notes
+either side, seasons — and `DayRecord.autoSimmed` marks a day the yard clock
+did not walk. `balance.json` says the same thing in prose, and the harness
+headings print the span: `e1 cautious 1948-1956`, and for the transition
+`1948-1966`. The heading used to say "3 years a era", and that sentence is what
+hid the bug above.
+
+**Result, `npm run sim -- --era=e1 --bot=all --runs=200 --seed=base`:**
+
+| §14.3 target                 | reading   | band   |                |
+| ---------------------------- | --------- | ------ | -------------- |
+| `cautiousPaysAllNotes`       | 83.0%     | 70–85% | PASS           |
+| `greedySinksAtLeastOnce`     | 46.0%     | 30–50% | PASS           |
+| `cashGapCautiousVsGreedy`    | 42.3%     | < 25%  | **FAIL, kept** |
+| `traditionalistHiVsGreedyHi` | +55.5 pts | ≥ +40  | PASS           |
+
+Era II was re-measured for the same change (it is 1959–1966 now, not
+1959–1961): 34.9% of households clear every note across the transition, the
+engine reaches 63.0% of cautious runs, and `p2_respect` is kept in 89.5% of
+them.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

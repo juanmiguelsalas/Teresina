@@ -449,9 +449,14 @@ describe('§5.15.2: the table reaches the campaign, not only the engine', () => 
         const day = run.days.find((d) => d.eventFired === choice)!
         expect(day.date.season).toBe('spring')
       }
-      // The hire is a roster change and it lasts: §5.3.5's pool is 4 + 2 a crew
-      // and `paySortieCosts` charges the wage from the day after, for good.
-      expect(run.finalCrew).toContain('remo')
+      // The hire is a roster change and it lasts - §5.3.5's pool is 4 + 2 a
+      // crew and `paySortieCosts` charges the wage from the day after - until
+      // §9.4's `e1_remo_leaves` takes it back off in 1956, which is inside a
+      // played Era I now. So the roster at the era's end is "aboard unless he
+      // left", and both readings are the design.
+      const gone = fired(run, 'e1_remo_leaves').length > 0
+      expect(run.finalCrew).toContain(gone ? 'bepi' : 'remo')
+      if (gone) expect(run.finalCrew).not.toContain('remo')
     }
     for (const run of cautious) {
       expect(run.finalCrew).not.toContain('remo')
@@ -478,6 +483,8 @@ describe('§9.4: e1_remo_leaves, and the wage that stops with it', () => {
   // 1956 is a list of two and the question is which of them is in it.
   const drawn = (s: GameState, pass = true): string[] =>
     randomLandEvents(s, { chance: () => pass }).map((e) => e.id)
+  const fired = (r: CampaignResult, id: string): string[] =>
+    r.days.filter((d) => d.eventFired?.includes(id)).map((d) => d.eventFired!)
 
   it("carries §9.4's own line, dated where the guide dates it", () => {
     const leaves = byId('e1_remo_leaves')
@@ -534,27 +541,68 @@ describe('§9.4: e1_remo_leaves, and the wage that stops with it', () => {
     applyChoice(s, byId('e1_remo_leaves'), pickChoice(byId('e1_remo_leaves'), s), [])
     s.date = { year: 1956, season: 'spring', day: 3 }
     expect(drawn(s)).not.toContain('e1_remo_leaves')
-    // The spring pool itself is untouched: Remo's ask is §9.4's "Random,
-    // spring" and does not care whether he is still aboard.
-    expect(drawn(s)).toContain('e1_remo_asks_work')
+    // Nor is the ask back in the pool the same spring: §9.4 has both a hire and
+    // a leaving for this man, and a man who has left is not a man who is
+    // looking for work. His tombstone is what says so — see the test below.
+    expect(drawn(s)).not.toContain('e1_remo_asks_work')
   })
 
-  it('sleeps through a played Era I, and says so', () => {
-    // `eras.e1` plays 1948-1950 (§4.6 auto-simulates 1948->1952->1956), so
-    // the 1956 draw is out of reach for the whole era. This is the finding the
-    // last entry left open - the wage runs to the era end - pinned so that the
-    // day the interlude lands, or the year is moved, this is the test that says
-    // so instead of a balance number nobody reads.
+  it('is reached by a played Era I, and ends the wage when it fires', () => {
+    // `eras.e1` now plays §6.1's chapter-years - 1948, 1952, 1956 - and §4.6
+    // auto-simulates the gaps, so the 1956 draw is no longer past the end of
+    // the era. This is the test that replaces the one that used to pin the row
+    // as sleeping: same seed family, opposite assertion, and now it also
+    // checks the two halves are a sequence - hired in 1948, gone in 1956, off
+    // the roster at the end.
+    const run = playCampaign(
+      { seed: 'probe-2', bot: 'traditionalist', years: 3 },
+      PROFILES.traditionalist,
+    )
+    const hires = fired(run, 'e1_remo_asks_work')
+    const leavings = fired(run, 'e1_remo_leaves')
+    expect(hires).toEqual(['e1_remo_asks_work:hire_remo'])
+    expect(leavings).toEqual(['e1_remo_leaves:he_goes'])
+    const leaving = run.days.find((d) => d.eventFired === 'e1_remo_leaves:he_goes')!
+    expect(leaving.date).toEqual({ year: 1956, season: 'spring', day: leaving.date.day })
+    // The leaving is on a real day, not an auto-simmed one: 1956 is a chapter
+    // year, which is the whole point of the calendar change.
+    expect(leaving.autoSimmed).toBe(false)
+    expect(run.finalCrew).not.toContain('remo')
+    // And the run is an era long: §4.6 auto-simulated 1949-1951 and 1953-1955
+    // between the chapter-years, so the leaving in the last chapter-year is the
+    // end of the era rather than a day three years in.
+    expect(run.interludes.map((i) => [i.from, i.to])).toEqual([
+      [1949, 1951],
+      [1953, 1955],
+    ])
+  })
+
+  it('is not offered again after he has gone', () => {
+    // The tombstone is what the `crewLeft` condition reads, so a man who left
+    // is not a man looking for work - and a man who was never hired is still
+    // in the pool every spring of every chapter-year.
     const s = state()
     hire(s)
-    for (const year of [1948, 1949, 1950]) {
+    s.date = { year: 1956, season: 'spring', day: 1 }
+    applyChoice(s, byId('e1_remo_leaves'), pickChoice(byId('e1_remo_leaves'), s), [])
+    expect(s.flags.crewLeft).toEqual(['remo'])
+    for (const year of [1956, 1957]) {
       for (const season of ['spring', 'summer', 'autumn', 'winter'] as const) {
         s.date = { year, season, day: 1 }
+        expect(drawn(s)).not.toContain('e1_remo_asks_work')
         expect(drawn(s)).not.toContain('e1_remo_leaves')
       }
     }
-    const run = playCampaign({ seed: 'probe-7', bot: 'greedy', years: 3 }, PROFILES.greedy)
-    expect(run.finalCrew).toContain('remo')
-    expect(run.days.map((d) => d.eventFired ?? '').join(',')).not.toContain('e1_remo_leaves')
+    // A family that never took him on has no tombstone, so the ask stays where
+    // §9.4's catalog row put it: Random, spring, no year.
+    const other = state()
+    for (const year of [1948, 1952, 1956]) {
+      other.date = { year, season: 'spring', day: 1 }
+      expect(drawn(other)).toContain('e1_remo_asks_work')
+      other.date = { year, season: 'autumn', day: 1 }
+      expect(drawn(other)).not.toContain('e1_remo_asks_work')
+    }
+    other.date = { year: 1956, season: 'spring', day: 1 }
+    expect(drawn(other)).not.toContain('e1_remo_leaves')
   })
 })

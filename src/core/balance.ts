@@ -143,11 +143,66 @@ export const eraStartYear = (era: EraId): number => {
   return row?.startYear ?? EPOCH_YEAR
 }
 
-/** §6: how many contiguous years of an era a campaign plays before handing over. */
+/** §6: how many chapter-years of an era a campaign plays before handing over. */
 export const eraYears = (era: EraId): number => {
   const row = (ERAS as unknown as Record<string, { years: number } | undefined>)[era]
   return row?.years ?? 0
 }
+
+/**
+ * §6's chapter-years for an era, in play order.
+ *
+ * §6 writes them in each era's own heading — §6.1 "1948, 1952, 1956" — and
+ * `years` has always been their count. This is the list they were counted
+ * without, and it is the difference between a run that reaches the years §9.4's
+ * chapter tables are dated to and one that plays the right number of seasons on
+ * the wrong calendar.
+ *
+ * An era with no list (the epilogue, §7, which the guide gives a single year)
+ * plays `startYear` alone, which is what a span of one means.
+ */
+export const eraChapterYears = (era: EraId): readonly number[] => {
+  const row = (ERAS as unknown as Record<string, { chapterYears?: number[] } | undefined>)[era]
+  const years = row?.chapterYears
+  return years && years.length > 0 ? years : [eraStartYear(era)]
+}
+
+/**
+ * The chapter-years a run of `count` of them actually plays.
+ *
+ * `years` in the era table is how many chapter-years the era has, and a
+ * campaign's own `years` is how many of them this run asked for: `years: 1`
+ * plays 1948 alone, `years: 3` plays §6.1's whole era. The span then follows
+ * the list, so it is the calendar that decides how many seasons there are.
+ */
+export const eraChapterYearSpan = (era: EraId, chapterYears: number): readonly number[] =>
+  eraChapterYears(era).slice(0, Math.max(1, chapterYears))
+
+/** The last calendar year of a run of `count` chapter-years of this era. */
+export const eraEndYear = (era: EraId, chapterYears: number): number => {
+  const span = eraChapterYearSpan(era, chapterYears)
+  return span[span.length - 1] ?? eraStartYear(era)
+}
+
+/** How many calendar years a run of `count` chapter-years occupies. */
+export const eraSpanYears = (era: EraId, chapterYears: number): number => {
+  const span = eraChapterYearSpan(era, chapterYears)
+  return span[span.length - 1]! - span[0]! + 1
+}
+
+/**
+ * Is this year one of the era's chapter-years, or one of the interludes §4.6
+ * auto-simulates?
+ *
+ * The mark is the whole of what an auto-sim is in this design: the bot fishes
+ * an interlude exactly as it fishes a chapter-year, because §6.1's interlude
+ * is a summary of a household that kept working rather than a pause. What the
+ * mark changes is what a save shows and what a promise is read against — §6.1's
+ * `p1_pay_for_her` is "all 10 boat notes paid", and notes do not mature in
+ * years a run skipped.
+ */
+export const isChapterYear = (era: EraId, year: number, chapterYears: number): boolean =>
+  eraChapterYearSpan(era, chapterYears).includes(year)
 
 /** §6: the era after this one, or null at the end of the table. */
 export const nextEra = (era: EraId): EraId | null => {

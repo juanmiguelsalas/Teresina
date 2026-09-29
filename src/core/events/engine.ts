@@ -110,6 +110,7 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     cash?: { gte?: number; lt?: number }
     partnership?: { gte?: number; lt?: number }
     crew?: { includes: CharacterId }
+    crewLeft?: { id: CharacterId }
   }
   if (c.all) return c.all.every((sub) => eventConditionMet(sub, state))
   if (c.any) return c.any.some((sub) => eventConditionMet(sub, state))
@@ -146,6 +147,18 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
       throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
     }
     return state.family.crew.includes(c.crew.includes)
+  }
+  if (c.crewLeft) {
+    // §5.3.5's roster, read the other way. "Not aboard" is two facts and the
+    // table needs both: a man the family never hired, and one who walked. The
+    // tombstone is written by a `crew` leave and read by a hire's condition, so
+    // the man who emigrated to a factory is not offered a job in the same
+    // spring he emigrated.
+    if (typeof c.crewLeft.id !== 'string') {
+      throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+    }
+    const left = state.flags.crewLeft
+    return Array.isArray(left) && left.includes(c.crewLeft.id)
   }
   throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
 }
@@ -396,11 +409,15 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
       if (effect.mode === 'leave') {
         // §9.4's `e1_remo_leaves`: "Remo leaves for a factory in the north;
         // crew −1". Removing from both lists is the whole of "crew −1" once
-        // there is a wage attached to the crew.
+        // there is a wage attached to the crew, and the tombstone is what stops
+        // the next spring's "he asks again next season" from offering a job to
+        // a man who has already left the country.
         state.family.crew = state.family.crew.filter((id) => id !== effect.id)
         if (hired.includes(effect.id)) {
           state.flags.hiredCrew = hired.filter((id) => id !== effect.id)
         }
+        const left = (state.flags.crewLeft as string[] | undefined) ?? []
+        if (!left.includes(effect.id)) state.flags.crewLeft = [...left, effect.id]
         break
       }
       // The apply is a set, like `knowledge`: a table line that hires the same

@@ -79,7 +79,9 @@ interface BalanceFile {
   season: { daysPerSeason: number; winterDays: number; seasons: string[]; epochYear: number }
   eras: {
     order: string[]
-    [era: string]: { label: string; startYear: number; years: number; next?: string } | string[]
+    [era: string]:
+      | { label: string; startYear: number; years: number; chapterYears?: number[]; next?: string }
+      | string[]
   }
   era2: { prejudice: { fleetRepCap: number; seasonsAtCapToLift: number; promise: string } }
   day: {
@@ -515,12 +517,19 @@ if (firstDueIndex < 0) {
 // they disagree has two answers to "what comes after Era I" and a handover that
 // picks the wrong one is a campaign in an era the guide never described.
 //
-// A run's own boundary is `startYear + years`, and two eras whose spans
-// overlap on the calendar would mean the handover landed inside the era it was
-// supposed to leave. The interlude gap between them (§4.6 auto-simulates the
-// years in between) is what makes that check meaningful.
+// An era's calendar span is its chapter-years (§6.1: 1948, 1952, 1956) first to
+// last, with the years between them auto-simulated (§4.6). Two eras whose spans
+// overlap would mean the handover landed inside the era it was supposed to
+// leave, and a chapter-year list that is not ascending, does not start at
+// `startYear`, or is shorter than `years` is a list the loop cannot walk.
 for (const era of bal.eras.order) {
-  const row = bal.eras[era] as { label: string; startYear: number; years: number; next?: string }
+  const row = bal.eras[era] as {
+    label: string
+    startYear: number
+    years: number
+    chapterYears?: number[]
+    next?: string
+  }
   if (typeof row !== 'object' || row === null) {
     fail(`eras.${era}: declared in eras.order but has no row`)
     continue
@@ -529,6 +538,32 @@ for (const era of bal.eras.order) {
   if (row.startYear < bal.season.epochYear) {
     fail(`eras.${era}.startYear: ${row.startYear} is before the epoch year ${bal.season.epochYear}`)
   }
+  const chapterYears = row.chapterYears ?? [row.startYear]
+  if (chapterYears.length !== row.years) {
+    fail(
+      `eras.${era}.chapterYears: ${chapterYears.length} years for eras.${era}.years = ${row.years}; ` +
+        `every chapter-year the era plays has to be named`,
+    )
+  }
+  if (chapterYears[0] !== row.startYear) {
+    fail(
+      `eras.${era}.chapterYears: starts in ${chapterYears[0]} but eras.${era}.startYear is ` +
+        `${row.startYear}; the era opens in its first chapter-year`,
+    )
+  }
+  chapterYears.forEach((year, i) => {
+    if (year < bal.season.epochYear) {
+      fail(
+        `eras.${era}.chapterYears[${i}]: ${year} is before the epoch year ${bal.season.epochYear}`,
+      )
+    }
+    if (i > 0 && year <= chapterYears[i - 1]!) {
+      fail(
+        `eras.${era}.chapterYears: ${year} does not follow ${chapterYears[i - 1]!}; ` +
+          `the list is the calendar's order and a year-scoped event reads it in that order`,
+      )
+    }
+  })
   const at = bal.eras.order.indexOf(era)
   const following = bal.eras.order[at + 1]
   if (at === bal.eras.order.length - 1) {
@@ -542,11 +577,11 @@ for (const era of bal.eras.order) {
     )
   } else {
     const nextRow = bal.eras[following as string] as { startYear: number; years: number }
-    if (row.startYear + row.years > nextRow.startYear) {
+    const last = chapterYears[chapterYears.length - 1]!
+    if (last >= nextRow.startYear) {
       fail(
-        `eras.${era}: ${row.startYear}+${row.years}y ends in ` +
-          `${row.startYear + row.years}, which is inside ${following} (${nextRow.startYear}); ` +
-          `the two eras overlap on the calendar`,
+        `eras.${era}: its last chapter-year is ${last}, which is inside ${following} ` +
+          `(${nextRow.startYear}); the two eras overlap on the calendar`,
       )
     }
   }
@@ -688,8 +723,15 @@ console.log(
 console.log(
   `  eras: ${bal.eras.order
     .map((e) => {
-      const row = bal.eras[e] as { startYear: number; years: number; next?: string }
-      return `${e} ${row.startYear}+${row.years}y${row.next ? ` -> ${row.next}` : ''}`
+      const row = bal.eras[e] as {
+        startYear: number
+        years: number
+        chapterYears?: number[]
+        next?: string
+      }
+      const chapters = row.chapterYears ?? [row.startYear]
+      const span = chapters[chapters.length - 1]! - chapters[0]! + 1
+      return `${e} ${chapters.join('/')}${span === chapters.length ? '' : ` (${span}y)`}${row.next ? ` -> ${row.next}` : ''}`
     })
     .join(', ')}` +
     `   fleet cap ${bal.era2.prejudice.fleetRepCap} for ${bal.era2.prejudice.seasonsAtCapToLift} seasons`,

@@ -28,9 +28,12 @@ import {
   SQUERO,
   TONINO_REPAY_CHANCE,
   balanceSeasonDays,
+  eraEndYear as eraEndYearOf,
+  eraSpanYears,
   eraStartYear,
   fleetPressure,
   hiredSailorWage,
+  isChapterYear,
   livingCost,
 } from '../balance.js'
 import {
@@ -150,6 +153,29 @@ export interface DayRecord {
   cash: number
   /** §5.15: the event the land phase fired, `id:choice`. */
   eventFired?: string
+  /**
+   * §4.6: this day belongs to an interlude the game auto-simulated rather than
+   * to a chapter-year it played. The day was still lived — the bot sailed it,
+   * the market ran, the season settled — so this says what the *player* was not
+   * shown, and it is what a save compresses into §6.1's "Auto-sim of 3 years".
+   */
+  autoSimmed: boolean
+}
+
+/** §6.1's interlude: the years between two chapter-years, as one summary. */
+export interface InterludeRecord {
+  era: EraId
+  /** First and last auto-simmed calendar year, inclusive. */
+  from: number
+  to: number
+  /** What the household held when it began and when it ended. */
+  cashBefore: number
+  cashAfter: number
+  /** Cambiali on the book at each end of it. */
+  notesBefore: number
+  notesAfter: number
+  /** Seasons the loop settled inside it — four a year, every year. */
+  seasons: number
 }
 
 export interface SeasonRecord {
@@ -233,6 +259,13 @@ export interface CampaignResult {
    */
   toninoLoans: number
   toninoLoansRepaid: number
+  /**
+   * §4.6's interludes, in order: the stretches of years a run auto-simulated
+   * between the era's chapter-years. They are here because §6.1's promises are
+   * written against a whole era ("all 10 boat notes paid") and a reader has to
+   * be able to see which of it happened while nobody was watching.
+   */
+  interludes: InterludeRecord[]
   /**
    * §6.2's promises at the end of the run, by id.
    *
@@ -370,11 +403,17 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   // every §14.3 target is written against; two or three is the transition, and
   // the handover between them is the thing this is here to measure.
   const eras = options.eras && options.eras.length > 0 ? options.eras : ['e1' as EraId]
-  const maxDays = options.maxDays ?? eras.length * options.years * 22 + 30
-  // The calendar year the era being played ends in. `years` is years of the
-  // era, not years of the run: `eras.e2.years` in balance.json is what a run
-  // of Era II plays, and the two agree when the caller leaves `years` alone.
-  const eraEndYear = (index: number): number => eraStartYear(eras[index]!) + options.years
+  // §6's calendar, not a day count: an era occupies its first chapter-year to
+  // its last (§6.1: 1948 to 1956), and the years in between are the interludes
+  // §4.6 auto-simulates. `options.years` is how many of the era's chapter-years
+  // this run plays, so the bound follows the era table rather than a constant
+  // the guide never wrote.
+  const spanYears = eras.reduce((sum, era) => sum + eraSpanYears(era, options.years), 0)
+  const maxDays = options.maxDays ?? spanYears * 22 + 30
+  // The calendar year the era being played ends in, which is its last
+  // chapter-year: a winter of four days instead of six cannot move it, and an
+  // era that opens in 1959 is bounded by 1966 rather than by 1961.
+  const eraEndYear = (index: number): number => eraEndYearOf(eras[index]!, options.years)
   let eraIndex = 0
 
   // §5.10's "up to 2 pair days per week", counted per campaign week. It is a
@@ -423,6 +462,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     toninoLoans: 0,
     toninoLoansRepaid: 0,
     promises: {},
+    interludes: [],
     actions: [],
   }
 
@@ -439,13 +479,22 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   let seasonSorties = 0
   let paidAllNotesEver = true
   let steps = 0
+  // §4.6: the interlude being auto-simulated, if any. Opened when the calendar
+  // leaves a chapter-year for a year that is not one, and closed when it comes
+  // back to one; the summary is appended then, so what the years in between did
+  // to the books is a record rather than a silence.
+  let interlude: OpenInterlude | null = null
 
   for (let day = 0; day < maxDays; day++) {
     // The era's years are up: hand the boat over, or stop. The check reads the
     // calendar and the era table rather than a day count, so a winter that is
     // four days instead of six cannot move the boundary and an era that opens
-    // in 1959 is bounded by 1959.
-    if (year >= eraEndYear(eraIndex)) {
+    // in 1959 is bounded by 1966 (§6.2's last chapter-year).
+    //
+    // Strictly greater, because `eraEndYear` is the era's last chapter-year and
+    // that year is *played*: §6.1's 1956 table is a chapter-year like any other,
+    // and `>=` stopped the run on 1 January 1956 without ever sailing it.
+    if (year > eraEndYear(eraIndex)) {
       if (eraIndex >= eras.length - 1) break
       const from = state.era
       const to = eras[eraIndex + 1]!
@@ -523,7 +572,13 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
       visibleTension: view.visibleTension,
       cash: state.cash,
       eventFired: undefined,
+      // §4.6: a day of an interlude the game played for itself. The bot sails it
+      // and the settlement takes it like any other; the mark is what a save
+      // compresses into §6.1's "Auto-sim of 3 years", and what a promise like
+      // `p1_pay_for_her` is read against — notes mature in these years too.
+      autoSimmed: !isChapterYear(state.era, state.date.year, options.years),
     }
+    interlude = trackInterlude(state, result, options.years, interlude)
     // Whether the pescheria was open when the boat came in. True on a land day
     // and on any day the store held nothing but older catch.
     let marketOpen = true
@@ -750,6 +805,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     })
   }
 
+  // A campaign can end inside an interlude — the era after it never comes, or
+  // the day net stops the loop — and an interlude that is never closed is a
+  // summary nobody can read. It closes on the year the campaign stopped in.
+  interlude = trackInterlude(state, result, options.years, interlude)
   result.totalSorties = result.days.filter((d) => d.sailed).length
   result.finalCash = state.cash
   result.finalBank = { ...state.banks }
@@ -918,6 +977,60 @@ function addSeasonTally(state: GameState, key: string, n: number): void {
   if (n === 0) return
   const current = state.flags[key]
   state.flags[key] = (typeof current === 'number' ? current : 0) + n
+}
+
+/** §4.6: an interlude while the campaign is inside it. */
+interface OpenInterlude {
+  era: EraId
+  from: number
+  cashBefore: number
+  notesBefore: number
+}
+
+/**
+ * §4.6's interlude bookkeeping, once a day.
+ *
+ * An era is a list of chapter-years with stretches of calendar between them
+ * (§6.1: 1948, then 1949-1951, then 1952, then 1953-1955, then 1956), and the
+ * stretches are the interludes the guide auto-simulates. The loop plays them
+ * with the same bot — a household that stopped fishing for three years would
+ * be a household that starved through an interlude the guide calls a summary —
+ * and this is what records that they happened, so §6.1's promises ("all 10
+ * boat notes paid") can be read against a whole era instead of against the
+ * twelve seasons a chapter-year holds.
+ */
+function trackInterlude(
+  state: GameState,
+  result: CampaignResult,
+  chapterYears: number,
+  open: OpenInterlude | null,
+): OpenInterlude | null {
+  const inChapterYear = isChapterYear(state.era, state.date.year, chapterYears)
+  if (inChapterYear) {
+    if (!open) return null
+    const to = state.date.year - 1
+    // The seasons are counted from the settlements the loop actually made, not
+    // from the calendar: four a year is the shape of the year, and a year the
+    // loop only half-played would otherwise claim four seasons it never had.
+    result.interludes.push({
+      era: open.era,
+      from: open.from,
+      to: Math.max(open.from, to),
+      cashBefore: open.cashBefore,
+      cashAfter: state.cash,
+      notesBefore: open.notesBefore,
+      notesAfter: state.notes.length,
+      seasons: result.seasons.filter((s) => s.year >= open.from && s.year <= to).length,
+    })
+    return null
+  }
+  if (open) return open
+  return {
+    era: state.era,
+    from: state.date.year,
+    cashBefore: state.cash,
+    notesBefore: state.notes.length,
+  }
 }
 
 export function paySortieCosts(

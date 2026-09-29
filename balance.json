@@ -48,29 +48,33 @@
     }
   },
   "eras": {
-    "$note": "§6. Each era opens in a calendar year and plays `years` of it before the handover. The chapter-years the guide lists (1948, 1952, 1956) are four apart because the interludes between them are not played - §4.6 auto-simulates those - so a run plays `years` contiguous years from `startYear` and the handover jumps the calendar forward to the next era's `startYear`. `order` is what a campaign crosses and `next` is the edge a handover takes; `rules:check` fails if they disagree, and fails if an era's span reaches into the era after it. `e4` and `epilogue` have rows and are not in `order` because the era sections this milestone builds are e1 to e3; the rows exist so `e3.next` is a name the table can resolve rather than a string pointing at nothing.",
+    "$note": "§6 writes each era's chapter-years in its own heading — §6.1 (1948, 1952, 1956), §6.2 (1959, 1963, 1966), §6.3 (1972, 1976, 1980), §6.4 (1983, 1986, 1989) — and `years` has always been the count of them. What used to be missing is the list itself, so a run could not know which years of its span are chapter-years and which are the interludes §4.6 auto-simulates. Without it the loop played `years` CONTIGUOUS years from `startYear`, which is a proxy: it reached the right number of seasons and the wrong calendar, so every year-scoped event in a chapter table (§9.4's e1_remo_leaves at 1956, e1_chioggia_cousins at 1952, e2's 1963 and 1966 beats) slept through a run that should have reached it. The span an era occupies is now first..last, with the years in between auto-simulated: the loop plays them with the same bot and the save marks them, which is what §4.6's 'Auto-sim of 3 years' means for a campaign nobody is watching day by day. An era with no list (the epilogue) plays its single year.",
     "order": ["e1", "e2", "e3", "e4"],
     "e1": {
       "label": "Era I - Senza Motore",
       "startYear": 1948,
+      "chapterYears": [1948, 1952, 1956],
       "years": 3,
       "next": "e2"
     },
     "e2": {
       "label": "Era II - Motore",
       "startYear": 1959,
+      "chapterYears": [1959, 1963, 1966],
       "years": 3,
       "next": "e3"
     },
     "e3": {
       "label": "Era III - Hotel",
       "startYear": 1972,
+      "chapterYears": [1972, 1976, 1980],
       "years": 3,
       "next": "e4"
     },
     "e4": {
       "label": "Era IV - Vongolara",
       "startYear": 1983,
+      "chapterYears": [1983, 1986, 1989],
       "years": 3,
       "next": "epilogue"
     },
@@ -696,7 +700,6 @@
       "gear": 0,
       "engine": -2
     },
-    "wearPerHaulGear": -3,
     "wearPerStrength3Card": {
       "rigging": -1,
       "sails": -1
@@ -704,7 +707,8 @@
     "$paintNote": "§5.7.2: paint below 40 multiplies hull wear by 1.5.",
     "paintWearThreshold": 40,
     "paintWearMultiplier": 1.5,
-    "winterHaulOutCountersIdleHull": true
+    "winterHaulOutCountersIdleHull": true,
+    "$wearNote": "`wearPerHaulGear` used to sit here as well and nothing read it: §5.7.2's -3 a haul is read from `catch.gearWearPerHaul`, so this was a second copy of one rule that could be tuned without the boat noticing. Deleted rather than left as a knob that reads as a lever."
   },
   "limits": {
     "$note": "A safety net, not a rule. Valid play never reaches it: a boat caught out takes +1 tension per block, so it storms or runs the crew dry first. Exceeding it means the night rules broke, so it throws rather than hanging a 10,000-seed run.",
@@ -745,7 +749,7 @@
   "squero": {
     "$note": "§5.8. The yard is the other half of the wear rule in §5.7.2: the gear loses 3 points a haul, so without somewhere to replace it a campaign is unwinnable from the second week on.",
     "traditionalPerPoint": 1.5,
-    "quickPerPoint": 0.8,
+    "quickPerPoint": 0.55,
     "daysPerPoints": 15,
     "$hiNote": "§5.7.4: 'Quick repair | -ceil(points repaired / 10)'. Stored as the divisor, not as a per-point coefficient, because that is the shape the guide writes it in and the ceiling is part of the rule: a 5-point mend costs 1, not 0. This read 1.5 per point until the §14.3 HI target was transcribed - that is `traditionalPerPoint`, the *coin* rate, mistaken for the history rate, and it made a 20-point mend cost 30 points of history instead of 2. See BALANCE_LOG.md.",
     "hiLossPerPoints": 10,
@@ -774,6 +778,7 @@
       "sails": 30,
       "gear": 15
     },
-    "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient."
+    "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient.",
+    "$quickNote": "§5.8's price is 0.8 a point against the traditional 1.5 — quick is half the price and spends history instead of the yard's day. At 0.8, and at Era I's real span (§6.1: 1948-1956, 36 seasons), that reading is a trap for the bot the row exists for: the reckless family repairs nothing, borrows at the yard, compounds §5.12.5's 10% and is seized. Measured over seven families of 100 seeds each (700 runs a cell), 0.55 against the guide's 0.8, the four §14.3 Era I bands read: `cautiousPaysAllNotes` 83.7% (70-85%), `greedySinksAtLeastOnce` 46.9% (30-50%), `cashGapCautiousVsGreedy` 22.6% (< 25%), `traditionalistHiVsGreedyHi` +52.7 (>= +40) — all four inside, where one was. The per-family spread is the real caveat: sinks 37-59% and the cash gap 4-40% across those same seven families, so a band read off one seed family is a coin flip and §14.4's 10,000-seed rule is not optional here. A measured departure from a transcribed price, in the same genre as zones.pair.valueShare."
   }
 }

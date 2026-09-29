@@ -28,7 +28,11 @@ import {
   ERA2,
   ERA_ORDER,
   balanceSeasonDays,
+  eraChapterYears,
+  eraEndYear,
+  eraSpanYears,
   eraStartYear,
+  isChapterYear,
   livingCost,
 } from '../../src/core/balance.js'
 import { createCampaignState, playCampaign } from '../../src/core/campaign/campaign.js'
@@ -58,15 +62,48 @@ describe('§6: the era table', () => {
     expect(ERA_ORDER).toEqual(['e1', 'e2', 'e3', 'e4'])
   })
 
+  // §6 writes each era's chapter-years in its own section heading, and `years`
+  // has always been their count. The list itself is what a run walks, so it is
+  // transcribed here: an era that reached the wrong years reached the wrong
+  // events, and §9.4's chapter tables are dated to these years.
+  it('knows the chapter-years each era is written in', () => {
+    // §6.1 "Era I - Vela (1948, 1952, 1956)", §6.2 "(1959, 1963, 1966)",
+    // §6.3 "(1972, 1976, 1980)", §6.4 "(1983, 1986, 1989)".
+    expect([...eraChapterYears('e1')]).toEqual([1948, 1952, 1956])
+    expect([...eraChapterYears('e2')]).toEqual([1959, 1963, 1966])
+    expect([...eraChapterYears('e3')]).toEqual([1972, 1976, 1980])
+    expect([...eraChapterYears('e4')]).toEqual([1983, 1986, 1989])
+    // And an era with no list of its own (the epilogue, §7) plays the single
+    // year it opens in, which is what a span of one means.
+    expect([...eraChapterYears('epilogue')]).toEqual([eraStartYear('epilogue')])
+  })
+
+  it('spans the calendar between its first and its last chapter-year', () => {
+    // §4.6 auto-simulates the years in between, so Era I is 1948 to 1956 and
+    // not 1948 plus three years: 36 seasons where the guide's chapter-years are
+    // 12 of them and the rest is the interlude.
+    expect(eraSpanYears('e1', 3)).toBe(9)
+    expect(eraEndYear('e1', 3)).toBe(1956)
+    expect(eraSpanYears('e1', 1)).toBe(1)
+    expect(eraEndYear('e1', 1)).toBe(1948)
+    // Which years are chapter-years and which are the auto-simmed ones.
+    expect(isChapterYear('e1', 1948, 3)).toBe(true)
+    expect(isChapterYear('e1', 1949, 3)).toBe(false)
+    expect(isChapterYear('e1', 1952, 3)).toBe(true)
+    expect(isChapterYear('e1', 1956, 3)).toBe(true)
+    // Asking for one chapter-year of the era means 1948 and nothing else, so
+    // §9.4's 1956 row is out of reach rather than half-played.
+    expect(isChapterYear('e1', 1952, 1)).toBe(false)
+  })
+
   it('leaves no era overlapping the next on the calendar', () => {
-    // The interlude between eras is auto-simulated (§4.6), so an era that ran
-    // into the year the next one opens would hand over inside itself.
+    // The interlude between eras is auto-simulated (§4.6), so an era whose last
+    // chapter-year reached into the year the next one opens would hand over
+    // inside itself.
     for (const era of ERA_ORDER) {
       const next = ERA_ORDER[ERA_ORDER.indexOf(era) + 1]
       if (!next) continue
-      expect(eraStartYear(era) + 3, `${era} runs into ${next}`).toBeLessThanOrEqual(
-        eraStartYear(next),
-      )
+      expect(eraEndYear(era, 3), `${era} runs into ${next}`).toBeLessThan(eraStartYear(next))
     }
   })
 })
