@@ -2496,9 +2496,19 @@ one that ends the campaign is not a difficulty curve.
 
 **Result.** The loss is a parameter (`SeizureLoss` in `types.ts`), the bots each
 carry a policy in `BotProfile.seizureLoss`, and `chooseSeizureLoss` is the
-resolver. Under it `largo` becomes reachable and the chain plays: greedy's Era
-III goes from **1 sailing day to 38**, and `largo` from 0 days to 89 over the
-run.
+resolver. Under it `largo` becomes reachable — 89 days over the run, against 0
+before — and the gear is no longer taken off a family that could not buy it
+back.
+
+> **Correction, measured after the fact.** The commit message for this entry
+> claimed _"greedy's Era III goes from 1 sailing day to 38"_. That compared two
+> different runs: the 1 was the 41-year **chain** and the 38 is a **cold start**
+> of Era III alone, which `playCampaign({eras: ['e3']})` plays with a whole boat
+> and a whole bank book. Re-measured on the same footing — chain against chain,
+> before against after — **Era III was 0 sailing days before this change and 0
+> after**, for every bot except traditionalist and random. The change is real and
+> it is worth what the next entry says it is worth, but it did not resurrect
+> Era III in the chain and the commit message said it did.
 
 **The floor, which is the part that matters.** A policy field alone was not
 enough, because it reproduced the same trap one layer down: with greedy on the
@@ -2532,6 +2542,114 @@ fleet appetite and distance, and never reads bank health. `largo` is reachable
 now and it is a worse bet than `mezzo` on a collapsed ground. That is a bot
 capability question rather than a rule question, and it is a bigger change than
 this one.
+
+---
+
+## Three defects in the yard, measured together and reverted: the free net was load-bearing
+
+**Reason.** The entry above left the chain's insolvency open, and the next step
+was to stop a family fishing a bank at 0 health. **That premise is refuted and
+the refutation is the finding.** Measured over cautious, greedy and pro on
+e2→e3, bucketed by the health of the ground the boat was actually on:
+
+| zone health | sailing days | sold/day | crates/day |
+| ----------- | ------------ | -------- | ---------- |
+| healthy 60+ | 1893         | **20.6** | 3.8        |
+| thin 30–59  | 46           | **27.8** | 5.5        |
+| dead 0      | 672          | **21.7** | 4.0        |
+
+Dead water pays **more** than healthy water, and the guide says why. §5.4.2's
+deck weight is `0.3 + health/100`, so a collapsed bank still deals; §5.6.1's
+price carries a supply term and the supply **falls** as the fleet lands less, so
+fewer fish on the ground means higher prices. At health 0 the deck weight is
+0.30 and the supply multiplier is 1.175; at health 100 they are 1.30 and 0.925.
+The two terms very nearly cancel, and what is left favours the ruin. So
+"chooseZone should read bank health" would have been a fix for a problem that
+does not exist, built on a reading of §5.5.2 that ignores §5.6.1.
+
+**What the search for it found instead — three real defects, all in the yard.**
+
+1. **The yard hands out free nets.** `visitSquero` calls `replaceOnCredit` or
+   `repairOnCredit`, which put the component back, and then calls `borrowFor` to
+   write the §5.8 cambiale. `borrowFor` called `takeLoan`, and `takeLoan` opens
+   with `if (state.cash >= input.amount) return null` — a guard that is right
+   for a bot _deciding_ to borrow and wrong for a lender _billing_ for work it
+   has already done. So a family holding enough cash to cover the 15-coin net
+   got the net and no note. Measured on a wrecked Era I boat with 40 coins:
+   **six consecutive yard visits, each putting the gear back to 90, charging
+   nothing, with §5.8's credit line never moving off its full 53.**
+
+2. **§5.8's time column was computed and thrown away.** The guide prices a
+   traditional repair at "1.5 coins per point | **1 day per 15 points (boat
+   unavailable)**". `quoteRepair` has always computed that `days` from
+   `squero.daysPerPoints` and §5.14's reputation modifier — and nothing read it.
+   The `days` field of the quote existed, was correct, and was discarded.
+
+3. **Which made the mend a treadmill.** With no day cost, a bot that visited the
+   yard on every dawn came away with a boat mended to 72 by lunchtime,
+   repeatedly, at 18–33 coins a visit. §5.7.2's 3 points a haul puts the gear
+   back under the threshold about two days later. A careful family spent **154
+   coins and 77 more on credit inside 1948** and sailed 19 days in the following
+   36 years.
+
+All three were fixed together — `writeNote` split out of `takeLoan` so the yard
+bills for work it has done; `quoteRepair(...).days` wired to `installDaysLeft`
+so the boat is ashore for the mend; and a guard so a boat already in the yard is
+not sent back in, without which the mend would be re-charged on every dawn of
+its own duration.
+
+**Why they are reverted.** Not because they are wrong — all three are real, and
+the free net is indefensible on its own terms — but because fixing them breaks
+a §14.3 band, and the entry above is the standing argument for not moving a
+band to meet the design:
+
+|                                        | before        | after        |
+| -------------------------------------- | ------------- | ------------ |
+| `cautiousPaysAllNotes` (§14.3: 70–85%) | 84%           | **28%**      |
+| `cautiousPaysAllNotesEver`             | true          | false        |
+| cautious sailing days, 572             | 361           | 19           |
+| cautious practice seasons e1/e2/e3     | 15 / 23 / 33  | 0 / 0 / 0    |
+| bank at era end                        | 100 / 93 / 93 | 44 / 42 / 44 |
+| `installDaysLost` over one era         | ~0            | 10           |
+
+The cause is the **day**, not the price. A season's mending is 4–7 coins against
+16.5 sold a sailing day, so the price was never the problem; but §5.8's day cost
+is "1 day per 15 points" and a 6-point mend is therefore a whole day, on a boat
+that was already sailing 6 days a season. Trading the day for the quick mend
+settles it completely — **13 sailing days become 145, 272 coins sold become
+3161, and every note is paid** — which is the guide's own answer and the reason
+§14.1 splits the bots on it ("Traditionalist: traditional repairs when cash
+allows · Greedy: quick repairs"). But §14.1 makes the split a statement about
+_character_, and the careful family is the one §14.3's `cautiousPaysAllNotes`
+is written about. Making the careful family unable to afford its own
+characteristic is not a fix; it is the target and the character colliding, and
+which one yields is a decision with a guide attached, not a bug fix.
+
+**So the three defects are real, measured, and left in place with the numbers
+that say what each one costs.** What they leave behind is a sharper question than
+the one this entry set out to answer. The yard is not merely overcharging: it is
+charging a _day_ for work worth 1–2 coins, and that is what actually stops a
+family. Two readings are available and the guide does not settle it — §5.8's time
+column is transcribed and its price is transcribed, so a mend that costs a day
+and 1.5 coins is the guide's own arithmetic, and a family that cannot afford it
+is a family the guide says should fail. Or `daysPerPoints` is a _cadence_ knob —
+one day per 15 points is a yard that takes a week over a net, which is a
+statement about how long a _season's_ work is and not about what a single mend
+costs — in which case a 6-point mend is a fraction of a day and the floor is 1
+only because days are integers. **That is the next thing worth deciding, and it
+is a §5.8 reading rather than a number to sweep.**
+
+**Also worth recording, because it is a measurement trap.** The 41-year chain
+does not play 41 years. `maxDays` is sized from the eras' chapter-year spans,
+not the calendar, so 1957–58, 1967–71 and 1981–82 are never played at all: 33
+years of days, 726 of them, with the nine missing years sitting between the
+eras' chapter-years. That is §4.6's interlude working as designed, and it is
+also why a chain figure and a cold-start figure are not comparable — which is
+exactly the error the correction above is about.
+
+**Verified.** Reverted to `c18e4fb`+seizure, so the tree is the last commit:
+457 tests green, `tsc` and `eslint` clean, `prettier --check` failing only on the
+two pre-existing `content/rules` files, `--era=e1` 4/4 and `--era=e3` 2/2.
 
 ---
 
