@@ -16,12 +16,13 @@ npm run sim -- --sea --runs=10000 --seed=alpha   # §14.4 step 4
 
 §14.4 step 4 closes a layer only when its targets pass three consecutive runs of
 10,000 seeds. **No layer is closed.** Every entry here is a single measurement —
-with two exceptions, both recorded below: the sortie target has been run three
-times on three different seed bases and passed all three, and §14.3's four Era I
+with three exceptions, all recorded below: the sortie target has been run three
+times on three different seed bases and passed all three, §14.3's four Era I
 economy targets have been run as three pools of 10,000 seeds and passed all four
-in all three. In both cases the reason the layer is still open is written where
-the measurement is: the clause is about the measurement, not about the
-milestone's deliverables.
+in all three, and §14.3's two Era III bank rows have been run the same way and
+passed both in all three. In every case the reason the layer is still open is
+written where the measurement is: the clause is about the measurement, not about
+the milestone's deliverables.
 
 ---
 
@@ -2302,6 +2303,27 @@ promises and the thing a single pooled number hid. `cautious` ends Era III at 95
 holding the gate for 35 of 36 seasons, and at 44 without it; `traditionalist`
 reads **65 / 74 / 95** at 5 / 14 / 35 seasons of it. The gradient is monotone in
 the practice and the band is measuring a lever that exists.
+
+**§14.4 step 4, on Era III's two rows.** The measurement above is 2,400
+campaigns a row, and step 4 asks for three consecutive runs of 10,000 seeds, so
+the entry is not finished until they are run. Three independent pools, 8 seed
+families × 1,250 runs × 5 bots = **50,000 campaigns each, 150,000 in all**:
+
+| pool | default fleet (30–60) | with practice (≥ 50) | families in band |
+| ---- | --------------------- | -------------------- | ---------------- |
+| A    | 36.62 ± 0.10          | 87.48 ± 0.08         | 8/8 and 8/8      |
+| B    | 36.55 ± 0.10          | 87.48 ± 0.08         | 8/8 and 8/8      |
+| C    | 36.60 ± 0.10          | 87.58 ± 0.08         | 8/8 and 8/8      |
+
+The two rows pass in all three pools, on all 8 families in each. What the extra
+samples buy is visible in the spread: at 8 × 60 a family the default row ranged
+33.7–37.1, a 3.4-point swing, and at 1,250 it ranges **36.38–37.01**. That 3.4
+was sampling noise, the same way the 21-point sinking spread in the `pro` entry
+was, and it is the reason the 2,400-campaign reading is reported here as a
+frontier search and not as a result. Between-pool variation is 0.07 points on
+the default row and 0.10 on the practice row — an order of magnitude tighter
+than the era-length arithmetic that produced the change, which is what "not a
+knife edge" is supposed to look like.
 
 **The window, and why 4.6 and not 4.7.** The two rows separate by the practice's
 36 points, and the bands are 30–60 and ≥ 50, so the binding constraint is the
