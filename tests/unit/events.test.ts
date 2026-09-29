@@ -21,8 +21,16 @@ import {
   pickChoice,
   randomLandEvents,
 } from '../../src/core/events/engine.js'
-import { createCampaignState } from '../../src/core/campaign/campaign.js'
+import {
+  collectToninoLoan,
+  createCampaignState,
+  paySortieCosts,
+  playCampaign,
+} from '../../src/core/campaign/campaign.js'
+import { PROFILES } from '../../src/core/campaign/bots.js'
+import { HIRED_SAILOR_PER_SORTIE, TONINO_REPAY_CHANCE } from '../../src/core/balance.js'
 import type { GameEvent } from '../../src/core/events/engine.js'
+import type { CampaignResult } from '../../src/core/campaign/campaign.js'
 import type { GameState } from '../../src/core/types.js'
 
 function state(): GameState {
@@ -231,5 +239,225 @@ describe('§5.15.2: conditional events, in priority order in data', () => {
     expect(eligibleConditionalEvents(s, 'evening')).toHaveLength(0)
     s.flags.sailConfused = true
     expect(eligibleConditionalEvents(s, 'land')[0]!.id).toBe('e1_mistaken_sail')
+  })
+})
+
+describe('§9.4: the two randoms that needed a system to sit on', () => {
+  it('carries the loan as the guide wrote it, both halves', () => {
+    const loan = byId('e1_tonino_loan')
+    expect(loan.kind).toBe('random')
+    expect(loan.trigger.date?.season).toBe('autumn')
+    const lend = loan.choices.find((c) => c.id === 'lend')!
+    expect(lend.cost).toEqual({ cash: 20 })
+    expect(lend.effects).toContainEqual({ kind: 'partnership', delta: 5 })
+    // The 20 is written twice on purpose: the coins that leave and the coins
+    // that come back are the two halves of one line, and the settlement repays
+    // the flag. What is NOT in the table is the chance, which is a rule.
+    expect(lend.effects).toContainEqual({ kind: 'flag', key: 'toninoOwed', value: 20 })
+    const refuse = loan.choices.find((c) => c.id === 'refuse')!
+    expect(refuse.effects).toContainEqual({ kind: 'partnership', delta: -5 })
+    expect(TONINO_REPAY_CHANCE).toBe(0.8)
+  })
+
+  it('lends the 20, records what is owed, and remembers the autumn', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'autumn', day: 2 }
+    s.cash = 30
+    s.partnership = 40
+    const loan = byId('e1_tonino_loan')
+    const pool = randomLandEvents(s, { chance: () => true })
+    expect(pool.map((e) => e.id)).toEqual(['e1_tonino_loan'])
+    applyChoice(
+      s,
+      loan,
+      pickChoice(loan, s, (c) => c.id === 'lend'),
+      [],
+    )
+    expect(s.cash).toBe(10)
+    expect(s.partnership).toBe(45)
+    expect(s.flags.toninoOwed).toBe(20)
+    // The pool is season-scoped and `once: false`, so this autumn is spent and
+    // next autumn's ask is a new occurrence.
+    s.date = { year: 1948, season: 'autumn', day: 3 }
+    expect(randomLandEvents(s, { chance: () => true })).toHaveLength(0)
+    s.date = { year: 1949, season: 'autumn', day: 1 }
+    expect(randomLandEvents(s, { chance: () => true })).toHaveLength(1)
+  })
+
+  it('does not lend money the family has not got', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'autumn', day: 2 }
+    s.cash = 19
+    s.partnership = 40
+    const loan = byId('e1_tonino_loan')
+    applyChoice(
+      s,
+      loan,
+      pickChoice(loan, s, (c) => c.id === 'lend'),
+      [],
+    )
+    expect(s.cash).toBe(19)
+    expect(s.partnership).toBe(40)
+    expect(s.flags.toninoOwed).toBeUndefined()
+    // The ask still happened: the occurrence is remembered either way, so the
+    // family is not offered the same loan twice in the season.
+    const fired = s.flags.eventsFired as Record<string, number>
+    expect(fired['e1_tonino_loan:1948:autumn']).toBe(1)
+  })
+
+  it('settles the loan at the season turn, or does not', () => {
+    const tally = { toninoLoans: 0, toninoLoansRepaid: 0 }
+    const s = state()
+    s.cash = 0
+    s.flags.toninoOwed = 20
+    collectToninoLoan(s, { chance: () => true }, tally)
+    expect(s.cash).toBe(20)
+    expect(s.flags.toninoOwed).toBeUndefined()
+    expect(tally).toEqual({ toninoLoans: 1, toninoLoansRepaid: 1 })
+    expect(s.log.at(-1)?.templateKey).toBe('log.event.e1_tonino_loan_repaid')
+    // Once, and only once: the flag is gone, so a second settlement is not a
+    // second loan. A book that paid the same note twice would be a bug that
+    // reads as generosity.
+    collectToninoLoan(s, { chance: () => true }, tally)
+    expect(s.cash).toBe(20)
+    expect(tally.toninoLoans).toBe(1)
+
+    const missed = state()
+    missed.cash = 5
+    missed.flags.toninoOwed = 20
+    collectToninoLoan(missed, { chance: () => false }, tally)
+    expect(missed.cash).toBe(5)
+    expect(missed.log.at(-1)?.templateKey).toBe('log.event.e1_tonino_loan_unpaid')
+    expect(tally).toEqual({ toninoLoans: 2, toninoLoansRepaid: 1 })
+  })
+
+  it('hires Remo into the crew and pays him the guide’s 4 a sortie', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'spring', day: 2 }
+    const remo = byId('e1_remo_asks_work')
+    expect(remo.trigger.date?.season).toBe('spring')
+    const before = s.family.crew
+    applyChoice(
+      s,
+      remo,
+      pickChoice(remo, s, (c) => c.id === 'hire_remo'),
+      [],
+    )
+    // §5.3.5's pool is 4 + 2 a crew, so a hand is stamina before it is money.
+    expect(s.family.crew).toEqual([...before, 'remo'])
+    // Idempotent, like knowledge: hiring him twice does not sail with him
+    // twice, and the wage is not doubled either.
+    applyChoice(
+      s,
+      remo,
+      pickChoice(remo, s, (c) => c.id === 'hire_remo'),
+      [],
+    )
+    expect(s.family.crew).toEqual([...before, 'remo'])
+
+    // The wage: 2 of provisions plus 4 of Remo. `hiredSailorPerSortie` had a
+    // row in balance.json from the start and no reader; this is it.
+    s.cash = 100
+    expect(paySortieCosts(s, 'standard')).toBe(2 + HIRED_SAILOR_PER_SORTIE.e1)
+    expect(s.cash).toBe(100 - 2 - HIRED_SAILOR_PER_SORTIE.e1)
+    // §5.10's partner sails for a share of the hold, not a wage, and the family
+    // sails for the family's share: a roster of four is one wage.
+    expect(paySortieCosts(s, 'standard', 0, ['bepi', 'nina', 'remo', 'tonino'])).toBe(
+      2 + HIRED_SAILOR_PER_SORTIE.e1,
+    )
+    // A boat that hires nobody pays the provisions and nothing else.
+    const uncrewed = state()
+    uncrewed.cash = 10
+    expect(paySortieCosts(uncrewed, 'standard')).toBe(2)
+  })
+
+  it('asks again next spring, and never before', () => {
+    const s = state()
+    s.date = { year: 1948, season: 'spring', day: 1 }
+    const remo = byId('e1_remo_asks_work')
+    expect(randomLandEvents(s, { chance: () => true }).map((e) => e.id)).toEqual([remo.id])
+    // "Not now (he asks again next season)": no effect at all, and the memory
+    // of this spring is what puts him back on the quay next spring.
+    applyChoice(
+      s,
+      remo,
+      pickChoice(remo, s, (c) => c.id === 'not_now'),
+      [],
+    )
+    expect(s.family.crew).not.toContain('remo')
+    s.date = { year: 1948, season: 'spring', day: 4 }
+    expect(randomLandEvents(s, { chance: () => true })).toHaveLength(0)
+    s.date = { year: 1949, season: 'spring', day: 1 }
+    expect(randomLandEvents(s, { chance: () => true })).toHaveLength(1)
+    // Winter is neither of them: the pool for a season with no entry is empty.
+    s.date = { year: 1949, season: 'winter', day: 1 }
+    expect(randomLandEvents(s, { chance: () => true })).toHaveLength(0)
+  })
+})
+
+describe('§5.15.2: the table reaches the campaign, not only the engine', () => {
+  // The engine tests above hand it a state and a roll. These play the thing:
+  // three years of Era I with the guide's own bots, which is the only way to
+  // see that the two new events fire on their own seasons, that they fire on
+  // the 30% draw rather than on the calendar, and that the characters take the
+  // sides `botPrefers` gives them.
+  //
+  // The seeds are chosen, not sampled. A random land event fires on 30% of
+  // land days, and the greedy family has about one land day a spring, so
+  // Remo's ask lands in roughly one campaign in five and Tonino's in roughly
+  // one in three - a test that demanded any six seeds produce both would be
+  // testing the dice. These six are the ones where both fire, so the test can
+  // say what happened instead of whether anything did.
+  const fired = (r: CampaignResult, id: string): string[] =>
+    r.days.filter((d) => d.eventFired?.includes(id)).map((d) => d.eventFired!)
+  const eraI = (bot: 'cautious' | 'greedy', seed: string): CampaignResult =>
+    playCampaign({ seed, bot, years: 3 }, PROFILES[bot])
+  const SEEDS = ['probe-7', 'probe-10', 'probe-12', 'probe-19', 'probe-21', 'probe-28']
+
+  it('plays the loan for the greedy family and refuses it for the careful one', () => {
+    const greedy = SEEDS.map((s) => eraI('greedy', s))
+    const cautious = SEEDS.map((s) => eraI('cautious', `${s}-cautious`))
+    const greedyChoices = greedy.flatMap((r) => fired(r, 'e1_tonino_loan'))
+    expect(greedyChoices.length).toBeGreaterThan(0)
+    // `runRandomEvent` records id:choice, which is what tells a fired event
+    // from a chosen one. A bare id here would mean the date path took the day.
+    for (const choice of greedyChoices) {
+      expect(choice).toBe('e1_tonino_loan:lend')
+    }
+    for (const choice of cautious.flatMap((r) => fired(r, 'e1_tonino_loan'))) {
+      expect(choice).toBe('e1_tonino_loan:refuse')
+    }
+    // A refusal is a refusal: nothing is owed and nothing is collected.
+    expect(cautious.reduce((n, r) => n + r.toninoLoans, 0)).toBe(0)
+    const lent = greedy.reduce((n, r) => n + r.toninoLoans, 0)
+    const repaid = greedy.reduce((n, r) => n + r.toninoLoansRepaid, 0)
+    expect(lent).toBeGreaterThan(0)
+    // A run that repaid more often than it lent is a counter that does not
+    // mean what it says - the settlement collects a flag, it does not invent
+    // one, and the flag is only written by a lend the family could afford.
+    expect(repaid).toBeLessThanOrEqual(lent)
+  })
+
+  it('hires Remo in spring, and the careful family does not', () => {
+    const greedy = SEEDS.map((s) => eraI('greedy', s))
+    const cautious = SEEDS.map((s) => eraI('cautious', `${s}-cautious`))
+    const hired = greedy.filter((r) => fired(r, 'e1_remo_asks_work').length > 0)
+    expect(hired.length).toBeGreaterThan(0)
+    for (const run of hired) {
+      for (const choice of fired(run, 'e1_remo_asks_work')) {
+        expect(choice).toBe('e1_remo_asks_work:hire_remo')
+        const day = run.days.find((d) => d.eventFired === choice)!
+        expect(day.date.season).toBe('spring')
+      }
+      // The hire is a roster change and it lasts: §5.3.5's pool is 4 + 2 a crew
+      // and `paySortieCosts` charges the wage from the day after, for good.
+      expect(run.finalCrew).toContain('remo')
+    }
+    for (const run of cautious) {
+      expect(run.finalCrew).not.toContain('remo')
+      for (const choice of fired(run, 'e1_remo_asks_work')) {
+        expect(choice).toBe('e1_remo_asks_work:not_now')
+      }
+    }
   })
 })

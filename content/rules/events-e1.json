@@ -1,5 +1,5 @@
 {
-  "$comment": "TERESINA — events, Era I (§5.15, §9.4). The transcribed table, minus the choices that need systems that do not exist yet (crew, NPC sails, scripted bora weeks). Every effect here is the guide's own line; the bots' picks are the character they name; the constraint is §5.15.2's 'at most 1 non-story event per phase'. A 'gain' here is a gain with no engine to earn it elsewhere — that is the point of wiring the table rather than a synthetic festival.",
+  "$comment": "TERESINA — events, Era I (§5.15, §9.4). The transcribed table, minus the choices that need systems that do not exist yet (NPC sails, scripted bora weeks). Every effect here is the guide's own line; the bots' picks are the character they name; the constraint is §5.15.2's 'at most 1 non-story event per phase'. A 'gain' here is a gain with no engine to earn it elsewhere — that is the point of wiring the table rather than a synthetic festival.",
   "conditional": {
     "$note": "§5.15.2: 'Conditional events are checked at their phase; the first matching one fires (priority order in data).' Array order IS the priority: the campaign checks this list top-down on the phase and fires the first event whose condition the state meets. The conditions read the flags the campaign itself writes — lastSaleCoins after the market, winterHaulOut at the settlement, the sail confusion the editor is supposed to flag (M4: nothing sets sailConfused yet, so the event sleeps), toninoLeft written by e1_tonino_leaves itself.",
     "table": [
@@ -139,6 +139,7 @@
     "$note": "§5.15.2: 'Random land events: 30% chance per land day; weighted draw among eligible events.' No land-day UI exists yet (M4), so the bots draw on their village/rest slot — a real visit, not a synthetic one — and the tables below price the visit. capitaneria.inspectionRiskPerSeason (economy.capitaneria) reuses this draw: 'Delay' is what makes the papers bite, which is §5.15.5's own 'inspection risk'.",
     "maxNonStoryPerPhase": 1,
     "$maxNote": "§5.15.2: 'At most 1 non-story event per phase.'",
+    "$weightNote": "§5.15.2 draws 'a weighted draw among eligible events'. Every entry here is season-scoped — the papers in summer, Remo in spring, the loan in autumn (§9.4) — so at most one of them is ever eligible on a given land day and the weighted draw and the first-match agree by construction. The weights are kept because the guide's schema has them and because the day an unscoped event joins this table is the day they start to mean something.",
     "table": [
       {
         "id": "e1_capitaneria_papers",
@@ -176,6 +177,61 @@
                 "key": "capitaneriaPapersDelayed",
                 "value": true
               }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "e1_remo_asks_work",
+        "$why": "§9.4: '*Hire Remo* (crew +1, 4/sortie) / *Not now* (he asks again next season)'. 'Crew +1' is prose where §13.4's Effect union has no line, so the `crew` effect is the engine's reading of it and `hired` is what makes §5.3.5's wage bite (economy.hiredSailorPerSortie, 4 in Era I — the guide's own number for this event). 'Not now' has no effect at all: the line is about the calendar, and `once: false` on a spring trigger already means he is back next spring and the spring after. Nothing clears the roster — §6.1's `e1_remo_leaves` (1956) is the guide's own way out of a wage that never stops, and it is not transcribed.",
+        "kind": "random",
+        "trigger": { "date": { "season": "spring" }, "phase": "land" },
+        "weight": 1,
+        "once": false,
+        "textKey": "event.e1_remo_asks_work",
+        "choices": [
+          {
+            "id": "hire_remo",
+            "textKey": "choice.e1_remo_asks_work.hire_remo",
+            "effects": [
+              { "kind": "crew", "id": "remo", "hired": true },
+              { "kind": "log", "key": "log.event.e1_remo_asks_work_hired" }
+            ]
+          },
+          {
+            "id": "not_now",
+            "textKey": "choice.e1_remo_asks_work.not_now",
+            "effects": [{ "kind": "log", "key": "log.event.e1_remo_asks_work_not_now" }]
+          }
+        ]
+      },
+      {
+        "id": "e1_tonino_loan",
+        "$why": "§9.4: 'Tonino asks 20 coins. *Lend* (partnership +5; repaid next season 80% chance) / *Refuse* (partnership −5)'. The lend's cost and the flag are the same 20 on purpose: the coins that leave and the coins that come back are the guide's two halves of one line, and the settlement repays the flag (era1.tonino.repayChance is the 80%). It is a flag and not a `note` effect because §5.12.4's cambiali are money the family OWES — that table's 'Partner loan (Tonino)' limit of 30 is the family borrowing from him, which is the other direction of these two boats. The pair days of §5.10 are what the +5 is for: partnership 40 is the gate to fish with the Assunta at all.",
+        "kind": "random",
+        "trigger": { "date": { "season": "autumn" }, "phase": "land" },
+        "weight": 1,
+        "once": false,
+        "textKey": "event.e1_tonino_loan",
+        "choices": [
+          {
+            "id": "lend",
+            "textKey": "choice.e1_tonino_loan.lend",
+            "cost": {
+              "cash": 20
+            },
+            "effects": [
+              { "kind": "partnership", "delta": 5 },
+              { "kind": "flag", "key": "toninoOwed", "value": 20 },
+              { "kind": "log", "key": "log.event.e1_tonino_loan_lent" }
+            ]
+          },
+          {
+            "id": "refuse",
+            "textKey": "choice.e1_tonino_loan.refuse",
+            "effects": [
+              { "kind": "partnership", "delta": -5 },
+              { "kind": "log", "key": "log.event.e1_tonino_loan_refused" }
             ]
           }
         ]

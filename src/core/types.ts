@@ -561,6 +561,18 @@ export type Effect =
   | { kind: 'flag'; key: string; value: boolean | number }
   | { kind: 'partnership'; delta: number }
   | { kind: 'recognition'; delta: number }
+  /**
+   * A hand on the crew (§5.3.5: "Owner + 1–3 (family or hired)"), and whether
+   * the hand is paid. `hired` is what makes the wage bite: §9.4's Remo is
+   * "crew +1, 4/sortie", so the crew grows and `paySortieCosts` charges
+   * `economy.hiredSailorPerSortie` for him and not for Bepi or Nina.
+   *
+   * Not one of §13.4's transcribed kinds. The guide's union has no crew line
+   * because its own catalog writes "crew +1" in prose, so the effect the line
+   * implies is the one the union had to grow. Everything else in this union is
+   * a transcription; this is the fill-in the transcription needed.
+   */
+  | { kind: 'crew'; id: CharacterId; hired?: boolean }
   | { kind: 'note'; creditor: string; amount: number; dueInSeasons: number }
   | { kind: 'bank'; group: string; delta: number }
   | { kind: 'loseDays'; days: number }

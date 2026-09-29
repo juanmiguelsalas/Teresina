@@ -12,7 +12,9 @@
  * `EventEffect` is the guide's `Effect` union narrowed to what Era I's table
  * actually uses. The wider union exists in types for the later eras' tables
  * (notes, scars, knowledge); adding a kind here is adding it to the table,
- * not to the engine.
+ * not to the engine. One kind is not a transcription: §9.4 writes "crew +1" in
+ * prose and §13.4's union has no line for it, so `crew` is the effect that line
+ * implies, and it is the only kind here the guide did not already write down.
  */
 import eventsData from '../../../content/rules/events-e1.json' with { type: 'json' }
 import { balanceSeasonDays } from '../balance.js'
@@ -36,6 +38,7 @@ export type EventEffect = Extract<
   | { kind: 'recognition'; delta: number }
   | { kind: 'knowledge'; add?: string; remove?: string }
   | { kind: 'partnership'; delta: number }
+  | { kind: 'crew'; id: CharacterId; hired?: boolean }
   | { kind: 'flag'; key: string; value: boolean | number }
   | { kind: 'log'; key: string; vars?: Record<string, string | number> }
 >
@@ -214,6 +217,14 @@ function firedKey(state: GameState, event: GameEvent): string {
 export function eligibleEvents(state: GameState, _phase: 'land'): GameEvent[] {
   const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
   return ERA1_EVENTS.filter((e) => {
+    // A random event is not a date event. §5.15.2 gives the two kinds different
+    // schedules — "Random land events: 30% chance per land day" against the
+    // calendar's "fire on real dates when a playable day falls on them" — and a
+    // season trigger on a random entry is a filter on the draw, not an
+    // appointment. Reading one through the other meant every summer fired the
+    // papers on its first land day whatever the roll said, and left the 30%
+    // draw with an empty pool: `runDateEvents` had already claimed the day.
+    if (e.kind === 'random') return false
     if (e.trigger.date === undefined) return false
     if (!dateMatches(e.trigger.date, state.date)) return false
     if (fired[firedKey(state, e)]) return false
@@ -357,6 +368,22 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
       // that moves it without a partner boat has no reader — written anyway
       // so the value a table line names is the value the save holds.
       state.partnership = Math.max(0, Math.min(100, (state.partnership ?? 0) + effect.delta))
+      break
+    case 'crew':
+      // §5.3.5's pool is 4 + 2 a crew, so a hand is not a name: it is two
+      // points of stamina on every sortie from the day it is hired. The apply
+      // is a set, like `knowledge` — a table line that hires the same man
+      // twice does not sail with him twice.
+      if (!state.family.crew.includes(effect.id)) {
+        state.family.crew = [...state.family.crew, effect.id]
+      }
+      // `hired` is the half that costs money. Tonino sails for a share of the
+      // hold (§5.10) and Remo sails for a wage, so the two go on the crew by
+      // different lines and only the wage-payer is listed here.
+      if (effect.hired) {
+        const hired = (state.flags.hiredCrew as string[] | undefined) ?? []
+        if (!hired.includes(effect.id)) state.flags.hiredCrew = [...hired, effect.id]
+      }
       break
     case 'flag':
       state.flags[effect.key] = effect.value

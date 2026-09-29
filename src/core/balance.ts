@@ -94,6 +94,35 @@ export const ERA1 = balance.era1
 export const FIRST_DUE_SEASON: Season = balance.era1.notes.firstDue as Season
 
 /**
+ * §9.4's `e1_tonino_loan`: "repaid next season 80% chance".
+ *
+ * The only number of that event the table cannot hold. The 20 and the ±5 are
+ * effects, and effects are data; a probability the campaign has to roll at the
+ * settlement is a rule, and rules live here.
+ */
+export const TONINO_REPAY_CHANCE: number = balance.era1.tonino.repayChance
+
+/**
+ * §5.3.5's hired hand: a wage a sortie, not a purchase.
+ *
+ * `hiredSailorPerSortie` was in this file from the start and read by nobody,
+ * which is worse than a number that is absent: it reads as a lever and turning
+ * it did nothing. `paySortieCosts` reads it now, for every crew member the
+ * table marked as hired.
+ */
+export const HIRED_SAILOR_PER_SORTIE = balance.economy.hiredSailorPerSortie
+
+/**
+ * §5.3.5's wage for one hired hand on one sortie of this era.
+ *
+ * The table has a row per era and none for the prologue, which is the tutorial
+ * and sails with the family: a zero there is the reading, not a fallback onto
+ * another era's price. Anything else would invent a wage the guide never wrote.
+ */
+export const hiredSailorWage = (era: EraId): number =>
+  (HIRED_SAILOR_PER_SORTIE as Record<string, number | undefined>)[era] ?? 0
+
+/**
  * §6, the era table: which eras a campaign can cross, what year each opens in,
  * how many of its years a run plays, and what comes after it.
  *

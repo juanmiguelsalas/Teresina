@@ -40,6 +40,11 @@
       "amount": 24,
       "creditor": "family",
       "firstDue": "summer"
+    },
+    "tonino": {
+      "$note": "§9.4's `e1_tonino_loan`: \"Tonino asks 20 coins. *Lend* (partnership +5; repaid next season 80% chance) / *Refuse* (partnership −5)\". The 20 and the ±5 are the table's own lines in events-e1.json. What lives here is the one thing the table cannot carry: the chance the partner actually pays it back, which is a roll and not an effect. A cambiale is not this instrument — §5.12.4's book is money the family OWES (that row's \"Partner loan (Tonino)\" limit 30 is the family borrowing from him), and §6.1's promises are era goals with hand-written conditions. So the loan the family makes is a receivable: a flag the table writes and the settlement settles.",
+      "repayChance": 0.8,
+      "$chanceNote": "80% is the guide's own number. It is not a target and not measured against one: nothing in §14.3 reads how often a partner pays back, so this knob can move without a band moving with it. Its whole job is to make the lend/refuse line a gamble rather than a free +5 partnership."
     }
   },
   "eras": {

@@ -1687,6 +1687,87 @@ closes bands over 10,000 seeds, not 200.
 
 ---
 
+## §9.4: the two randoms that needed a system to sit on
+
+**Reason.** `e1_tonino_loan` and `e1_remo_asks_work` were the two entries of
+§9.4's Era I catalog the table could not carry, because both name a thing the
+engine had no name for. They land together because what they needed was the
+same missing piece: a system the guide had already priced and the code had
+only transcribed.
+
+**The loan is a receivable, not a note and not a promise.** "Tonino asks 20
+coins. _Lend_ (partnership +5; repaid next season 80% chance)". A cambiale is
+the wrong instrument: §5.12.4's book is money the family _owes_, and that
+table's "Partner loan (Tonino) — 30, 0%, due next season" is the family
+borrowing from him, the other direction of the same two boats. §6.1's promises
+are the wrong instrument too — era goals with hand-written conditions
+("Partnership ≥ 40"), and a loan is not one; writing `p1_tonino_loan` would have
+invented an id §6.1 does not list and would have leaked into §5.13.4's `K = 2 +
+(kept ≥ 2)`. So the lend writes what is owed as a flag and the settlement
+collects it: `collectToninoLoan` runs before §5.12.3's steps, so the partner's
+coin arrives while there is still a household to spend it on, and it clears the
+flag so a second settlement cannot pay the same loan twice. The 20 is written
+twice in the table on purpose (the `cost` and the `toninoOwed` flag) because
+those are the guide's two halves of one line — what leaves and what comes
+back — and the only number that is a _rule_ rather than an effect is the
+chance, which is `era1.tonino.repayChance` (0.8) in `balance.json`.
+
+**Remo is a roster change and a wage.** "Crew +1, 4/sortie" is prose where
+§13.4's `Effect` union has no line, so `crew` is the one kind in `EventEffect`
+that is not a transcription, and `hired` is what separates a wage from a pair
+partner: Tonino sails for a share of the hold (§5.10) and Remo sails for 4.
+`economy.hiredSailorPerSortie` had carried an e1–e4 wage since it was written
+and had **no reader at all** — a dead knob, which the balance contract calls out
+as worse than an absent one — so `paySortieCosts` charges it now, per sortie,
+for the hands `flags.hiredCrew` lists. The roster is read from
+`state.family.crew` at every dawn instead of being captured once at the start
+of the run, which is what makes a hire stamina before it is money: §5.3.5's
+pool is 4 + 2 a crew, and a crew of three sails a far day's stamina a crew of
+two cannot. The hire lasts to the end of the era, because §6.1's
+`e1_remo_leaves` (Remo emigrates, 1956) is the guide's own way out of a wage
+that never stops and it is not transcribed yet.
+
+**Both are seasonal on purpose.** §9.4 writes "Random, spring" and "Random,
+autumn", and §6.1's chapter tables put them there, so each carries a season
+trigger and `once: false` — the season is the occurrence. Remo's "he asks again
+next season" is then not an effect at all: refusing costs nothing and the
+memory of this spring is what puts him back on the quay next spring.
+
+**The bug the two of them exposed.** `eligibleEvents` — the story and calendar
+path — was matching season-scoped _random_ events too, because a season trigger
+is a date match. So every summer fired the capitaneria papers on its first land
+day whatever the dice said, and the §5.15.2 30% draw had an empty pool to draw
+from: `runDateEvents` had already claimed the day. Randoms are now excluded
+from the date path and reach the campaign through the roll they were written
+for. Measured over 200 runs a cell: the papers fire 0.14–1.68 times an era
+where they fired once per summer (≈3) every time, and Era II's capitaneria
+reputation reads 51.76 for cautious where it read 64.00 — the reputation was
+three registrations a year the guide never promised.
+
+**Characters.** The cautious family refuses the loan (20 coins is four fifths of
+the opening purse and §14.1's bot pays notes before it spends anything) and
+does not hire (a 4-coin wage on every sortie is against the same reserve);
+everyone else lends and hires. Measured over 400 runs a cell: the traditionalist
+family sails with Remo in 69% of campaigns, the random one in 95%, greedy in
+20% and cautious in 0%; greedy takes the loan in 0.28 campaigns and the
+traditionalist in 1.51, and the 20% gap is cash the greedy family does not have
+when the partner asks.
+
+**Result.** The 80% is not assumed — 1,172 lends pooled over 2,000 Era I
+campaigns repaid **81.8%**. Era I, 200 runs a cell, seed `base`:
+`cautiousPaysAllNotes` **78.5%** PASS, `cashGap` **16.6%** PASS (43.6 cautious
+vs 36.3 greedy), `greedySinksAtLeastOnce` **29.5%**, `traditionalistHiVsGreedyHi`
++15.5 points. The golden 120-seed set (`debt-band-e1-*`) reads cautious 75.0%
+and greedy 32.5%, which puts the chronic sink failure _inside_ its 30–50 band
+on that set for the first time — the 200-run figure is still a point under it
+and stays a band-edge finding, exactly as the last entry left it (28.5% then).
+Nothing in `balance.json` moved: the loan is worth roughly nothing to a
+careful household and the wage is worth about what the hand saves in lost days,
+which is the trade §9.4 wrote and the reason to transcribe it rather than
+invent a number for it.
+
+---
+
 ## Closed
 
 **`cautiousPaysAllNotes` read 0%, and the target stays where it is.** The

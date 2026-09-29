@@ -26,9 +26,11 @@ import {
   RECOGNITION,
   REPUTATION,
   SQUERO,
+  TONINO_REPAY_CHANCE,
   balanceSeasonDays,
   eraStartYear,
   fleetPressure,
+  hiredSailorWage,
   livingCost,
 } from '../balance.js'
 import {
@@ -187,6 +189,13 @@ export interface CampaignResult {
   finalCondition: Record<ComponentId, number>
   /** §5.16: whether the boat has an engine at the end. Not a condition. */
   finalHasEngine: boolean
+  /**
+   * §5.3.5's roster at the end of the run: the family, plus whoever the table
+   * hired (Era I's `e1_remo_asks_work`). It is here because a hire is a wage
+   * for the rest of the era and the harness has to be able to see who is being
+   * paid for it.
+   */
+  finalCrew: CharacterId[]
   /** No note is outstanding at the end of the campaign. §14.3 measures this. */
   paidAllNotes: boolean
   /** No note was ever overdue. A family that defaults and recovers is a
@@ -213,6 +222,17 @@ export interface CampaignResult {
   installDaysLost: number
   /** §6.2: settlements that ended with `fleet_prejudice` still capping. */
   prejudiceSeasons: number
+  /**
+   * §9.4's `e1_tonino_loan`, read at both ends.
+   *
+   * A pair of counters rather than one, because the event is a gamble and the
+   * harness has to be able to say which half of it happened: `toninoLoans` is
+   * how many times the family handed over the 20, `toninoLoansRepaid` how many
+   * of those came back. The guide's 80% is a property of the pair, and this is
+   * where it can be read rather than assumed.
+   */
+  toninoLoans: number
+  toninoLoansRepaid: number
   /**
    * §6.2's promises at the end of the run, by id.
    *
@@ -371,6 +391,7 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     finalHi: { ...state.boat.hi },
     finalCondition: { ...state.boat.condition },
     finalHasEngine: state.boat.hasEngine,
+    finalCrew: [...state.family.crew],
     paidAllNotes: false,
     paidAllNotesEver: false,
     sinkings: 0,
@@ -399,11 +420,16 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     purchases: [],
     installDaysLost: 0,
     prejudiceSeasons: 0,
+    toninoLoans: 0,
+    toninoLoansRepaid: 0,
     promises: {},
     actions: [],
   }
 
-  const crew = options.crew ?? (['bepi', 'nina'] as CharacterId[])
+  // §9.4's `e1_remo_asks_work` hires a hand into `family.crew`, and every dawn
+  // after that has to sail with him — so the roster is read from the state at
+  // the sea branch below rather than captured once here. The opening roster is
+  // `createCampaignState`'s; a hire appends to the state's own copy of it.
   let season: Season = state.date.season
   let year = state.date.year
   let seasonGross = 0
@@ -551,8 +577,10 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
         // pair boat sails with three, which is ten points of stamina against
         // the eight of a solo sortie — and stamina is what a long day runs out
         // of, not coins. Without this the shared hold is bought and the day is
-        // still lost to an exhausted crew on the way home.
-        crew: paired ? [...crew, 'tonino'] : crew,
+        // still lost to an exhausted crew on the way home. The roster is the
+        // state's, so a hand hired by §9.4's `e1_remo_asks_work` sails with
+        // everyone else and is paid for in `paySortieCosts`.
+        crew: paired ? [...state.family.crew, 'tonino'] : state.family.crew,
         paired,
         provisions: profile.chaos > 0 && rng.chance(0.3) ? 'short' : 'standard',
         // §5.16: 1 coin a block with the engine running, bought for the leg the
@@ -652,6 +680,11 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
     // shorter than the other three (§5.1), so the rollover is the only place
     // the calendar is not a plain +1.
     if (d >= daysInSeason(season)) {
+      // §9.4's `e1_tonino_loan` comes due here, before the season is settled:
+      // the partner's coin is income and arrives while there is still a
+      // household to spend it on. It is the same day's `events` stream, so a
+      // replay of the date rolls the same dice.
+      collectToninoLoan(state, streams.events, result)
       const settlement = settleSeason(state, { season, year })
       // §6.2's `fleet_prejudice`: after the season's drift, not before it, so
       // a season that ends at 61 is counted as a season the cap bit. Called
@@ -690,6 +723,15 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   // A campaign that ends mid-season still owes a settlement, or the last
   // season's money never gets spent and the notes never come due.
   if (seasonDays > 0) {
+    // The campaign can end mid-season, and a loan outstanding when the boat
+    // puts the last day in is a loan the era closed on: the settlement that
+    // follows is the one that collects it, on the same date's stream the loop
+    // above would have used.
+    collectToninoLoan(
+      state,
+      dayStreams(options.seed, dayIndex(year, season, daysInSeason(season))).events,
+      result,
+    )
     const settlement = settleSeason(state, { season, year })
     capFleetReputation(state)
     if (settlement.overdueNotes > 0) paidAllNotesEver = false
@@ -714,6 +756,9 @@ export function playCampaign(options: CampaignOptions, profile: BotProfile): Cam
   result.finalHi = { ...state.boat.hi }
   result.finalCondition = { ...state.boat.condition }
   result.finalHasEngine = state.boat.hasEngine
+  // A copy, like `promises` below: the state keeps mutating inside a harness
+  // that reuses it, and a roster that aliased it would report the next run's.
+  result.finalCrew = [...state.family.crew]
   // §5.16's loan is the one note with a term longer than an era, so what is
   // left on it when the run ends is the read of whether Era II was affordable.
   const engineNote = state.notes.find((n) => n.creditor === 'bank')
@@ -879,23 +924,94 @@ export function paySortieCosts(
   state: GameState,
   provisions: 'standard' | 'short',
   fuel = 0,
+  crew: readonly string[] = state.family.crew,
 ): number {
-  // §5.12.2: provisions 2 coins, or 0 for short rations. Hired sailors are not
-  // on this line because the bots sail with family; the rule exists in
-  // balance.json and the squero-era bots will pick it up.
+  // §5.12.2: provisions 2 coins, or 0 for short rations.
+  //
+  // §5.3.5: a hired hand is paid a sortie, not a purchase. §9.4's Remo is the
+  // guide's own price — "crew +1, 4/sortie" — and `economy.hiredSailorPerSortie`
+  // is where it lives per era. Only the hands the table marked `hired` are
+  // charged: Bepi and Nina sail for the family's share and Tonino sails for a
+  // share of the hold (§5.10), so a crew of three is not three wages.
   //
   // §5.16: fuel is 1 coin a block bought before the boat leaves, not a running
   // cost charged as it is spent. That is the whole shape of the rule — the
   // family decides how much of the crossing to pay for in advance, and can
   // always choose to sail instead.
+  const wages = hiredHands(state, crew) * hiredSailorWage(state.era)
   const spent =
-    (provisions === 'standard' ? PROVISIONS.standard : PROVISIONS.short) + fuel * FUEL_PER_BLOCK
+    (provisions === 'standard' ? PROVISIONS.standard : PROVISIONS.short) +
+    fuel * FUEL_PER_BLOCK +
+    wages
   state.cash -= spent
   return spent
 }
 
+/**
+ * How many of the hands sailing today are paid ones.
+ *
+ * `flags.hiredCrew` is the list the event table writes, so the answer is a
+ * membership question rather than a judgement about who looks like hired help:
+ * a save that hires Remo in spring 1948 still has him on the roster when the
+ * settlement lands in winter, and the wage is owed for every sortie in
+ * between.
+ */
+function hiredHands(state: GameState, crew: readonly string[]): number {
+  const hired = state.flags.hiredCrew
+  if (!Array.isArray(hired) || hired.length === 0) return 0
+  return crew.filter((id) => hired.includes(id)).length
+}
+
 function daysInSeason(season: Season): number {
   return balanceSeasonDays(season)
+}
+
+/** The two counters `collectToninoLoan` writes, and all a test needs to hand it. */
+export interface ToninoLoanTally {
+  toninoLoans: number
+  toninoLoansRepaid: number
+}
+
+/**
+ * §9.4's `e1_tonino_loan`, at the end of the season it was made in.
+ *
+ * "Tonino asks 20 coins. *Lend* (partnership +5; repaid next season 80% chance)"
+ * — the lend hands the coins over now and the table leaves the rest of it to a
+ * roll, which is the one part of the line that is not an effect. The choice
+ * therefore writes what is owed as a flag (`toninoOwed`) and this settles it,
+ * which is also why it is not a cambiale: §5.12.4's book is what the family
+ * owes, and §5.12.4's partner row is the family borrowing from Tonino, which is
+ * the other direction of the same two boats.
+ *
+ * The 20 is read off the flag and not off the balance, because the flag is
+ * where the table wrote it: the amount is the guide's line, and the only number
+ * that is a rule is the chance it comes back.
+ *
+ * The rng is the structural `{ chance }` the event engine's own draw takes,
+ * not the `Rng` class, so a test can hand it the two answers — repaid, not
+ * repaid — without inventing a generator.
+ */
+export function collectToninoLoan(
+  state: GameState,
+  rng: { chance(p: number): boolean },
+  result: ToninoLoanTally,
+): void {
+  const owed = Number(state.flags.toninoOwed ?? 0)
+  if (!(owed > 0)) return
+  delete state.flags.toninoOwed
+  const repaid = rng.chance(TONINO_REPAY_CHANCE)
+  if (repaid) state.cash += owed
+  result.toninoLoans += 1
+  result.toninoLoansRepaid += repaid ? 1 : 0
+  state.log.push({
+    id: `log_${state.log.length + 1}_log.event.e1_tonino_loan`,
+    owner: 'bepi',
+    date: { ...state.date },
+    era: state.era,
+    templateKey: repaid ? 'log.event.e1_tonino_loan_repaid' : 'log.event.e1_tonino_loan_unpaid',
+    vars: { amount: owed },
+    importance: 1,
+  })
 }
 
 /**
@@ -1081,6 +1197,19 @@ function botPrefers(bot: BotId, eventId: string, choiceId: string): boolean {
     case 'e1_tonino_reconcile':
       // Single-choice events: the walk fires them for their side effects.
       return true
+    case 'e1_tonino_loan':
+      // 20 coins is four fifths of the opening purse, and §14.1's cautious bot
+      // pays notes before it spends anything — a family that lends out of the
+      // money the cambiali are waiting for makes the loan it was already
+      // carrying, and §5.12.5 compounds it. Everyone else lends: the guide
+      // prices the gamble at 80% and pays +5 of partnership for taking it.
+      return choiceId === (bot === 'cautious' ? 'refuse' : 'lend')
+    case 'e1_remo_asks_work':
+      // A hand is +2 stamina a sortie and 4 coins a sortie, every sortie, for
+      // as long as the era lasts (§6.1's `e1_remo_leaves` in 1956 is the guide's
+      // own way out of that, and it is not transcribed). The careful family
+      // keeps the 4; the rest take the pool.
+      return choiceId === (bot === 'cautious' ? 'not_now' : 'hire_remo')
     default:
       return choiceId === 'arrive'
   }
