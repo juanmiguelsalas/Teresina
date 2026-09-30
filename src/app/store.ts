@@ -1,19 +1,8 @@
 /**
  * Application state store (§13.1, §13.2).
  *
- * Bridges React UI components to pure core simulation engines:
- *
- *   ┌────────────────────────────────┐
- *   │ React UI Screens (§12.1)       │
- *   └───────────────▲────────────────┘
- *                   │ useGameStore()
- *   ┌───────────────▼────────────────┐
- *   │ App Store (Zustand)            │
- *   └───────────────▲────────────────┘
- *                   │ Pure reductions
- *   ┌───────────────▼────────────────┐
- *   │ Core (sortie, market, economy) │
- *   └────────────────────────────────┘
+ * Bridges React UI components to pure core simulation engines,
+ * with integrated dawn autosaves and slot persistence (§3.4, §13.8).
  */
 
 import { create } from 'zustand'
@@ -33,6 +22,9 @@ import type {
   Season,
   ZoneId,
 } from '../core/types.js'
+import { defaultStorageDriver } from './save/driver.js'
+import { deleteSlot, listAllSlots, loadFromSlot, saveToSlot } from './save/manager.js'
+import type { SaveMetadata, SaveSlotId } from './save/types.js'
 
 export enum DayChoice {
   Sea = 'sea',
@@ -46,6 +38,7 @@ export enum DrawerVisibility {
 }
 
 export enum AppTab {
+  Title = 'title',
   Game = 'game',
   Lab = 'lab',
   Styleguide = 'styleguide',
@@ -68,7 +61,9 @@ export interface GameStoreState {
   saleResult: SaleResult | null
   settlementReport: SettlementReport | null
   logbookOpen: boolean
+  saveModalOpen: boolean
   activeTab: AppTab
+  actionsSinceDawn: Action[]
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -78,7 +73,13 @@ export interface GameStoreState {
   finishDay: () => void
   finishSettlement: () => void
   setLogbook: (visibility: DrawerVisibility) => void
+  setSaveModal: (visibility: DrawerVisibility) => void
   setActiveTab: (tab: AppTab) => void
+  saveGame: (slotId: SaveSlotId, name: string) => void
+  loadGame: (slotId: SaveSlotId) => boolean
+  deleteSave: (slotId: SaveSlotId) => void
+  getSlotMetas: () => SaveMetadata[]
+  returnToTitle: () => void
 }
 
 const DEFAULT_SEED = 'teresina-1948'
@@ -135,7 +136,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     saleResult: null,
     settlementReport: null,
     logbookOpen: false,
-    activeTab: AppTab.Game,
+    saveModalOpen: false,
+    activeTab: AppTab.Title,
+    actionsSinceDawn: [],
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
@@ -146,6 +149,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       })
       const dawn = setupDawn(game)
 
+      // Dawn Autosave (§3.4)
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', game, [])
+
       set({
         game,
         context: dawn.context,
@@ -154,26 +160,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         emitted: dawn.emitted,
         saleResult: null,
         settlementReport: null,
+        actionsSinceDawn: [],
+        activeTab: AppTab.Game,
       })
     },
 
     decideDay: (choice: DayChoice): void => {
-      const { game } = get()
+      const { game, actionsSinceDawn } = get()
+      const action: Action = { type: 'DECIDE', goToSea: choice === DayChoice.Sea }
+      const nextActions = [...actionsSinceDawn, action]
 
-      if (choice === DayChoice.Sea) {
-        set({
-          game: { ...game, phase: 'prep' },
-        })
-        return
-      }
+      const nextPhase = choice === DayChoice.Sea ? 'prep' : 'land'
+      const nextGame = { ...game, phase: nextPhase as GameState['phase'] }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Live)', nextGame, nextActions)
 
       set({
-        game: { ...game, phase: 'land' },
+        game: nextGame,
+        actionsSinceDawn: nextActions,
       })
     },
 
     prepSortie: (config: SortieConfig): void => {
-      const { game, streams, context } = get()
+      const { game, streams, context, actionsSinceDawn } = get()
       if (!streams || !context) {
         return
       }
@@ -188,41 +197,45 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const result = seaStep({ state: game, streams, context }, prepAction)
+      const nextGame = { ...result.state, phase: 'sea' as const }
+      const nextActions = [...actionsSinceDawn, prepAction]
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
 
       set({
-        game: { ...result.state, phase: 'sea' },
+        game: nextGame,
         emitted: result.emitted,
+        actionsSinceDawn: nextActions,
       })
     },
 
     stepSea: (action: Action): void => {
-      const { game, streams, context, emitted } = get()
+      const { game, streams, context, emitted, actionsSinceDawn } = get()
       if (!streams || !context) {
         return
       }
 
       const result = seaStep({ state: game, streams, context }, action)
       const nextEmitted = [...emitted, ...result.emitted]
+      const nextActions = [...actionsSinceDawn, action]
 
       const sortie = result.state.sortie
       const arrivedAtPort = sortie?.phase === 'arrived'
+      const nextPhase = arrivedAtPort ? ('market' as const) : result.state.phase
 
-      if (arrivedAtPort) {
-        set({
-          game: { ...result.state, phase: 'market' },
-          emitted: nextEmitted,
-        })
-        return
-      }
+      const nextGame = { ...result.state, phase: nextPhase }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
 
       set({
-        game: result.state,
+        game: nextGame,
         emitted: nextEmitted,
+        actionsSinceDawn: nextActions,
       })
     },
 
     sellCatch: (): void => {
-      const { game, streams, context } = get()
+      const { game, streams, context, actionsSinceDawn } = get()
       if (!streams || !context) {
         return
       }
@@ -243,9 +256,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       tallyPescheriaSales(game, result)
 
+      const nextGame = { ...game, phase: 'night' as const }
+      const sellAction: Action = { type: 'END_PHASE' }
+      const nextActions = [...actionsSinceDawn, sellAction]
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, nextActions)
+
       set({
-        game: { ...game, phase: 'night' },
+        game: nextGame,
         saleResult: result,
+        actionsSinceDawn: nextActions,
       })
     },
 
@@ -266,6 +286,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
         const dawn = setupDawn(nextGame)
 
+        saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, [])
+
         set({
           game: nextGame,
           context: dawn.context,
@@ -273,17 +295,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           forecast: dawn.forecast,
           emitted: dawn.emitted,
           saleResult: null,
+          actionsSinceDawn: [],
         })
         return
       }
 
       // End of season reached: execute quarterly settlement.
       const settlement = settleSeason(game, { season: currentSeason, year: currentYear })
+      const nextGame: GameState = { ...game, phase: 'settlement', sortie: undefined }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Settlement)', nextGame, [])
 
       set({
-        game: { ...game, phase: 'settlement', sortie: undefined },
+        game: nextGame,
         settlementReport: settlement,
         saleResult: null,
+        actionsSinceDawn: [],
       })
     },
 
@@ -302,6 +329,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const dawn = setupDawn(nextGame)
 
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, [])
+
       set({
         game: nextGame,
         context: dawn.context,
@@ -309,6 +338,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         forecast: dawn.forecast,
         emitted: dawn.emitted,
         settlementReport: null,
+        actionsSinceDawn: [],
       })
     },
 
@@ -323,8 +353,62 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({ logbookOpen: visibility === DrawerVisibility.Open })
     },
 
+    setSaveModal: (visibility: DrawerVisibility): void => {
+      const { saveModalOpen } = get()
+
+      if (visibility === DrawerVisibility.Toggle) {
+        set({ saveModalOpen: !saveModalOpen })
+        return
+      }
+
+      set({ saveModalOpen: visibility === DrawerVisibility.Open })
+    },
+
     setActiveTab: (tab: AppTab): void => {
       set({ activeTab: tab })
+    },
+
+    saveGame: (slotId: SaveSlotId, name: string): void => {
+      const { game, actionsSinceDawn } = get()
+      saveToSlot(defaultStorageDriver, slotId, name, game, actionsSinceDawn)
+    },
+
+    loadGame: (slotId: SaveSlotId): boolean => {
+      const envelope = loadFromSlot(defaultStorageDriver, slotId)
+      if (!envelope) {
+        return false
+      }
+
+      const dawn = setupDawn(envelope.state)
+
+      set({
+        game: envelope.state,
+        context: dawn.context,
+        streams: dawn.streams,
+        forecast: dawn.forecast,
+        emitted: dawn.emitted,
+        saleResult: null,
+        settlementReport: null,
+        actionsSinceDawn: envelope.actionsSinceDawn,
+        activeTab: AppTab.Game,
+        saveModalOpen: false,
+      })
+      return true
+    },
+
+    deleteSave: (slotId: SaveSlotId): void => {
+      deleteSlot(defaultStorageDriver, slotId)
+    },
+
+    getSlotMetas: (): SaveMetadata[] => {
+      return listAllSlots(defaultStorageDriver)
+    },
+
+    returnToTitle: (): void => {
+      set({
+        activeTab: AppTab.Title,
+        saveModalOpen: false,
+      })
     },
   }
 })

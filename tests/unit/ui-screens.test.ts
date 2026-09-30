@@ -6,12 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import {
-  AppTab,
-  DayChoice,
-  DrawerVisibility,
-  useGameStore,
-} from '../../src/app/store.js'
+import { AppTab, DayChoice, DrawerVisibility, useGameStore } from '../../src/app/store.js'
 
 describe('GameStore and UI screen orchestrator', () => {
   it('opens in Era I Spring 1948 at Dawn with forecast', () => {

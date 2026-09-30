@@ -10,6 +10,7 @@
 import { useGameStore } from '../../app/store.js'
 import { HeaderBar } from './HeaderBar.js'
 import { LogbookDrawer } from './LogbookDrawer.js'
+import { SaveModal } from './SaveModal.js'
 import { DawnScreen } from '../screens/DawnScreen.js'
 import { SortiePrepScreen } from '../screens/SortiePrepScreen.js'
 import { SeaTableScreen } from '../screens/SeaTableScreen.js'
@@ -49,6 +50,7 @@ export function GameShell(): JSX.Element {
       <HeaderBar />
       <main className="main-content">{renderActiveScreen()}</main>
       <LogbookDrawer />
+      <SaveModal />
     </div>
   )
 }

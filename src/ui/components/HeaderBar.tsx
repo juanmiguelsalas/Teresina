@@ -5,13 +5,14 @@
  * and quick-access drawers (Logbook, Settings, and Lab mode toggle).
  */
 
-import { BookOpen, Coins, Compass, FlaskConical, LifeBuoy } from 'lucide-react'
+import { BookOpen, Coins, Compass, FlaskConical, HardDrive, LifeBuoy } from 'lucide-react'
 import { AppTab, DrawerVisibility, useGameStore } from '../../app/store.js'
 import { SettingsToggles } from '../ThemeToggle.js'
 
 export function HeaderBar(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const setLogbook = useGameStore((s) => s.setLogbook)
+  const setSaveModal = useGameStore((s) => s.setSaveModal)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
 
   const { year, season, day } = game.date
@@ -26,6 +27,10 @@ export function HeaderBar(): JSX.Element {
 
   const handleOpenLogbook = (): void => {
     setLogbook(DrawerVisibility.Toggle)
+  }
+
+  const handleOpenSave = (): void => {
+    setSaveModal(DrawerVisibility.Open)
   }
 
   const handleOpenLab = (): void => {
@@ -82,6 +87,17 @@ export function HeaderBar(): JSX.Element {
         </div>
 
         <div className="flex" style={{ alignItems: 'center', gap: '0.75rem' }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleOpenSave}
+            title="Save / Load slots"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <HardDrive size={15} aria-hidden="true" />
+            Save
+          </button>
+
           <button
             type="button"
             className="btn"
