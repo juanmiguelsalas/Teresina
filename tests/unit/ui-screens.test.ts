@@ -1,0 +1,137 @@
+/**
+ * UI screen state and orchestrator tests (§12.1).
+ *
+ * Asserts the client state machine connects daily phases faithfully:
+ *   Dawn ──► Prep ──► Sea ──► Market ──► Night ──► Settlement
+ */
+
+import { describe, expect, it } from 'vitest'
+import {
+  AppTab,
+  DayChoice,
+  DrawerVisibility,
+  useGameStore,
+} from '../../src/app/store.js'
+
+describe('GameStore and UI screen orchestrator', () => {
+  it('opens in Era I Spring 1948 at Dawn with forecast', () => {
+    useGameStore.getState().initGame('test-dawn', 'e1')
+    const state = useGameStore.getState()
+
+    expect(state.game.era).toBe('e1')
+    expect(state.game.date.year).toBe(1948)
+    expect(state.game.date.season).toBe('spring')
+    expect(state.game.date.day).toBe(1)
+    expect(state.game.phase).toBe('dawn')
+    expect(state.forecast).not.toBeNull()
+    expect(state.forecast?.top3.length).toBe(3)
+    expect(state.context?.fleet).toBeDefined()
+  })
+
+  it('navigates to land day and advances to next dawn', () => {
+    useGameStore.getState().initGame('test-land', 'e1')
+
+    useGameStore.getState().decideDay(DayChoice.Land)
+    expect(useGameStore.getState().game.phase).toBe('land')
+
+    useGameStore.getState().finishDay()
+    const state = useGameStore.getState()
+
+    expect(state.game.date.day).toBe(2)
+    expect(state.game.phase).toBe('dawn')
+  })
+
+  it('runs complete sea loop: prep -> sea -> haul -> return -> market -> night', () => {
+    useGameStore.getState().initGame('test-sea-loop', 'e1')
+
+    // 1. Decide sea
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    expect(useGameStore.getState().game.phase).toBe('prep')
+
+    // 2. Prep sortie
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    const seaState = useGameStore.getState()
+    expect(seaState.game.phase).toBe('sea')
+    expect(seaState.game.sortie).toBeDefined()
+    expect(seaState.game.sortie?.zone).toBe('sotto_costa')
+
+    // 3. Haul nets
+    useGameStore.getState().stepSea({ type: 'HAUL' })
+    const haulState = useGameStore.getState()
+    expect(haulState.game.sortie?.block).toBeGreaterThanOrEqual(1)
+
+    // 4. Return to port
+    useGameStore.getState().stepSea({ type: 'RETURN' })
+    const marketState = useGameStore.getState()
+    expect(marketState.game.phase).toBe('market')
+
+    // 5. Sell catch
+    const cashBefore = marketState.game.cash
+    useGameStore.getState().sellCatch()
+    const nightState = useGameStore.getState()
+
+    expect(nightState.game.phase).toBe('night')
+    expect(nightState.saleResult).not.toBeNull()
+    expect(nightState.game.cash).toBeGreaterThanOrEqual(cashBefore)
+
+    // 6. Finish day
+    useGameStore.getState().finishDay()
+    expect(useGameStore.getState().game.date.day).toBe(2)
+    expect(useGameStore.getState().game.phase).toBe('dawn')
+  })
+
+  it('toggles logbook visibility drawer with enum', () => {
+    useGameStore.getState().initGame('test-drawer', 'e1')
+    expect(useGameStore.getState().logbookOpen).toBe(false)
+
+    useGameStore.getState().setLogbook(DrawerVisibility.Open)
+    expect(useGameStore.getState().logbookOpen).toBe(true)
+
+    useGameStore.getState().setLogbook(DrawerVisibility.Toggle)
+    expect(useGameStore.getState().logbookOpen).toBe(false)
+  })
+
+  it('switches between game and lab mode', () => {
+    useGameStore.getState().initGame('test-tab', 'e1')
+    expect(useGameStore.getState().activeTab).toBe(AppTab.Game)
+
+    useGameStore.getState().setActiveTab(AppTab.Lab)
+    expect(useGameStore.getState().activeTab).toBe(AppTab.Lab)
+
+    useGameStore.getState().setActiveTab(AppTab.Game)
+    expect(useGameStore.getState().activeTab).toBe(AppTab.Game)
+  })
+
+  it('transitions to quarterly settlement on season close', () => {
+    useGameStore.getState().initGame('test-settle', 'e1')
+
+    // Fast-forward to last day of spring (day 6)
+    useGameStore.setState({
+      game: {
+        ...useGameStore.getState().game,
+        date: { year: 1948, season: 'spring', day: 6 },
+      },
+    })
+
+    useGameStore.getState().finishDay()
+    const settleState = useGameStore.getState()
+
+    expect(settleState.game.phase).toBe('settlement')
+    expect(settleState.settlementReport).not.toBeNull()
+
+    // Advance to next season (summer)
+    useGameStore.getState().finishSettlement()
+    const nextSeason = useGameStore.getState()
+
+    expect(nextSeason.game.date.season).toBe('summer')
+    expect(nextSeason.game.date.day).toBe(1)
+    expect(nextSeason.game.phase).toBe('dawn')
+  })
+})

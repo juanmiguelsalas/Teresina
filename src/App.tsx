@@ -1,22 +1,44 @@
-import { SortieLab } from './ui/SortieLab'
-import { SettingsToggles } from './ui/ThemeToggle'
+import { ArrowLeft } from 'lucide-react'
+import { AppTab, useGameStore } from './app/store.js'
+import { GameShell } from './ui/components/GameShell.js'
+import { SortieLab } from './ui/SortieLab.js'
+import { SettingsToggles } from './ui/ThemeToggle.js'
 
-/**
- * M1. The title screen is still here because §11.2 wants one, and because a
- * tool that opens straight into a sortie is a tool nobody recognises.
- */
-export function App() {
+export function App(): JSX.Element {
+  const activeTab = useGameStore((s) => s.activeTab)
+  const setActiveTab = useGameStore((s) => s.setActiveTab)
+
+  if (activeTab === AppTab.Lab) {
+    return (
+      <div className="app">
+        <header
+          className="flex"
+          style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}
+        >
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setActiveTab(AppTab.Game)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Return to Playable Game
+          </button>
+          <SettingsToggles />
+        </header>
+
+        <main className="title">
+          <h1>Teresina — M1 Sortie Lab</h1>
+          <p className="tagline">Deterministic simulation & replay harness</p>
+        </main>
+        <SortieLab />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
-      <SettingsToggles />
-      <main className="title">
-        <h1>Teresina</h1>
-        <p className="tagline">
-          Five owners. Fifty-five years. One boat that remembers all of them.
-        </p>
-        <p className="milestone">M1 — the sea table</p>
-      </main>
-      <SortieLab />
+      <GameShell />
     </div>
   )
 }
