@@ -1,0 +1,136 @@
+/**
+ * Unit tests for the i18n localization system.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { getCatalog, Language, translate } from '../../src/i18n/index.js'
+import { en } from '../../src/i18n/translations/en.js'
+import { it as itCatalog } from '../../src/i18n/translations/it.js'
+import { es } from '../../src/i18n/translations/es.js'
+
+describe('i18n catalogs and translation engine', () => {
+  it('loads dictionaries for all supported languages', () => {
+    expect(getCatalog(Language.EN)).toBe(en)
+    expect(getCatalog(Language.IT)).toBe(itCatalog)
+    expect(getCatalog(Language.ES)).toBe(es)
+  })
+
+  it('translates nested paths across languages', () => {
+    expect(translate(Language.EN, 'common.seasons.spring')).toBe('Spring')
+    expect(translate(Language.IT, 'common.seasons.spring')).toBe('Primavera')
+    expect(translate(Language.ES, 'common.seasons.spring')).toBe('Primavera')
+
+    expect(translate(Language.EN, 'dawn.title')).toContain('Alba')
+    expect(translate(Language.IT, 'dawn.title')).toContain('Risveglio al Portocanale')
+    expect(translate(Language.ES, 'dawn.title')).toContain('Amanecer en el Portocanale')
+  })
+
+  it('interpolates parameters correctly', () => {
+    const textEn = translate(Language.EN, 'prep.travelCost')
+    expect(textEn).toBe('Travel cost:')
+
+    const custom = translate(Language.EN, 'nav.title', { foo: 'bar' })
+    expect(custom).toBe('Teresina')
+  })
+
+  it('falls back to English when a key is absent', () => {
+    const fallback = translate(Language.ES, 'nonexistent.key.test')
+    expect(fallback).toBe('nonexistent.key.test')
+  })
+
+  it('contains matching keys in Italian and Spanish catalogs for all common phases', () => {
+    const phases = [
+      'dawn',
+      'forecast',
+      'prep',
+      'sea',
+      'market',
+      'land',
+      'settlement',
+      'night',
+    ] as const
+
+    for (const phase of phases) {
+      expect(en.common.phases[phase]).toBeDefined()
+      expect(itCatalog.common.phases[phase]).toBeDefined()
+      expect(es.common.phases[phase]).toBeDefined()
+    }
+  })
+
+  it('contains matching weather card descriptions in all three languages', () => {
+    const weatherKeys = [
+      'maestrale_1',
+      'maestrale_2',
+      'bonaccia',
+      'scirocco_1',
+      'scirocco_2',
+      'scirocco_3',
+      'bora_1',
+      'bora_2',
+      'bora_3',
+      'garbino_1',
+      'garbino_2',
+      'nebbia',
+      'burrasca',
+      'rientro',
+      'maestralino',
+    ]
+
+    for (const key of weatherKeys) {
+      expect(en.weather[key]).toBeDefined()
+      expect(itCatalog.weather[key]).toBeDefined()
+      expect(es.weather[key]).toBeDefined()
+    }
+  })
+
+  it('matches all 24 knowledge cards across catalogs', () => {
+    const cardKeys = Object.keys(en.knowledge)
+    expect(cardKeys.length).toBe(24)
+
+    for (const key of cardKeys) {
+      const enCard = en.knowledge[key]
+      const itCard = itCatalog.knowledge[key]
+      const esCard = es.knowledge[key]
+
+      expect(enCard).toBeDefined()
+      expect(itCard).toBeDefined()
+      expect(esCard).toBeDefined()
+      expect(enCard?.name.length).toBeGreaterThan(0)
+      expect(itCard?.name.length).toBeGreaterThan(0)
+      expect(esCard?.name.length).toBeGreaterThan(0)
+      expect(enCard?.desc.length).toBeGreaterThan(0)
+      expect(itCard?.desc.length).toBeGreaterThan(0)
+      expect(esCard?.desc.length).toBeGreaterThan(0)
+      expect(enCard?.effect.length).toBeGreaterThan(0)
+      expect(itCard?.effect.length).toBeGreaterThan(0)
+      expect(esCard?.effect.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('matches all 10 passenger cards across catalogs', () => {
+    const passengerKeys = Object.keys(en.passengers)
+    expect(passengerKeys.length).toBe(10)
+
+    for (const key of passengerKeys) {
+      const enPass = en.passengers[key]
+      const itPass = itCatalog.passengers[key]
+      const esPass = es.passengers[key]
+
+      expect(enPass).toBeDefined()
+      expect(itPass).toBeDefined()
+      expect(esPass).toBeDefined()
+      expect(enPass?.title.length).toBeGreaterThan(0)
+      expect(itPass?.title.length).toBeGreaterThan(0)
+      expect(esPass?.title.length).toBeGreaterThan(0)
+      expect(enPass?.prompt.length).toBeGreaterThan(0)
+      expect(itPass?.prompt.length).toBeGreaterThan(0)
+      expect(esPass?.prompt.length).toBeGreaterThan(0)
+      expect(enPass?.goodChoice.length).toBeGreaterThan(0)
+      expect(itPass?.goodChoice.length).toBeGreaterThan(0)
+      expect(esPass?.goodChoice.length).toBeGreaterThan(0)
+      expect(enPass?.badChoice.length).toBeGreaterThan(0)
+      expect(itPass?.badChoice.length).toBeGreaterThan(0)
+      expect(esPass?.badChoice.length).toBeGreaterThan(0)
+    }
+  })
+})

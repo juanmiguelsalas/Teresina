@@ -1,36 +1,57 @@
 import { useEffect, useState } from 'react'
 import { useDensity, useTheme } from './theme.js'
+import { Language, useTranslation } from '../i18n/index.js'
 
 /**
  * The night-watch toggle: one button, three states, cycled.
- *
- * Quieter than the action pills by design (see `.theme-toggle` in
- * styles.css) — a watch changes, it is not a step the boat takes. The label
- * names the state rather than the action, so the button reads the same before
- * and after the click that put it there.
  */
-const LABEL: Record<'auto' | 'night' | 'day', string> = {
-  auto: 'watch — follow the sky',
-  night: 'watch — night',
-  day: 'watch — day',
-}
-
 export function ThemeToggle(): JSX.Element {
   const { choice, cycle } = useTheme()
+  const { strings } = useTranslation()
+
+  const labels: Record<'auto' | 'night' | 'day', string> = {
+    auto: strings.nav.themeAuto,
+    night: strings.nav.themeNight,
+    day: strings.nav.themeDay,
+  }
+
   return (
     <button type="button" className="theme-toggle" onClick={cycle}>
-      {LABEL[choice]}
+      {labels[choice]}
     </button>
   )
 }
 
 /**
- * §12.4's dyslexia-friendly option, as a real toggle (phase 8): Kalam — the
- * interface's handwriting voice — steps aside for the body face. Persisted
- * like the watch; the stylesheet's [data-dyslexia] token override does the
- * rest, so no component knows it exists.
+ * Language switch button cycling English -> Italiano -> Español.
+ */
+export function LanguageToggle(): JSX.Element {
+  const { lang, setLanguage, strings } = useTranslation()
+
+  const cycleLang = (): void => {
+    if (lang === Language.EN) {
+      setLanguage(Language.IT)
+      return
+    }
+    if (lang === Language.IT) {
+      setLanguage(Language.ES)
+      return
+    }
+    setLanguage(Language.EN)
+  }
+
+  return (
+    <button type="button" className="theme-toggle" onClick={cycleLang} title="Switch language">
+      {strings.nav.languageName}
+    </button>
+  )
+}
+
+/**
+ * Dyslexia-friendly toggle with localization.
  */
 export function DyslexiaToggle(): JSX.Element {
+  const { strings } = useTranslation()
   const [on, setOn] = useState<boolean>(() => {
     try {
       return document.documentElement.hasAttribute('data-dyslexia')
@@ -59,14 +80,16 @@ export function DyslexiaToggle(): JSX.Element {
       aria-pressed={on}
       onClick={() => setOn((v) => !v)}
     >
-      dyslexia-friendly text {on ? 'on' : 'off'}
+      {on ? strings.nav.dyslexiaOn : strings.nav.dyslexiaOff}
     </button>
   )
 }
 
-/** §12.4-adjacent: comfortable or compact spacing for long lab sessions. */
+/** Spacing density toggle with localization. */
 export function DensityToggle(): JSX.Element {
   const { density, toggle } = useDensity()
+  const { strings } = useTranslation()
+
   return (
     <button
       type="button"
@@ -74,15 +97,16 @@ export function DensityToggle(): JSX.Element {
       aria-pressed={density === 'compact'}
       onClick={toggle}
     >
-      density — {density}
+      {density === 'compact' ? strings.nav.densityCompact : strings.nav.densityComfortable}
     </button>
   )
 }
 
-/** The bar the pages mount: the three interface settings, in one place. */
+/** The bar the pages mount: interface settings and language. */
 export function SettingsToggles(): JSX.Element {
   return (
     <div className="toggles">
+      <LanguageToggle />
       <ThemeToggle />
       <DyslexiaToggle />
       <DensityToggle />

@@ -23,6 +23,7 @@ import {
 import type { SaleResult } from '../core/market.js'
 import type { BuyerId, EmittedEvent, Wind } from '../core/types.js'
 import { BankSparks, TensionGauge, WindRose } from './Instruments.js'
+import { useTranslation } from '../i18n/index.js'
 
 /** §5.2.1's wind names, written out. The core stores a direction, not a name. */
 const WIND_NAME: Record<string, string> = {
@@ -171,10 +172,13 @@ export function DeckStrip({ lab }: { lab: LabState }): JSX.Element {
 
 function CardFace({ id, compact = false }: { id: string; compact?: boolean }): JSX.Element {
   const c = cardView(id)
+  const { strings } = useTranslation()
+  const weatherText = strings.weather[id] ?? c.text
+
   return (
     <div className={['card-face', compact ? 'card-face-compact' : ''].filter(Boolean).join(' ')}>
       <span className="card-id">{c.id}</span>
-      <span className="card-text">{c.text}</span>
+      <span className="card-text">{weatherText}</span>
       <span className="card-numbers">
         {c.wind
           ? `${WIND_NAME[c.wind] ?? c.wind}${c.strength ? ` ${c.strength}` : ''}`

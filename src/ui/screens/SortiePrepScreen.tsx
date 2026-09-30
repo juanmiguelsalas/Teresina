@@ -3,60 +3,36 @@
  *
  * Configures the day's voyage: zone selection with distance/time budget,
  * crew assignment, pair trawling with Tonino, and provisioning.
- */
-
-import { useState } from 'react'
+ */ import { useState } from 'react'
 import { AlertTriangle, ArrowLeft, Navigation } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
+import { useTranslation } from '../../i18n/index.js'
 
-interface ZoneMeta {
+interface ZoneMetaConfig {
   id: ZoneId
-  name: string
   distance: number
   roundTripBlocks: number
-  description: string
-  richness: string
 }
 
-const ZONES_META: ZoneMeta[] = [
-  {
-    id: 'sotto_costa',
-    name: 'Sotto Costa (Inshore)',
-    distance: 1,
-    roundTripBlocks: 2,
-    description: '1 nautical unit offshore. Safe return in almost any wind.',
-    richness: 'Modest sole, mullets and mackerels.',
-  },
-  {
-    id: 'mezzo',
-    name: 'Mezzo (Mid-water)',
-    distance: 2,
-    roundTripBlocks: 4,
-    description: '2 units offshore. Balanced return, but garbino can cost 4 blocks.',
-    richness: 'Rich seabass, turbot, and schools of sardines.',
-  },
-  {
-    id: 'largo',
-    name: 'Largo (Offshore Deep)',
-    distance: 3,
-    roundTripBlocks: 6,
-    description: '3 units offshore. Heavy crossing; severe risk of night stranding.',
-    richness: 'Highest value catches and full hold hauls.',
-  },
+const ZONES_CONFIG: ZoneMetaConfig[] = [
+  { id: 'sotto_costa', distance: 1, roundTripBlocks: 2 },
+  { id: 'mezzo', distance: 2, roundTripBlocks: 4 },
+  { id: 'largo', distance: 3, roundTripBlocks: 6 },
 ]
 
 export function SortiePrepScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const prepSortie = useGameStore((s) => s.prepSortie)
+  const { strings } = useTranslation()
 
   const [selectedZone, setSelectedZone] = useState<ZoneId>('sotto_costa')
   const [paired, setPaired] = useState<boolean>(false)
   const [provisions, setProvisions] = useState<'standard' | 'short'>('standard')
 
-  const currentZoneMeta = ZONES_META.find((z) => z.id === selectedZone) ?? ZONES_META[0]!
+  const currentZoneConfig = ZONES_CONFIG.find((z) => z.id === selectedZone) ?? ZONES_CONFIG[0]!
   const availableBlocks = 8
-  const fishingBlocks = Math.max(0, availableBlocks - currentZoneMeta.roundTripBlocks)
+  const fishingBlocks = Math.max(0, availableBlocks - currentZoneConfig.roundTripBlocks)
 
   const handleCastOff = (): void => {
     const crew: CharacterId[] = paired ? ['bepi', 'nina', 'tonino'] : ['bepi', 'nina']
@@ -82,8 +58,8 @@ export function SortiePrepScreen(): JSX.Element {
         style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}
       >
         <div>
-          <h2>Preparativi — Outbound Sortie Prep</h2>
-          <p className="hint">Calculate your day's budget before untying from the quay.</p>
+          <h2>{strings.prep.title}</h2>
+          <p className="hint">{strings.prep.subtitle}</p>
         </div>
         <button
           type="button"
@@ -92,12 +68,13 @@ export function SortiePrepScreen(): JSX.Element {
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Back to Dawn
+          {strings.prep.backToDawn}
         </button>
       </div>
 
       <div style={{ marginBottom: '1.5rem' }}>
-        <h3>1. Select Fishing Grounds</h3>
+        <h3>{strings.prep.step1Title}</h3>
+
         <div
           className="grid"
           style={{
@@ -106,8 +83,11 @@ export function SortiePrepScreen(): JSX.Element {
             marginTop: '0.75rem',
           }}
         >
-          {ZONES_META.map((zone) => {
+          {ZONES_CONFIG.map((zone) => {
             const isSelected = zone.id === selectedZone
+            const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
+            const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
+
             return (
               <div
                 key={zone.id}
@@ -131,13 +111,19 @@ export function SortiePrepScreen(): JSX.Element {
                   className="flex"
                   style={{ justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                  <strong>{zone.name}</strong>
+                  <strong>{localizedZone?.name ?? zone.id}</strong>
                   <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
-                    {zone.distance} unit{zone.distance > 1 ? 's' : ''}
+                    {zone.distance} {unitLabel}
                   </span>
                 </div>
-                <p style={{ fontSize: 'var(--text-xs)', marginTop: '0.5rem', color: 'var(--ink)' }}>
-                  {zone.description}
+                <p
+                  style={{
+                    fontSize: 'var(--text-xs)',
+                    marginTop: '0.5rem',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  {localizedZone?.desc ?? ''}
                 </p>
                 <p
                   style={{
@@ -146,10 +132,13 @@ export function SortiePrepScreen(): JSX.Element {
                     marginTop: '0.25rem',
                   }}
                 >
-                  {zone.richness}
+                  {localizedZone?.richness ?? ''}
                 </p>
                 <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
-                  Travel cost: <strong>{zone.roundTripBlocks} blocks</strong> round-trip
+                  {strings.prep.travelCost}{' '}
+                  <strong>
+                    {zone.roundTripBlocks} {strings.common.blocks}
+                  </strong>
                 </div>
               </div>
             )
@@ -161,11 +150,15 @@ export function SortiePrepScreen(): JSX.Element {
         className="panel-surface"
         style={{ padding: '1rem', borderRadius: 'var(--radius-panel)', marginBottom: '1.5rem' }}
       >
-        <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>Day Timeline Budget (§5.1)</h4>
+        <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.prep.timelineTitle}</h4>
         <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-          Day length: <strong>8 blocks (04:00 – 20:00)</strong>. Travel uses{' '}
-          {currentZoneMeta.roundTripBlocks} blocks, leaving <strong>{fishingBlocks} blocks</strong>{' '}
-          for hauling nets.
+          {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
+          {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
+          {strings.prep.leavingFishing}{' '}
+          <strong>
+            {fishingBlocks} {strings.common.blocks}
+          </strong>
+          .
         </p>
         {selectedZone === 'largo' && (
           <p
@@ -180,13 +173,13 @@ export function SortiePrepScreen(): JSX.Element {
             }}
           >
             <AlertTriangle size={15} aria-hidden="true" />
-            Warning: An offshore squall or adverse wind may force night at sea.
+            {strings.prep.largoWarning}
           </p>
         )}
       </div>
 
       <div style={{ marginBottom: '1.5rem' }}>
-        <h3>2. Crew & Provisions</h3>
+        <h3>{strings.prep.step2Title}</h3>
         <div className="flex" style={{ gap: '2rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
           <div>
             <label
@@ -199,14 +192,13 @@ export function SortiePrepScreen(): JSX.Element {
                 onChange={(e) => setPaired(e.target.checked)}
               />
               <span>
-                <strong>Pair fish with Tonino (Assunta)</strong> (+3 catch draw, shared hold,
-                stamina buffer)
+                <strong>{strings.prep.pairFishingTitle}</strong>
               </span>
             </label>
           </div>
 
           <div>
-            <span style={{ marginRight: '0.75rem' }}>Provisions:</span>
+            <span style={{ marginRight: '0.75rem' }}>{strings.prep.provisionsTitle}</span>
             <label style={{ marginRight: '1rem', cursor: 'pointer' }}>
               <input
                 type="radio"
@@ -214,7 +206,7 @@ export function SortiePrepScreen(): JSX.Element {
                 checked={provisions === 'standard'}
                 onChange={() => setProvisions('standard')}
               />{' '}
-              Standard
+              {strings.prep.provisionsStandard}
             </label>
             <label style={{ cursor: 'pointer' }}>
               <input
@@ -223,7 +215,7 @@ export function SortiePrepScreen(): JSX.Element {
                 checked={provisions === 'short'}
                 onChange={() => setProvisions('short')}
               />{' '}
-              Short rations (saves coins, lower stamina)
+              {strings.prep.provisionsShort}
             </label>
           </div>
         </div>
@@ -243,7 +235,7 @@ export function SortiePrepScreen(): JSX.Element {
           }}
         >
           <Navigation size={18} aria-hidden="true" />
-          Cast Off (Partenza)
+          {strings.prep.castOff}
         </button>
       </div>
     </section>

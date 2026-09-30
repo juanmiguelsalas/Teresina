@@ -8,15 +8,18 @@
 import { BookOpen, Coins, Compass, FlaskConical, HardDrive, LifeBuoy } from 'lucide-react'
 import { AppTab, DrawerVisibility, useGameStore } from '../../app/store.js'
 import { SettingsToggles } from '../ThemeToggle.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function HeaderBar(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const setLogbook = useGameStore((s) => s.setLogbook)
   const setSaveModal = useGameStore((s) => s.setSaveModal)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const { strings } = useTranslation()
 
   const { year, season, day } = game.date
   const activeEra = game.era.toUpperCase()
+  const seasonName = strings.common.seasons[season] ?? season
   const conditionAverage = Math.round(
     (game.boat.condition.hull +
       game.boat.condition.rigging +
@@ -50,38 +53,38 @@ export function HeaderBar(): JSX.Element {
       >
         <div className="flex" style={{ alignItems: 'center', gap: '1rem' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Teresina</h1>
+            <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>{strings.nav.title}</h1>
             <span className="chip" style={{ fontSize: 'var(--text-xs)' }}>
-              {activeEra} · {year} · {season} day {day}
+              {activeEra} · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
             </span>
           </div>
 
           <div className="flex" style={{ gap: '1.25rem', alignItems: 'center' }}>
             <span
-              title="Family cash in hand"
+              title={strings.nav.cashTooltip}
               className="flex"
               style={{ alignItems: 'center', gap: '0.35rem' }}
             >
               <Coins size={16} color="var(--ochre)" aria-hidden="true" />
-              <strong>{game.cash}</strong> coins
+              <strong>{game.cash}</strong> {strings.common.coins}
             </span>
 
             <span
-              title="Outstanding promissory notes"
+              title={strings.nav.notesTooltip}
               className="flex"
               style={{ alignItems: 'center', gap: '0.35rem' }}
             >
               <Compass size={16} color="var(--terracotta)" aria-hidden="true" />
-              <strong>{game.notes.length}</strong> cambiali
+              <strong>{game.notes.length}</strong> {strings.common.cambiali}
             </span>
 
             <span
-              title="Average vessel condition"
+              title={strings.nav.boatTooltip}
               className="flex"
               style={{ alignItems: 'center', gap: '0.35rem' }}
             >
               <LifeBuoy size={16} color="var(--sea-green)" aria-hidden="true" />
-              <strong>{conditionAverage}%</strong> boat
+              <strong>{conditionAverage}%</strong> {strings.common.boat}
             </span>
           </div>
         </div>
@@ -91,29 +94,29 @@ export function HeaderBar(): JSX.Element {
             type="button"
             className="btn"
             onClick={handleOpenSave}
-            title="Save / Load slots"
+            title={strings.nav.openSave}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <HardDrive size={15} aria-hidden="true" />
-            Save
+            {strings.common.save}
           </button>
 
           <button
             type="button"
             className="btn"
             onClick={handleOpenLogbook}
-            title="Open ship logbook (L)"
+            title={strings.nav.openLogbook}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <BookOpen size={15} aria-hidden="true" />
-            Logbook
+            {strings.logbook.title}
           </button>
 
           <button
             type="button"
             className="btn"
             onClick={handleOpenLab}
-            title="Switch to M1 debug sortie lab"
+            title={strings.nav.switchLab}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <FlaskConical size={15} aria-hidden="true" />

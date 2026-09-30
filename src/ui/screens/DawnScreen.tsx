@@ -9,12 +9,14 @@ import { CloudSun, EyeOff, Home, Ship } from 'lucide-react'
 import { DayChoice, useGameStore } from '../../app/store.js'
 import { cardView } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const forecast = useGameStore((s) => s.forecast)
   const context = useGameStore((s) => s.context)
   const decideDay = useGameStore((s) => s.decideDay)
+  const { strings } = useTranslation()
 
   const handleSea = (): void => {
     decideDay(DayChoice.Sea)
@@ -24,6 +26,8 @@ export function DawnScreen(): JSX.Element {
     decideDay(DayChoice.Land)
   }
 
+  const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
+
   return (
     <section className="panel">
       <div
@@ -31,13 +35,12 @@ export function DawnScreen(): JSX.Element {
         style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}
       >
         <div>
-          <h2>Alba — Dawn at the Portocanale</h2>
-          <p className="hint">
-            The morning bell sounds from the parish. Read the wind before committing the hull.
-          </p>
+          <h2>{strings.dawn.title}</h2>
+          <p className="hint">{strings.dawn.subtitle}</p>
         </div>
         <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
-          Season: <strong>{game.date.season}</strong> (Day {game.date.day})
+          {strings.dawn.seasonBadge} <strong>{seasonName}</strong> ({strings.common.day}{' '}
+          {game.date.day})
         </span>
       </div>
 
@@ -64,11 +67,9 @@ export function DawnScreen(): JSX.Element {
       <div style={{ marginBottom: '1.5rem' }}>
         <h3>
           <CloudSun size={18} style={{ verticalAlign: 'middle', marginRight: '0.4rem' }} />
-          Weather Forecast
+          {strings.dawn.weatherForecast}
         </h3>
-        <p className="hint">
-          Two cards revealed from dawn observations. The third remains unseen beneath the horizon.
-        </p>
+        <p className="hint">{strings.dawn.forecastHint}</p>
 
         <div
           className="cards-strip flex"
@@ -101,13 +102,14 @@ export function DawnScreen(): JSX.Element {
                       color: 'var(--ink-soft)',
                     }}
                   >
-                    Unrevealed
+                    {strings.dawn.unrevealed}
                   </span>
                 </div>
               )
             }
 
             const info = cardView(cardId)
+            const weatherText = strings.weather[cardId] ?? info.text
 
             return (
               <div
@@ -134,13 +136,13 @@ export function DawnScreen(): JSX.Element {
                       className="chip"
                       style={{ padding: '0.1rem 0.3rem', fontSize: 'var(--text-2xs)' }}
                     >
-                      str {info.strength}
+                      {strings.dawn.str} {info.strength}
                     </span>
                   </div>
-                  <p style={{ fontSize: 'var(--text-xs)', marginTop: '0.5rem' }}>{info.text}</p>
+                  <p style={{ fontSize: 'var(--text-xs)', marginTop: '0.5rem' }}>{weatherText}</p>
                 </div>
                 <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
-                  Tension: {info.tension >= 0 ? `+${info.tension}` : info.tension}
+                  {strings.dawn.tension} {info.tension >= 0 ? `+${info.tension}` : info.tension}
                 </div>
               </div>
             )
@@ -157,7 +159,7 @@ export function DawnScreen(): JSX.Element {
             borderRadius: 'var(--radius-panel)',
           }}
         >
-          <h4 style={{ margin: 0, marginBottom: '0.25rem' }}>Fleet Signal (§5.6.3)</h4>
+          <h4 style={{ margin: 0, marginBottom: '0.25rem' }}>{strings.dawn.fleetSignal}</h4>
           <p style={{ margin: 0, fontStyle: 'italic', fontSize: 'var(--text-sm)' }}>
             "{context.fleet.signal.text}"
           </p>
@@ -165,8 +167,8 @@ export function DawnScreen(): JSX.Element {
       )}
 
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: '1.25rem' }}>
-        <h3>Today's Order</h3>
-        <p className="hint">Make your morning decision:</p>
+        <h3>{strings.dawn.todaysOrder}</h3>
+        <p className="hint">{strings.dawn.orderHint}</p>
         <div className="flex" style={{ gap: '1rem', marginTop: '0.75rem' }}>
           <button
             type="button"
@@ -181,7 +183,7 @@ export function DawnScreen(): JSX.Element {
             }}
           >
             <Ship size={18} aria-hidden="true" />
-            Go to Sea (Sortie)
+            {strings.dawn.goToSea}
           </button>
 
           <button
@@ -197,7 +199,7 @@ export function DawnScreen(): JSX.Element {
             }}
           >
             <Home size={18} aria-hidden="true" />
-            Stay Ashore (Village)
+            {strings.dawn.stayAshore}
           </button>
         </div>
       </div>

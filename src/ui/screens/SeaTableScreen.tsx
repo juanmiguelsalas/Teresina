@@ -14,11 +14,13 @@ import { blockClock, isNight } from '../lab.js'
 import { SPECIES } from '../../core/sea/catch.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
+import { Language, useTranslation } from '../../i18n/index.js'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const stepSea = useGameStore((s) => s.stepSea)
   const emitted = useGameStore((s) => s.emitted)
+  const { lang, strings } = useTranslation()
 
   const sortie = game.sortie
   const [selectedKeeps, setSelectedKeeps] = useState<string[]>([])
@@ -26,7 +28,7 @@ export function SeaTableScreen(): JSX.Element {
   if (!sortie) {
     return (
       <section className="panel">
-        <p>No active sortie in progress.</p>
+        <p>{strings.sea.noActiveSortie}</p>
       </section>
     )
   }
@@ -100,27 +102,32 @@ export function SeaTableScreen(): JSX.Element {
         >
           <div>
             <h2 style={{ margin: 0 }}>
-              Sortie:{' '}
-              <strong style={{ textTransform: 'capitalize' }}>
-                {sortie.zone.replace('_', ' ')}
+              {strings.sea.sortieTitle}{' '}
+              <strong>
+                {strings.prep.zones[sortie.zone as keyof typeof strings.prep.zones]?.name ??
+                  sortie.zone.replace('_', ' ')}
               </strong>
             </h2>
             <span className="hint">
-              Distance to port: {sortie.distanceLeft} unit{sortie.distanceLeft > 1 ? 's' : ''} ·{' '}
-              {sortie.phase.toUpperCase()}
+              {strings.sea.distanceToPort} {sortie.distanceLeft}{' '}
+              {sortie.distanceLeft > 1 ? strings.common.units : strings.common.unit} ·{' '}
+              {(
+                strings.common.phases[sortie.phase as keyof typeof strings.common.phases] ??
+                sortie.phase
+              ).toUpperCase()}
             </span>
           </div>
 
           <div className="flex" style={{ gap: '1rem', alignItems: 'center' }}>
             <div title="Crew stamina">
-              Stamina: <strong>{sortie.stamina}</strong>
+              {strings.sea.staminaLabel} <strong>{sortie.stamina}</strong>
             </div>
             <div title="Hold crates loaded">
-              Hold:{' '}
+              {strings.sea.holdLabel}{' '}
               <strong>
                 {holdCount} / {holdMax}
               </strong>{' '}
-              crates
+              {strings.common.crates}
             </div>
           </div>
         </div>
@@ -169,7 +176,7 @@ export function SeaTableScreen(): JSX.Element {
           className="panel flex"
           style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
         >
-          <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>Wind & Weather</h4>
+          <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.sea.windAndWeather}</h4>
           <WindRose wind={currentWind} />
           <p style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: 'var(--text-xs)' }}>
             <strong>{currentWind.direction.toUpperCase()}</strong> strength {currentWind.strength}
@@ -188,7 +195,7 @@ export function SeaTableScreen(): JSX.Element {
               marginBottom: '0.5rem',
             }}
           >
-            <h4 style={{ margin: 0 }}>Sea Tension</h4>
+            <h4 style={{ margin: 0 }}>{strings.sea.seaTension}</h4>
             <span
               className="chip"
               style={{
@@ -196,12 +203,12 @@ export function SeaTableScreen(): JSX.Element {
                 fontWeight: 600,
               }}
             >
-              {sortie.tension} / 10 {sortie.tension >= 10 ? '— STORM' : ''}
+              {sortie.tension} / 10 {sortie.tension >= 10 ? `— ${strings.sea.stormWarning}` : ''}
             </span>
           </div>
           <TensionGauge tension={sortie.tension} />
           <p className="hint" style={{ marginTop: '0.5rem', marginBottom: 0 }}>
-            Tension builds with squalls and adverse seas. 7 is hazardous; 10 triggers a storm.
+            {strings.sea.tensionHint}
           </p>
         </section>
       </div>
@@ -219,10 +226,9 @@ export function SeaTableScreen(): JSX.Element {
               }}
             >
               <div>
-                <h3 style={{ margin: 0 }}>Net Haul Triage (§5.4)</h3>
+                <h3 style={{ margin: 0 }}>{strings.sea.triageTitle}</h3>
                 <p className="hint" style={{ margin: 0 }}>
-                  Select the crates you wish to keep in your hold. Released small fish help preserve
-                  the banks.
+                  {strings.sea.triageHint}
                 </p>
               </div>
               <button
@@ -232,7 +238,7 @@ export function SeaTableScreen(): JSX.Element {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
               >
                 <ArrowDownCircle size={16} aria-hidden="true" />
-                Stow Selected in Hold
+                {strings.sea.stowSelected}
               </button>
             </div>
 
@@ -260,7 +266,7 @@ export function SeaTableScreen(): JSX.Element {
                         className="hint"
                         style={{ margin: 0, marginTop: '0.25rem', fontSize: 'var(--text-xs)' }}
                       >
-                        Debris or event hauled in net.
+                        {strings.sea.specialCardDebris}
                       </p>
                     </div>
                   )
@@ -268,6 +274,16 @@ export function SeaTableScreen(): JSX.Element {
 
                 const speciesInfo = SPECIES[card.id]
                 const isSelected = selectedKeeps.includes(cardId)
+                let speciesDisplayName: string = card.id
+                if (speciesInfo) {
+                  if (lang === Language.IT) {
+                    speciesDisplayName = speciesInfo.nameIt
+                  } else if (lang === Language.ES) {
+                    speciesDisplayName = strings.species[card.id]?.name ?? speciesInfo.nameIt
+                  } else {
+                    speciesDisplayName = `${speciesInfo.nameIt} (${speciesInfo.nameEn})`
+                  }
+                }
 
                 return (
                   <div
@@ -292,11 +308,9 @@ export function SeaTableScreen(): JSX.Element {
                       className="flex"
                       style={{ justifyContent: 'space-between', alignItems: 'center' }}
                     >
-                      <strong>
-                        {speciesInfo ? `${speciesInfo.nameIt} (${speciesInfo.nameEn})` : card.id}
-                      </strong>
+                      <strong>{speciesDisplayName}</strong>
                       <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
-                        Size: {card.size}
+                        {strings.sea.sizeLabel} {card.size}
                       </span>
                     </div>
                     <p
@@ -306,7 +320,7 @@ export function SeaTableScreen(): JSX.Element {
                         color: 'var(--ink-soft)',
                       }}
                     >
-                      Ground: {card.bank}
+                      {strings.sea.groundLabel} {card.bank}
                     </p>
                     <div
                       className="flex"
@@ -317,7 +331,7 @@ export function SeaTableScreen(): JSX.Element {
                       }}
                     >
                       <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
-                        {isSelected ? '✓ Keep' : '✗ Release'}
+                        {isSelected ? strings.sea.keepLabel : strings.sea.releaseLabel}
                       </span>
                     </div>
                   </div>
@@ -327,10 +341,8 @@ export function SeaTableScreen(): JSX.Element {
           </div>
         ) : (
           <div>
-            <h3>Vessel Actions</h3>
-            <p className="hint">
-              Choose your next nautical action. Every action consumes time blocks.
-            </p>
+            <h3>{strings.sea.vesselActions}</h3>
+            <p className="hint">{strings.sea.vesselActionsHint}</p>
 
             <div className="flex" style={{ gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
               <button
@@ -346,7 +358,7 @@ export function SeaTableScreen(): JSX.Element {
                 }}
               >
                 <Fish size={18} aria-hidden="true" />
-                Haul Nets (1 block)
+                {strings.sea.haulNets}
               </button>
 
               <button
@@ -361,7 +373,8 @@ export function SeaTableScreen(): JSX.Element {
                 }}
               >
                 <Navigation size={18} aria-hidden="true" />
-                Return to Port ({sortie.distanceLeft} block{sortie.distanceLeft > 1 ? 's' : ''})
+                {strings.sea.returnToPort} ({sortie.distanceLeft}{' '}
+                {sortie.distanceLeft > 1 ? strings.common.blocks : strings.common.block})
               </button>
 
               {isStorm && (
@@ -378,7 +391,7 @@ export function SeaTableScreen(): JSX.Element {
                   }}
                 >
                   <AlertOctagon size={18} aria-hidden="true" />
-                  Lighten Hold (Emergency)
+                  {strings.sea.lightenHold}
                 </button>
               )}
             </div>
@@ -397,7 +410,7 @@ export function SeaTableScreen(): JSX.Element {
               color: 'var(--ink-soft)',
             }}
           >
-            Logbook Ticker
+            {strings.sea.logbookTicker}
           </h4>
           <div className="flex" style={{ flexDirection: 'column', gap: '0.25rem' }}>
             {emitted.slice(-6).map((e, idx) => (

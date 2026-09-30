@@ -7,24 +7,25 @@
 
 import { Moon, Sparkles } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const finishDay = useGameStore((s) => s.finishDay)
+  const { strings } = useTranslation()
 
   const handleNextDay = (): void => {
     finishDay()
   }
 
+  const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
+
   return (
     <section className="panel" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
       <div style={{ maxWidth: '28rem', margin: '0 auto' }}>
         <Moon size={40} color="var(--ochre)" style={{ marginBottom: '1rem' }} aria-hidden="true" />
-        <h2>Notte al Porto</h2>
-        <p className="hint">
-          The moorings hold steady in the canal. The crew sleeps, the oil lamp is extinguished, and
-          the ledger rests.
-        </p>
+        <h2>{strings.night.title}</h2>
+        <p className="hint">{strings.night.subtitle}</p>
 
         <div
           className="panel-surface"
@@ -36,17 +37,19 @@ export function NightScreen(): JSX.Element {
           }}
         >
           <div className="flex" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span>Treasury at nightfall:</span>
-            <strong>{game.cash} coins</strong>
+            <span>{strings.night.treasuryNightfall}</span>
+            <strong>
+              {game.cash} {strings.common.coins}
+            </strong>
           </div>
           <div className="flex" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span>Household morale:</span>
+            <span>{strings.night.householdMorale}</span>
             <strong>{game.family.morale} / 100</strong>
           </div>
           <div className="flex" style={{ justifyContent: 'space-between' }}>
-            <span>Current date:</span>
+            <span>{strings.night.currentDate}</span>
             <span>
-              {game.date.season} Day {game.date.day}, {game.date.year}
+              {seasonName} {strings.common.day} {game.date.day}, {game.date.year}
             </span>
           </div>
         </div>
@@ -64,7 +67,7 @@ export function NightScreen(): JSX.Element {
           }}
         >
           <Sparkles size={18} aria-hidden="true" />
-          Sleep until Next Dawn
+          {strings.night.sleepBtn}
         </button>
       </div>
     </section>

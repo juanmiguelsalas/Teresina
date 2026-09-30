@@ -22,6 +22,7 @@ import type {
   Season,
   ZoneId,
 } from '../core/types.js'
+import { Language } from '../i18n/types.js'
 import { defaultStorageDriver } from './save/driver.js'
 import { deleteSlot, listAllSlots, loadFromSlot, saveToSlot } from './save/manager.js'
 import type { SaveMetadata, SaveSlotId } from './save/types.js'
@@ -64,6 +65,7 @@ export interface GameStoreState {
   saveModalOpen: boolean
   activeTab: AppTab
   actionsSinceDawn: Action[]
+  language: Language
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -75,6 +77,7 @@ export interface GameStoreState {
   setLogbook: (visibility: DrawerVisibility) => void
   setSaveModal: (visibility: DrawerVisibility) => void
   setActiveTab: (tab: AppTab) => void
+  setLanguage: (lang: Language) => void
   saveGame: (slotId: SaveSlotId, name: string) => void
   loadGame: (slotId: SaveSlotId) => boolean
   deleteSave: (slotId: SaveSlotId) => void
@@ -118,6 +121,18 @@ function daysInSeason(season: Season): number {
   return season === 'winter' ? WINTER_DAYS : DAYS_PER_SEASON
 }
 
+function getInitialLanguage(): Language {
+  try {
+    const saved = localStorage.getItem('teresina-language')
+    if (saved === Language.IT || saved === Language.ES || saved === Language.EN) {
+      return saved
+    }
+  } catch {
+    // Local storage unavailable
+  }
+  return Language.EN
+}
+
 export const useGameStore = create<GameStoreState>((set, get) => {
   const initialGame = createCampaignState({
     seed: DEFAULT_SEED,
@@ -139,6 +154,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     saveModalOpen: false,
     activeTab: AppTab.Title,
     actionsSinceDawn: [],
+    language: getInitialLanguage(),
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
@@ -366,6 +382,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setActiveTab: (tab: AppTab): void => {
       set({ activeTab: tab })
+    },
+
+    setLanguage: (lang: Language): void => {
+      try {
+        localStorage.setItem('teresina-language', lang)
+      } catch {
+        // Local storage unavailable
+      }
+      set({ language: lang })
     },
 
     saveGame: (slotId: SaveSlotId, name: string): void => {

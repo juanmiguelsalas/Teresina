@@ -11,6 +11,7 @@ import { DrawerVisibility, useGameStore } from '../../app/store.js'
 import { defaultStorageDriver } from '../../app/save/driver.js'
 import { exportSaveJson, importSaveJson } from '../../app/save/manager.js'
 import type { SaveSlotId } from '../../app/save/types.js'
+import { useTranslation } from '../../i18n/index.js'
 
 const MANUAL_SLOTS: Array<{ id: SaveSlotId; label: string }> = [
   { id: 'slot_1', label: 'Slot 1' },
@@ -26,6 +27,7 @@ export function SaveModal(): JSX.Element | null {
   const deleteSave = useGameStore((s) => s.deleteSave)
   const getSlotMetas = useGameStore((s) => s.getSlotMetas)
   const returnToTitle = useGameStore((s) => s.returnToTitle)
+  const { strings } = useTranslation()
 
   const [importError, setImportError] = useState<string | null>(null)
   const [, setRefreshKey] = useState<number>(0)
@@ -136,13 +138,13 @@ export function SaveModal(): JSX.Element | null {
             }}
           >
             <HardDrive size={20} aria-hidden="true" />
-            Salvataggi — Save & Load
+            {strings.save.modalTitle}
           </h2>
           <button
             type="button"
             className="btn"
             onClick={handleClose}
-            aria-label="Close dialog"
+            aria-label={strings.common.close}
             style={{ padding: '0.25rem 0.5rem' }}
           >
             <X size={16} aria-hidden="true" />
@@ -200,16 +202,19 @@ export function SaveModal(): JSX.Element | null {
                     style={{ margin: '0.5rem 0', fontSize: 'var(--text-xs)', color: 'var(--ink)' }}
                   >
                     <p style={{ margin: 0 }}>
-                      Era: <strong>{meta.era.toUpperCase()}</strong> · Year {meta.year} ·{' '}
-                      {meta.season} day {meta.day}
+                      {strings.common.phase}: <strong>{meta.era.toUpperCase()}</strong> ·{' '}
+                      {strings.common.year} {meta.year} ·{' '}
+                      {strings.common.seasons[meta.season] ?? meta.season}{' '}
+                      {strings.common.day.toLowerCase()} {meta.day}
                     </p>
                     <p style={{ margin: '0.25rem 0 0' }}>
-                      Cash: {meta.cash} coins · Boat: {meta.boatHealth}% · Notes: {meta.notesCount}
+                      {strings.common.coins}: {meta.cash} · {strings.common.boat}: {meta.boatHealth}
+                      % · {strings.common.cambiali}: {meta.notesCount}
                     </p>
                   </div>
                 ) : (
                   <p className="hint" style={{ margin: '0.5rem 0', fontSize: 'var(--text-xs)' }}>
-                    Empty slot.
+                    {strings.save.emptySlot}
                   </p>
                 )}
 
@@ -223,7 +228,7 @@ export function SaveModal(): JSX.Element | null {
                     onClick={() => handleSave(id, label)}
                     style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
                   >
-                    Save to {label}
+                    {strings.save.saveBtn} ({label})
                   </button>
 
                   {meta && (
@@ -234,14 +239,14 @@ export function SaveModal(): JSX.Element | null {
                         onClick={() => handleLoad(id)}
                         style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
                       >
-                        Load
+                        {strings.save.loadBtn}
                       </button>
 
                       <button
                         type="button"
                         className="btn"
                         onClick={() => handleExport(id)}
-                        title="Download save JSON file"
+                        title={strings.save.exportBtn}
                         style={{
                           fontSize: 'var(--text-xs)',
                           padding: '0.35rem 0.75rem',
@@ -251,14 +256,18 @@ export function SaveModal(): JSX.Element | null {
                         }}
                       >
                         <Download size={13} aria-hidden="true" />
-                        Export
+                        {strings.save.exportBtn}
                       </button>
 
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => handleDelete(id)}
-                        title="Clear slot"
+                        onClick={() => {
+                          if (window.confirm(strings.save.confirmDelete)) {
+                            handleDelete(id)
+                          }
+                        }}
+                        title={strings.save.deleteBtn}
                         style={{
                           fontSize: 'var(--text-xs)',
                           padding: '0.35rem 0.5rem',
@@ -282,7 +291,7 @@ export function SaveModal(): JSX.Element | null {
                     }}
                   >
                     <Upload size={13} aria-hidden="true" />
-                    Import JSON
+                    {strings.save.importBtn}
                     <input
                       type="file"
                       accept=".json"
@@ -312,7 +321,7 @@ export function SaveModal(): JSX.Element | null {
             onClick={returnToTitle}
             style={{ color: 'var(--ink-soft)', fontSize: 'var(--text-xs)' }}
           >
-            Return to Title Screen
+            {strings.save.returnTitle}
           </button>
 
           <button
@@ -321,7 +330,7 @@ export function SaveModal(): JSX.Element | null {
             onClick={handleClose}
             style={{ fontSize: 'var(--text-xs)' }}
           >
-            Close
+            {strings.common.close}
           </button>
         </div>
       </div>

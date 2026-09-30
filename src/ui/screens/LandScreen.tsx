@@ -8,11 +8,13 @@
 import { useState } from 'react'
 import { Anchor, Hammer, Home, Sparkles } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function LandScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const finishDay = useGameStore((s) => s.finishDay)
   const [log, setLog] = useState<string[]>([])
+  const { strings } = useTranslation()
 
   const handleRest = (): void => {
     useGameStore.setState({
@@ -24,7 +26,7 @@ export function LandScreen(): JSX.Element {
         },
       },
     })
-    setLog((prev) => [...prev, 'Rest at home: family morale increased (+5).'])
+    setLog((prev) => [...prev, strings.land.restLog])
   }
 
   const handleMend = (): void => {
@@ -40,12 +42,14 @@ export function LandScreen(): JSX.Element {
         },
       },
     })
-    setLog((prev) => [...prev, 'Mend nets at Quay: gear condition improved (+15).'])
+    setLog((prev) => [...prev, strings.land.mendLog])
   }
 
   const handleComplete = (): void => {
     finishDay()
   }
+
+  const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
   return (
     <section className="panel">
@@ -54,16 +58,13 @@ export function LandScreen(): JSX.Element {
         style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}
       >
         <div>
-          <h2>Il Borgo — Ashore in Bellaria</h2>
-          <p className="hint">
-            The sails are furled. Spend the daylight hours resting, maintaining gear, and checking
-            with neighbors.
-          </p>
+          <h2>{strings.land.title}</h2>
+          <p className="hint">{strings.land.subtitle}</p>
         </div>
         <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
-          Day:{' '}
+          {strings.land.dayLabel}{' '}
           <strong>
-            {game.date.season} {game.date.day}
+            {seasonName} {game.date.day}
           </strong>
         </span>
       </div>
@@ -82,11 +83,10 @@ export function LandScreen(): JSX.Element {
         >
           <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <Home size={16} aria-hidden="true" />
-            Home (Casa)
+            {strings.land.homeTitle}
           </h4>
           <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
-            Rest by the hearth with the household. Strengthens family morale and resets crew
-            stamina.
+            {strings.land.homeDesc}
           </p>
           <button
             type="button"
@@ -94,7 +94,7 @@ export function LandScreen(): JSX.Element {
             onClick={handleRest}
             style={{ marginTop: '0.75rem', width: '100%' }}
           >
-            Rest at Home (+5 Morale)
+            {strings.land.homeBtn}
           </button>
         </div>
 
@@ -104,10 +104,10 @@ export function LandScreen(): JSX.Element {
         >
           <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <Anchor size={16} aria-hidden="true" />
-            Quay (Banchina)
+            {strings.land.quayTitle}
           </h4>
           <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
-            Spread the cotton nets along the stone quay to mend torn meshes and dry them in the sun.
+            {strings.land.quayDesc}
           </p>
           <button
             type="button"
@@ -115,7 +115,7 @@ export function LandScreen(): JSX.Element {
             onClick={handleMend}
             style={{ marginTop: '0.75rem', width: '100%' }}
           >
-            Mend Nets (+15 Gear)
+            {strings.land.quayBtn}
           </button>
         </div>
 
@@ -125,13 +125,14 @@ export function LandScreen(): JSX.Element {
         >
           <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <Hammer size={16} aria-hidden="true" />
-            Squero
+            {strings.land.squeroTitle}
           </h4>
           <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
-            Inspect the caulking, pitch, and timbers with the maestro d'ascia.
+            {strings.land.squeroDesc}
           </p>
           <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
-            Hull: {game.boat.condition.hull}% · Gear: {game.boat.condition.gear}%
+            {strings.land.hullLabel} {game.boat.condition.hull}% · {strings.land.gearLabel}{' '}
+            {game.boat.condition.gear}%
           </div>
         </div>
       </div>
@@ -146,7 +147,7 @@ export function LandScreen(): JSX.Element {
           }}
         >
           <h4 style={{ margin: 0, marginBottom: '0.35rem', fontSize: 'var(--text-xs)' }}>
-            Actions Performed Today
+            {strings.land.actionsLogTitle}
           </h4>
           {log.map((item, idx) => (
             <div key={idx} style={{ fontSize: 'var(--text-xs)', color: 'var(--ink)' }}>
@@ -170,7 +171,7 @@ export function LandScreen(): JSX.Element {
           }}
         >
           <Sparkles size={18} aria-hidden="true" />
-          End Land Day & Sleep
+          {strings.land.endDayBtn}
         </button>
       </div>
     </section>

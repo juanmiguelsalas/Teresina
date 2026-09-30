@@ -12,12 +12,14 @@ import { SettingsToggles } from '../ThemeToggle.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { EraId } from '../../core/types.js'
 import type { SaveSlotId } from '../../app/save/types.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function TitleScreen(): JSX.Element {
-  const initGame = useGameStore((s) => s.initGame)
+  const initGame = useGameStore((s) => s.game && s.initGame)
   const loadGame = useGameStore((s) => s.loadGame)
   const getSlotMetas = useGameStore((s) => s.getSlotMetas)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const { strings } = useTranslation()
 
   const [seedInput, setSeedInput] = useState<string>('teresina-1948')
   const [selectedEra, setSelectedEra] = useState<EraId>('e1')
@@ -70,7 +72,7 @@ export function TitleScreen(): JSX.Element {
 
         <h1 style={{ fontSize: 'var(--text-3xl)', margin: 0 }}>Teresina</h1>
         <p className="tagline" style={{ fontSize: 'var(--text-base)', margin: '0.75rem 0 1.5rem' }}>
-          Five owners. Fifty-five years. One boat that remembers all of them.
+          {strings.title.tagline}
         </p>
 
         <div className="flex" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -88,8 +90,8 @@ export function TitleScreen(): JSX.Element {
           >
             <Play size={18} aria-hidden="true" />
             {latestSave
-              ? `Continue (${latestSave.era.toUpperCase()} ${latestSave.year})`
-              : 'Start Game (1948)'}
+              ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
+              : strings.title.startGame}
           </button>
 
           <button
@@ -105,7 +107,7 @@ export function TitleScreen(): JSX.Element {
             }}
           >
             <Plus size={18} aria-hidden="true" />
-            New Lineage
+            {strings.title.newLineage}
           </button>
         </div>
 
@@ -120,13 +122,13 @@ export function TitleScreen(): JSX.Element {
               border: '1px solid var(--line)',
             }}
           >
-            <h3 style={{ margin: '0 0 0.75rem' }}>Configure New Voyage</h3>
+            <h3 style={{ margin: '0 0 0.75rem' }}>{strings.title.configureVoyage}</h3>
             <div className="flex" style={{ gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
               <div style={{ flex: 1, minWidth: '12rem' }}>
                 <label
                   style={{ fontSize: 'var(--text-xs)', display: 'block', marginBottom: '0.25rem' }}
                 >
-                  World Seed:
+                  {strings.title.worldSeed}
                 </label>
                 <input
                   type="text"
@@ -147,7 +149,7 @@ export function TitleScreen(): JSX.Element {
                 <label
                   style={{ fontSize: 'var(--text-xs)', display: 'block', marginBottom: '0.25rem' }}
                 >
-                  Opening Era:
+                  {strings.title.openingEra}
                 </label>
                 <select
                   value={selectedEra}
@@ -160,10 +162,10 @@ export function TitleScreen(): JSX.Element {
                     borderRadius: 'var(--radius-chip)',
                   }}
                 >
-                  <option value="e1">Era I — Vela (1948)</option>
-                  <option value="e2">Era II — Motore (1959)</option>
-                  <option value="e3">Era III — Hotel (1972)</option>
-                  <option value="e4">Era IV — Vongolara (1983)</option>
+                  <option value="e1">{strings.title.eras.e1}</option>
+                  <option value="e2">{strings.title.eras.e2}</option>
+                  <option value="e3">{strings.title.eras.e3}</option>
+                  <option value="e4">{strings.title.eras.e4}</option>
                 </select>
               </div>
             </div>
@@ -175,7 +177,7 @@ export function TitleScreen(): JSX.Element {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
             >
               <Ship size={16} aria-hidden="true" />
-              Launch Lineage
+              {strings.title.launchLineage}
             </button>
           </div>
         )}
@@ -184,7 +186,7 @@ export function TitleScreen(): JSX.Element {
       {/* Saved Lineages */}
       {metas.length > 0 && (
         <section className="panel" style={{ marginBottom: '1.5rem' }}>
-          <h3>Saved Lineages</h3>
+          <h3>{strings.title.savedLineages}</h3>
           <div
             className="grid"
             style={{
@@ -193,44 +195,49 @@ export function TitleScreen(): JSX.Element {
               marginTop: '0.75rem',
             }}
           >
-            {metas.map((meta) => (
-              <div
-                key={meta.slotId}
-                className="panel-surface flex"
-                style={{
-                  padding: '0.75rem 1rem',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  borderRadius: 'var(--radius-panel)',
-                  border: '1px solid var(--line)',
-                }}
-              >
-                <div>
-                  <strong>{meta.name}</strong>
-                  <div
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--ink-soft)',
-                      marginTop: '0.25rem',
-                    }}
-                  >
-                    {meta.era.toUpperCase()} · Year {meta.year} · {meta.season} d{meta.day}
-                  </div>
-                  <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
-                    🪙 {meta.cash} coins · {meta.boatHealth}% boat
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => handleLoadSlot(meta.slotId)}
-                  style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
+            {metas.map((meta) => {
+              const seasonName = strings.common.seasons[meta.season] ?? meta.season
+              return (
+                <div
+                  key={meta.slotId}
+                  className="panel-surface flex"
+                  style={{
+                    padding: '0.75rem 1rem',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderRadius: 'var(--radius-panel)',
+                    border: '1px solid var(--line)',
+                  }}
                 >
-                  Load
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <strong>{meta.name}</strong>
+                    <div
+                      style={{
+                        fontSize: 'var(--text-xs)',
+                        color: 'var(--ink-soft)',
+                        marginTop: '0.25rem',
+                      }}
+                    >
+                      {meta.era.toUpperCase()} · {strings.common.year} {meta.year} · {seasonName}{' '}
+                      {strings.common.day.toLowerCase()} {meta.day}
+                    </div>
+                    <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
+                      🪙 {meta.cash} {strings.common.coins} · {meta.boatHealth}%{' '}
+                      {strings.common.boat}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => handleLoadSlot(meta.slotId)}
+                    style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
+                  >
+                    {strings.common.load}
+                  </button>
+                </div>
+              )
+            })}
           </div>
         </section>
       )}
@@ -252,7 +259,7 @@ export function TitleScreen(): JSX.Element {
           }}
         >
           <FlaskConical size={14} aria-hidden="true" />
-          M1 Sortie Lab
+          {strings.title.m1Lab}
         </button>
       </footer>
     </div>

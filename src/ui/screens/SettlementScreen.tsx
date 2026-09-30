@@ -8,15 +8,19 @@
 
 import { Check } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const settlementReport = useGameStore((s) => s.settlementReport)
   const finishSettlement = useGameStore((s) => s.finishSettlement)
+  const { strings } = useTranslation()
 
   const handleNextSeason = (): void => {
     finishSettlement()
   }
+
+  const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
   return (
     <section className="panel">
@@ -25,14 +29,16 @@ export function SettlementScreen(): JSX.Element {
         style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}
       >
         <div>
-          <h2>Bilancio di Stagione — Quarterly Settlement</h2>
+          <h2>{strings.settlement.title}</h2>
           <p className="hint">
-            The books close on {game.date.season} {game.date.year}. Debts, provisions, and living
-            costs reconcile.
+            {strings.settlement.subtitle} ({seasonName} {game.date.year})
           </p>
         </div>
         <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
-          Treasury: <strong>{game.cash} coins</strong>
+          {strings.settlement.treasury}{' '}
+          <strong>
+            {game.cash} {strings.common.coins}
+          </strong>
         </span>
       </div>
 
@@ -51,9 +57,11 @@ export function SettlementScreen(): JSX.Element {
               style={{ padding: '1rem', borderRadius: 'var(--radius-panel)' }}
             >
               <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
-                Living Costs Paid
+                {strings.settlement.livingPaid}
               </span>
-              <h3 style={{ margin: '0.25rem 0' }}>-{settlementReport.livingPaid} coins</h3>
+              <h3 style={{ margin: '0.25rem 0' }}>
+                -{settlementReport.livingPaid} {strings.common.coins}
+              </h3>
             </div>
 
             <div
@@ -61,9 +69,11 @@ export function SettlementScreen(): JSX.Element {
               style={{ padding: '1rem', borderRadius: 'var(--radius-panel)' }}
             >
               <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
-                Cambiali Settled
+                {strings.settlement.notesSettled}
               </span>
-              <h3 style={{ margin: '0.25rem 0' }}>-{settlementReport.notesPaid} coins</h3>
+              <h3 style={{ margin: '0.25rem 0' }}>
+                -{settlementReport.notesPaid} {strings.common.coins}
+              </h3>
             </div>
 
             <div
@@ -71,13 +81,15 @@ export function SettlementScreen(): JSX.Element {
               style={{ padding: '1rem', borderRadius: 'var(--radius-panel)' }}
             >
               <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
-                Outstanding Notes
+                {strings.settlement.outstandingNotes}
               </span>
-              <h3 style={{ margin: '0.25rem 0' }}>{settlementReport.outstandingNotes} notes</h3>
+              <h3 style={{ margin: '0.25rem 0' }}>
+                {settlementReport.outstandingNotes} {strings.common.cambiali}
+              </h3>
             </div>
           </div>
 
-          <h4>Settlement Ledger Steps</h4>
+          <h4>{strings.settlement.ledgerSteps}</h4>
           <div
             className="flex"
             style={{ flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem' }}
@@ -102,7 +114,7 @@ export function SettlementScreen(): JSX.Element {
                     fontWeight: 600,
                   }}
                 >
-                  {step.amount > 0 ? `+${step.amount}` : step.amount} coins
+                  {step.amount > 0 ? `+${step.amount}` : step.amount} {strings.common.coins}
                 </span>
               </div>
             ))}
@@ -126,7 +138,7 @@ export function SettlementScreen(): JSX.Element {
           }}
         >
           <Check size={18} aria-hidden="true" />
-          Begin Next Season
+          {strings.settlement.nextSeasonBtn}
         </button>
       </div>
     </section>
