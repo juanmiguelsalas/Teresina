@@ -24,7 +24,10 @@ describe('§10.6 fonts', () => {
     const licences = readJson<{ fonts: { file: string; licence: string; copyright: string }[] }>(
       join(FONT_DIR, 'LICENSES.json'),
     )
-    expect(licences.fonts).toHaveLength(6)
+    // Six §10.6 slots plus the UI's italic faces (IM Fell English Italic,
+    // EB Garamond Italic) and Kalam Bold, added with the self-hosted web
+    // fonts — every file still individually licence-audited below.
+    expect(licences.fonts).toHaveLength(9)
     for (const font of licences.fonts) {
       expect(font.licence, `${font.file} licence`).toBe('SIL Open Font License 1.1')
       expect(font.copyright, `${font.file} has no copyright holder`).not.toBe('unknown')

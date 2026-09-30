@@ -1742,6 +1742,10 @@ Each variable has per-owner phrasing lists so that the same event reads in each 
 
 ## 10. Art direction
 
+> **Amended:** interface-styling authorizations for the UI refresh (elevation,
+> iconography, background texture) live in [docs/UI_REFRESH.md](docs/UI_REFRESH.md)
+> and override §10/§12 for the interface only.
+
 ### 10.1 Style
 
 Painted 2D illustration with visible brushwork, flat-lit like a naïve marine painting, never photoreal. Reference feeling: the painted bows of Adriatic boats, 1950s tourist postcards, and restorers' technical drawings for the epilogue.

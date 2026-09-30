@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teresina — styleguide</title>
+    <meta
+      name="description"
+      content="Every lab component on one page: the review surface for the UI modernization."
+    />
+    <!-- Same self-hosted fonts as index.html (§10.6); the two entries must
+         not drift. See src/fonts.css and assets/fonts/LICENSES.json. -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Same pre-paint bootstrap as index.html; the two entries must not
+         drift. Keep in sync with THEME_STORAGE_KEY in src/ui/theme.ts. -->
+    <script>
+      ;(function () {
+        var theme = 'auto'
+        try {
+          theme = localStorage.getItem('teresina-theme') || 'auto'
+        } catch (e) {}
+        var dark =
+          theme === 'night' ||
+          (theme !== 'day' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.setAttribute('data-theme', 'night')
+      })()
+    </script>
+    <script type="module" src="/src/styleguide-main.tsx"></script>
+  </body>
+</html>

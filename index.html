@@ -8,19 +8,29 @@
       name="description"
       content="Five owners. Fifty-five years. One boat that remembers all of them."
     />
-    <!-- §10.6. Open-licence Google Fonts. Each licence must be verified before
-         release — see the legal checklist in §16.2. The same families are
-         embedded directly by tools/art/text-composite.ts for offline text
-         compositing, so the two paths can never drift apart. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Reenie+Beanie&family=Caveat:wght@400;600&family=Patrick+Hand&family=Kalam:wght@300;400&display=swap"
-    />
+    <!-- §10.6. Fonts are self-hosted since phase 3 of
+         docs/UI_MODERNIZATION_PLAN.md: src/fonts.css declares the faces from
+         assets/fonts/, fetched and licence-audited by
+         tools/art/fetch-fonts.ts (see assets/fonts/LICENSES.json). No
+         third-party font request, and the lab works offline. -->
   </head>
   <body>
     <div id="root"></div>
+    <!-- The night watch, pre-paint: apply the stored or OS theme before the
+         first frame renders, so a dark preference never flashes light. Must
+         stay in sync with THEME_STORAGE_KEY in src/ui/theme.ts. -->
+    <script>
+      ;(function () {
+        var theme = 'auto'
+        try {
+          theme = localStorage.getItem('teresina-theme') || 'auto'
+        } catch (e) {}
+        var dark =
+          theme === 'night' ||
+          (theme !== 'day' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.setAttribute('data-theme', 'night')
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

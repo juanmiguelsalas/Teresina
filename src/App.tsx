@@ -1,4 +1,5 @@
 import { SortieLab } from './ui/SortieLab'
+import { SettingsToggles } from './ui/ThemeToggle'
 
 /**
  * M1. The title screen is still here because §11.2 wants one, and because a
@@ -7,6 +8,7 @@ import { SortieLab } from './ui/SortieLab'
 export function App() {
   return (
     <div className="app">
+      <SettingsToggles />
       <main className="title">
         <h1>Teresina</h1>
         <p className="tagline">

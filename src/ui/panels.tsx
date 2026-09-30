@@ -7,6 +7,7 @@
  * test and pasted as a seed, and the panels here can be wrong in the way
  * panels are wrong — a colour, a label — without the arithmetic going with it.
  */
+import { Moon } from 'lucide-react'
 import { BLOCKS_PER_DAY } from '../core/balance.js'
 import {
   EVENT_RULES,
@@ -21,6 +22,7 @@ import {
 } from './lab.js'
 import type { SaleResult } from '../core/market.js'
 import type { BuyerId, EmittedEvent, Wind } from '../core/types.js'
+import { BankSparks, TensionGauge, WindRose } from './Instruments.js'
 
 /** §5.2.1's wind names, written out. The core stores a direction, not a name. */
 const WIND_NAME: Record<string, string> = {
@@ -73,7 +75,11 @@ export function BlockStrip({ lab }: { lab: LabState }): JSX.Element {
       >
         <span className="block-id">B{b - 1}</span>
         <span className="block-clock">{blockClock(b)}</span>
-        {night && <span className="block-night-mark">night</span>}
+        {night && (
+          <span className="block-night-mark">
+            <Moon size={9} aria-hidden="true" /> night
+          </span>
+        )}
       </div>,
     )
   }
@@ -211,6 +217,22 @@ export function HoldPanel({ lab }: { lab: LabState }): JSX.Element {
         </dd>
         <dt>gear</dt>
         <dd>{lab.game.boat.condition.gear}</dd>
+        <dt>wind</dt>
+        <dd>
+          {sortie ? (
+            <WindRose wind={sortie.prevailingWind} />
+          ) : (
+            <span className="instrument-reading">— ashore, no sky yet</span>
+          )}
+        </dd>
+        <dt>tension</dt>
+        <dd>
+          <TensionGauge tension={sortie?.tension ?? 0} />
+        </dd>
+        <dt>banks</dt>
+        <dd>
+          <BankSparks banks={lab.game.banks} />
+        </dd>
       </dl>
       <p className="hint">
         Stamina is §5.3.5's 4 + 2 a crew. Fuel is §5.16's 1 coin a block, and it is the number that
@@ -481,13 +503,16 @@ export function EventLog({ lab }: { lab: LabState }): JSX.Element {
       <h2>
         The log <span className="rule">§13.4</span>
       </h2>
-      <ol className="log">
+      {/* §12.4 (phase 8): the day is announced as it is written, one polite
+          utterance per block, and the region is focusable so a keyboard
+          reader can scroll the day without a wheel. */}
+      <ol className="log" aria-live="polite" tabIndex={0} aria-label="day log, one row per block">
         {lab.steps.map((s) => (
           <LogRow key={s.index} step={s} />
         ))}
       </ol>
       {lab.stop && (
-        <p className="stop">
+        <p className="stop" role="status">
           stopped: <b>{lab.stop}</b>
         </p>
       )}

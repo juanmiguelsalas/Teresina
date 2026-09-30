@@ -1,7 +1,14 @@
 /* Base shell. Colours come from the closed 12-colour palette in §10.2 of the
-   design guide. The UI layer stays neutral: era grading (§10.3) is applied to
-   the world layer in Pixi, never to the interface. */
+   design guide, mirrored by content/art/palette.json — the single source of
+   truth. Nothing below the token block may hard-code a hex, a raw palette
+   variable, or a color-mix(): components consume semantic tokens only, and
+   every tint is derived here, once. The UI layer stays neutral: era grading
+   (§10.3) is applied to the world layer in Pixi, never to the interface.
+
+   Phase 1 of docs/UI_MODERNIZATION_PLAN.md. A future theme (phase 2's night
+   watch) overrides the semantic tier only; the raw palette never moves. */
 :root {
+  /* ---- Tier 1: the raw §10.2 palette. Never used directly by components. */
   --ochre: #c8902e;
   --brick-red: #9e3b26;
   --pitch-black: #1e1b18;
@@ -12,8 +19,210 @@
   --warm-wood: #8a5a34;
   --filler-grey: #8c8c88;
 
+  /* ---- Tier 2: semantic tokens. The only names components may consume. */
   --bg: var(--salt-white);
   --ink: var(--pitch-black);
+  /* Raw filler-grey on the panel was 3.0:1 — below §12.4's 4.5 floor and
+     docs/UI_REFRESH.md's. Pulled toward the palette's own black until it
+     clears the floor everywhere it sits (4.6:1 on the page, 4.9:1 on the
+     lightest panel); still the quiet voice. */
+  --ink-soft: color-mix(in srgb, var(--filler-grey) 68%, var(--pitch-black));
+  /* Text set on an ochre surface: black in both watches — white on ochre is
+     2.8:1, black on ochre is 6.1:1. Night mode flips --ink to salt-white, so
+     this token exists to keep .block-now readable there. */
+  --accent-ink: var(--pitch-black);
+
+  /* Surfaces. White is not a palette colour; as a fixed pure-white field for
+     inputs and cards it is a material, not a hue, so it stays literal. */
+  --paper: white;
+  --surface: color-mix(in srgb, var(--salt-white) 60%, white);
+  --paper-ghost: color-mix(in srgb, white 55%, transparent);
+
+  /* Lines and washes, derived from the palette's own black. */
+  --line: color-mix(in srgb, var(--pitch-black) 18%, transparent);
+  --line-strong: color-mix(in srgb, var(--pitch-black) 25%, transparent);
+  --shade: color-mix(in srgb, var(--pitch-black) 12%, transparent);
+  --wash: color-mix(in srgb, var(--filler-grey) 22%, white);
+
+  /* Accents. Ochre is the §10.2 "UI accent"; warm wood is its border; sand is
+     the soft, large-area accent (the milestone pill). */
+  --accent: var(--ochre);
+  --accent-line: var(--warm-wood);
+  --accent-soft: var(--sand);
+
+  /* Meaning. Adriatic blue is §10.2's "calm state" colour — information and
+     safe emphasis; brick red is §10.2's "warnings" colour — damage and loss. */
+  --info: var(--adriatic-blue);
+  --warn: var(--brick-red);
+  --focus: var(--adriatic-blue);
+
+  /* §5.1 night at sea — the one place colour carries rule meaning (§10.3's
+     stated exception). Sail blue at two strengths, over paper. */
+  --night-accent: var(--sail-blue);
+  --night-bg: color-mix(in srgb, var(--sail-blue) 18%, white);
+  --night-bg-soft: color-mix(in srgb, var(--sail-blue) 8%, white);
+
+  /* ---- Type scale (phase 3 of docs/UI_MODERNIZATION_PLAN.md).
+
+     Eight named fluid steps replacing the ad-hoc sizes the stylesheet grew.
+     Every step is rem-based, so §12.4's text-size 100–150% requirement is
+     preserved: the browser's text scaling moves the whole scale, and the
+     root clamp below stays the single driver of it.
+
+     Boundary: labels *inside* a component (.rule inside its h2, .card-id
+     inside its card, the deck ticks) keep em on purpose — they are relative
+     to their container by design, and the deck strip's geometry is built on
+     that. The scale governs the page and panel text hierarchy. */
+  --text-base: clamp(1rem, 0.9rem + 0.4vw, 1.5rem);
+  --text-2xs: clamp(0.68rem, 0.66rem + 0.15vw, 0.95rem);
+  --text-xs: clamp(0.75rem, 0.72rem + 0.2vw, 1.05rem);
+  --text-sm: clamp(0.85rem, 0.8rem + 0.25vw, 1.2rem);
+  --text-md: clamp(0.95rem, 0.88rem + 0.35vw, 1.35rem);
+  --text-control: clamp(1.2rem, 1.05rem + 0.55vw, 1.8rem);
+  --text-lg: clamp(1.1rem, 1rem + 0.45vw, 1.55rem);
+  --text-2xl: clamp(1.7rem, 1.35rem + 1.2vw, 2.6rem);
+  --text-3xl: clamp(2.6rem, 1.9rem + 2.1vw, 4.1rem);
+
+  /* ---- Elevation and texture (phase 5 of docs/UI_MODERNIZATION_PLAN.md,
+     authorized by docs/UI_REFRESH.md). Panels float instead of outlining;
+     the page carries a faint grade and a paper grain; --line is a hairline
+     accent, not the thing holding panels apart. */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* ---- Motion (phase 6 of docs/UI_MODERNIZATION_PLAN.md).
+
+     One vocabulary: durations in the 120–320 ms band §10.7 pitches, one
+     soft out-curve, and the existing prefers-reduced-motion block as the
+     single kill switch — anything animated must be silenced by it. */
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+  --dur-flip: 300ms; /* §10.7: the weather-card reveal. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-panel:
+    0 1px 2px color-mix(in srgb, var(--pitch-black) 8%, transparent),
+    0 6px 24px color-mix(in srgb, var(--pitch-black) 10%, transparent);
+  --shadow-float:
+    0 2px 4px color-mix(in srgb, var(--pitch-black) 10%, transparent),
+    0 10px 28px color-mix(in srgb, var(--pitch-black) 14%, transparent);
+  /* The milestone pill's ink: sand alone was too faint to carry a border. */
+  --accent-strong: color-mix(in srgb, var(--sand) 70%, var(--pitch-black));
+  /* A panel holding §5.1 night blocks washes toward the water colour. */
+  --night-wash-panel: color-mix(in srgb, var(--sail-blue) 14%, transparent);
+  /* The page's time-of-day grade; the night watch overrides it. */
+  --grade-tint: color-mix(in srgb, var(--adriatic-blue) 5%, transparent);
+
+  /* ---- Type families (phase 8). §12.4's dyslexia-friendly option is a token
+     override: [data-dyslexia] re-points --font-hand at the body face, and
+     every Kalam label in the interface follows. */
+  --font-title: 'IM Fell English', Georgia, serif;
+  --font-body: 'EB Garamond', Georgia, serif;
+  --font-hand: 'Kalam', cursive;
+
+  /* ---- Density (phase 8). The spacing the lab breathes with; the compact
+     setting tightens them for long debug sessions. */
+  --pad-page-bottom: 4rem;
+  --gap-app: 1rem;
+  --gap-lab: 1.25rem;
+  --pad-panel: 1rem 1.25rem 1.25rem;
+  --gap-controls: 0.75rem 1.25rem;
+  --gap-buttons: 1rem;
+  --gap-forecast: 0.6rem;
+  --gap-log: 0.35rem;
+  --gap-hint: 0.9rem;
+  --pad-row: 0.25rem 0;
+
+  color-scheme: light;
+}
+
+/* §12.4: the dyslexia-friendly option — the handwriting voice (Kalam, Marta's
+   notes) steps aside for the body face everywhere it is used as a label.
+   §10.6's logbook assignments are untouched: this is the interface's hand,
+   not the logbooks'. */
+[data-dyslexia] {
+  --font-hand: var(--font-body);
+  letter-spacing: normal;
+}
+
+/* §12.4-adjacent: the density setting. Compact tightens the lab's breathing
+   room — nothing shrinks below readable, nothing moves a target's meaning. */
+[data-density='compact'] {
+  --pad-page-bottom: 2.5rem;
+  --gap-app: 0.5rem;
+  --gap-lab: 0.75rem;
+  --pad-panel: 0.7rem 0.9rem 0.9rem;
+  --gap-controls: 0.5rem 0.9rem;
+  --gap-buttons: 0.6rem;
+  --gap-forecast: 0.4rem;
+  --gap-log: 0.2rem;
+  --gap-hint: 0.6rem;
+  --pad-row: 0.15rem 0;
+}
+
+/* ---- The night watch (phase 2 of docs/UI_MODERNIZATION_PLAN.md).
+
+   §5.1's night at sea, as a theme: the interface dressed for the dark watch,
+   every value still derived from the closed §10.2 palette — deep sail-blue
+   water for ground, salt-white ink, ochre accents. Blues and brick red are
+   lightened toward salt-white so they keep §12.4's 4.5:1 floor on dark
+   surfaces, where their raw palette values would drop to ~2:1.
+
+   Applied by [data-theme='night'] on <html>, set pre-paint by an inline
+   bootstrap in index.html / styleguide.html (so a dark preference never
+   flashes light) and toggled by src/ui/ThemeToggle.tsx. */
+[data-theme='night'] {
+  --bg: color-mix(in srgb, var(--sail-blue) 22%, var(--pitch-black));
+  /* Night surfaces go translucent (over their own base colour) so the grade
+     and the world layer breathe through the same glass the day watch uses. */
+  --surface: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sail-blue) 14%, var(--pitch-black)) 88%,
+    transparent
+  );
+  --paper: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--sail-blue) 10%, var(--pitch-black)) 92%,
+    transparent
+  );
+  --paper-ghost: color-mix(in srgb, var(--salt-white) 8%, transparent);
+
+  --ink: var(--salt-white);
+  --ink-soft: color-mix(in srgb, var(--salt-white) 55%, var(--sail-blue));
+
+  --line: color-mix(in srgb, var(--salt-white) 22%, transparent);
+  --line-strong: color-mix(in srgb, var(--salt-white) 34%, transparent);
+  --shade: color-mix(in srgb, var(--salt-white) 12%, transparent);
+  --wash: color-mix(in srgb, var(--salt-white) 10%, transparent);
+
+  --accent: var(--ochre);
+  --accent-line: var(--sand);
+  --accent-soft: var(--sand);
+  --accent-strong: color-mix(in srgb, var(--sand) 60%, var(--salt-white));
+  --accent-ink: var(--pitch-black);
+
+  --info: color-mix(in srgb, var(--adriatic-blue) 55%, var(--salt-white));
+  --warn: color-mix(in srgb, var(--brick-red) 55%, var(--salt-white));
+  --focus: color-mix(in srgb, var(--adriatic-blue) 50%, var(--salt-white));
+
+  /* The night-at-sea marker must still read as *night* against a dark page,
+     so it flips: a lightened sail-blue edge over a deeper water wash. */
+  --night-accent: color-mix(in srgb, var(--sail-blue) 50%, var(--salt-white));
+  --night-bg: color-mix(in srgb, var(--sail-blue) 26%, var(--pitch-black));
+  --night-bg-soft: color-mix(in srgb, var(--sail-blue) 18%, transparent);
+  --night-wash-panel: color-mix(in srgb, var(--sail-blue) 30%, transparent);
+
+  /* Deeper shadows and a stronger, water-coloured grade: the dark watch sits
+     lower in the water than the day watch. */
+  --shadow-panel:
+    0 1px 2px color-mix(in srgb, var(--pitch-black) 50%, transparent),
+    0 8px 28px color-mix(in srgb, var(--pitch-black) 45%, transparent);
+  --shadow-float:
+    0 2px 4px color-mix(in srgb, var(--pitch-black) 55%, transparent),
+    0 12px 32px color-mix(in srgb, var(--pitch-black) 50%, transparent);
+  --grade-tint: color-mix(in srgb, var(--sail-blue) 22%, transparent);
+
+  color-scheme: dark;
 }
 
 * {
@@ -24,11 +233,17 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  /* The page is the table the interface sits on (docs/UI_REFRESH.md §3): the
+     paper grain, then the time-of-day grade, then the ground. Texture lives
+     here and nowhere else — never over panels, never over the world layer. */
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200.35%200'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--grade-tint), transparent 30rem), var(--bg);
   color: var(--ink);
-  font-family: 'EB Garamond', Georgia, serif;
-  /* §12.4 accessibility: text size 100-150% without breaking layout. */
-  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.5rem);
+  font-family: var(--font-body);
+  /* §12.4 accessibility: text size 100-150% without breaking layout. The
+     clamp is --text-base; every other step scales from it. */
+  font-size: var(--text-base);
 }
 
 #root {
@@ -44,42 +259,40 @@ body {
 }
 
 .title h1 {
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 3.2em;
+  font-family: var(--font-title);
+  font-size: var(--text-3xl);
   font-weight: 400;
   letter-spacing: 0.02em;
+  text-wrap: balance;
   margin: 0 0 0.2em;
-  color: var(--pitch-black);
+  color: var(--ink);
 }
 
 .tagline {
-  color: var(--adriatic-blue);
+  color: var(--info);
   font-style: italic;
   margin: 0 0 2.5em;
 }
 
 .milestone {
   display: inline-block;
-  font-family: 'Kalam', cursive;
-  font-size: 0.75em;
+  font-family: var(--font-hand);
+  font-size: var(--text-sm);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--sand);
-  border: 1px solid currentColor;
+  /* A paper chip, not bare ink on the grain: the sand accent lives in the
+     border, the text takes the quiet voice, and both pass on any ground. */
+  background: var(--paper);
+  color: var(--ink-soft);
+  border: 1px solid var(--accent-strong);
   border-radius: 999px;
   padding: 0.35em 1.2em;
   margin: 0 0 1.5em;
 }
 
-.note {
-  color: var(--filler-grey);
-  font-size: 0.9em;
-  max-width: 30em;
-  margin: 0 auto;
-  line-height: 1.6;
-}
-
-/* §10.7 / §12.4: honour the OS reduced-motion setting. */
+/* §10.7 / §12.4: honour the OS reduced-motion setting. The single kill
+   switch for everything phase 6 animates — card flips, log entrances, hover
+   lifts, theme watch changes. Nothing may animate that this does not mute. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -88,6 +301,69 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* §10.7's weather-card reveal: the dealt card turns over in 300 ms around
+   its left edge, like a card lifted off the deck. Runs on .card-up only —
+   the face-down slot stays still, so the motion itself says which is which
+   (§12.4: never on colour alone — nor on movement alone). */
+.card-up {
+  animation: card-flip var(--dur-flip) var(--ease-out-soft) both;
+  transform-style: preserve-3d;
+}
+
+@keyframes card-flip {
+  from {
+    transform: perspective(600px) rotateY(-70deg);
+    opacity: 0.4;
+  }
+
+  to {
+    transform: perspective(600px) rotateY(0);
+    opacity: 1;
+  }
+} /* The log writes itself: each row fades up as it enters. No stagger delay —
+   during play the lab already adds one row per step, so the cascade is the
+   gameplay, and a delayed row would sit invisible (fill: both) waiting to
+   appear. A batch mount just materializes softly, together. */
+.log-row {
+  animation: fade-up var(--dur-med) var(--ease-out-soft) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Hover lifts ride phase 5's elevation, only where a hover exists (§1.5's
+   mouse-first audience) and never under reduced motion (muted above). */
+@media (hover: hover) {
+  .card-slot:hover {
+    box-shadow: var(--shadow-float);
+    translate: 0 -2px;
+    transition:
+      box-shadow var(--dur-fast) var(--ease-out-soft),
+      translate var(--dur-fast) var(--ease-out-soft);
+  }
+
+  .block-now:hover {
+    box-shadow: var(--shadow-float);
+    transition: box-shadow var(--dur-fast) var(--ease-out-soft);
+  }
+}
+
+/* The watch changes gently: the ground and the glass cross-fade instead of
+   snapping. Colours only — never layout. */
+body,
+.panel {
+  transition: background-color var(--dur-med) var(--ease-out-soft);
 }
 
 /* ---------------------------------------------------------------------------
@@ -103,8 +379,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  padding-bottom: 4rem;
+  gap: var(--gap-app);
+  padding-bottom: var(--pad-page-bottom);
 }
 
 .app .title {
@@ -115,27 +391,52 @@ body {
 .lab {
   width: min(72rem, 100%);
   display: grid;
-  gap: 1.25rem;
+  gap: var(--gap-lab);
   padding: 0 1.5rem;
 }
 
+/* The two setting toggles sit together at the top of the page. */
+.toggles {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
 .lab-head h1 {
-  font-family: 'IM Fell English', Georgia, serif;
+  font-family: var(--font-title);
   font-weight: 400;
   margin: 0 0 0.3em;
 }
 
 .panel {
-  border: 1px solid color-mix(in srgb, var(--pitch-black) 18%, transparent);
-  border-radius: 4px;
-  padding: 1rem 1.25rem 1.25rem;
-  background: color-mix(in srgb, var(--salt-white) 60%, white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--pad-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  /* The glass: the grade and (in the game, later) the world layer blur
+     softly behind the panel. Docs/UI_REFRESH.md §1. */
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+
+  /* Phase 4: each panel is its own responsive context. The reflows at the
+     bottom of the lab section query THIS width, not the window's, so a
+     panel squeezed by its neighbours reflows even on a wide screen. */
+  container: panel / inline-size;
+}
+
+/* §5.1 via :has(): a panel holding night blocks takes the night wash, so the
+   day panel says "this day went past B7" before you read a single block.
+   State styling straight off the DOM — no class threaded through React. */
+.panel:has(.block-night) {
+  background: var(--night-wash-panel);
 }
 
 .panel h2 {
-  font-family: 'IM Fell English', Georgia, serif;
+  font-family: var(--font-title);
   font-weight: 400;
-  font-size: 1.1em;
+  font-size: var(--text-lg);
+  text-wrap: balance;
   margin: 0 0 0.75rem;
   display: flex;
   align-items: baseline;
@@ -143,36 +444,37 @@ body {
 }
 
 .rule {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.6em;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .hint {
-  color: var(--filler-grey);
-  font-size: 0.78em;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
   line-height: 1.55;
-  margin: 0.9rem 0 0;
+  text-wrap: pretty;
+  margin: var(--gap-hint) 0 0;
   max-width: 52em;
 }
 
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
+  gap: var(--gap-controls);
   align-items: end;
 }
 
 .controls label {
   display: flex;
   flex-direction: column;
-  font-family: 'Kalam', cursive;
-  font-size: 0.62em;
+  font-family: var(--font-hand);
+  font-size: var(--text-2xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--adriatic-blue);
+  color: var(--info);
   gap: 0.3em;
 }
 
@@ -186,13 +488,13 @@ body {
 .controls input[type='text'],
 .controls input[type='number'],
 .controls select {
-  font-family: 'EB Garamond', Georgia, serif;
-  font-size: 1.5rem;
+  font-family: var(--font-body);
+  font-size: var(--text-control);
   text-transform: none;
   letter-spacing: normal;
   color: var(--ink);
-  background: white;
-  border: 1px solid color-mix(in srgb, var(--pitch-black) 25%, transparent);
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
   border-radius: 3px;
   padding: 0.2em 0.4em;
 }
@@ -201,31 +503,70 @@ body {
   width: 4.5em;
 }
 
+/* Native control theming: the pair/engine checkboxes take the accent. */
+.controls input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
 .buttons {
   display: flex;
   gap: 0.6rem;
-  margin-top: 1rem;
+  margin-top: var(--gap-buttons);
   flex-wrap: wrap;
 }
 
 .buttons button {
-  font-family: 'Kalam', cursive;
-  font-size: 0.68em;
+  font-family: var(--font-hand);
+  font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 0.55em 1.4em;
   border-radius: 999px;
-  border: 1px solid var(--pitch-black);
-  background: var(--pitch-black);
-  color: var(--salt-white);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
   cursor: pointer;
 }
 
 .buttons button:disabled {
   background: transparent;
-  color: var(--filler-grey);
-  border-color: var(--filler-grey);
+  color: var(--ink-soft);
+  border-color: var(--ink-soft);
   cursor: not-allowed;
+}
+
+/* §12.4: a keyboard focus ring that survives the pill buttons' radius. */
+.controls input:focus-visible,
+.controls select:focus-visible,
+.buttons button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The night-watch toggle (§5.1's night, as a theme choice). Quieter than the
+   action pills: a watch changes, it is not a step the boat takes. */
+.theme-toggle {
+  font-family: var(--font-hand);
+  font-size: 0.68em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.35em 1.1em;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .blocks {
@@ -235,25 +576,25 @@ body {
 }
 
 .block {
-  border: 1px solid color-mix(in srgb, var(--pitch-black) 20%, transparent);
+  border: 1px solid var(--line);
   border-radius: 3px;
   padding: 0.4em 0.55em;
   min-width: 4.6em;
   text-align: center;
-  background: white;
+  background: var(--paper);
 }
 
 .block-id {
   display: block;
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.6em;
   letter-spacing: 0.08em;
-  color: var(--adriatic-blue);
+  color: var(--info);
 }
 
 .block-clock {
   display: block;
-  font-size: 0.8em;
+  font-size: var(--text-sm);
 }
 
 .block-past {
@@ -261,48 +602,58 @@ body {
 }
 
 .block-now {
-  background: var(--ochre);
-  border-color: var(--warm-wood);
-  color: var(--pitch-black);
+  background: var(--accent);
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-float);
 }
 
 .block-now .block-id {
-  color: var(--pitch-black);
+  color: var(--accent-ink);
 }
 
 .block-night {
-  background: color-mix(in srgb, var(--sail-blue) 18%, white);
+  background: var(--night-bg);
   border-style: dashed;
 }
 
 .block-night-mark {
   display: block;
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.5em;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--sail-blue);
+  color: var(--night-accent);
 }
 
 .forecast {
   display: flex;
-  gap: 0.6rem;
-  margin-bottom: 0.9rem;
+  gap: var(--gap-forecast);
+  margin-bottom: var(--gap-hint);
   flex-wrap: wrap;
 }
 
 .card-slot {
   width: 11em;
   min-height: 6em;
-  border-radius: 4px;
-  border: 1px solid var(--pitch-black);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow-float);
   display: grid;
   place-items: center;
 }
 
 .card-back {
   font-size: 2.4em;
-  color: var(--filler-grey);
+  color: var(--ink-soft);
+}
+
+/* §12.4: a card state never rides on colour alone, so the face-down forecast
+   slot gets a dashed border and a tilt, not just the grey `?`. */
+.card-down {
+  border-style: dashed;
+  background: transparent;
+  transform: rotate(-3deg);
 }
 
 .deck {
@@ -314,7 +665,7 @@ body {
 .deck-slot {
   width: 2.1em;
   height: 2.4em;
-  border: 1px solid color-mix(in srgb, var(--pitch-black) 20%, transparent);
+  border: 1px solid var(--line);
   border-radius: 2px;
   display: grid;
   place-items: center;
@@ -324,23 +675,23 @@ body {
 }
 
 .deck-unseen {
-  background: color-mix(in srgb, var(--filler-grey) 22%, white);
-  color: var(--filler-grey);
+  background: var(--wash);
+  color: var(--ink-soft);
 }
 
 .deck-drawn {
-  background: white;
+  background: var(--paper);
 }
 
 /* The two cards §5.2.3 dealt face up. They also appear, full size, in the
    forecast row above, so they need to be findable down here. */
 .deck-forecast {
-  border-color: var(--sail-blue);
+  border-color: var(--night-accent);
   border-width: 2px;
 }
 
 .deck-index {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
 }
 
 .card-face {
@@ -352,21 +703,21 @@ body {
 }
 
 .card-id {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.55em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--brick-red);
+  color: var(--warn);
 }
 
 .card-text {
-  font-size: 0.78em;
+  font-size: var(--text-sm);
   line-height: 1.35;
 }
 
 .card-numbers {
   font-size: 0.62em;
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .card-face-compact {
@@ -386,20 +737,21 @@ body {
   grid-template-columns: max-content 1fr;
   gap: 0.25rem 1.2rem;
   margin: 0;
-  font-size: 0.85em;
+  font-size: var(--text-md);
 }
 
 .facts dt {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.62em;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--adriatic-blue);
+  color: var(--info);
   align-self: center;
 }
 
 .facts dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .wind b {
@@ -411,9 +763,16 @@ body {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: var(--gap-log);
   max-height: 34rem;
   overflow-y: auto;
+}
+
+/* §12.4: the log is a scrollable region; keyboard focus lands on it so the
+   day can be read without a wheel. */
+.log:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .log-row {
@@ -422,30 +781,30 @@ body {
   gap: 0.5rem;
   align-items: baseline;
   padding: 0.3em 0.5em;
-  border-left: 3px solid color-mix(in srgb, var(--pitch-black) 12%, transparent);
-  background: color-mix(in srgb, white 55%, transparent);
-  font-size: 0.78em;
+  border-left: 3px solid var(--shade);
+  background: var(--paper-ghost);
+  font-size: var(--text-sm);
 }
 
 .log-night {
-  border-left-color: var(--sail-blue);
-  background: color-mix(in srgb, var(--sail-blue) 8%, white);
+  border-left-color: var(--night-accent);
+  background: var(--night-bg-soft);
 }
 
 .log-block i {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
   font-style: normal;
   font-size: 0.85em;
 }
 
 .log-action {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.85em;
   letter-spacing: 0.04em;
 }
 
 .log-tension {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .log-events {
@@ -457,20 +816,20 @@ body {
 }
 
 .log-events b {
-  font-family: 'Kalam', cursive;
+  font-family: var(--font-hand);
   font-size: 0.85em;
   letter-spacing: 0.04em;
-  color: var(--brick-red);
+  color: var(--warn);
 }
 
 .log-empty {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .stop {
-  margin: 0.9rem 0 0;
-  font-size: 0.8em;
-  color: var(--adriatic-blue);
+  margin: var(--gap-hint) 0 0;
+  font-size: var(--text-sm);
+  color: var(--info);
 }
 
 /* §5.14: the settlement's six opinions, one row per faction. */
@@ -493,9 +852,9 @@ body {
   grid-template-columns: 8em 9em 1fr auto;
   gap: 0.6em;
   align-items: baseline;
-  padding: 0.25rem 0;
-  border-bottom: 1px dotted var(--filler-grey);
-  font-size: 0.9em;
+  padding: var(--pad-row);
+  border-bottom: 1px dotted var(--ink-soft);
+  font-size: var(--text-md);
 }
 
 .sale-row:last-child {
@@ -511,22 +870,12 @@ body {
 }
 
 .sale-coins i {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .sale-factors {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 48rem) {
-  .sale-row {
-    grid-template-columns: 8em 9em;
-  }
-  .sale-factors,
-  .sale-row .rule {
-    grid-column: 1 / -1;
-  }
 }
 
 /* §5.14: the comparison matrix — which writers bite in which configuration. */
@@ -544,8 +893,7 @@ body {
   align-items: stretch;
 }
 
-.matrix-head .matrix-label,
-.matrix-head .matrix-cell {
+.matrix-head .matrix-label {
   font-weight: 600;
 }
 
@@ -565,16 +913,16 @@ body {
   text-align: center;
   font-variant-numeric: tabular-nums;
   padding: 0.2rem 0;
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
 .matrix-cell.matrix-gain {
-  color: var(--adriatic-blue);
+  color: var(--info);
   font-weight: 600;
 }
 
 .matrix-cell.matrix-loss {
-  color: #8a3b2e;
+  color: var(--warn);
   font-weight: 600;
 }
 
@@ -583,9 +931,9 @@ body {
   grid-template-columns: 9em minmax(9em, auto) 1fr auto;
   gap: 0.6em;
   align-items: baseline;
-  padding: 0.25rem 0;
-  border-bottom: 1px dotted var(--filler-grey);
-  font-size: 0.9em;
+  padding: var(--pad-row);
+  border-bottom: 1px dotted var(--ink-soft);
+  font-size: var(--text-md);
 }
 
 .faction:last-child {
@@ -597,31 +945,219 @@ body {
 }
 
 .faction-standing {
-  color: var(--adriatic-blue);
+  color: var(--info);
 }
 
 .faction-reason {
-  color: var(--filler-grey);
+  color: var(--ink-soft);
 }
 
-@media (max-width: 48rem) {
+/* §12.4, phase 4: the reflows. Container queries — each row reflows when its
+   OWN panel is narrow, not when the window is: a log squeezed to half the
+   page reflows where the old viewport media query never fired. The three
+   former media queries are one block, written with native CSS nesting (the
+   nested selectors compile to the same descendants the flat rules matched).
+   The threshold follows the panel — ~48rem of panel, which on a full-width
+   page is a slightly wider window than the old 48rem viewport, by design. */
+@container panel (width < 48rem) {
+  .sale-row {
+    grid-template-columns: 8em 9em;
+
+    .sale-factors,
+    .rule {
+      grid-column: 1 / -1;
+    }
+  }
+
   .faction {
     grid-template-columns: 9em auto;
+
+    .faction-reason,
+    .rule {
+      grid-column: 1 / -1;
+    }
   }
-  .faction-reason,
-  .faction .rule {
-    grid-column: 1 / -1;
+
+  .log-row {
+    grid-template-columns: 6.5em 1fr;
+
+    .log-wind,
+    .log-tension,
+    .log-events {
+      grid-column: 1 / -1;
+    }
   }
 }
 
-/* §12.4: the log is a grid of columns, and a narrow window has to reflow it
-   rather than scroll a single line sideways. */
-@media (max-width: 48rem) {
-  .log-row {
-    grid-template-columns: 6.5em 1fr;
+/* Phase 5's courtesy: elevation is decoration, so anyone who asks the OS for
+   less transparency gets it — the night tokens restore to their opaque
+   forms, the blur and shadows stand down, and the page loses grain and
+   grade. Nothing readable may cost anything here (§12.4). */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme='night'] {
+    --surface: color-mix(in srgb, var(--sail-blue) 14%, var(--pitch-black));
+    --paper: color-mix(in srgb, var(--sail-blue) 10%, var(--pitch-black));
   }
-  .log-wind,
-  .log-tension {
-    grid-column: 1 / -1;
+
+  html,
+  body {
+    background: var(--bg);
   }
+
+  .panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .card-slot,
+  .block-now {
+    box-shadow: none;
+  }
+}
+
+/* §12.4: forced colors (Windows High Contrast and friends). The system
+   replaces the palette, so the interface stops competing: grain, grade and
+   shadows go, the glass clears, borders return to system ButtonText, and
+   the palette swatches drop their colour chips (their labels carry the
+   names; the hexes are text). The instruments' readings are already text —
+   they keep their geometry where the system lets them. */
+@media (forced-colors: active) {
+  html,
+  body {
+    background: Canvas;
+  }
+
+  .panel,
+  .card-slot,
+  .block {
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: CanvasText;
+  }
+
+  .sg-chip {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+
+  .rose-spoke,
+  .gauge-track,
+  .spark-track {
+    stroke: GrayText;
+    fill: GrayText;
+  }
+
+  .rose-spoke-lit,
+  .gauge-fill,
+  .spark-fill {
+    stroke: Highlight;
+    fill: Highlight;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Phase 7 — instruments and the one icon (docs/UI_REFRESH.md §2). Stroke
+   only, palette by token, never the only carrier of meaning: every reading
+   is also text, and every instrument titles its §-paragraph.
+--------------------------------------------------------------------------- */
+.instrument {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.instrument svg {
+  display: block;
+  flex: none;
+}
+
+.instrument-reading {
+  font-variant-numeric: tabular-nums;
+}
+
+.rose-spoke {
+  stroke: var(--line-strong);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.rose-spoke-lit {
+  stroke: var(--info);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.rose-calm {
+  fill: var(--ink-soft);
+}
+
+.gauge-track {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.spark-track {
+  fill: var(--line-strong);
+}
+
+.spark-fill {
+  fill: var(--info);
+}
+
+.bank-sparks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+.block-night-mark svg {
+  margin-right: 0.25em;
+  vertical-align: -0.08em;
+}
+
+/* ---------------------------------------------------------------------------
+   Styleguide page (phase 0 of docs/UI_MODERNIZATION_PLAN.md). Only new rules
+   here are the page's own: swatches, winds. Everything else on the page is
+   the lab's real classes, reviewed in place.
+--------------------------------------------------------------------------- */
+.sg-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sg-swatch {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.6em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.sg-chip {
+  display: block;
+  width: 4.5rem;
+  height: 3rem;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.sg-wind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  font-size: var(--text-lg);
 }
