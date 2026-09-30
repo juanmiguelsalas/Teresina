@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { FlaskConical, Play, Plus, Ship } from 'lucide-react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { SettingsToggles } from '../ThemeToggle.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { EraId } from '../../core/types.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 
@@ -52,8 +53,21 @@ export function TitleScreen(): JSX.Element {
 
       <section
         className="panel"
-        style={{ textAlign: 'center', padding: '3rem 1.5rem', marginBottom: '1.5rem' }}
+        style={{ textAlign: 'center', padding: '2rem 1.5rem', marginBottom: '1.5rem' }}
       >
+        <div
+          style={{
+            height: '240px',
+            width: '100%',
+            marginBottom: '1.5rem',
+            borderRadius: '4px',
+            overflow: 'hidden',
+            border: '1px solid var(--border)',
+          }}
+        >
+          <PixiStage era={selectedEra} sceneType="title" />
+        </div>
+
         <h1 style={{ fontSize: 'var(--text-3xl)', margin: 0 }}>Teresina</h1>
         <p className="tagline" style={{ fontSize: 'var(--text-base)', margin: '0.75rem 0 1.5rem' }}>
           Five owners. Fifty-five years. One boat that remembers all of them.

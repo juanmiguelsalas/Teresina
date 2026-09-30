@@ -162,6 +162,9 @@ interface BalanceFile {
 const weather = readRules<WeatherFile>('weather.json')
 const speciesFile = readRules<SpeciesFile>('species.json')
 const zonesFile = readRules<ZonesFile>('zones.json')
+const knowledgeFile = readRules<{ cards: Record<string, unknown> }>('knowledge.json')
+const passengersFile = readRules<{ passengers: Record<string, unknown> }>('passengers.json')
+const logbookFile = readRules<{ templates: Record<string, unknown> }>('logbook.json')
 const bal = read<BalanceFile>('balance.json')
 
 /**
@@ -411,6 +414,26 @@ for (const zid of Object.keys(zonesFile.zones)) {
   if (available.length === 0) {
     fail(`zone "${zid}": no drawable species, so a haul there produces nothing`)
   }
+}
+
+// --- identity: knowledge (§9.3) --------------------------------------------
+
+if (Object.keys(knowledgeFile.cards).length !== 24) {
+  fail(`knowledge: ${Object.keys(knowledgeFile.cards).length} cards, §9.3 lists 24`)
+}
+
+// --- identity: passengers (§9.5) -------------------------------------------
+
+if (Object.keys(passengersFile.passengers).length !== 10) {
+  fail(`passengers: ${Object.keys(passengersFile.passengers).length} cards, §9.5 lists 10`)
+}
+
+// --- identity: logbook (§9.7) ----------------------------------------------
+
+if (Object.keys(logbookFile.templates).length < 20) {
+  fail(
+    `logbook: ${Object.keys(logbookFile.templates).length} templates found, expected at least 20`,
+  )
 }
 
 // --- targets (§14.3) -------------------------------------------------------
@@ -716,7 +739,8 @@ for (const [era, caps] of Object.entries(bal.zones.holdCapacity)) {
 console.log('rules check:')
 console.log(
   `  content: ${Object.keys(weather.cards).length} weather cards, ` +
-    `${Object.keys(speciesFile.species).length} species, ${Object.keys(zonesFile.zones).length} zones`,
+    `${Object.keys(speciesFile.species).length} species, ${Object.keys(zonesFile.zones).length} zones, ` +
+    `${Object.keys(knowledgeFile.cards).length} knowledge cards, ${Object.keys(passengersFile.passengers).length} passenger cards`,
 )
 for (const season of SEASONS) {
   const deck = weather.seasonDecks[season]

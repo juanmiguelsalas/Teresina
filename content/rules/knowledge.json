@@ -1,0 +1,269 @@
+{
+  "$comment": "TERESINA — Knowledge cards catalog (§5.13, §9.3). 24 cards across 4 eras.",
+  "cards": {
+    "chioggia_blood": {
+      "id": "chioggia_blood",
+      "name": "Chioggia Blood",
+      "nameIt": "Sangue Chioggiotto",
+      "type": "family_story",
+      "era": "e1",
+      "source": "Start",
+      "description": "Blood of the Chioggia fishermen runs thick. Hard work comes natural.",
+      "effect": "Stamina pool +1",
+      "modifiers": { "staminaPool": 1 }
+    },
+    "dove_and_angel": {
+      "id": "dove_and_angel",
+      "name": "The Dove and the Angel",
+      "nameIt": "La Colomba e l'Angelo",
+      "type": "family_story",
+      "era": "e1",
+      "source": "Start",
+      "description": "Painted upon the bow, their watchful gaze guards the ship from ill omen.",
+      "effect": "First sortie of each season: the first card revealed adds 1 less tension",
+      "modifiers": { "firstSortieTensionReduction": 1 }
+    },
+    "read_the_bora": {
+      "id": "read_the_bora",
+      "name": "Read the Bora",
+      "nameIt": "Leggere la Bora",
+      "type": "passive",
+      "era": "e1",
+      "source": "Nonno: 3 winter sorties with him aboard",
+      "description": "Nonno Checco taught the signs: cloud shelf over the Gulf, dry bite on the skin.",
+      "effect": "Forecast: all top 3 cards face up",
+      "modifiers": { "forecastRevealed": 3 }
+    },
+    "storm_sense": {
+      "id": "storm_sense",
+      "name": "Storm Sense",
+      "nameIt": "Senso della Tempesta",
+      "type": "active",
+      "era": "e1",
+      "source": "Survive 3 storms",
+      "description": "The sudden drop in pressure, the silence of seabirds. You sense the squall before it breaks.",
+      "effect": "When a storm would trigger, delay it by 1 block (1/sortie)",
+      "modifiers": { "stormDelayBlocks": 1 }
+    },
+    "net_mender": {
+      "id": "net_mender",
+      "name": "Net Mender",
+      "nameIt": "Rammendatore di Reti",
+      "type": "passive",
+      "era": "e1",
+      "source": "3 family-time actions with Lucia",
+      "description": "Patient hands knotting hemp cord under the porch lantern.",
+      "effect": "Gear wear per haul −1",
+      "modifiers": { "gearWearDelta": -1 }
+    },
+    "maestros_hands": {
+      "id": "maestros_hands",
+      "name": "The Master's Hands",
+      "nameIt": "Le Mani del Maestro",
+      "type": "passive",
+      "era": "e1",
+      "source": "Squero apprenticeship / Dario's lesson",
+      "description": "The squero master's adze leaves sweet cedar curls and tight seams.",
+      "effect": "Self traditional repair up to 10 points per land slot at 0.5 coins/point",
+      "modifiers": { "selfRepairMax": 10, "selfRepairCostPerPoint": 0.5 }
+    },
+    "market_eye": {
+      "id": "market_eye",
+      "name": "Market Eye",
+      "nameIt": "Occhio del Mercato",
+      "type": "passive",
+      "era": "e1",
+      "source": "Pescheria apprenticeship",
+      "description": "Knowing which crates the Cesenatico boats brought before the bell rings.",
+      "effect": "See today's supply before selling; pescheria price +5%",
+      "modifiers": { "seeSupply": true, "pescheriaPriceMod": 0.05 }
+    },
+    "bepis_bank": {
+      "id": "bepis_bank",
+      "name": "Bepi's Bank",
+      "nameIt": "Il Banco di Bepi",
+      "type": "passive",
+      "era": "e1",
+      "source": "10 sorties in mezzo",
+      "description": "A hollow five fathoms deep where mullet gather when the current slackens.",
+      "effect": "+1 draw in mezzo",
+      "modifiers": { "extraDraw": { "mezzo": 1 } }
+    },
+    "sponteri_trick": {
+      "id": "sponteri_trick",
+      "name": "The Pole Trick",
+      "nameIt": "Il Trucco degli Sponteri",
+      "type": "passive",
+      "era": "e1",
+      "source": "Remo, event",
+      "description": "Setting sprits to hold the trawl mouth wide without a partner boat.",
+      "effect": "Solo fishing in mezzo/largo: +1 draw",
+      "modifiers": { "soloExtraDraw": 1 }
+    },
+    "canal_lore": {
+      "id": "canal_lore",
+      "name": "Canal Lore",
+      "nameIt": "Sapienza del Canale",
+      "type": "passive",
+      "era": "e1",
+      "source": "Help the ferryman (event)",
+      "description": "Familiarity with shoals, sand spits, and the portocanale mouth by dark.",
+      "effect": "Night at sea costs +1 tension instead of +3",
+      "modifiers": { "nightAtSeaTension": 1 }
+    },
+    "lighten_smart": {
+      "id": "lighten_smart",
+      "name": "Lighten Smart",
+      "nameIt": "Alleggerire con Garbo",
+      "type": "passive",
+      "era": "e1",
+      "source": "After a sinking or 2 lighten choices",
+      "description": "Jettisoning ballast stones and water casks first before tipping the catch.",
+      "effect": "Lightening throws 1/3 of crates instead of 1/2",
+      "modifiers": { "lightenFraction": 0.333 }
+    },
+    "sole_whisperer": {
+      "id": "sole_whisperer",
+      "name": "Sole Whisperer",
+      "nameIt": "L'Uomo delle Sogliole",
+      "type": "passive",
+      "era": "e1",
+      "source": "Event e1_lost_gear_owner",
+      "description": "Feeling the vibrations along the leadline where sandy ridges give way to mud.",
+      "effect": "Sole weight ×1.5 in largo",
+      "modifiers": { "speciesWeightMultiplier": { "sole": 1.5, "zone": "largo" } }
+    },
+    "fleet_reader": {
+      "id": "fleet_reader",
+      "name": "Fleet Reader",
+      "nameIt": "Interprete della Flotta",
+      "type": "passive",
+      "era": "e1",
+      "source": "10 osteria visits",
+      "description": "Reading the smoke of pipes and the glasses raised at the bar.",
+      "effect": "Fleet signal shows exact ratio and T3",
+      "modifiers": { "exactFleetSignals": true }
+    },
+    "night_market": {
+      "id": "night_market",
+      "name": "Night Market",
+      "nameIt": "Mercato Notturno",
+      "type": "active",
+      "era": "e1",
+      "source": "Trattoria event",
+      "description": "Back-door deliveries for Da Mario's late-night seafood risotto.",
+      "effect": "Sell stored catch at freshness 1.0 to the trattoria (1/season)",
+      "modifiers": { "nightMarketFreshness": 1.0 }
+    },
+    "tonino_friend": {
+      "id": "tonino_friend",
+      "name": "Tonino's Friend",
+      "nameIt": "Amico di Tonino",
+      "type": "passive",
+      "era": "e1",
+      "source": "Help Tonino in a storm",
+      "description": "The bond between two skippers weathered in the Adriatic swells.",
+      "effect": "Partnership losses halved",
+      "modifiers": { "partnershipLossReduction": 0.5 }
+    },
+    "engine_ear": {
+      "id": "engine_ear",
+      "name": "Engine Ear",
+      "nameIt": "Orecchio del Motore",
+      "type": "passive",
+      "era": "e2",
+      "source": "Franco",
+      "description": "Diagnosing valve knock and fouled injectors through hull vibrations.",
+      "effect": "Engine failure chance halved",
+      "modifiers": { "engineFailureRateMod": 0.5 }
+    },
+    "hotel_friend": {
+      "id": "hotel_friend",
+      "name": "A Friend at the Hotel",
+      "nameIt": "Un Amico all'Albergo",
+      "type": "passive",
+      "era": "e2",
+      "source": "Hotel Assunta contract honored 2 summers",
+      "description": "The maître d' ensures the Teresina's invoice is placed on top of the pile.",
+      "effect": "Hotel default risk −10 points",
+      "modifiers": { "hotelDefaultRiskDelta": -10 }
+    },
+    "tourist_tales": {
+      "id": "tourist_tales",
+      "name": "Tourist Tales",
+      "nameIt": "Storie per i Villeggianti",
+      "type": "active",
+      "era": "e2",
+      "source": "3 tourist rides",
+      "description": "Lively legends of dolphins, shipwrecks, and sunken bell towers.",
+      "effect": "+1 passenger satisfaction (1/ride)",
+      "modifiers": { "passengerSatisfactionDelta": 1 }
+    },
+    "careful_accounts": {
+      "id": "careful_accounts",
+      "name": "Careful Accounts",
+      "nameIt": "Conti Accurati",
+      "type": "passive",
+      "era": "e2",
+      "source": "Nina's promise p2_engine_paid",
+      "description": "Every lira entered twice in Nina's oilcloth notebook.",
+      "effect": "Overdue interest 5% instead of 10%",
+      "modifiers": { "overdueInterest": 0.05 }
+    },
+    "radio_voice": {
+      "id": "radio_voice",
+      "name": "The Radio Voice",
+      "nameIt": "La Voce della Radio",
+      "type": "passive",
+      "era": "e3",
+      "source": "Radio installed + event",
+      "description": "Tuning into the coastal bulletin from Ravenna on 2182 kHz.",
+      "effect": "With radio: 1 extra forecast card",
+      "modifiers": { "extraRadioForecast": 1 }
+    },
+    "sieve_honesty": {
+      "id": "sieve_honesty",
+      "name": "Honest Sieve",
+      "nameIt": "Vaglio Onesto",
+      "type": "passive",
+      "era": "e4",
+      "source": "Old Adelmo",
+      "description": "Gentle sorting that lets the spat through while retaining market clams.",
+      "effect": "Strict sieve costs −10% sacks instead of −25%",
+      "modifiers": { "strictSievePenaltyMod": -0.1 }
+    },
+    "bed_reader": {
+      "id": "bed_reader",
+      "name": "Bed Reader",
+      "nameIt": "Lettore dei Banchi",
+      "type": "passive",
+      "era": "e4",
+      "source": "20 dredge hauls",
+      "description": "Reading bottom grit on the dredge teeth to gauge bed depletion.",
+      "effect": "See exact bed biomass",
+      "modifiers": { "revealBedBiomass": true }
+    },
+    "doubt": {
+      "id": "doubt",
+      "name": "Doubt",
+      "nameIt": "Il Dubbio",
+      "type": "burden",
+      "era": "any",
+      "source": "Reluctant heir",
+      "description": "A lingering question: is life tied to salt water worth the hardship?",
+      "effect": "At dawn, 20% chance the heir refuses to sail (forced land day). Removed by an event.",
+      "modifiers": { "dawnRefusalChance": 0.2 }
+    },
+    "grief": {
+      "id": "grief",
+      "name": "Grief",
+      "nameIt": "Il Lutto",
+      "type": "burden",
+      "era": "any",
+      "source": "A death",
+      "description": "A black ribbon tied to the stays. An empty seat at the table.",
+      "effect": "Morale gains −50% for 1 season, then removed",
+      "modifiers": { "moraleGainMod": 0.5 }
+    }
+  }
+}

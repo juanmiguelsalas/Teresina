@@ -1,0 +1,52 @@
+{
+  "$comment": "TERESINA — events, Epilogue (§7, §9.4). The restoration and maritime heritage memory.",
+  "conditional": {
+    "table": []
+  },
+  "random": {
+    "chancePerLandDay": 0,
+    "table": []
+  },
+  "story": [
+    {
+      "id": "epilogue_museum_arrival",
+      "kind": "story",
+      "trigger": {
+        "phase": "land"
+      },
+      "once": true,
+      "textKey": "event.epilogue_museum_arrival",
+      "choices": [
+        {
+          "id": "touch_the_keel",
+          "textKey": "choice.epilogue_museum_arrival.touch_the_keel",
+          "effects": [
+            { "kind": "morale", "delta": 10 },
+            { "kind": "log", "key": "log.marta.epilogue.restoration" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "epilogue_sail_hoisted",
+      "kind": "story",
+      "trigger": {
+        "phase": "land"
+      },
+      "once": true,
+      "textKey": "event.epilogue_sail_hoisted",
+      "choices": [
+        {
+          "id": "raise_to_the_wind",
+          "textKey": "choice.epilogue_sail_hoisted.raise_to_the_wind",
+          "effects": [
+            { "kind": "recognition", "delta": 20 },
+            { "kind": "morale", "delta": 15 },
+            { "kind": "log", "key": "log.marta.epilogue.sail" }
+          ]
+        }
+      ]
+    }
+  ],
+  "calendar": []
+}

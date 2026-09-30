@@ -12,6 +12,7 @@ import { useGameStore } from '../../app/store.js'
 import { TensionGauge, WindRose } from '../Instruments.js'
 import { blockClock, isNight } from '../lab.js'
 import { SPECIES } from '../../core/sea/catch.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
 
 export function SeaTableScreen(): JSX.Element {
@@ -70,6 +71,27 @@ export function SeaTableScreen(): JSX.Element {
 
   return (
     <div className="flex" style={{ flexDirection: 'column', gap: '1rem' }}>
+      {/* Visual Canvas Backdrop */}
+      <div
+        style={{
+          height: '240px',
+          width: '100%',
+          borderRadius: '4px',
+          overflow: 'hidden',
+          border: '1px solid var(--border)',
+        }}
+      >
+        <PixiStage
+          boat={game.boat}
+          sails={game.sail}
+          scars={game.scars}
+          era={game.era}
+          sceneType="sea"
+          tension={sortie.tension}
+          windStrength={currentWind.strength}
+        />
+      </div>
+
       {/* 1. Timeline & Weather Status */}
       <section className="panel">
         <div

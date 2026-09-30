@@ -8,6 +8,7 @@
 import { CloudSun, EyeOff, Home, Ship } from 'lucide-react'
 import { DayChoice, useGameStore } from '../../app/store.js'
 import { cardView } from '../lab.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -38,6 +39,26 @@ export function DawnScreen(): JSX.Element {
         <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
           Season: <strong>{game.date.season}</strong> (Day {game.date.day})
         </span>
+      </div>
+
+      <div
+        style={{
+          height: '240px',
+          width: '100%',
+          marginBottom: '1.5rem',
+          borderRadius: '4px',
+          overflow: 'hidden',
+          border: '1px solid var(--border)',
+        }}
+      >
+        <PixiStage
+          boat={game.boat}
+          sails={game.sail}
+          scars={game.scars}
+          era={game.era}
+          sceneType="dawn"
+          windStrength={1}
+        />
       </div>
 
       <div style={{ marginBottom: '1.5rem' }}>

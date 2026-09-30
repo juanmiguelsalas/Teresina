@@ -1,0 +1,53 @@
+{
+  "$comment": "TERESINA — Logbook templates catalog (§8.3, §9.7). Templates per owner and event type.",
+  "templates": {
+    "log.bepi.sortie.good": "{date}. Out at four. {windSummary}. {hauls} hauls in {zone}. {crates} crates, {bestSpecies} good. {partnerLine}",
+    "log.bepi.sortie.poor": "{date}. Thin water in {zone}. {hauls} hauls for {crates} crates. The net barely paid the bread.",
+    "log.bepi.sortie.skunked": "{date}. Empty sea in {zone}. {windSummary}. Not a tail for the market.",
+    "log.bepi.sortie.storm": "{date}. {stormWind} caught us in {zone}. {lightenLine} {damageLine} Home by {arrivalTime}.",
+    "log.bepi.sortie.night_at_sea": "{date}. Dropped anchor off {zone}. Cold stars and slapping halyards. Dawn found us stiff but whole.",
+    "log.bepi.market.quay": "{date}. Lucia on the canal wall. {crates} crates sold to village folk for {coins} coins.",
+    "log.bepi.market.pescheria": "{date}. Auction hall quiet. Sold {crates} crates for {coins} coins.",
+    "log.bepi.squero.repair": "{date}. Hauled up at Mastro Gigi's yard. {component} planed and caulked for {cost} coins.",
+    "log.bepi.squero.haul_out": "{date}. Annual haul-out completed. Fresh coat of pitch and tallow on the bottom.",
+    "log.bepi.cambiale.paid": "{date}. Paid note of {amount} coins to {creditor}. {remaining} notes left on the Teresina.",
+    "log.bepi.cambiale.missed": "{date}. Could not pay note to {creditor}. The clerk marked a black strike in his ledger.",
+    "log.bepi.handover": "{date}. Thirty years on this water. I give the tiller to Nina. The boat is honest if you treat her fair.",
+
+    "log.nina.sortie.good": "{date}. Engine humming smooth. {hauls} hauls in {zone}, {crates} crates. Sold for {income} lire. {buyerLine}",
+    "log.nina.sortie.poor": "{date}. Sluggish catch in {zone}. Only {crates} crates. Diesel cost more than the fish.",
+    "log.nina.sortie.storm": "{date}. Gale sprang up from {stormWind}. Engine labored against the surf. {damageLine}",
+    "log.nina.engine.installed": "{date}. The diesel is bolted down in the belly. No more praying for the maestrale.",
+    "log.nina.engine.failure": "{date}. Piston seized half-mile off the bell-buoy. Raised the mainsail and tacked home like nonno.",
+    "log.nina.tourist.ride": "{date}. Took visitors out past the bathhouses. Raised the painted lugsail. Earned {income} lire.",
+    "log.nina.hotel.delivery": "{date}. Delivered {crates} crates of prime {species} to Hotel Assunta. The chef was pleased.",
+    "log.nina.hotel.default": "{date}. The hotelier stalled payment again. Excuses about cancellations from Milan.",
+    "log.nina.mareggiata.1966": "{date}. The Adriatic rose into the piazza tonight. Held the lines until morning with water to my waist.",
+    "log.nina.handover": "{date}. The tourist motorboats crowd the canal. Ivo takes the boat now. Keep the grease fresh and watch the shoals.",
+
+    "log.ivo.sortie.dredge": "{date}. {sacks} sacks dredged from {bed}. Wholesaler paid {price} lire. {mirkoLine}",
+    "log.ivo.sortie.dredge_collapsed": "{date}. Bed at {bed} is scraped down to gravel. Barely {sacks} sacks of small shells.",
+    "log.ivo.sortie.storm": "{date}. Dredge gear bucking in heavy swell. Winch cable strained. Made harbor just before dusk.",
+    "log.ivo.sieve.strict": "{date}. Adelmo's strict sieve today. Tossed back the seed clams. Lighter hold but the bed will live.",
+    "log.ivo.sieve.loose": "{date}. Filled every sack we could lift. The factory truck took the lot without asking questions.",
+    "log.ivo.mucilage": "{date}. Thick brown slime coating the cables and hull. The Adriatic smells of decay. Summer is dead.",
+    "log.ivo.fine.capitaneria": "{date}. Capitaneria patrol boarded us in the closed zone. Fine of {cost} lire.",
+    "log.ivo.last_trip": "{date}. One quiet drift at twilight. Mirko has left. The winch is silent. The Teresina sleeps.",
+    "log.ivo.handover": "{date}. The clams are gone and the bay is exhausted. I leave the Teresina to Marta. Whatever happens, she is family.",
+
+    "log.marta.epilogue.restoration": "{date}. The Teresina is hauled out at the museum squero. Scraping away forty years of antifouling paint.",
+    "log.marta.epilogue.memory": "{date}. In the grain of the larch planking, Bepi's adze marks and Nina's engine mount still tell our story.",
+    "log.marta.epilogue.sail": "{date}. The painted lugsail hoisted once more for the regatta. She cuts the water like she was born yesterday.",
+
+    "log.event.e1_arrival_week": "{date}. Arrived in Bellaria with the new hull. Tied up at the portocanale quay.",
+    "log.event.e1_haul_out_reminder": "{date}. Mastro Gigi reminded us at the tavern: shipworm never sleeps in winter.",
+    "log.event.e1_tonino_leaves": "{date}. Tonino untied the Assunta and rowed to the north quay. The partnership is broken.",
+    "log.event.e1_tonino_reconcile": "{date}. Shared a grappa with Tonino. The two boats will pull together once more.",
+    "log.event.e1_remo_asks_work_hired": "{date}. Hired young Remo as deckhand. A strong back on the sheets.",
+    "log.event.e1_remo_asks_work_not_now": "{date}. Told Remo we cannot feed another mouth this season.",
+    "log.event.e1_tonino_loan_lent": "{date}. Lent Tonino 20 coins for spare timber. Neighbors must stand together.",
+    "log.event.e1_tonino_loan_refused": "{date}. Kept our pockets closed. Tonino left without a word.",
+    "log.event.e1_remo_leaves": "{date}. Remo packed his cardboard suitcase for the Fiat factory in Turin. We are two hands short.",
+    "log.event.generic": "{date}. {text}"
+  }
+}

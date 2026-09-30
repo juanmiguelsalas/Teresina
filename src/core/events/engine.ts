@@ -17,11 +17,16 @@
  * implies, and it is the only kind here the guide did not already write down.
  */
 import eventsData from '../../../content/rules/events-e1.json' with { type: 'json' }
+import eventsDataE2 from '../../../content/rules/events-e2.json' with { type: 'json' }
+import eventsDataE3 from '../../../content/rules/events-e3.json' with { type: 'json' }
+import eventsDataE4 from '../../../content/rules/events-e4.json' with { type: 'json' }
+import eventsDataEpilogue from '../../../content/rules/events-epilogue.json' with { type: 'json' }
 import { balanceSeasonDays } from '../balance.js'
 import type {
   CharacterId,
   Effect,
   EmittedEvent,
+  EraId,
   Faction,
   GameDate,
   GameState,
@@ -79,6 +84,19 @@ interface EventsFile {
 }
 
 const FILE = eventsData as unknown as EventsFile
+
+const ERA_FILES: Record<EraId, EventsFile> = {
+  prologue: FILE,
+  e1: FILE,
+  e2: eventsDataE2 as unknown as EventsFile,
+  e3: eventsDataE3 as unknown as EventsFile,
+  e4: eventsDataE4 as unknown as EventsFile,
+  epilogue: eventsDataEpilogue as unknown as EventsFile,
+}
+
+export function eventsFileForEra(era: EraId): EventsFile {
+  return ERA_FILES[era] ?? FILE
+}
 
 /** §5.15.2: the Era I table, as data. */
 export const ERA1_EVENTS: GameEvent[] = [
@@ -239,7 +257,12 @@ function firedKey(state: GameState, event: GameEvent): string {
  */
 export function eligibleEvents(state: GameState, _phase: 'land'): GameEvent[] {
   const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
-  return ERA1_EVENTS.filter((e) => {
+  const file = eventsFileForEra(state.era)
+  const events =
+    state.era === 'e1'
+      ? ERA1_EVENTS
+      : [...file.story, ...file.calendar, ...(file.random.table ?? [])]
+  return events.filter((e) => {
     // A random event is not a date event. §5.15.2 gives the two kinds different
     // schedules — "Random land events: 30% chance per land day" against the
     // calendar's "fire on real dates when a playable day falls on them" — and a
@@ -247,10 +270,18 @@ export function eligibleEvents(state: GameState, _phase: 'land'): GameEvent[] {
     // appointment. Reading one through the other meant every summer fired the
     // papers on its first land day whatever the roll said, and left the 30%
     // draw with an empty pool: `runDateEvents` had already claimed the day.
-    if (e.kind === 'random') return false
-    if (e.trigger.date === undefined) return false
-    if (!dateMatches(e.trigger.date, state.date)) return false
-    if (fired[firedKey(state, e)]) return false
+    if (e.kind === 'random') {
+      return false
+    }
+    if (e.trigger.date === undefined) {
+      return false
+    }
+    if (!dateMatches(e.trigger.date, state.date)) {
+      return false
+    }
+    if (fired[firedKey(state, e)]) {
+      return false
+    }
     return true
   })
 }
@@ -269,13 +300,24 @@ export function eligibleConditionalEvents(
   phase: 'land' | 'evening',
 ): GameEvent[] {
   const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
-  return ERA1_CONDITIONAL_EVENTS.filter((e) => {
-    if ((e.trigger.phase ?? 'land') !== phase) return false
-    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) return false
+  const file = eventsFileForEra(state.era)
+  const conditionals =
+    state.era === 'e1' ? ERA1_CONDITIONAL_EVENTS : (file.conditional?.table ?? [])
+  return conditionals.filter((e) => {
+    if ((e.trigger.phase ?? 'land') !== phase) {
+      return false
+    }
+    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) {
+      return false
+    }
     // A conditional trigger carries no date, but a season-scoped one (the
     // haul-out reminder is a winter event) still fires per occurrence.
-    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) return false
-    if (fired[firedKey(state, e)]) return false
+    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) {
+      return false
+    }
+    if (fired[firedKey(state, e)]) {
+      return false
+    }
     return true
   })
 }
@@ -293,22 +335,34 @@ export function randomLandEvents(
   rng: { chance(p: number): boolean },
 ): GameEvent[] {
   const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
-  if (!rng.chance(RANDOM_EVENT_CHANCE)) return []
-  const pool = (FILE.random.table ?? []).filter((e) => {
+  const file = eventsFileForEra(state.era)
+  const chance = file.random.chancePerLandDay ?? RANDOM_EVENT_CHANCE
+  if (!rng.chance(chance)) {
+    return []
+  }
+  const pool = (file.random.table ?? []).filter((e) => {
     // A random event can still be season-scoped (§9.4's "Random, summer"):
     // the draw happens on the land day, and the trigger decides whether
     // today is one of its days.
-    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) return false
+    if (e.trigger.date !== undefined && !dateMatches(e.trigger.date, state.date)) {
+      return false
+    }
     // And it can be conditional too. §5.15.1's `Condition` is a property of
     // the event, not of the kind that schedules it, and `e1_remo_leaves` is a
     // random event that only makes sense for a family that hired the man: a
     // draw that cannot tell is a draw that fires an event about somebody who
     // is not there.
-    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) return false
-    if (fired[firedKey(state, e)]) return false
+    if (e.condition !== undefined && !eventConditionMet(e.condition, state)) {
+      return false
+    }
+    if (fired[firedKey(state, e)]) {
+      return false
+    }
     return true
   })
-  if (pool.length === 0) return []
+  if (pool.length === 0) {
+    return []
+  }
   return pool
 }
 
@@ -355,6 +409,19 @@ export function applyChoice(
   for (const effect of choice.effects) applyEffect(state, effect, emitted)
 }
 
+function logOwnerForEra(era: EraId): 'bepi' | 'nina' | 'ivo' | 'marta' {
+  if (era === 'e1' || era === 'prologue') {
+    return 'bepi'
+  }
+  if (era === 'e2' || era === 'e3') {
+    return 'nina'
+  }
+  if (era === 'e4') {
+    return 'ivo'
+  }
+  return 'marta'
+}
+
 function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEvent[]): void {
   switch (effect.kind) {
     case 'cash':
@@ -375,8 +442,12 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
       // them. Era I's table only ever names Nina.
       const heir = state.family.heir
       if (heir.id === effect.heir) {
-        if (effect.sea !== undefined) heir.seaCall = Math.max(0, heir.seaCall + effect.sea)
-        if (effect.shore !== undefined) heir.shoreCall = Math.max(0, heir.shoreCall + effect.shore)
+        if (effect.sea !== undefined) {
+          heir.seaCall = Math.max(0, heir.seaCall + effect.sea)
+        }
+        if (effect.shore !== undefined) {
+          heir.shoreCall = Math.max(0, heir.shoreCall + effect.shore)
+        }
       }
       break
     }
@@ -417,7 +488,9 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
           state.flags.hiredCrew = hired.filter((id) => id !== effect.id)
         }
         const left = (state.flags.crewLeft as string[] | undefined) ?? []
-        if (!left.includes(effect.id)) state.flags.crewLeft = [...left, effect.id]
+        if (!left.includes(effect.id)) {
+          state.flags.crewLeft = [...left, effect.id]
+        }
         break
       }
       // The apply is a set, like `knowledge`: a table line that hires the same
@@ -439,7 +512,7 @@ function applyEffect(state: GameState, effect: EventEffect, _emitted: EmittedEve
     case 'log':
       state.log.push({
         id: `log_${state.log.length + 1}_${effect.key}`,
-        owner: 'bepi',
+        owner: logOwnerForEra(state.era),
         date: { ...state.date },
         era: state.era,
         templateKey: effect.key,
