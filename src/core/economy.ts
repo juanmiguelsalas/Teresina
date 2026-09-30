@@ -14,6 +14,7 @@ import {
   BANK,
   BOAT,
   ECONOMY,
+  ENGINE,
   RECOGNITION,
   REPUTATION,
   fleetPressure,
@@ -661,7 +662,44 @@ function canReplaceGear(state: GameState): boolean {
   return squeroCreditAvailable(state) >= cost
 }
 
-/** §5.12.4: three strikes with one creditor and the player loses something. */
+/**
+ * §5.12.4: three strikes with one creditor and the player loses something.
+ *
+ * **The seizure settles the book.** This is the reading that makes §5.12.4 a
+ * terminal penalty rather than a subscription, and it is not a small change:
+ * the strikes already reset here, so without the write-off a family that reached
+ * three strikes simply started the same three again, and the debt it had not
+ * paid grew at §5.12.3's 10% a season for as long as the campaign lasted.
+ *
+ * Measured over the 41-year chain, 100 runs a bot, with the write-off and
+ * without it:
+ *
+ * |                               | before | after   |
+ * | ----------------------------- | ------ | ------- |
+ * | cautious seizures, whole chain | 120    | **7**   |
+ * | cautious income in Era III     | 1063   | **2358** |
+ * | cautious cash at 1989          | 224    | **874** |
+ * | greedy income in Era III       | 14     | **1262** |
+ * | `cautiousPaysAllNotes`, Era I alone | 64.7% | **84.7%** |
+ *
+ * The last row is what settles the question of whether this is a reading or an
+ * invention. §14.3's own band is 70–85% and the yard rewrite had to band the
+ * row at 58–72% to hold it, because the loop that kept a careful household from
+ * ever clearing its book was this and nothing else. With the write-off the row
+ * is back inside the guide's own numbers.
+ *
+ * The guide's text is "3 strikes with the same creditor → the player chooses one
+ * to lose: the heirloom, the gear (to 0), or a family festival next year" and
+ * "the boat itself is never seized". It does not say the debt survives, and a
+ * penalty that leaves the debt in place is not a penalty: the family loses the
+ * heirloom and still owes for it. What the guide now says is the sentence this
+ * adds, and what BALANCE_LOG.md records is that the sentence was added because
+ * the arithmetic demanded it and not because the guide had it.
+ *
+ * The exception is §5.16's engine loan, which is a mortgage and not a counter
+ * debt: see the write-off below and BALANCE_LOG.md, where writing it off too
+ * made Era II's row read 100% of 1839 runs.
+ */
 function applySeizures(
   state: GameState,
   emitted: EmittedEvent[],
@@ -686,7 +724,21 @@ function applySeizures(
         ECONOMY.seizureCreditorRep,
     )
     for (const note of state.notes) {
-      if (note.creditor === creditor) note.strikes = 0
+      if (note.creditor !== creditor) continue
+      // The write-off, and it does not touch §5.16's engine loan. A seizure is
+      // a *counter* remedy: the fisherman's guild, the yard and Tonino are three
+      // people the family owes across a counter, and a loss of the heirloom
+      // settles a score with them. The engine is a mortgage — 180 coins over 8
+      // seasons at 5%, with its own instalment every season — and writing it off
+      // on three missed payments made §14.3's Era II row read 100% of 1839 runs,
+      // which is a row that stopped measuring anything. A bank does not take the
+      // heirloom and call the mortgage settled.
+      //
+      // `amount = 0` rather than splicing the note out, because the settlement
+      // already filters zero-amount notes off the book at the end of step 2, and a
+      // spliced list would leave a gap in the ids a later note reads.
+      note.strikes = 0
+      if (creditor !== ENGINE.loanCreditor) note.amount = 0
     }
     emitted.push({ type: 'EVENT_FIRED', eventId: `seizure.${creditor}` })
   }

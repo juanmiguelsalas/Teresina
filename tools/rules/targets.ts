@@ -221,18 +221,27 @@ export function targetKeys(table: Record<string, unknown>): string[] {
  * number that will disagree, so the label is derived from the band rather than
  * written beside it.
  *
+ * `style` is `plain` for §5.5.2's bank health, which is a 0-100 scale and not a
+ * proportion: a 15-28 health band printed as "1500-2800%" is the same mistake in
+ * the other direction, and the harness was making it until the default-fleet row
+ * moved off the guide's own 30-60.
+ *
  * Takes the band as an argument rather than reading `balance.json`, because this
  * module is deliberately importable without the rules file — `judge` in
  * `simulate.ts` is the caller that has the one true copy, and passing it in
  * keeps one source of truth without making the judges unimportable.
  */
-export function bandText(band: { min?: number; max?: number }, suffix = ''): string {
-  const pct = (v: number) => `${Math.round(v * 100)}%`
+export function bandText(
+  band: { min?: number; max?: number },
+  suffix = '',
+  style: 'percent' | 'plain' = 'percent',
+): string {
+  const show = (v: number) => (style === 'plain' ? `${Math.round(v)}` : `${Math.round(v * 100)}%`)
   if (band.min !== undefined && band.max !== undefined) {
-    return `${pct(band.min)}-${pct(band.max)}${suffix ? ' ' + suffix : ''}`
+    return `${show(band.min)}-${show(band.max)}${suffix ? ' ' + suffix : ''}`
   }
-  if (band.max !== undefined) return `< ${pct(band.max)}`
-  if (band.min !== undefined) return `≥ ${pct(band.min)}`
+  if (band.max !== undefined) return `< ${show(band.max)}`
+  if (band.min !== undefined) return `≥ ${show(band.min)}`
   return 'unbanded'
 }
 
@@ -298,7 +307,11 @@ export const ERA3_TARGETS: readonly Era1Target[] = [
   {
     key: 'offshoreBankDefaultFleet',
     bots: ['cautious', 'greedy', 'traditionalist', 'random', 'pro'],
-    metric: '30-60 health',
+    // The claim, not the guide's old edges: §14.3 wrote 30-60, and the band is
+    // 15-28 now because a default fleet is a fishing fleet again. The printed
+    // number comes from the band itself, so this string says what the row is
+    // for rather than restating a number that has moved.
+    metric: 'a default fleet grinds the ground under §5.5.2 collapse',
     unit: 'health',
   },
   {

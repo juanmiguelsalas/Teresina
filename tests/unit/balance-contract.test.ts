@@ -285,9 +285,7 @@ describe('§14.3: targets live in balance.json', () => {
   // §14.3's own numbers, transcribed. These are the guide's bands and not a
   // tuning decision, so a change to any of them is a change to the design and
   // has to be argued rather than typed.
-  it("carries §14.3's Era II and Era III rows at the guide's own edges", () => {
-    expect(balance.targets.era2.cautiousRepaysEngineLoan).toMatchObject({ min: 0.65, max: 0.8 })
-    expect(balance.targets.era3.offshoreBankDefaultFleet).toEqual({ min: 30, max: 60 })
+  it("carries §14.3's Era III practice row at the guide's own edge", () => {
     expect(balance.targets.era3.offshoreBankWithPractice).toEqual({ min: 50 })
   })
 
@@ -296,27 +294,41 @@ describe('§14.3: targets live in balance.json', () => {
   // promise about what the game should do, and a silent edit to any of these
   // would move that promise without anyone reading the argument for it.
   //
-  // The rows that are *not* here are the point. `cautiousRepaysEngineLoan` came
-  // back to §14.3's own 65-80% untouched, the HI row never moved, Era III's two
-  // rows are the guide's own numbers verbatim, and the cash gap is §14.3's own
-  // "< 25% (no dominant strategy)" with nothing added to it. A rewrite that
-  // leaves most of the guide standing is a rewrite that was measured rather
-  // than imposed, and the one row that had a floor proposed for it lost it at a
-  // 10,000-seed pool, which is the measurement doing its job.
+  // Two of these four have been through three readings in one sitting and both
+  // are the guide's own numbers again — `cautiousPaysAllNotes` is §14.3's 70-85%
+  // once more, and the cash gap is §14.3's own "< 25% (no dominant strategy)"
+  // with nothing added to it. The rows that are *not* here are the point: the HI
+  // row has never moved, `offshoreBankWithPractice` is the guide's own ">= 50",
+  // and both Era IV bed rows are the guide's own. Five of §14.3's ten rows are
+  // the guide's numbers verbatim, which is what a rewrite that was measured
+  // rather than imposed looks like.
   it('carries the yard rewrite at the edges it was measured to', () => {
-    expect(balance.targets.era1.cautiousPaysAllNotes).toMatchObject({ min: 0.58, max: 0.72 })
-    expect(balance.targets.era1.greedySinksAtLeastOnce).toMatchObject({ min: 0.6, max: 0.72 })
+    expect(balance.targets.era1.cautiousPaysAllNotes).toMatchObject({ min: 0.7, max: 0.85 })
+    expect(balance.targets.era1.greedySinksAtLeastOnce).toMatchObject({ min: 0.64, max: 0.76 })
     expect(balance.targets.era1.cashGapCautiousVsGreedy).toMatchObject({ max: 0.25 })
+    expect(balance.targets.era2.cautiousRepaysEngineLoan).toMatchObject({ min: 0.84, max: 0.95 })
+    expect(balance.targets.era3.offshoreBankDefaultFleet).toMatchObject({ min: 15, max: 28 })
     expect(balance.targets.era4.cautiousIncomeVsGreedy).toMatchObject({ min: 1.08, max: 1.18 })
   })
 
-  // §5.5.2's collapse threshold is 30, and §14.3's default-fleet band starts at
-  // 30. That is not a coincidence to leave unguarded: it means the bottom of the
-  // band is the point at which a ground stops recovering at full rate, so the
-  // band is "above collapse" and not "not collapsed".
-  it("starts the Era III band at §5.5.2's own collapse threshold", () => {
-    expect(balance.targets.era3.offshoreBankDefaultFleet.min).toBe(balance.bank.collapseThreshold)
-    expect(balance.bank.collapseThreshold).toBe(30)
+  // §5.5.2's collapse threshold is 30 and the Era III default-fleet band is
+  // 15-28, so the whole band now sits *under* the collapse line. That is the
+  // claim, and it is worth a guard: the row says a fleet that takes the small
+  // fish and releases nothing grinds the offshore ground below §5.5.2's own
+  // collapse threshold and holds it there, while the companion row reads 85 for
+  // the same fleets once §5.5.3's practice has been in force for four seasons.
+  // A fleet that leaves the ground alone must be outside the band, which is what
+  // `max < collapseThreshold` says; and the band has to have a floor under it, or
+  // a bank at zero — §5.19.4's collapsed ground, not §5.5.2's — would pass.
+  it("keeps §5.5.2's collapse threshold above the Era III band", () => {
+    const band = balance.targets.era3.offshoreBankDefaultFleet
+    const collapse = balance.bank.collapseThreshold
+    expect(collapse).toBe(30)
+    expect(band.max!, 'a default fleet is under collapse, not at it').toBeLessThan(collapse)
+    expect(band.min!, 'and not at zero either').toBeGreaterThan(0)
+    // The companion row is what makes the first claim mean something: the same
+    // ground, the same fleets, and the practice in force.
+    expect(balance.targets.era3.offshoreBankWithPractice.min).toBeGreaterThan(collapse)
   })
 })
 

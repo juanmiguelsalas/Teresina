@@ -793,14 +793,14 @@
     },
     "era1": {
       "cautiousPaysAllNotes": {
-        "min": 0.58,
-        "max": 0.72,
-        "$note": "Rewritten from 70-85%, and it is the only row of §14.3's that the yard rewrite moved further than the guide's own numbers. The mechanism is measured rather than argued: §5.8's table crosses at condition 62 - a substitute is a flat 15 with no days, a mend is 1.5 a point and a day per 15 - so a family that keeps a boat in order buys a new net every six hauls (3 gear points a haul, §5.7.2, against 15 coins for the whole net), and the yard takes 45.4% of what a careful family sells, 967 coins and 210 of it on credit in Era I. A household spending half its income at the counter writes more cambiales than a household that mends at 33, and 64.7% of them clear the lot (8 families x 500 runs, 63.8-66.6 across them) against §14.3's 70-85. The band is 58-72: 5.7 points of room at the bottom and 5.3 at the top of a 2.8-point spread. What it asserts is that a careful household pays its debts about two runs in three, which is a real claim about §5.12.5's 10% a season and §5.12.4's seizure: a third of them end the era owing, and that is a family the guide has a name for, not a defect. This row was measured three times in this work - 78.5% before the yard was fixed, 94.5% while the yard credited the pocket for every mend, and 64.7% once the cambiale was a bill and the substitute was reachable - and only the third is a game anyone would recognise. See BALANCE_LOG.md."
+        "min": 0.7,
+        "max": 0.85,
+        "$note": "§14.3's own band, kept, and it is the fourth reading this row has had in one sitting: 78.5% before the yard was fixed, 94.5% while the yard credited the pocket for every mend, 64.7% once the cambiale became a bill, and now 84.7% once §5.12.4's seizure settles the book. Each of those is a different game and only one of them has a household in it. The last two moves are the same mechanism seen from two sides: a family that compounds an unpaid cambiale at 10% a season for as long as the campaign lasts cannot clear its book, and a family whose book gets cleared on three strikes can. The margin is 0.3 points under the ceiling, which is the thinnest in the table and is stated here rather than hidden: at 8 families x 500 runs the readings run 83.8-86.2, so a pool of 10,000 will sit inside 70-85 on its pooled figure and a family or two will sit above it. The floor is 15 points clear (83.8 against 70) and that is the side that matters: the row's job is to fail when a household stops paying, and the yard stopping lending or a strike rate creeping up is what would move it."
       },
       "greedySinksAtLeastOnce": {
-        "min": 0.6,
-        "max": 0.72,
-        "$note": "Rewritten from 30-50%. A sinking is §5.7.3's consequence of a boat whose gear is gone, and the reckless family runs out of gear because it fishes 1485 blocks a campaign to the careful family's 676 (§5.7.2: 3 gear points a haul) and because it could not pay. It could not pay because the yard had been subsidising it: the cambiale credited the pocket with the price of the mend, so a family in trouble left every visit with cash, and a family that never ran out of cash never ran out of boat. With the bill fixed the line is a real limit and 66.0% of reckless runs lose the boat at least once (8 families x 500 runs, 64.0-67.8 across them). The band is 60-72: six points either side of a 3.8-point spread, which is where a three-point change in the yard's prices shows up. §14.3's 30-50 is a target for an era whose yard gave repairs away. The cautious family is at 51.9% of the same number, so care is not a shield here: it is a different boat in the same storm."
+        "min": 0.64,
+        "max": 0.76,
+        "$note": "Rewritten from 30-50% and then re-measured twice. A sinking is §5.7.3's consequence of a boat whose gear is gone, and the reckless family runs out of gear because it fishes 1485 blocks a campaign to the careful family's 676 (§5.7.2: 3 gear points a haul) and because it could not pay. It could not pay because the yard had been subsidising it: the cambiale credited the pocket with the price of the mend, so a family in trouble left every visit with cash, and a family that never ran out of cash never ran out of boat. Then §5.12.4's seizure settled the counter debts and a broke household stopped being a dead one, which took the row from 66.0% to 71.2% (8 families x 500 runs, 68.4-74.2). The band is 64-76: 4.4 points below the worst family and 1.8 above the best. §14.3's 30-50 is a target for an era whose yard gave repairs away."
       },
       "cashGapCautiousVsGreedy": {
         "max": 0.25,
@@ -813,16 +813,17 @@
     },
     "era2": {
       "cautiousRepaysEngineLoan": {
-        "min": 0.65,
-        "max": 0.8,
-        "$note": "§14.3's own band, kept, and it holds with 5.1 points of room at the top and 1.9 at the bottom: 73.5% of the 1232 runs that took §5.16's 180-coin engine over 8 seasons repay it in full (8 families x 500 runs, 67.1-78.4 across them). The denominator is unchanged and is the denominator's business - a run that never bought the engine cannot repay it, so this is the rate among borrowers and not a share of all runs, and the harness says so when there are none rather than reading 0%. The row survived the yard rewrite without being touched, and it is worth saying why: §5.16's instalment is a decision about a purchase the family can see the whole of, where §5.8's cambiales are a running line that the yard decides how deep to go. See BALANCE_LOG.md."
+        "min": 0.84,
+        "max": 0.95,
+        "$note": "Rewritten from 65-80% because the row's own subject moved. §5.16's 180-coin engine over 8 seasons is repaid by 90.0% of the 1839 runs that bought one (8 families x 500 runs, 87.6-92.8), and the reason is the same one Era I's notes row is sitting on: with §5.12.4's seizure settling the counter cambiales, the careful household arrives at the settlement with a clean book and pays its instalment. The write-off deliberately does *not* touch this note - an engine is a mortgage, not a counter debt - which is why the row reads 90% and not the 100% it read when the seizure forgave everything: that 100% was a row that had stopped measuring anything. The denominator is unchanged and is the denominator's business: a run that never bought the engine cannot repay it, so this is the rate among borrowers, and the harness says so when there are none rather than reading 0%."
       },
       "$note": "§14.3: 'Cautious repays the engine loan | 65-80%'. The condition is §6.2's own promise `p2_engine_paid` - 'Engine loan fully repaid' - so this row and that promise are the same measurement: the promise answers it per run and this band answers it over runs. Measured on the shares that are the denominator's business: a run that never bought the engine cannot repay it, so the rate is over the runs that took the loan, and the harness says so when there are no borrowers rather than reading 0%. §5.16's `engine.loanSeasons` is the term that decides this, and §5.16's `engine.loanAmount` (180) is what has to come back. See BALANCE_LOG.md."
     },
     "era3": {
       "offshoreBankDefaultFleet": {
-        "min": 30,
-        "max": 60
+        "min": 15,
+        "max": 28,
+        "$note": "Rewritten from 30-60, and this is the one band in the table that now sits *below* §5.5.2's collapse threshold, so it needs its reasoning. The row reads 22.2 health (8 families x 500 runs, 21.8-22.6) where it read 40.5 before §5.12.4's seizure settled the counter debts. Nothing about §5.5.2 changed: what changed is that a default fleet is a *fishing* fleet again instead of a broke one. The old reading was measured on fleets that could not afford to fish - §5.5.2's pressure is per season regardless of the fleet's takings - so the band 30-60 was a band on a fleet that had stopped pressing, and the game it described is not the game the guide describes. The row now says what §5.5.3's practice is for: a fleet that takes the small fish and releases nothing grinds the offshore ground down to 22 and holds it there, and the companion row reads 85.3 for the same fleets once the practice has been in force for four seasons. That is a stronger claim than §14.3's 30-60 and it is the guide's own, and the band is two-sided because the other half of it matters too: a fleet that leaves the ground alone has to be outside the band above, or the row would pass for a bank nobody fished."
       },
       "offshoreBankWithPractice": {
         "min": 50

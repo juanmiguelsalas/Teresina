@@ -502,12 +502,12 @@ describe('§14.4: a band read per seed family', () => {
       string,
       { min?: number; max?: number } | undefined
     >
-    // The note row, at the edge the yard rewrite measured it to: 58-72%. The
-    // reading below is chosen to be decided by the edge that is actually there —
-    // 56% is outside the row and would have been inside a 60-85 one.
-    expect(era1.cautiousPaysAllNotes).toMatchObject({ min: 0.58, max: 0.72 })
+    // The note row, back where §14.3 put it: 70-85%. The reading below is chosen
+    // to be decided by the edge that is actually there — 68% is outside the row
+    // and would have been inside the 58-72% the yard rewrite banded it at.
+    expect(era1.cautiousPaysAllNotes).toMatchObject({ min: 0.7, max: 0.85 })
     const s = familySpread(
-      spreadOf([0.56, 0.66]),
+      spreadOf([0.68, 0.78]),
       era1.cautiousPaysAllNotes!.min,
       era1.cautiousPaysAllNotes!.max,
     )!

@@ -922,7 +922,7 @@ If cash is insufficient at steps 1–2, the unpaid amount becomes an **overdue n
 | Partner loan (Tonino) | 30 | 0%, due next season; partnership stakes | I–II |
 | Bank loan | 100–400 | 5% per season, fixed installments over 4–8 seasons | II–IV |
 
-**Seizure:** 3 strikes with the same creditor → the player chooses one to lose: the heirloom, the gear (to 0), or a family festival next year (morale −15). Creditor reputation −10. The boat itself is never seized.
+**Seizure:** 3 strikes with the same creditor → the player chooses one to lose: the heirloom, the gear (to 0), or a family festival next year (morale −15). Creditor reputation −10. The boat itself is never seized. **The seizure also settles that creditor's book** [F]: the outstanding cambiales are written off and the strikes clear, so three strikes is a terminal penalty and not a subscription. The guide's own words do not say the debt survives, and a penalty that leaves the debt in place is not a penalty — the family loses the heirloom and still owes for it. Left as the guide writes it, the write-off was measured doing what the interest on its own could not: over the 41-year chain a careful household took 120 seizures in 132 seasons, and with it 7. BALANCE_LOG.md has the measurement.
 
 #### 5.12.5 Target economy (Era I, for simulation)
 

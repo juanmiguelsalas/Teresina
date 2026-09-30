@@ -1027,14 +1027,18 @@ function judge(cells: Cell[]): Verdict[] {
         // the verdict read "§14.3: 70-85%" while enforcing 88-98%: a report that
         // describes a target the game no longer has. One number, printed.
         //
-        // Only the rows counted in a proportion are rendered this way. The
-        // `points` rows are differences in HI rather than proportions, so a
-        // percentage would be a different quantity wearing the same label — the
-        // HI row is min 40 and has to print as "+40 points", not "≥ 4000%".
-        // `ratio` does print as a percentage, and has to: Era IV's income row
-        // is 1.08-1.18, and 108-118% is the only spelling of it that reads.
+        // Only the `points` rows are not rendered from the band. A difference in
+        // HI is not a proportion, so a percentage would be a different quantity
+        // wearing the same label — the HI row is min 40 and has to print as
+        // "+40 points", not "≥ 4000%". `ratio` prints as a percentage and has
+        // to: Era IV's income row is 1.08-1.18, and 108-118% is the only
+        // spelling of it that reads. `health` prints the band's own numbers,
+        // because it is a 0-100 scale and not a proportion — the harness was
+        // printing the guide's "30-60 health" beside a band of 15-28 until this.
         text: `${how.text(value, pooled)}  · §14.3: ${
-          spec.unit === 'rate' || spec.unit === 'ratio' ? bandText(how.band) : spec.metric
+          spec.unit === 'points'
+            ? spec.metric
+            : bandText(how.band, '', spec.unit === 'health' ? 'plain' : 'percent')
         }`,
         pass: inBand(value, how.band.min, how.band.max),
         spread,

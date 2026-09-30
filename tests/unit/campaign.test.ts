@@ -187,15 +187,76 @@ describe('§5.12.4 interest runs on money that is actually late', () => {
   })
 
   it('does compound a note that took a strike', () => {
+    // One note, one strike, and the household broke: the compound has to be
+    // visible on a single note rather than on §6.1's six, because a settlement
+    // where the household cannot pay anything strikes all six and three of them
+    // reach §5.12.4's seizure in the same step, and a seized note is written off
+    // before anything has had a chance to grow. That is the write-off doing its
+    // job and it is asserted in the next test; here the note is kept on the
+    // second-strike side of the threshold.
     const state = createCampaignState({ seed: 'probe', bot: 'pro', years: 1 })
-    state.cash = 0 // cannot pay the summer note, so it strikes
+    state.notes = [
+      {
+        id: 'cambiale_1',
+        creditor: 'squero',
+        amount: 24,
+        issuedSeason: 'spring',
+        issuedYear: 1948,
+        dueInSeasons: 0,
+        interestPerSeason: 0,
+        strikes: 1,
+      },
+    ]
+    state.cash = 0
     settleSeason(state, { season: 'summer', year: 1948 })
-    const late = state.notes.find((n) => n.strikes > 0)!
-    const afterStrike = late.amount
-    expect(afterStrike).toBeGreaterThan(0)
+    const late = state.notes[0]!
+    expect(late.strikes, 'a second strike, and still short of the seizure').toBe(2)
+    // §5.12.3 step 4 on a 24-coin note: 24 + 2.4. The next settlement would
+    // strike it a third time and the write-off would take it, which is the next
+    // test — so the compound is read here, on the one season where the note
+    // survives to be compounded.
+    expect(late.amount).toBeCloseTo(26.4, 5)
+  })
 
-    settleSeason(state, { season: 'autumn', year: 1948 })
-    expect(late.amount).toBeGreaterThan(afterStrike)
+  // §5.12.4's seizure is the rule that retires a debt the family cannot carry,
+  // and the compounding above is what it retires it from. The two are one
+  // mechanism: a note that keeps striking keeps growing at §5.12.3's 10% a
+  // season, so three strikes used to be the start of the same three again with
+  // the amount 33% higher — which over the 41-year chain took a careful household
+  // to 120 seizures in 132 seasons and an Era III income of 1063 where a cold
+  // start reads 2740. The write-off is the same strike count with a different
+  // consequence, and this is the test for the difference.
+  it('settles the counter book at three strikes, and not the mortgage', () => {
+    const strike = (creditor: string, amount: number, strikes: number) => ({
+      id: `cambiale_${creditor}`,
+      creditor,
+      amount,
+      issuedSeason: 'spring' as const,
+      issuedYear: 1948,
+      dueInSeasons: 1,
+      interestPerSeason: 0,
+      strikes,
+    })
+    const state = createCampaignState({ seed: 'probe', bot: 'pro', years: 1 })
+    state.cash = 500 // nothing is unpaid, so the only move is the seizure
+    state.notes = [strike('squero', 30, 3), strike('pescheria', 20, 1), strike('bank', 180, 3)]
+    settleSeason(state, { season: 'spring', year: 1948 }, 'heirloom')
+
+    const byCreditor = (c: string) => state.notes.find((n) => n.creditor === c)
+    // Three strikes at the counter and the note is gone, strikes and all.
+    expect(byCreditor('squero'), 'the yard cambiale is settled').toMatchObject({ amount: 0 })
+    // One strike is not three, and a note that is not seized is untouched.
+    expect(byCreditor('pescheria'), 'a single strike is not a seizure').toMatchObject({
+      amount: 20,
+      strikes: 1,
+    })
+    // §5.16's engine is a mortgage: three strikes clears the strikes and leaves
+    // the principal, which is why Era II's row reads 90% and not the 100% it read
+    // when the seizure forgave everything.
+    expect(byCreditor('bank'), 'the engine loan survives the seizure').toMatchObject({
+      amount: 180,
+      strikes: 0,
+    })
   })
 })
 
@@ -742,12 +803,15 @@ describe('§6.1, the opening cambiali', () => {
   // `squero.repairToThreshold` 70 the harness's own `--families=7` sweep read
   // greedy sinking at 51.9% pooled with 4 of 7 inside the 30-50 band — outside
   // it, on a set of families nobody picked — so what this test pinned was
-  // "these families land inside the band", not "the design does". At 72 the
-  // sinking band holds on every family, measured at 8 families x 2000 runs
-  // (39.7% +-0.6, 37.0-41.1) and on three pools of 10,000 seeds; the band that
-  // is tight is `cautiousPaysAllNotes` at 83.6% +-0.4 against its 85 ceiling.
-  // The frontier is in BALANCE_LOG.md under the mend target; this test is still
-  // the guard for these families.
+  // "these families land inside the band", not "the design does". The band that
+  // is tight is `cautiousPaysAllNotes` at 84.7% +-0.5 against its 85 ceiling, and
+  // §14.3's own 85 is the ceiling: three readings in one sitting have left it
+  // there, and the margin is 0.3 points. A test that wants to say anything about
+  // a 0.3-point margin needs a sample whose own noise is smaller than that, so
+  // this runs 7 families of 250 a bot — 1,750 campaigns, where the standard
+  // error is 0.8 points — instead of the 595 it used to, which was 1.5 points of
+  // noise on a band with none to give. The frontier is in BALANCE_LOG.md; this
+  // test is the guard for these families.
   it('lands the two §14.3 Era I rates inside their bands', () => {
     const FAMILIES = [
       'debt-band-e1',
@@ -759,7 +823,7 @@ describe('§6.1, the opening cambiali', () => {
       'debt-e1',
     ]
     const runs = FAMILIES.flatMap((base) =>
-      Array.from({ length: 85 }, (_, i) =>
+      Array.from({ length: 250 }, (_, i) =>
         playCampaign(
           { seed: `${base}-cautious-${i}`, bot: 'cautious', years: 3 },
           PROFILES.cautious,
@@ -772,7 +836,7 @@ describe('§6.1, the opening cambiali', () => {
     expect(rate, 'cautious clears every note').toBeLessThanOrEqual(band.max)
 
     const reckless = FAMILIES.flatMap((base) =>
-      Array.from({ length: 85 }, (_, i) =>
+      Array.from({ length: 250 }, (_, i) =>
         playCampaign({ seed: `${base}-greedy-${i}`, bot: 'greedy', years: 3 }, PROFILES.greedy),
       ),
     )
