@@ -140,6 +140,9 @@
   --surface-raised: var(--paper);
   --terracotta: var(--warn);
   --sea-green: var(--info);
+  --canvas-height-desktop: 380px;
+  --canvas-height-tablet: 275px;
+  --canvas-height-mobile: 205px;
 
   color-scheme: light;
 }
@@ -237,6 +240,9 @@
   --surface-raised: var(--paper);
   --terracotta: var(--warn);
   --sea-green: var(--info);
+  --canvas-height-desktop: 380px;
+  --canvas-height-tablet: 275px;
+  --canvas-height-mobile: 205px;
 
   color-scheme: dark;
 }
@@ -430,6 +436,113 @@ body,
 
 .title-screen {
   width: 100%;
+}
+
+/* Cockpit layout system */
+.cockpit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.cockpit-grid-wide {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.cockpit-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.cockpit-sidebar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.canvas-viewport {
+  width: 100%;
+  height: var(--canvas-height-mobile);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  position: relative;
+  background: var(--paper);
+  box-shadow: 0 4px 18px var(--shade);
+  transition: height var(--dur-med) var(--ease-out-soft);
+}
+
+/* Tablet breakpoint */
+@media (min-width: 768px) {
+  .canvas-viewport {
+    height: var(--canvas-height-tablet);
+  }
+}
+
+/* Desktop widescreen cockpit */
+@media (min-width: 1024px) {
+  .game-shell {
+    width: min(92rem, 95vw);
+    padding: 1.5rem 2rem var(--pad-page-bottom);
+  }
+
+  .canvas-viewport {
+    height: var(--canvas-height-desktop);
+  }
+
+  .cockpit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .cockpit-grid-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .cockpit-sidebar {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .title-screen.title-landscape {
+    max-width: 80rem !important;
+  }
+
+  .title-landscape .title-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 2rem;
+    align-items: start;
+    text-align: left;
+  }
+}
+
+/* Mobile compact view */
+@media (max-width: 767px) {
+  .game-shell {
+    padding: 0.5rem 0.75rem var(--pad-page-bottom);
+  }
+
+  .canvas-viewport {
+    height: var(--canvas-height-mobile);
+  }
+
+  .header-bar {
+    padding: 0.75rem;
+  }
 }
 
 /* Layout utilities */

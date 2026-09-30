@@ -59,31 +59,31 @@ export function HeaderBar(): JSX.Element {
             </span>
           </div>
 
-          <div className="flex" style={{ gap: '1.25rem', alignItems: 'center' }}>
+          <div className="flex" style={{ gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <span
               title={strings.nav.cashTooltip}
-              className="flex"
-              style={{ alignItems: 'center', gap: '0.35rem' }}
+              className="chip panel-surface"
+              style={{ alignItems: 'center', gap: '0.35rem', padding: '0.3rem 0.65rem' }}
             >
-              <Coins size={16} color="var(--ochre)" aria-hidden="true" />
+              <Coins size={15} color="var(--ochre)" aria-hidden="true" />
               <strong>{game.cash}</strong> {strings.common.coins}
             </span>
 
             <span
               title={strings.nav.notesTooltip}
-              className="flex"
-              style={{ alignItems: 'center', gap: '0.35rem' }}
+              className="chip panel-surface"
+              style={{ alignItems: 'center', gap: '0.35rem', padding: '0.3rem 0.65rem' }}
             >
-              <Compass size={16} color="var(--terracotta)" aria-hidden="true" />
+              <Compass size={15} color="var(--terracotta)" aria-hidden="true" />
               <strong>{game.notes.length}</strong> {strings.common.cambiali}
             </span>
 
             <span
               title={strings.nav.boatTooltip}
-              className="flex"
-              style={{ alignItems: 'center', gap: '0.35rem' }}
+              className="chip panel-surface"
+              style={{ alignItems: 'center', gap: '0.35rem', padding: '0.3rem 0.65rem' }}
             >
-              <LifeBuoy size={16} color="var(--sea-green)" aria-hidden="true" />
+              <LifeBuoy size={15} color="var(--sea-green)" aria-hidden="true" />
               <strong>{conditionAverage}%</strong> {strings.common.boat}
             </span>
           </div>

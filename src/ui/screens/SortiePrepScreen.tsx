@@ -52,136 +52,145 @@ export function SortiePrepScreen(): JSX.Element {
   }
 
   return (
-    <section className="panel">
-      <div
-        className="flex"
-        style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}
-      >
-        <div>
-          <h2>{strings.prep.title}</h2>
-          <p className="hint">{strings.prep.subtitle}</p>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={handleBack}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          {strings.prep.backToDawn}
-        </button>
-      </div>
-
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h3>{strings.prep.step1Title}</h3>
-
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: 'repeat(auto-fit, minmax(14rem, 1fr))',
-            gap: '1rem',
-            marginTop: '0.75rem',
-          }}
-        >
-          {ZONES_CONFIG.map((zone) => {
-            const isSelected = zone.id === selectedZone
-            const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
-            const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
-
-            return (
-              <div
-                key={zone.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedZone(zone.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    setSelectedZone(zone.id)
-                  }
-                }}
-                className={isSelected ? 'panel-surface' : 'card'}
-                style={{
-                  padding: '1rem',
-                  cursor: 'pointer',
-                  border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
-                  borderRadius: 'var(--radius-panel)',
-                }}
-              >
-                <div
-                  className="flex"
-                  style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                >
-                  <strong>{localizedZone?.name ?? zone.id}</strong>
-                  <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
-                    {zone.distance} {unitLabel}
-                  </span>
-                </div>
-                <p
-                  style={{
-                    fontSize: 'var(--text-xs)',
-                    marginTop: '0.5rem',
-                    color: 'var(--ink)',
-                  }}
-                >
-                  {localizedZone?.desc ?? ''}
-                </p>
-                <p
-                  style={{
-                    fontSize: 'var(--text-2xs)',
-                    color: 'var(--ink-soft)',
-                    marginTop: '0.25rem',
-                  }}
-                >
-                  {localizedZone?.richness ?? ''}
-                </p>
-                <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
-                  {strings.prep.travelCost}{' '}
-                  <strong>
-                    {zone.roundTripBlocks} {strings.common.blocks}
-                  </strong>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div
-        className="panel-surface"
-        style={{ padding: '1rem', borderRadius: 'var(--radius-panel)', marginBottom: '1.5rem' }}
-      >
-        <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.prep.timelineTitle}</h4>
-        <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-          {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
-          {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
-          {strings.prep.leavingFishing}{' '}
-          <strong>
-            {fishingBlocks} {strings.common.blocks}
-          </strong>
-          .
-        </p>
-        {selectedZone === 'largo' && (
-          <p
+    <div className="cockpit-grid">
+      <div className="cockpit-main">
+        <section className="panel">
+          <div
+            className="flex"
             style={{
-              margin: 0,
-              marginTop: '0.5rem',
-              color: 'var(--warn)',
-              fontSize: 'var(--text-xs)',
-              display: 'flex',
+              justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '0.4rem',
+              marginBottom: '1.25rem',
             }}
           >
-            <AlertTriangle size={15} aria-hidden="true" />
-            {strings.prep.largoWarning}
+            <div>
+              <h2 style={{ margin: 0 }}>{strings.prep.title}</h2>
+              <p className="hint" style={{ margin: 0 }}>
+                {strings.prep.subtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn"
+              onClick={handleBack}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              {strings.prep.backToDawn}
+            </button>
+          </div>
+
+          <h3 style={{ margin: '0 0 0.5rem' }}>{strings.prep.step1Title}</h3>
+
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))',
+              gap: '0.75rem',
+              marginTop: '0.75rem',
+            }}
+          >
+            {ZONES_CONFIG.map((zone) => {
+              const isSelected = zone.id === selectedZone
+              const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
+              const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
+
+              return (
+                <div
+                  key={zone.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedZone(zone.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      setSelectedZone(zone.id)
+                    }
+                  }}
+                  className={isSelected ? 'panel-surface' : 'card'}
+                  style={{
+                    padding: '1rem',
+                    cursor: 'pointer',
+                    border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
+                    borderRadius: 'var(--radius-panel)',
+                  }}
+                >
+                  <div
+                    className="flex"
+                    style={{ justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <strong>{localizedZone?.name ?? zone.id}</strong>
+                    <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
+                      {zone.distance} {unitLabel}
+                    </span>
+                  </div>
+                  <p
+                    style={{
+                      fontSize: 'var(--text-xs)',
+                      marginTop: '0.5rem',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    {localizedZone?.desc ?? ''}
+                  </p>
+                  <p
+                    style={{
+                      fontSize: 'var(--text-2xs)',
+                      color: 'var(--ink-soft)',
+                      marginTop: '0.25rem',
+                    }}
+                  >
+                    {localizedZone?.richness ?? ''}
+                  </p>
+                  <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
+                    {strings.prep.travelCost}{' '}
+                    <strong>
+                      {zone.roundTripBlocks} {strings.common.blocks}
+                    </strong>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        <section
+          className="panel-surface panel"
+          style={{ padding: '1rem', borderRadius: 'var(--radius-panel)' }}
+        >
+          <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.prep.timelineTitle}</h4>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
+            {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
+            {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
+            {strings.prep.leavingFishing}{' '}
+            <strong>
+              {fishingBlocks} {strings.common.blocks}
+            </strong>
+            .
           </p>
-        )}
+          {selectedZone === 'largo' && (
+            <p
+              style={{
+                margin: 0,
+                marginTop: '0.5rem',
+                color: 'var(--warn)',
+                fontSize: 'var(--text-xs)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+              }}
+            >
+              <AlertTriangle size={15} aria-hidden="true" />
+              {strings.prep.largoWarning}
+            </p>
+          )}
+        </section>
       </div>
 
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h3>{strings.prep.step2Title}</h3>
-        <div className="flex" style={{ gap: '2rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
-          <div>
+      <div className="cockpit-sidebar">
+        <section className="panel">
+          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.prep.step2Title}</h3>
+
+          <div className="flex" style={{ flexDirection: 'column', gap: '1rem' }}>
             <label
               className="flex"
               style={{ alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
@@ -195,49 +204,82 @@ export function SortiePrepScreen(): JSX.Element {
                 <strong>{strings.prep.pairFishingTitle}</strong>
               </span>
             </label>
-          </div>
 
-          <div>
-            <span style={{ marginRight: '0.75rem' }}>{strings.prep.provisionsTitle}</span>
-            <label style={{ marginRight: '1rem', cursor: 'pointer' }}>
-              <input
-                type="radio"
-                name="provisions"
-                checked={provisions === 'standard'}
-                onChange={() => setProvisions('standard')}
-              />{' '}
-              {strings.prep.provisionsStandard}
-            </label>
-            <label style={{ cursor: 'pointer' }}>
-              <input
-                type="radio"
-                name="provisions"
-                checked={provisions === 'short'}
-                onChange={() => setProvisions('short')}
-              />{' '}
-              {strings.prep.provisionsShort}
-            </label>
-          </div>
-        </div>
-      </div>
+            <div>
+              <span
+                style={{
+                  display: 'block',
+                  marginBottom: '0.4rem',
+                  fontSize: 'var(--text-xs)',
+                  color: 'var(--ink-soft)',
+                }}
+              >
+                {strings.prep.provisionsTitle}
+              </span>
+              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
+                <label
+                  style={{
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="provisions"
+                    checked={provisions === 'standard'}
+                    onChange={() => setProvisions('standard')}
+                  />{' '}
+                  {strings.prep.provisionsStandard}
+                </label>
+                <label
+                  style={{
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="provisions"
+                    checked={provisions === 'short'}
+                    onChange={() => setProvisions('short')}
+                  />{' '}
+                  {strings.prep.provisionsShort}
+                </label>
+              </div>
+            </div>
 
-      <div style={{ borderTop: '1px solid var(--line)', paddingTop: '1.25rem' }}>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={handleCastOff}
-          style={{
-            padding: '0.75rem 2rem',
-            fontSize: 'var(--text-base)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
-        >
-          <Navigation size={18} aria-hidden="true" />
-          {strings.prep.castOff}
-        </button>
+            <div
+              style={{
+                borderTop: '1px solid var(--line)',
+                paddingTop: '1rem',
+                marginTop: '0.5rem',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleCastOff}
+                style={{
+                  padding: '0.85rem 1.5rem',
+                  fontSize: 'var(--text-base)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  width: '100%',
+                }}
+              >
+                <Navigation size={18} aria-hidden="true" />
+                {strings.prep.castOff}
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   )
 }

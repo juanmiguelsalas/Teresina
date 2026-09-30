@@ -46,4 +46,16 @@ describe('CSS Style Contract', () => {
     expect(css).toMatch(/\.h-full\s*\{/)
     expect(css).toMatch(/\.overflow-hidden\s*\{/)
   })
+
+  it('defines responsive cockpit layout classes', () => {
+    expect(css).toMatch(/\.cockpit-grid\s*\{/)
+    expect(css).toMatch(/\.cockpit-main\s*\{/)
+    expect(css).toMatch(/\.cockpit-sidebar\s*\{/)
+    expect(css).toMatch(/\.canvas-viewport\s*\{/)
+  })
+
+  it('defines responsive breakpoint queries', () => {
+    expect(css).toContain('@media (min-width: 1024px)')
+    expect(css).toContain('@media (max-width: 767px)')
+  })
 })
