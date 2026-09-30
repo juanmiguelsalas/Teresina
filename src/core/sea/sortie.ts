@@ -799,6 +799,7 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     banks,
     lowHealth: zoneHealth(banks, groups) < 40,
     keptCardIds: sortie.hold.map((c) => c.cardId),
+    keptCrates: sortie.hold,
     gearCondition: gear,
   })
 
@@ -817,10 +818,17 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     wear(state.boat, 'gear', -draw.gearLoss)
     emitted.push({ type: 'COMPONENT_DAMAGED', component: 'gear', amount: draw.gearLoss })
   }
-  for (const eventId of draw.events) emitted.push({ type: 'EVENT_FIRED', eventId })
+
+  for (const eventId of draw.events) {
+    emitted.push({ type: 'EVENT_FIRED', eventId })
+  }
+
+  // §5.4.2: gull thief takes the crate from the hold.
   if (draw.stolenCardId) {
+    sortie.hold = sortie.hold.filter((c) => c.cardId !== draw.stolenCardId)
     emitted.push({ type: 'CARD_DISCARDED', cardId: draw.stolenCardId, reason: 'gull thief' })
   }
+
   if (draw.salvageOffered) {
     emitted.push({ type: 'CARD_DISCARDED', cardId: 'lost_gear', reason: 'salvage offered' })
   }

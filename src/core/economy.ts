@@ -11,6 +11,7 @@
  * seized, and that is the target §14.3 measures.
  */
 import {
+  BALANCE,
   BANK,
   BOAT,
   ECONOMY,
@@ -265,8 +266,12 @@ export function creditLimit(state: GameState, creditor: string): number {
       return state.partnership === undefined || state.era === 'e3' || state.era === 'e4'
         ? 0
         : c.partner.limit
-    case 'bank':
-      return state.era === 'e1' || state.era === 'prologue' ? 0 : c.bank.limitMin
+    case 'bank': {
+      if (state.era === 'e1' || state.era === 'prologue') return 0
+      const dredgeLoan =
+        (BALANCE.clamBeds?.conversion as { loanAmount?: number } | undefined)?.loanAmount ?? 0
+      return state.era === 'e4' ? Math.max(c.bank.limitMin, dredgeLoan) : c.bank.limitMin
+    }
     default:
       return 0
   }

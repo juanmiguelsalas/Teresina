@@ -18,6 +18,7 @@ import {
   ZONES,
   buildCatchDeck,
   baseValue,
+  drawHaul,
   hullPenalty,
   staminaPool,
   zoneIsAvailable,
@@ -736,6 +737,36 @@ describe('storm handling', () => {
     }
     // No escort in either run, so the choice is the only difference.
     expect(take(true)).toBeCloseTo(take(false) / 2, 6)
+  })
+
+  it('removes lowest-value kept crate from hold when gull thief strikes', () => {
+    const h = makeDay()
+    seaStep(input(h), PREP('sotto_costa'))
+    h.state.sortie!.hold = [
+      { cardId: 'high', species: 'turbot', size: 'L', value: 10 },
+      { cardId: 'low', species: 'sardine', size: 'S', value: 1 },
+    ]
+    const mockDeck = [{ species: 'sardine' as const, weight: 1, health: 100 }]
+    const mockRng = Rng.fromSeed('test-gull-thief')
+    mockRng.chance = (p: number) => p === 0.02
+    mockRng.int = () => 0
+    mockRng.weighted = <T>(items: readonly T[]): T => items[0]!
+    const draw = drawHaul(mockDeck, mockRng, {
+      count: 1,
+      era: 'e1',
+      banks: { coastal: 100, pelagic: 100, offshore: 100, shellfish: 100 },
+      lowHealth: false,
+      gearCondition: 100,
+      keptCrates: h.state.sortie!.hold,
+    })
+    expect(draw.stolenCardId).toBe('low')
+
+    h.streams.catch.chance = (p: number) => p === 0.02
+    h.streams.catch.int = () => 0
+    h.streams.catch.weighted = <T>(items: readonly T[]): T => items[0]!
+    seaStep(input(h), { type: 'HAUL' })
+    expect(h.state.sortie!.hold.some((c) => c.cardId === 'low')).toBe(false)
+    expect(h.state.sortie!.hold.some((c) => c.cardId === 'high')).toBe(true)
   })
 
   // §5.10: "storm damage x0.75 on both boats". The pair also guarantees an

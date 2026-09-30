@@ -21,7 +21,7 @@
 import { describe, expect, it } from 'vitest'
 import { ERA2, REPUTATION, RECOGNITION } from '../../src/core/balance.js'
 import { capitaneriaInspection, createCampaignState } from '../../src/core/campaign/campaign.js'
-import { pescheriaPriceModifier, sellAll, villagePrice } from '../../src/core/market.js'
+import { cratePrice, pescheriaPriceModifier, sellAll, villagePrice } from '../../src/core/market.js'
 import {
   applyFleetStanding,
   applySqueroStanding,
@@ -702,6 +702,23 @@ describe('§5.14: the village is the piazza, not the market', () => {
       rng: dayStreams('village-trattoria', 0).market,
     })
     expect(blocked.lines.some((l) => l.buyer === 'trattoria')).toBe(false)
+  })
+
+  it('does not discount sales to non-quay buyers when village rep is low', () => {
+    const crate = {
+      species: 'mixed_fish' as const,
+      size: 'M' as const,
+      era: 'e1' as const,
+      season: 'spring' as const,
+      supply: 1,
+      daysSinceCatch: 0,
+      iceBox: false,
+      buyer: 'pescheria' as const,
+    }
+    const trusted = cratePrice({ ...crate, village: 50 })
+    const distrusted = cratePrice({ ...crate, village: 20 })
+    expect(distrusted.village).toBe(1)
+    expect(distrusted.total).toBe(trusted.total)
   })
 })
 

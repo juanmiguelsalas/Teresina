@@ -72,6 +72,13 @@ describe('§5.12.4: the seizure is a choice between three prices', () => {
     expect(state.boat.condition.gear).toBeGreaterThan(0)
   })
 
+  it('zeroes written-off notes upon seizure', () => {
+    const state = threeStrikesWith()
+    expect(state.notes).toHaveLength(1)
+    settle(state, 'heirloom')
+    expect(state.notes.find((n) => n.creditor === 'squero')?.amount).toBe(0)
+  })
+
   it('takes the gear to 0 when that is the price', () => {
     // Solvent on paper, or the floor below would (correctly) redirect the
     // price. What matters here is that the gear branch is the one that runs.

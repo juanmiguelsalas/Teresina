@@ -42,7 +42,12 @@ import {
   capFleetReputation,
   knowledgeQuota,
 } from '../../src/core/campaign/handover.js'
-import { eraBeats, fitEngine, offerIceBox } from '../../src/core/campaign/engine-event.js'
+import {
+  eraBeats,
+  fitEngine,
+  offerDredge,
+  offerIceBox,
+} from '../../src/core/campaign/engine-event.js'
 import { settleSeason, takeLoan } from '../../src/core/economy.js'
 import { installEngine } from '../../src/core/squero.js'
 import type { EraId, GameState } from '../../src/core/types.js'
@@ -523,5 +528,24 @@ describe('the engine is Era II, and the install is the only way to get one', () 
     // `installEngine` says the same thing, which is why the campaign's
     // refusal is not a special case: the rule is in the rule.
     expect(installEngine(state, 'quick')).toBeNull()
+  })
+
+  it('offers dredge conversion with bank loan in Era IV when cash is low', () => {
+    const state = createCampaignState({
+      seed: 'e4-dredge',
+      bot: 'cautious',
+      years: 3,
+      eras: ['e4'],
+    })
+    state.era = 'e4'
+    state.date = { year: eraStartYear('e4'), season: 'spring', day: 1 }
+    state.cash = 40
+    const purchase = offerDredge(state, true)
+    expect(purchase).not.toBeNull()
+    expect(purchase!.loanId).toBeDefined()
+    expect(purchase!.loanAmount).toBe(250)
+    expect(state.cash).toBe(40)
+    expect(state.boat.gearType).toBe('dredge')
+    expect(state.notes.find((n) => n.id === purchase!.loanId)).toBeDefined()
   })
 })

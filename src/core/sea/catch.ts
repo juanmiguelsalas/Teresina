@@ -164,6 +164,8 @@ export interface DrawOptions {
   exclude?: SpeciesId[]
   /** Crate ids already in play, so `gull_thief` can name one. */
   keptCardIds?: string[]
+  /** Crates in play with their values, so `gull_thief` steals the lowest-value crate (§5.4.2). */
+  keptCrates?: Array<{ cardId: string; value: number }>
   /** Current gear condition: at or below 20 a `torn_net` ends the haul. */
   gearCondition: number
 }
@@ -230,11 +232,14 @@ function applySpecial(id: string, rng: Rng, result: HaulDraw, options: DrawOptio
   if (id === 'war_relic') result.events.push('e1_war_relic')
   if (id === 'lost_gear') result.salvageOffered = true
   if (id === 'gull_thief') {
-    const kept = options.keptCardIds ?? []
-    if (kept.length > 0) {
-      // Which card the gull takes is a real choice the player makes, so the
-      // loop only records that one is owed and the reducer asks.
-      result.stolenCardId = kept[rng.int(0, kept.length)]
+    if (options.keptCrates && options.keptCrates.length > 0) {
+      const sorted = [...options.keptCrates].sort((a, b) => a.value - b.value)
+      result.stolenCardId = sorted[0]!.cardId
+    } else {
+      const kept = options.keptCardIds ?? []
+      if (kept.length > 0) {
+        result.stolenCardId = kept[rng.int(0, kept.length)]
+      }
     }
   }
 }

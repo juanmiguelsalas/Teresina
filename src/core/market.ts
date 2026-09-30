@@ -104,7 +104,7 @@ export function cratePrice(input: PriceInput): PriceBreakdown {
       supply: input.clam.pricePerSack,
       fresh: 1,
       buyer: buyerModifier(input.buyer),
-      village: villagePrice(input.village),
+      village: input.buyer === 'quay' ? villagePrice(input.village) : 1,
     }
     const raw = factors.supply * factors.buyer * factors.village * input.clam.sacks
     return { total: roundCrate(raw), ...factors }
@@ -118,7 +118,7 @@ export function cratePrice(input: PriceInput): PriceBreakdown {
     supply: input.supply,
     fresh: freshness(input.daysSinceCatch, input.iceBox),
     buyer: buyerModifier(input.buyer),
-    village: villagePrice(input.village),
+    village: input.buyer === 'quay' ? villagePrice(input.village) : 1,
   }
 
   const raw =

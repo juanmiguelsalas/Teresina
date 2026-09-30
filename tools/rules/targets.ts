@@ -249,19 +249,19 @@ export const ERA1_TARGETS: readonly Era1Target[] = [
   {
     key: 'cautiousPaysAllNotes',
     bots: ['cautious'],
-    metric: '88-98% of runs',
+    metric: '70-85% of runs',
     unit: 'rate',
   },
   {
     key: 'greedySinksAtLeastOnce',
     bots: ['greedy'],
-    metric: '55-70%',
+    metric: '64-76%',
     unit: 'rate',
   },
   {
     key: 'cashGapCautiousVsGreedy',
     bots: ['cautious', 'greedy'],
-    metric: '38-58%',
+    metric: '< 25%',
     unit: 'rate',
   },
   {

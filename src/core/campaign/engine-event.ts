@@ -239,7 +239,7 @@ export function offerDredge(state: GameState, prefersQuick: boolean): EnginePurc
       loanAmount = c.loanAmount
     }
   }
-  if (!loanId) state.cash -= cost
+  state.cash = Math.max(0, state.cash - cost)
 
   state.boat.gearType = 'dredge'
   // §5.19.1: "Nets are replaced by a hydraulic dredge (`gear`)". The dredge
@@ -258,7 +258,7 @@ export function offerDredge(state: GameState, prefersQuick: boolean): EnginePurc
   return {
     eventId: 'e4_conversion',
     mode: prefersQuick ? 'quick' : 'careful',
-    coins: loanId ? 0 : cost,
+    coins: Math.max(0, cost - loanAmount),
     days: c.days,
     loanId,
     loanAmount,

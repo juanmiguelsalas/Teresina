@@ -41,7 +41,7 @@ import {
 } from './panels.js'
 import type { EraId, Season, ZoneId } from '../core/types.js'
 
-const ERAS: EraId[] = ['e1', 'e2', 'e3']
+const ERAS: EraId[] = ['e1', 'e2', 'e3', 'e4']
 
 const DEFAULT_CONFIG: LabConfig = {
   seed: 'teresina',
