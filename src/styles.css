@@ -133,6 +133,14 @@
   --gap-hint: 0.9rem;
   --pad-row: 0.25rem 0;
 
+  /* ---- Screen aliases (game UI compatibility) */
+  --border: var(--line);
+  --radius-panel: var(--radius-md);
+  --radius-chip: var(--radius-sm);
+  --surface-raised: var(--paper);
+  --terracotta: var(--warn);
+  --sea-green: var(--info);
+
   color-scheme: light;
 }
 
@@ -222,6 +230,14 @@
     0 12px 32px color-mix(in srgb, var(--pitch-black) 50%, transparent);
   --grade-tint: color-mix(in srgb, var(--sail-blue) 22%, transparent);
 
+  /* ---- Screen aliases (game UI compatibility) */
+  --border: var(--line);
+  --radius-panel: var(--radius-md);
+  --radius-chip: var(--radius-sm);
+  --surface-raised: var(--paper);
+  --terracotta: var(--warn);
+  --sea-green: var(--info);
+
   color-scheme: dark;
 }
 
@@ -248,8 +264,10 @@ body {
 
 #root {
   min-height: 100%;
-  display: grid;
-  place-items: center;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .title {
@@ -375,12 +393,236 @@ body,
    an interface that cannot make "this happened after dark" visible is an
    interface that will have that bug reported to it as something else.
 --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   Game layout and component foundations
+--------------------------------------------------------------------------- */
 .app {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--gap-app);
   padding-bottom: var(--pad-page-bottom);
+}
+
+.game-shell {
+  width: min(72rem, 100%);
+  margin: 0 auto;
+  padding: 1rem 1.5rem var(--pad-page-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-app);
+  box-sizing: border-box;
+}
+
+.main-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-app);
+}
+
+.header-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.title-screen {
+  width: 100%;
+}
+
+/* Layout utilities */
+.flex {
+  display: flex;
+}
+
+.grid {
+  display: grid;
+}
+
+.relative {
+  position: relative;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.pointer-events-none {
+  pointer-events: none;
+}
+
+.select-none {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Form inputs */
+input[type='text'],
+input[type='number'],
+select {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.4em 0.7em;
+  box-sizing: border-box;
+}
+
+input[type='text']:focus,
+input[type='number']:focus,
+select:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* General action buttons */
+.btn {
+  font-family: var(--font-hand);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.55em 1.4em;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--pitch-black) 6%, transparent);
+  transition:
+    background-color var(--dur-fast) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft),
+    color var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--wash);
+  border-color: var(--ink);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--line);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent-line);
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, var(--pitch-black));
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+}
+
+/* Status chips / badges */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-hand);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.25em 0.75em;
+  border-radius: 999px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+button.chip {
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-soft),
+    color var(--dur-fast) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft);
+}
+
+button.chip:hover {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+/* Card and nested panel surfaces */
+.panel-surface {
+  background: var(--paper-ghost);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-med) var(--ease-out-soft);
+}
+
+.card {
+  background: var(--paper-ghost);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft);
+}
+
+.card:hover {
+  border-color: var(--accent-line);
+}
+
+/* Weather forecast cards */
+.cards-strip {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.weather-card {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+  transition:
+    transform var(--dur-flip) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft);
+}
+
+.weather-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.weather-card.card-face {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.weather-card.card-back {
+  background: var(--night-wash-panel);
+  border: 1px dashed var(--line-strong);
 }
 
 .app .title {

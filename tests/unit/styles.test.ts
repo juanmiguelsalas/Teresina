@@ -1,0 +1,49 @@
+/**
+ * Style system and CSS contract tests.
+ *
+ * Verifies that src/styles.css contains required utility and component classes
+ * used by game screens, aliases legacy variables, and maintains palette integrity.
+ */
+
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const STYLES_PATH = path.resolve(__dirname, '../../src/styles.css')
+
+describe('CSS Style Contract', () => {
+  const css = fs.readFileSync(STYLES_PATH, 'utf-8')
+
+  it('defines required layout utility classes', () => {
+    expect(css).toMatch(/\.flex\s*\{/)
+    expect(css).toMatch(/\.grid\s*\{/)
+  })
+
+  it('defines required game shell and screen classes', () => {
+    expect(css).toMatch(/\.game-shell\s*\{/)
+    expect(css).toMatch(/\.main-content\s*\{/)
+    expect(css).toMatch(/\.title-screen\s*\{/)
+  })
+
+  it('defines required button and chip classes', () => {
+    expect(css).toMatch(/\.btn\s*\{/)
+    expect(css).toMatch(/\.btn-primary\s*\{/)
+    expect(css).toMatch(/\.chip\s*\{/)
+    expect(css).toMatch(/\.panel-surface\s*\{/)
+  })
+
+  it('defines required component variables', () => {
+    expect(css).toContain('--border:')
+    expect(css).toContain('--radius-panel:')
+    expect(css).toContain('--radius-chip:')
+    expect(css).toContain('--surface-raised:')
+    expect(css).toContain('--terracotta:')
+    expect(css).toContain('--sea-green:')
+  })
+
+  it('defines PixiStage utility classes', () => {
+    expect(css).toMatch(/\.w-full\s*\{/)
+    expect(css).toMatch(/\.h-full\s*\{/)
+    expect(css).toMatch(/\.overflow-hidden\s*\{/)
+  })
+})
