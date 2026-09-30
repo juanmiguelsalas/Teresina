@@ -6,25 +6,11 @@
     "mixed_fish": {
       "nameEn": "Mixed small fish",
       "nameIt": "pesce misto",
-      "zones": [
-        "sotto_costa",
-        "mezzo",
-        "largo"
-      ],
-      "bestSeasons": [
-        "spring",
-        "summer",
-        "autumn",
-        "winter"
-      ],
+      "zones": ["sotto_costa", "mezzo", "largo"],
+      "bestSeasons": ["spring", "summer", "autumn", "winter"],
       "bank": "coastal",
       "baseValue": 2,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "sotto_costa": 40,
         "mezzo": 30,
@@ -34,22 +20,11 @@
     "anchovy": {
       "nameEn": "Anchovy",
       "nameIt": "sardoni",
-      "zones": [
-        "mezzo",
-        "largo"
-      ],
-      "bestSeasons": [
-        "summer",
-        "autumn"
-      ],
+      "zones": ["mezzo", "largo"],
+      "bestSeasons": ["summer", "autumn"],
       "bank": "pelagic",
       "baseValue": 3,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "mezzo": 35,
         "largo": 35
@@ -58,22 +33,11 @@
     "sardine": {
       "nameEn": "Sardine",
       "nameIt": "sarde",
-      "zones": [
-        "mezzo",
-        "largo"
-      ],
-      "bestSeasons": [
-        "spring",
-        "summer"
-      ],
+      "zones": ["mezzo", "largo"],
+      "bestSeasons": ["spring", "summer"],
       "bank": "pelagic",
       "baseValue": 3,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "mezzo": 30,
         "largo": 30
@@ -82,20 +46,11 @@
     "cuttlefish": {
       "nameEn": "Cuttlefish",
       "nameIt": "seppie",
-      "zones": [
-        "sotto_costa"
-      ],
-      "bestSeasons": [
-        "spring"
-      ],
+      "zones": ["sotto_costa"],
+      "bestSeasons": ["spring"],
       "bank": "coastal",
       "baseValue": 6,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "sotto_costa": 18
       }
@@ -103,21 +58,11 @@
     "mantis_shrimp": {
       "nameEn": "Mantis shrimp",
       "nameIt": "canocchie",
-      "zones": [
-        "mezzo"
-      ],
-      "bestSeasons": [
-        "autumn",
-        "winter"
-      ],
+      "zones": ["mezzo"],
+      "bestSeasons": ["autumn", "winter"],
       "bank": "offshore",
       "baseValue": 7,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "mezzo": 14
       }
@@ -125,22 +70,11 @@
     "red_mullet": {
       "nameEn": "Red mullet",
       "nameIt": "triglie",
-      "zones": [
-        "sotto_costa",
-        "mezzo"
-      ],
-      "bestSeasons": [
-        "summer",
-        "autumn"
-      ],
+      "zones": ["sotto_costa", "mezzo"],
+      "bestSeasons": ["summer", "autumn"],
       "bank": "coastal",
       "baseValue": 7,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "sotto_costa": 20,
         "mezzo": 14
@@ -149,21 +83,11 @@
     "hake": {
       "nameEn": "Hake",
       "nameIt": "naselli",
-      "zones": [
-        "largo"
-      ],
-      "bestSeasons": [
-        "winter",
-        "spring"
-      ],
+      "zones": ["largo"],
+      "bestSeasons": ["winter", "spring"],
       "bank": "offshore",
       "baseValue": 6,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "largo": 18
       }
@@ -171,21 +95,11 @@
     "musky_octopus": {
       "nameEn": "Musky octopus",
       "nameIt": "moscardini",
-      "zones": [
-        "sotto_costa"
-      ],
-      "bestSeasons": [
-        "spring",
-        "autumn"
-      ],
+      "zones": ["sotto_costa"],
+      "bestSeasons": ["spring", "autumn"],
       "bank": "coastal",
       "baseValue": 5,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "sotto_costa": 20
       }
@@ -193,21 +107,11 @@
     "squid": {
       "nameEn": "Squid",
       "nameIt": "calamari",
-      "zones": [
-        "mezzo"
-      ],
-      "bestSeasons": [
-        "autumn",
-        "winter"
-      ],
+      "zones": ["mezzo"],
+      "bestSeasons": ["autumn", "winter"],
       "bank": "pelagic",
       "baseValue": 8,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "mezzo": 15
       }
@@ -215,20 +119,11 @@
     "prawn": {
       "nameEn": "Caramote prawn",
       "nameIt": "mazzancolle",
-      "zones": [
-        "sotto_costa"
-      ],
-      "bestSeasons": [
-        "summer"
-      ],
+      "zones": ["sotto_costa"],
+      "bestSeasons": ["summer"],
       "bank": "coastal",
       "baseValue": 10,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "sotto_costa": 8
       }
@@ -236,22 +131,11 @@
     "sole": {
       "nameEn": "Common sole",
       "nameIt": "sogliole",
-      "zones": [
-        "mezzo",
-        "largo"
-      ],
-      "bestSeasons": [
-        "autumn",
-        "winter"
-      ],
+      "zones": ["mezzo", "largo"],
+      "bestSeasons": ["autumn", "winter"],
       "bank": "offshore",
       "baseValue": 12,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "mezzo": 10,
         "largo": 10
@@ -260,20 +144,11 @@
     "turbot": {
       "nameEn": "Turbot",
       "nameIt": "rombo",
-      "zones": [
-        "largo"
-      ],
-      "bestSeasons": [
-        "winter"
-      ],
+      "zones": ["largo"],
+      "bestSeasons": ["winter"],
       "bank": "offshore",
       "baseValue": 20,
-      "eras": [
-        "e1",
-        "e2",
-        "e3",
-        "e4"
-      ],
+      "eras": ["e1", "e2", "e3", "e4"],
       "weight": {
         "largo": 4
       }
@@ -281,24 +156,12 @@
     "striped_venus": {
       "nameEn": "Striped venus clam",
       "nameIt": "vongole, lupini",
-      "zones": [
-        "bed_uso",
-        "bed_cagnona",
-        "bed_torre",
-        "bed_fondo"
-      ],
-      "bestSeasons": [
-        "spring",
-        "summer",
-        "autumn",
-        "winter"
-      ],
+      "zones": ["bed_uso", "bed_cagnona", "bed_torre", "bed_fondo"],
+      "bestSeasons": ["spring", "summer", "autumn", "winter"],
       "bank": "shellfish",
       "baseValue": 5,
       "unit": "sack",
-      "eras": [
-        "e4"
-      ],
+      "eras": ["e4"],
       "weight": {
         "bed_uso": 40,
         "bed_cagnona": 40,
@@ -309,21 +172,12 @@
     "smooth_clam": {
       "nameEn": "Smooth clam",
       "nameIt": "fasolari",
-      "zones": [
-        "bed_fondo"
-      ],
-      "bestSeasons": [
-        "spring",
-        "summer",
-        "autumn",
-        "winter"
-      ],
+      "zones": ["bed_fondo"],
+      "bestSeasons": ["spring", "summer", "autumn", "winter"],
       "bank": "shellfish",
       "baseValue": 9,
       "unit": "sack",
-      "eras": [
-        "e4"
-      ],
+      "eras": ["e4"],
       "weight": {
         "bed_fondo": 25
       }

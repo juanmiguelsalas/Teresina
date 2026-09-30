@@ -428,3 +428,8 @@ export const livingCost = (era: EraId): number => {
 }
 
 export const bankGroups: readonly BankGroup[] = ['coastal', 'pelagic', 'offshore'] as const
+
+/** Clamp `value` between `min` and `max`, inclusive. */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}

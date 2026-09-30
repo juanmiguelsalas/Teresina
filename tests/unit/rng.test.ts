@@ -315,3 +315,17 @@ describe('stream construction', () => {
     expect(scopedRng(SAVE, 'a').floats(3)).not.toEqual(scopedRng(SAVE, 'b').floats(3))
   })
 })
+
+describe('calendar constants cross-check', () => {
+  // rng.ts hardcodes DAYS_PER_SEASON, WINTER_DAYS and EPOCH_YEAR to stay
+  // dependency-free. This test catches drift if balance.json is updated
+  // without mirroring the change into rng.ts.
+  it('rng.ts constants match balance.json', async () => {
+    const balance = await import('../../balance.json')
+    const rng = await import('../../src/core/rng.js')
+
+    expect(rng.DAYS_PER_SEASON).toBe(balance.default.season.daysPerSeason)
+    expect(rng.WINTER_DAYS).toBe(balance.default.season.winterDays)
+    expect(rng.EPOCH_YEAR).toBe(balance.default.season.epochYear)
+  })
+})

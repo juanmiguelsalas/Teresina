@@ -6,9 +6,7 @@
       "distance": 1,
       "drawPerHaul": 3,
       "tier": "coastal",
-      "banks": [
-        "coastal"
-      ],
+      "banks": ["coastal"],
       "name": "Sotto costa",
       "text": "Close inshore, along the sandy bottom."
     },
@@ -16,11 +14,7 @@
       "distance": 2,
       "drawPerHaul": 4,
       "tier": "mixed",
-      "banks": [
-        "coastal",
-        "pelagic",
-        "offshore"
-      ],
+      "banks": ["coastal", "pelagic", "offshore"],
       "name": "Mezzo",
       "text": "The middle ground. The most varied deck of the three."
     },
@@ -28,10 +22,7 @@
       "distance": 3,
       "drawPerHaul": 5,
       "tier": "offshore",
-      "banks": [
-        "offshore",
-        "pelagic"
-      ],
+      "banks": ["offshore", "pelagic"],
       "name": "Largo",
       "text": "Far out. Rare fish, long way home, and a wind that can change your mind."
     },
@@ -39,9 +30,7 @@
       "distance": 1,
       "drawPerHaul": 4,
       "tier": "shellfish",
-      "banks": [
-        "shellfish"
-      ],
+      "banks": ["shellfish"],
       "bed": true,
       "era": "e4",
       "unit": "sack",
@@ -52,9 +41,7 @@
       "distance": 1,
       "drawPerHaul": 4,
       "tier": "shellfish",
-      "banks": [
-        "shellfish"
-      ],
+      "banks": ["shellfish"],
       "bed": true,
       "era": "e4",
       "unit": "sack",
@@ -65,9 +52,7 @@
       "distance": 2,
       "drawPerHaul": 4,
       "tier": "shellfish",
-      "banks": [
-        "shellfish"
-      ],
+      "banks": ["shellfish"],
       "bed": true,
       "era": "e4",
       "unit": "sack",
@@ -78,9 +63,7 @@
       "distance": 3,
       "drawPerHaul": 5,
       "tier": "shellfish",
-      "banks": [
-        "shellfish"
-      ],
+      "banks": ["shellfish"],
       "bed": true,
       "era": "e4",
       "deep": true,

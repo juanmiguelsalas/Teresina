@@ -54,7 +54,7 @@ export function fleetDredges(year: number): number {
     .filter((y) => !Number.isNaN(y) && y <= year)
     .sort((a, b) => a - b)
   const latest = years[years.length - 1]
-  return latest === undefined ? 0 : table[String(latest)]!
+  return latest === undefined ? 0 : (table[String(latest)] ?? 0)
 }
 
 /** §5.19.5: `clamSupply = clamp(1.3 − 0.03 × fleetDredges, 0.6, 1.3)`. */

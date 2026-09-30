@@ -67,6 +67,7 @@ import {
   CATCH as CATCH_BALANCE,
   FUEL_PER_BLOCK,
   canSail as balanceCanSail,
+  clamp,
   gearDrawMod,
   sailPenaltyPer,
   wearPerSortie,
@@ -115,10 +116,6 @@ export interface SeaInput {
 function requireSortie(state: GameState): SortieState {
   if (!state.sortie) throw new Error('sea: no sortie in progress')
   return state.sortie
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
 }
 
 function wear(boat: BoatState, component: ComponentId, delta: number): number {

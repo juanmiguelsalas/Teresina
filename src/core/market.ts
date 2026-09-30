@@ -21,7 +21,7 @@ import {
 } from './balance.js'
 import type { Rng } from './rng.js'
 import type { BuyerId, EraId, GameState, Season, SpeciesId, StoredCrate } from './types.js'
-import { SPECIES } from './sea/catch.js'
+import { SIZE_VALUE, SPECIES } from './sea/catch.js'
 
 const SPECK = MARKET.roundTo
 
@@ -351,7 +351,7 @@ function valueOf(crate: StoredCrate): number {
   // A sack is not a size, so the size multiplier would rank a dredge day by a
   // factor of 3 it never had. §5.19.5's own total is what the crate is worth.
   if (crate.clam) return crate.clam.sacks * crate.clam.pricePerSack
-  return crate.value * { S: 1, M: 3, L: 6 }[crate.size]
+  return crate.value * (SIZE_VALUE[crate.size] ?? 1)
 }
 
 function sameDate(a: GameState['date'], b: GameState['date']): boolean {

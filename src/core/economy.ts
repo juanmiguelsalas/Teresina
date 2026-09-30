@@ -17,6 +17,7 @@ import {
   ENGINE,
   RECOGNITION,
   REPUTATION,
+  clamp,
   fleetPressure,
   livingCost,
   wearPerSeasonIdle,
@@ -1178,10 +1179,6 @@ function summarise(banks: Record<string, number>): string {
   return Object.entries(banks)
     .map(([g, v]) => `${g} ${v.toFixed(0)}`)
     .join(', ')
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
 }
 
 /** Era I's whole credit menu, for the bots to choose from. */

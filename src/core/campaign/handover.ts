@@ -193,11 +193,10 @@ export function applyHandover(state: GameState, from: EraId, to: EraId): Handove
 }
 
 /**
- * §6.3's "Not a change of owner". Read from the state rather than from the era
- * id, so an era that is not in `balance.json` and therefore has no flag is
- * treated as a change of owner - the conservative reading, because teaching a
- * card away and taxing a sail are the reversible errors and keeping them is the
- * irreversible one.
+ * §6.3's "Not a change of owner". Read from the era id being entered, so an
+ * era the guide does not name as same-owner is treated as a change of owner —
+ * the conservative reading, because teaching a card away and taxing a sail are
+ * the reversible errors and keeping them is the irreversible one.
  */
 function sameOwnerHandover(era: EraId): boolean {
   return era === 'e3'

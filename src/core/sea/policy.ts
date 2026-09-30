@@ -12,9 +12,9 @@
  *   - keep the valuable fish first, because hold space is the scarce resource
  *   - come home with a couple of blocks in hand
  */
-import type { Action, EmittedEvent, GameState, ZoneId } from '../types.js'
+import type { Action, CatchSize, EmittedEvent, GameState, ZoneId } from '../types.js'
 import { RETURN_RESERVE_BLOCKS } from '../balance.js'
-import { BLOCKS_PER_DAY, ZONES, hullPenalty } from './catch.js'
+import { BLOCKS_PER_DAY, SIZE_VALUE, ZONES, hullPenalty } from './catch.js'
 import { travelCost } from './weather.js'
 import { type SeaContext, type SeaInput, holdCapacity, seaStep } from './sortie.js'
 
@@ -143,11 +143,10 @@ function cardsToKeep(state: GameState): string[] {
     .map((c) => c.cardId)
 }
 
-const SIZE_VALUE: Record<string, number> = { S: 1, M: 3, L: 6 }
-
 function valueOf(hauled: { card: { kind: string; size?: string } }): number {
   if (hauled.card.kind !== 'fish') return 0
-  return SIZE_VALUE[hauled.card.size ?? 'M'] ?? 1
+  const size = (hauled.card.size ?? 'M') as CatchSize
+  return SIZE_VALUE[size] ?? 1
 }
 
 export interface SortieRun {

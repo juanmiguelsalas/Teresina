@@ -10,7 +10,7 @@
  * 7. That population is a function of the era and nothing else, so it is built
  * deterministically; only the per-day noise is random.
  */
-import { FLEET, REPUTATION, fleetSize } from '../balance.js'
+import { FLEET, REPUTATION, clamp, fleetSize } from '../balance.js'
 import type { Rng } from '../rng.js'
 import type { BankGroup, EraId, FleetSignal } from '../types.js'
 import { cardOf, type WeatherCard } from './weather.js'
@@ -22,10 +22,6 @@ export const THRESHOLD_MAX = FLEET.thresholdMax
 export const WEATHER_QUALITY_CLAMP = FLEET.weatherQuality
 export const SUPPLY_CLAMP = FLEET.supplyClamp
 export const NOISE_RANGE = FLEET.noise
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
 
 /**
  * The risk thresholds of the whole fleet, uniformly spread over [2, 7].
