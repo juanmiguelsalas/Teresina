@@ -41,7 +41,7 @@ export function HeaderBar(): JSX.Element {
   }
 
   return (
-    <header className="header-bar panel" style={{ marginBottom: '1rem' }}>
+    <header className="header-bar panel">
       <div className="header-bar-inner">
         <div className="header-brand">
           <h1 className="header-title">{strings.nav.title}</h1>
@@ -70,10 +70,9 @@ export function HeaderBar(): JSX.Element {
         <div className="header-actions">
           <button
             type="button"
-            className="btn"
+            className="btn btn-icon-text"
             onClick={handleOpenSave}
             title={strings.nav.openSave}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <HardDrive size={15} aria-hidden="true" />
             {strings.common.save}
@@ -81,10 +80,9 @@ export function HeaderBar(): JSX.Element {
 
           <button
             type="button"
-            className="btn"
+            className="btn btn-icon-text"
             onClick={handleOpenLogbook}
             title={strings.nav.openLogbook}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <BookOpen size={15} aria-hidden="true" />
             {strings.logbook.title}
@@ -92,10 +90,9 @@ export function HeaderBar(): JSX.Element {
 
           <button
             type="button"
-            className="btn"
+            className="btn btn-icon-text"
             onClick={handleOpenLab}
             title={strings.nav.switchLab}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <FlaskConical size={15} aria-hidden="true" />
             {strings.nav.labButton}

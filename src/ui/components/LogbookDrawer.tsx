@@ -35,42 +35,24 @@ export function LogbookDrawer(): JSX.Element | null {
 
   return (
     <aside className="panel logbook-drawer">
-      <div
-        className="flex"
-        style={{
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: '0.75rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: 'var(--text-lg)' }}>{strings.logbook.title}</h2>
+      <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
+        <h2 className="margin-none text-lg">{strings.logbook.title}</h2>
         <button
           type="button"
-          className="btn"
+          className="btn btn-sm"
           onClick={handleClose}
           aria-label={strings.common.close}
-          style={{ minHeight: '36px', minWidth: '36px', padding: '0.35rem 0.6rem' }}
         >
           <X size={16} aria-hidden="true" />
         </button>
       </div>
 
-      <nav
-        className="logbook-tabs"
-        style={{
-          marginBottom: '1rem',
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: '0.5rem',
-        }}
-      >
+      <nav className="logbook-tabs margin-bottom-sm border-bottom-line padding-bottom-xs">
         {(['today', 'accounts', 'boat', 'family', 'reputation'] as LogbookTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
-            className={activeTab === tab ? 'chip' : 'btn'}
-            style={{ textTransform: 'capitalize', fontSize: 'var(--text-xs)', minHeight: '36px' }}
+            className={activeTab === tab ? 'chip chip-sm' : 'btn btn-sm'}
             onClick={() => setActiveTab(tab)}
           >
             {tabLabels[tab]}
@@ -92,8 +74,8 @@ export function LogbookDrawer(): JSX.Element | null {
               {strings.logbook.today.catchInStore} {game.catchStore.length} {strings.common.crates}
             </p>
             {game.sortie && (
-              <div className="panel-surface" style={{ padding: '0.75rem', marginTop: '0.75rem' }}>
-                <p style={{ margin: 0 }}>
+              <div className="panel-surface padding-sm margin-top-sm radius-panel border-line">
+                <p className="margin-none">
                   {strings.logbook.today.sortieTo}{' '}
                   <strong>
                     {strings.prep.zones[game.sortie.zone as keyof typeof strings.prep.zones]
@@ -101,7 +83,7 @@ export function LogbookDrawer(): JSX.Element | null {
                   </strong>{' '}
                   ({strings.common.block} {game.sortie.block}/8)
                 </p>
-                <p style={{ margin: 0, marginTop: '0.25rem' }}>
+                <p className="margin-none margin-top-xs">
                   {strings.common.stamina}: {game.sortie.stamina} · {strings.common.hold}:{' '}
                   {game.sortie.hold.length}/{game.boat.hold}
                 </p>
@@ -125,13 +107,9 @@ export function LogbookDrawer(): JSX.Element | null {
             {game.notes.length === 0 ? (
               <p className="hint">{strings.logbook.accounts.noDebts}</p>
             ) : (
-              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="action-stack gap-xs">
                 {game.notes.map((note) => (
-                  <div
-                    key={note.id}
-                    className="panel-surface flex"
-                    style={{ justifyContent: 'space-between', padding: '0.5rem 0.75rem' }}
-                  >
+                  <div key={note.id} className="panel-surface flex flex-between padding-xs radius-panel border-line">
                     <span>
                       <strong>
                         {strings.logbook.creditors[
@@ -140,7 +118,7 @@ export function LogbookDrawer(): JSX.Element | null {
                       </strong>
                       : {note.amount} {strings.common.coins}
                     </span>
-                    <span className="hint">
+                    <span className="hint text-xs">
                       {strings.logbook.accounts.strikes} {note.strikes} / 3 ·{' '}
                       {strings.logbook.accounts.due}{' '}
                       {note.due?.season
@@ -158,23 +136,23 @@ export function LogbookDrawer(): JSX.Element | null {
         {activeTab === 'boat' && (
           <div>
             <h3>{strings.logbook.boat.conditionTitle}</h3>
-            <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+            <div className="card-grid-2col gap-xs">
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.hull} <strong>{game.boat.condition.hull}%</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.rigging} <strong>{game.boat.condition.rigging}%</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.sails} <strong>{game.boat.condition.sails}%</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.gear} <strong>{game.boat.condition.gear}%</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.paint} <strong>{game.boat.condition.paint}%</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.boat.engine}{' '}
                 <strong>
                   {game.boat.hasEngine
@@ -184,9 +162,9 @@ export function LogbookDrawer(): JSX.Element | null {
               </div>
             </div>
 
-            <h4 style={{ marginTop: '1.25rem' }}>{strings.logbook.boat.hiTitle}</h4>
+            <h4 className="margin-top-md">{strings.logbook.boat.hiTitle}</h4>
             <p className="hint">{strings.logbook.boat.hiHint}</p>
-            <div className="flex" style={{ gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="flex gap-md flex-wrap">
               <span>
                 {strings.logbook.boat.hull} {game.boat.hi.hull}%
               </span>
@@ -218,15 +196,14 @@ export function LogbookDrawer(): JSX.Element | null {
               {strings.logbook.family.shoreCall} {game.family.heir.shoreCall})
             </p>
 
-            {/* Display active traditions and lore in chosen language */}
-            <h4 style={{ marginTop: '1.25rem' }}>{strings.logbook.family.knowledgeTitle}</h4>
+            <h4 className="margin-top-md">{strings.logbook.family.knowledgeTitle}</h4>
 
             {(!game.knowledge || game.knowledge.owner.length === 0) && (
               <p className="hint">{strings.logbook.family.noKnowledge}</p>
             )}
 
             {game.knowledge && game.knowledge.owner.length > 0 && (
-              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="action-stack gap-xs">
                 {game.knowledge.owner.map((cardId) => {
                   const card = strings.knowledge[cardId]
                   if (!card) {
@@ -234,24 +211,14 @@ export function LogbookDrawer(): JSX.Element | null {
                   }
 
                   return (
-                    <div
-                      key={cardId}
-                      className="panel-surface"
-                      style={{ padding: '0.5rem 0.75rem' }}
-                    >
-                      <p style={{ margin: 0 }}>
+                    <div key={cardId} className="panel-surface padding-xs radius-panel border-line">
+                      <p className="margin-none">
                         <strong>{card.name}</strong>
                       </p>
-                      <p className="hint" style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem' }}>
+                      <p className="hint margin-top-xs text-xs">
                         {card.desc}
                       </p>
-                      <p
-                        style={{
-                          margin: '0.25rem 0 0 0',
-                          fontSize: '0.85rem',
-                          color: 'var(--color-sea-accent, #3b82f6)',
-                        }}
-                      >
+                      <p className="margin-top-xs text-xs text-info">
                         {card.effect}
                       </p>
                     </div>
@@ -265,24 +232,24 @@ export function LogbookDrawer(): JSX.Element | null {
         {activeTab === 'reputation' && (
           <div>
             <h3>{strings.logbook.reputation.title}</h3>
-            <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+            <div className="card-grid-2col gap-xs">
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.fleet} <strong>{game.reputation.fleet}</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.squero} <strong>{game.reputation.squero}</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.pescheria} <strong>{game.reputation.pescheria}</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.village} <strong>{game.reputation.village}</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.capitaneria}{' '}
                 <strong>{game.reputation.capitaneria}</strong>
               </div>
-              <div className="panel-surface" style={{ padding: '0.5rem' }}>
+              <div className="panel-surface padding-xs radius-panel border-line">
                 {strings.logbook.reputation.hoteliers} <strong>{game.reputation.hoteliers}</strong>
               </div>
             </div>

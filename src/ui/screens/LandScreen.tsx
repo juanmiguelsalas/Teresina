@@ -67,21 +67,14 @@ export function LandScreen(): JSX.Element {
         </div>
 
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.25rem',
-            }}
-          >
+          <div className="flex flex-between flex-center margin-bottom-md">
             <div>
-              <h2 style={{ margin: 0 }}>{strings.land.title}</h2>
-              <p className="hint" style={{ margin: 0 }}>
+              <h2 className="margin-none">{strings.land.title}</h2>
+              <p className="hint margin-none">
                 {strings.land.subtitle}
               </p>
             </div>
-            <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
+            <span className="chip chip-sm">
               {strings.land.dayLabel}{' '}
               <strong>
                 {seasonName} {game.date.day}
@@ -89,67 +82,50 @@ export function LandScreen(): JSX.Element {
             </span>
           </div>
 
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            <div
-              className="card panel-surface"
-              style={{ padding: '1.25rem', borderRadius: 'var(--radius-panel)' }}
-            >
-              <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <div className="card-grid-3col">
+            <div className="card panel-surface padding-md radius-panel">
+              <h4 className="margin-none flex flex-center gap-xs">
                 <Home size={16} aria-hidden="true" />
                 {strings.land.homeTitle}
               </h4>
-              <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
+              <p className="hint text-xs margin-top-xs">
                 {strings.land.homeDesc}
               </p>
               <button
                 type="button"
-                className="btn"
+                className="btn btn-full margin-top-sm"
                 onClick={handleRest}
-                style={{ marginTop: '0.75rem', width: '100%' }}
               >
                 {strings.land.homeBtn}
               </button>
             </div>
 
-            <div
-              className="card panel-surface"
-              style={{ padding: '1.25rem', borderRadius: 'var(--radius-panel)' }}
-            >
-              <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div className="card panel-surface padding-md radius-panel">
+              <h4 className="margin-none flex flex-center gap-xs">
                 <Anchor size={16} aria-hidden="true" />
                 {strings.land.quayTitle}
               </h4>
-              <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
+              <p className="hint text-xs margin-top-xs">
                 {strings.land.quayDesc}
               </p>
               <button
                 type="button"
-                className="btn"
+                className="btn btn-full margin-top-sm"
                 onClick={handleMend}
-                style={{ marginTop: '0.75rem', width: '100%' }}
               >
                 {strings.land.quayBtn}
               </button>
             </div>
 
-            <div
-              className="card panel-surface"
-              style={{ padding: '1.25rem', borderRadius: 'var(--radius-panel)' }}
-            >
-              <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div className="card panel-surface padding-md radius-panel">
+              <h4 className="margin-none flex flex-center gap-xs">
                 <Hammer size={16} aria-hidden="true" />
                 {strings.land.squeroTitle}
               </h4>
-              <p className="hint" style={{ fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
+              <p className="hint text-xs margin-top-xs">
                 {strings.land.squeroDesc}
               </p>
-              <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
+              <div className="margin-top-sm text-xs">
                 {strings.land.hullLabel} {game.boat.condition.hull}% · {strings.land.gearLabel}{' '}
                 {game.boat.condition.gear}%
               </div>
@@ -160,26 +136,16 @@ export function LandScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.land.actionsLogTitle}</h3>
+          <h3 className="margin-bottom-sm">{strings.land.actionsLogTitle}</h3>
 
           {log.length === 0 ? (
-            <p className="hint" style={{ margin: '0 0 1.25rem', fontSize: 'var(--text-xs)' }}>
+            <p className="hint text-xs margin-bottom-md">
               {strings.land.noActivities}
             </p>
           ) : (
-            <div
-              className="panel-surface"
-              style={{
-                padding: '0.75rem 1rem',
-                marginBottom: '1.25rem',
-                borderRadius: 'var(--radius-panel)',
-              }}
-            >
+            <div className="panel-surface padding-sm margin-bottom-md radius-panel">
               {log.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{ fontSize: 'var(--text-xs)', color: 'var(--ink)', padding: '0.2rem 0' }}
-                >
+                <div key={idx} className="text-xs text-ink margin-xs-y">
                   • {item}
                 </div>
               ))}
@@ -188,17 +154,8 @@ export function LandScreen(): JSX.Element {
 
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary btn-lg btn-icon-text btn-full"
             onClick={handleComplete}
-            style={{
-              padding: '0.85rem 1.5rem',
-              fontSize: 'var(--text-base)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              width: '100%',
-            }}
           >
             <Sparkles size={18} aria-hidden="true" />
             {strings.land.endDayBtn}

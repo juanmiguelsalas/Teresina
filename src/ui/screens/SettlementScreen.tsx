@@ -38,17 +38,10 @@ export function SettlementScreen(): JSX.Element {
         </div>
 
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.25rem',
-            }}
-          >
+          <div className="flex flex-between flex-center margin-bottom-md">
             <div>
-              <h2 style={{ margin: 0 }}>{strings.settlement.title}</h2>
-              <p className="hint" style={{ margin: 0 }}>
+              <h2 className="margin-none">{strings.settlement.title}</h2>
+              <p className="hint margin-none">
                 {strings.settlement.subtitle} ({seasonName} {game.date.year})
               </p>
             </div>
@@ -56,64 +49,39 @@ export function SettlementScreen(): JSX.Element {
 
           {settlementReport ? (
             <div>
-              <div
-                className="grid"
-                style={{
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(11rem, 1fr))',
-                  gap: '0.75rem',
-                  marginBottom: '1.5rem',
-                }}
-              >
-                <div
-                  className="panel-surface"
-                  style={{ padding: '0.85rem', borderRadius: 'var(--radius-panel)' }}
-                >
-                  <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
+              <div className="card-grid-3col margin-bottom-md">
+                <div className="panel-surface padding-sm radius-panel border-line">
+                  <span className="hint text-xs">
                     {strings.settlement.livingPaid}
                   </span>
-                  <h3 style={{ margin: '0.25rem 0' }}>
+                  <h3 className="margin-xs-y">
                     -{settlementReport.livingPaid} {strings.common.coins}
                   </h3>
                 </div>
 
-                <div
-                  className="panel-surface"
-                  style={{ padding: '0.85rem', borderRadius: 'var(--radius-panel)' }}
-                >
-                  <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
+                <div className="panel-surface padding-sm radius-panel border-line">
+                  <span className="hint text-xs">
                     {strings.settlement.notesSettled}
                   </span>
-                  <h3 style={{ margin: '0.25rem 0' }}>
+                  <h3 className="margin-xs-y">
                     -{settlementReport.notesPaid} {strings.common.coins}
                   </h3>
                 </div>
 
-                <div
-                  className="panel-surface"
-                  style={{ padding: '0.85rem', borderRadius: 'var(--radius-panel)' }}
-                >
-                  <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
+                <div className="panel-surface padding-sm radius-panel border-line">
+                  <span className="hint text-xs">
                     {strings.settlement.outstandingNotes}
                   </span>
-                  <h3 style={{ margin: '0.25rem 0' }}>
+                  <h3 className="margin-xs-y">
                     {settlementReport.outstandingNotes} {strings.common.cambiali}
                   </h3>
                 </div>
               </div>
 
               <h4>{strings.settlement.ledgerSteps}</h4>
-              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="action-stack gap-xs">
                 {settlementReport.steps.map((step, idx) => (
-                  <div
-                    key={idx}
-                    className="flex"
-                    style={{
-                      justifyContent: 'space-between',
-                      padding: '0.4rem 0.6rem',
-                      borderBottom: '1px solid var(--line)',
-                      fontSize: 'var(--text-sm)',
-                    }}
-                  >
+                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm">
                     <span>
                       <strong>{step.step.toUpperCase()}</strong>: {step.detail ?? ''}
                     </span>
@@ -137,40 +105,24 @@ export function SettlementScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.settlement.treasury}</h3>
+          <h3 className="margin-bottom-sm">{strings.settlement.treasury}</h3>
 
-          <div
-            className="panel-surface"
-            style={{
-              padding: '1rem',
-              borderRadius: 'var(--radius-panel)',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
+          <div className="panel-surface padding-md radius-panel margin-bottom-md">
+            <span className="hint text-xs">
               {strings.settlement.netBalance}
             </span>
-            <h2 style={{ margin: '0.25rem 0', color: 'var(--accent)' }}>
+            <h2 className="margin-xs-y text-accent">
               {game.cash} {strings.common.coins}
             </h2>
-            <span className="hint" style={{ fontSize: 'var(--text-2xs)' }}>
+            <span className="hint text-2xs">
               {seasonName} {game.date.year}
             </span>
           </div>
 
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary btn-lg btn-icon-text btn-full"
             onClick={handleNextSeason}
-            style={{
-              padding: '0.85rem 1.5rem',
-              fontSize: 'var(--text-base)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              width: '100%',
-            }}
           >
             <Check size={18} aria-hidden="true" />
             {strings.settlement.nextSeasonBtn}

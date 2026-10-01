@@ -22,9 +22,9 @@ export function NightScreen(): JSX.Element {
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
   return (
-    <section className="panel" style={{ textAlign: 'center', padding: '2rem 1.5rem' }}>
-      <div style={{ maxWidth: '36rem', margin: '0 auto' }}>
-        <div className="canvas-viewport" style={{ marginBottom: '1.5rem' }}>
+    <section className="panel text-center padding-lg">
+      <div className="container-centered">
+        <div className="canvas-viewport margin-bottom-md">
           <PixiStage
             boat={game.boat}
             sails={game.sail}
@@ -38,32 +38,24 @@ export function NightScreen(): JSX.Element {
         <Moon
           size={40}
           color="var(--ochre)"
-          style={{ marginBottom: '0.75rem' }}
+          className="margin-bottom-sm"
           aria-hidden="true"
         />
-        <h2 style={{ margin: '0 0 0.5rem' }}>{strings.night.title}</h2>
+        <h2 className="margin-bottom-xs">{strings.night.title}</h2>
         <p className="hint">{strings.night.subtitle}</p>
 
-        <div
-          className="panel-surface"
-          style={{
-            textAlign: 'left',
-            padding: '1.25rem',
-            margin: '1.5rem 0',
-            borderRadius: 'var(--radius-panel)',
-          }}
-        >
-          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+        <div className="panel-surface padding-md margin-md-y radius-panel text-left">
+          <div className="flex flex-between margin-bottom-xs">
             <span>{strings.night.treasuryNightfall}</span>
             <strong>
               {game.cash} {strings.common.coins}
             </strong>
           </div>
-          <div className="flex" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+          <div className="flex flex-between margin-bottom-xs">
             <span>{strings.night.householdMorale}</span>
             <strong>{game.family.morale} / 100</strong>
           </div>
-          <div className="flex" style={{ justifyContent: 'space-between' }}>
+          <div className="flex flex-between">
             <span>{strings.night.currentDate}</span>
             <span>
               {seasonName} {strings.common.day} {game.date.day}, {game.date.year}
@@ -73,15 +65,8 @@ export function NightScreen(): JSX.Element {
 
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary btn-lg btn-icon-text"
           onClick={handleNextDay}
-          style={{
-            padding: '0.75rem 2.5rem',
-            fontSize: 'var(--text-base)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
         >
           <Sparkles size={18} aria-hidden="true" />
           {strings.night.sleepBtn}

@@ -261,9 +261,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       // Record tally for stranded or sunken sorties (§14.3).
       const flags = { ...game.flags }
       if (sortie.phase === 'stranded') {
-        flags.fleetStrandings = (flags.fleetStrandings ?? 0) + 1
+        const curStrandings = typeof flags.fleetStrandings === 'number' ? flags.fleetStrandings : 0
+        flags.fleetStrandings = curStrandings + 1
       } else if (sortie.phase === 'sunk') {
-        flags.fleetSinkings = (flags.fleetSinkings ?? 0) + 1
+        const curSinkings = typeof flags.fleetSinkings === 'number' ? flags.fleetSinkings : 0
+        flags.fleetSinkings = curSinkings + 1
       }
 
       const nextGame: GameState = {

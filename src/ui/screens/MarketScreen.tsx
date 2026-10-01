@@ -44,21 +44,14 @@ export function MarketScreen(): JSX.Element {
         </div>
 
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.25rem',
-            }}
-          >
+          <div className="flex flex-between flex-center margin-bottom-md">
             <div>
-              <h2 style={{ margin: 0 }}>{strings.market.title}</h2>
-              <p className="hint" style={{ margin: 0 }}>
+              <h2 className="margin-none">{strings.market.title}</h2>
+              <p className="hint margin-none">
                 {strings.market.subtitle}
               </p>
             </div>
-            <span className="chip" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.8rem' }}>
+            <span className="chip chip-sm">
               {strings.market.unsoldHold}{' '}
               <strong>
                 {cratesToSell.length} {strings.common.crates}
@@ -68,32 +61,15 @@ export function MarketScreen(): JSX.Element {
 
           {!saleResult ? (
             <div>
-              <h3 style={{ margin: '0 0 0.5rem' }}>{strings.market.cratesAwaiting}</h3>
+              <h3 className="margin-bottom-xs">{strings.market.cratesAwaiting}</h3>
               {cratesToSell.length === 0 ? (
                 <p className="hint">{strings.market.emptyHold}</p>
               ) : (
-                <div
-                  className="grid"
-                  style={{
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))',
-                    gap: '0.75rem',
-                    margin: '1rem 0',
-                  }}
-                >
+                <div className="card-grid-3col margin-top-sm">
                   {cratesToSell.map((crate, idx) => (
-                    <div
-                      key={crate.cardId || idx}
-                      className="panel-surface"
-                      style={{ padding: '0.85rem', borderRadius: 'var(--radius-panel)' }}
-                    >
+                    <div key={crate.cardId || idx} className="panel-surface padding-sm radius-panel border-line">
                       <strong>{getSpeciesName(lang, crate.species)}</strong>
-                      <div
-                        style={{
-                          fontSize: 'var(--text-xs)',
-                          color: 'var(--ink-soft)',
-                          marginTop: '0.25rem',
-                        }}
-                      >
+                      <div className="text-xs text-soft margin-top-xs">
                         {strings.sea.sizeLabel} {crate.size} · {strings.market.valueFactor}{' '}
                         {crate.value}
                       </div>
@@ -104,19 +80,12 @@ export function MarketScreen(): JSX.Element {
             </div>
           ) : (
             <div>
-              <div
-                className="panel-surface"
-                style={{
-                  padding: '1.25rem',
-                  borderRadius: 'var(--radius-panel)',
-                  marginBottom: '1.5rem',
-                }}
-              >
-                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="panel-surface padding-md radius-panel margin-bottom-md">
+                <h3 className="margin-none flex flex-center gap-xs text-sea-green">
                   <CheckCircle size={20} color="var(--sea-green)" aria-hidden="true" />
                   {strings.market.saleCompleted} +{saleResult.coins} {strings.common.coins}
                 </h3>
-                <p className="hint" style={{ marginTop: '0.25rem' }}>
+                <p className="hint margin-top-xs">
                   {strings.market.grossProceeds}{' '}
                   <strong>
                     {game.cash} {strings.common.coins}
@@ -126,21 +95,12 @@ export function MarketScreen(): JSX.Element {
               </div>
 
               <h4>{strings.market.breakdownTitle}</h4>
-              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="action-stack gap-xs">
                 {saleResult.lines.map((line, idx) => (
-                  <div
-                    key={idx}
-                    className="flex"
-                    style={{
-                      justifyContent: 'space-between',
-                      padding: '0.4rem 0.6rem',
-                      borderBottom: '1px solid var(--line)',
-                      fontSize: 'var(--text-sm)',
-                    }}
-                  >
+                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm">
                     <span>
                       {strings.market.buyerLabel}{' '}
-                      <strong style={{ textTransform: 'capitalize' }}>
+                      <strong className="text-capitalize">
                         {strings.market.buyers[line.buyer as keyof typeof strings.market.buyers] ??
                           line.buyer}
                       </strong>{' '}
@@ -159,17 +119,10 @@ export function MarketScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.market.sidebarTitle}</h3>
+          <h3 className="margin-bottom-sm">{strings.market.sidebarTitle}</h3>
 
-          <div
-            className="panel-surface"
-            style={{
-              padding: '1rem',
-              borderRadius: 'var(--radius-panel)',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="panel-surface padding-md radius-panel margin-bottom-md">
+            <div className="flex flex-between flex-center">
               <span className="hint">{strings.settlement.treasury}</span>
               <strong>
                 {game.cash} {strings.common.coins}
@@ -180,17 +133,8 @@ export function MarketScreen(): JSX.Element {
           {!saleResult ? (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-lg btn-icon-text btn-full"
               onClick={handleSell}
-              style={{
-                padding: '0.85rem 1.5rem',
-                fontSize: 'var(--text-base)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                width: '100%',
-              }}
             >
               <Coins size={18} aria-hidden="true" />
               {cratesToSell.length === 0 ? strings.market.proceedNight : strings.market.sellCatch}
@@ -198,13 +142,8 @@ export function MarketScreen(): JSX.Element {
           ) : (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-lg btn-full"
               onClick={handleProceed}
-              style={{
-                padding: '0.85rem 1.5rem',
-                fontSize: 'var(--text-base)',
-                width: '100%',
-              }}
             >
               {strings.market.proceedNight}
             </button>

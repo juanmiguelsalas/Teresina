@@ -45,38 +45,25 @@ export function TitleScreen(): JSX.Element {
   }
 
   return (
-    <div
-      className="title-screen title-landscape"
-      style={{ margin: '1rem auto', padding: '0 1rem' }}
-    >
-      <header className="flex" style={{ justifyContent: 'flex-end', marginBottom: '1rem' }}>
+    <div className="title-screen title-landscape">
+      <header className="screen-header">
         <SettingsToggles />
       </header>
 
       <div className="title-grid">
-        <section
-          className="panel"
-          style={{ textAlign: 'center', padding: '1.75rem 1.5rem', marginBottom: '1.5rem' }}
-        >
-          <div className="canvas-viewport" style={{ marginBottom: '1.5rem' }}>
+        <section className="panel hero-panel">
+          <div className="canvas-viewport">
             <PixiStage era={selectedEra} sceneType="title" />
           </div>
 
           <h1 className="title-hero-heading">Teresina</h1>
           <p className="title-hero-tagline">{strings.title.tagline}</p>
 
-          <div className="flex" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div className="flex flex-center gap-md flex-wrap">
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-lg btn-icon-text"
               onClick={handleContinue}
-              style={{
-                padding: '0.85rem 2rem',
-                fontSize: 'var(--text-base)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-              }}
             >
               <Play size={18} aria-hidden="true" />
               {latestSave
@@ -86,15 +73,8 @@ export function TitleScreen(): JSX.Element {
 
             <button
               type="button"
-              className="btn"
+              className="btn btn-lg btn-icon-text"
               onClick={() => setShowNewGame(!showNewGame)}
-              style={{
-                padding: '0.85rem 1.75rem',
-                fontSize: 'var(--text-base)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-              }}
             >
               <Plus size={18} aria-hidden="true" />
               {strings.title.newLineage}
@@ -102,63 +82,25 @@ export function TitleScreen(): JSX.Element {
           </div>
 
           {showNewGame && (
-            <div
-              className="panel-surface"
-              style={{
-                marginTop: '1.75rem',
-                padding: '1.25rem',
-                borderRadius: 'var(--radius-panel)',
-                textAlign: 'left',
-                border: '1px solid var(--line)',
-              }}
-            >
-              <h3 style={{ margin: '0 0 0.75rem' }}>{strings.title.configureVoyage}</h3>
-              <div className="flex" style={{ gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                <div style={{ flex: 1, minWidth: '12rem' }}>
-                  <label
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      display: 'block',
-                      marginBottom: '0.25rem',
-                    }}
-                  >
-                    {strings.title.worldSeed}
-                  </label>
+            <div className="config-box">
+              <h3 className="margin-bottom-sm">{strings.title.configureVoyage}</h3>
+              <div className="flex gap-md flex-wrap margin-bottom-md">
+                <div className="form-group">
+                  <label className="form-label">{strings.title.worldSeed}</label>
                   <input
                     type="text"
+                    className="form-input"
                     value={seedInput}
                     onChange={(e) => setSeedInput(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.5rem',
-                      background: 'var(--surface)',
-                      color: 'var(--ink)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-chip)',
-                    }}
                   />
                 </div>
 
                 <div>
-                  <label
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      display: 'block',
-                      marginBottom: '0.25rem',
-                    }}
-                  >
-                    {strings.title.openingEra}
-                  </label>
+                  <label className="form-label">{strings.title.openingEra}</label>
                   <select
+                    className="form-select"
                     value={selectedEra}
                     onChange={(e) => setSelectedEra(e.target.value as EraId)}
-                    style={{
-                      padding: '0.5rem 0.75rem',
-                      background: 'var(--surface)',
-                      color: 'var(--ink)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-chip)',
-                    }}
                   >
                     <option value="e1">{strings.title.eras.e1}</option>
                     <option value="e2">{strings.title.eras.e2}</option>
@@ -170,9 +112,8 @@ export function TitleScreen(): JSX.Element {
 
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-icon-text"
                 onClick={handleStartNew}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
               >
                 <Ship size={16} aria-hidden="true" />
                 {strings.title.launchLineage}
@@ -184,42 +125,20 @@ export function TitleScreen(): JSX.Element {
         <div>
           {/* Saved Lineages */}
           {metas.length > 0 && (
-            <section className="panel" style={{ marginBottom: '1.5rem' }}>
-              <h3 style={{ margin: '0 0 0.75rem' }}>{strings.title.savedLineages}</h3>
-              <div
-                className="grid"
-                style={{
-                  gridTemplateColumns: '1fr',
-                  gap: '0.75rem',
-                }}
-              >
+            <section className="panel margin-bottom-md">
+              <h3 className="margin-bottom-sm">{strings.title.savedLineages}</h3>
+              <div className="card-grid-1col">
                 {metas.map((meta) => {
                   const seasonName = strings.common.seasons[meta.season] ?? meta.season
                   return (
-                    <div
-                      key={meta.slotId}
-                      className="panel-surface flex"
-                      style={{
-                        padding: '0.85rem 1rem',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        borderRadius: 'var(--radius-panel)',
-                        border: '1px solid var(--line)',
-                      }}
-                    >
+                    <div key={meta.slotId} className="slot-card flex">
                       <div>
-                        <strong>{meta.name}</strong>
-                        <div
-                          style={{
-                            fontSize: 'var(--text-xs)',
-                            color: 'var(--ink-soft)',
-                            marginTop: '0.25rem',
-                          }}
-                        >
+                        <strong className="slot-card-title">{meta.name}</strong>
+                        <div className="slot-card-meta">
                           {meta.era.toUpperCase()} · {strings.common.year} {meta.year} ·{' '}
                           {seasonName} {strings.common.day.toLowerCase()} {meta.day}
                         </div>
-                        <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
+                        <div className="slot-card-sub">
                           🪙 {meta.cash} {strings.common.coins} · {meta.boatHealth}%{' '}
                           {strings.common.boat}
                         </div>
@@ -227,9 +146,8 @@ export function TitleScreen(): JSX.Element {
 
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-sm"
                         onClick={() => handleLoadSlot(meta.slotId)}
-                        style={{ fontSize: 'var(--text-xs)', padding: '0.4rem 0.85rem' }}
                       >
                         {strings.common.load}
                       </button>
@@ -241,20 +159,11 @@ export function TitleScreen(): JSX.Element {
           )}
 
           {/* Tooling links */}
-          <footer
-            className="flex"
-            style={{ justifyContent: 'center', gap: '1rem', marginTop: '1rem' }}
-          >
+          <footer className="flex flex-center gap-md margin-top-md">
             <button
               type="button"
-              className="btn"
+              className="btn btn-icon-text btn-sm"
               onClick={() => setActiveTab(AppTab.Lab)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: 'var(--text-xs)',
-              }}
             >
               <FlaskConical size={14} aria-hidden="true" />
               {strings.title.m1Lab}

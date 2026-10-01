@@ -95,78 +95,38 @@ export function SaveModal(): JSX.Element | null {
   return (
     <div className="save-modal-backdrop">
       <div className="panel save-modal-dialog">
-        <div
-          className="flex"
-          style={{
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            borderBottom: '1px solid var(--line)',
-            paddingBottom: '0.75rem',
-            marginBottom: '1rem',
-          }}
-        >
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 'var(--text-lg)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
-          >
+        <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
+          <h2 className="margin-none text-lg flex flex-center gap-xs">
             <HardDrive size={20} aria-hidden="true" />
             {strings.save.modalTitle}
           </h2>
           <button
             type="button"
-            className="btn"
+            className="btn btn-sm"
             onClick={handleClose}
             aria-label={strings.common.close}
-            style={{ minHeight: '36px', minWidth: '36px', padding: '0.35rem 0.6rem' }}
           >
             <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         {importError && (
-          <div
-            className="panel-surface"
-            style={{ padding: '0.75rem', color: 'var(--terracotta)', marginBottom: '1rem' }}
-          >
+          <div className="panel-surface padding-sm text-warn margin-bottom-sm radius-panel border-line">
             {importError}
           </div>
         )}
 
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-          }}
-        >
+        <div className="action-stack gap-sm flex-1 overflow-y-auto">
           {MANUAL_SLOTS.map(({ id, slotNum }) => {
             const meta = metaMap.get(id)
             const slotLabel = `${strings.save.slotLabel} ${slotNum}`
 
             return (
-              <div
-                key={id}
-                className="panel-surface"
-                style={{
-                  padding: '1rem',
-                  borderRadius: 'var(--radius-panel)',
-                  border: '1px solid var(--line)',
-                }}
-              >
-                <div
-                  className="flex"
-                  style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                >
+              <div key={id} className="panel-surface padding-md radius-panel border-line">
+                <div className="flex flex-between flex-center">
                   <strong>{slotLabel}</strong>
                   {meta && (
-                    <span className="hint" style={{ fontSize: 'var(--text-2xs)' }}>
+                    <span className="hint text-2xs">
                       {new Date(meta.updatedAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -176,39 +136,29 @@ export function SaveModal(): JSX.Element | null {
                 </div>
 
                 {meta ? (
-                  <div
-                    style={{ margin: '0.5rem 0', fontSize: 'var(--text-xs)', color: 'var(--ink)' }}
-                  >
-                    <p style={{ margin: 0 }}>
+                  <div className="margin-xs-y text-xs text-ink">
+                    <p className="margin-none">
                       {strings.common.phase}: <strong>{meta.era.toUpperCase()}</strong> ·{' '}
                       {strings.common.year} {meta.year} ·{' '}
                       {strings.common.seasons[meta.season] ?? meta.season}{' '}
                       {strings.common.day.toLowerCase()} {meta.day}
                     </p>
-                    <p style={{ margin: '0.25rem 0 0' }}>
+                    <p className="margin-none margin-top-xs">
                       {strings.common.coins}: {meta.cash} · {strings.common.boat}: {meta.boatHealth}
                       % · {strings.common.cambiali}: {meta.notesCount}
                     </p>
                   </div>
                 ) : (
-                  <p className="hint" style={{ margin: '0.5rem 0', fontSize: 'var(--text-xs)' }}>
+                  <p className="hint margin-xs-y text-xs">
                     {strings.save.emptySlot}
                   </p>
                 )}
 
-                <div
-                  className="flex"
-                  style={{ gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}
-                >
+                <div className="flex gap-xs margin-top-sm flex-wrap">
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-sm"
                     onClick={() => handleSave(id, slotLabel)}
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      minHeight: '38px',
-                      padding: '0.45rem 0.85rem',
-                    }}
                   >
                     {strings.save.saveBtn} ({slotLabel})
                   </button>
@@ -217,30 +167,17 @@ export function SaveModal(): JSX.Element | null {
                     <>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-sm"
                         onClick={() => handleLoad(id)}
-                        style={{
-                          fontSize: 'var(--text-xs)',
-                          minHeight: '38px',
-                          padding: '0.45rem 0.85rem',
-                        }}
                       >
                         {strings.save.loadBtn}
                       </button>
 
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-sm btn-icon-text"
                         onClick={() => handleExport(id)}
                         title={strings.save.exportBtn}
-                        style={{
-                          fontSize: 'var(--text-xs)',
-                          minHeight: '38px',
-                          padding: '0.45rem 0.85rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
                       >
                         <Download size={13} aria-hidden="true" />
                         {strings.save.exportBtn}
@@ -248,37 +185,20 @@ export function SaveModal(): JSX.Element | null {
 
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-sm text-warn"
                         onClick={() => {
                           if (window.confirm(strings.save.confirmDelete)) {
                             handleDelete(id)
                           }
                         }}
                         title={strings.save.deleteBtn}
-                        style={{
-                          fontSize: 'var(--text-xs)',
-                          minHeight: '38px',
-                          padding: '0.45rem 0.65rem',
-                          color: 'var(--terracotta)',
-                        }}
                       >
                         <Trash2 size={13} aria-hidden="true" />
                       </button>
                     </>
                   )}
 
-                  <label
-                    className="btn"
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      minHeight: '38px',
-                      padding: '0.45rem 0.85rem',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
+                  <label className="btn btn-sm btn-icon-text pointer">
                     <Upload size={13} aria-hidden="true" />
                     {strings.save.importBtn}
                     <input
@@ -294,30 +214,19 @@ export function SaveModal(): JSX.Element | null {
           })}
         </div>
 
-        <div
-          className="flex"
-          style={{
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            borderTop: '1px solid var(--line)',
-            paddingTop: '1rem',
-            marginTop: '1rem',
-          }}
-        >
+        <div className="flex flex-between flex-center border-top-line padding-top-sm margin-top-sm">
           <button
             type="button"
-            className="btn"
+            className="btn btn-sm text-soft"
             onClick={returnToTitle}
-            style={{ color: 'var(--ink-soft)', fontSize: 'var(--text-xs)' }}
           >
             {strings.save.returnTitle}
           </button>
 
           <button
             type="button"
-            className="btn"
+            className="btn btn-sm"
             onClick={handleClose}
-            style={{ fontSize: 'var(--text-xs)' }}
           >
             {strings.common.close}
           </button>

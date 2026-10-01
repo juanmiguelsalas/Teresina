@@ -98,57 +98,32 @@ export function SeaTableScreen(): JSX.Element {
         <section className="panel">
           {hasPendingHaul ? (
             <div>
-              <div
-                className="flex"
-                style={{
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '0.75rem',
-                }}
-              >
+              <div className="flex flex-between flex-center margin-bottom-sm">
                 <div>
-                  <h3 style={{ margin: 0 }}>{strings.sea.triageTitle}</h3>
-                  <p className="hint" style={{ margin: 0 }}>
+                  <h3 className="margin-none">{strings.sea.triageTitle}</h3>
+                  <p className="hint margin-none">
                     {strings.sea.triageHint}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-icon-text"
                   onClick={handleConfirmCatch}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                 >
                   <ArrowDownCircle size={16} aria-hidden="true" />
                   {strings.sea.stowSelected}
                 </button>
               </div>
 
-              <div
-                className="grid"
-                style={{
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))',
-                  gap: '0.75rem',
-                }}
-              >
+              <div className="card-grid-3col">
                 {currentHaul.map(({ cardId, card }) => {
                   if (card.kind !== 'fish') {
                     return (
-                      <div
-                        key={cardId}
-                        className="panel-surface"
-                        style={{
-                          padding: '0.75rem',
-                          borderRadius: 'var(--radius-panel)',
-                          border: '1px solid var(--line)',
-                        }}
-                      >
+                      <div key={cardId} className="panel-surface padding-sm radius-panel border-line">
                         <strong>
                           {strings.sea.specialLabel}: {card.id}
                         </strong>
-                        <p
-                          className="hint"
-                          style={{ margin: 0, marginTop: '0.25rem', fontSize: 'var(--text-xs)' }}
-                        >
+                        <p className="hint margin-none margin-top-xs text-xs">
                           {strings.sea.specialCardDebris}
                         </p>
                       </div>
@@ -169,41 +144,19 @@ export function SeaTableScreen(): JSX.Element {
                           toggleKeep(cardId)
                         }
                       }}
-                      className={isSelected ? 'panel-surface' : 'card'}
-                      style={{
-                        padding: '0.75rem',
-                        cursor: 'pointer',
-                        borderRadius: 'var(--radius-panel)',
-                        border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
-                      }}
+                      className={isSelected ? 'haul-card-selected' : 'haul-card'}
                     >
-                      <div
-                        className="flex"
-                        style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                      >
+                      <div className="flex flex-between flex-center">
                         <strong>{speciesDisplayName}</strong>
-                        <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
+                        <span className="chip chip-sm">
                           {strings.sea.sizeLabel} {card.size}
                         </span>
                       </div>
-                      <p
-                        style={{
-                          margin: '0.35rem 0',
-                          fontSize: 'var(--text-xs)',
-                          color: 'var(--ink-soft)',
-                        }}
-                      >
+                      <p className="margin-xs-y text-xs text-soft">
                         {strings.sea.groundLabel} {card.bank}
                       </p>
-                      <div
-                        className="flex"
-                        style={{
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginTop: '0.5rem',
-                        }}
-                      >
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
+                      <div className="flex flex-between flex-center margin-top-xs">
+                        <span className="text-xs font-bold">
                           {isSelected ? strings.sea.keepLabel : strings.sea.releaseLabel}
                         </span>
                       </div>
@@ -213,63 +166,36 @@ export function SeaTableScreen(): JSX.Element {
               </div>
             </div>
           ) : isTerminated ? (
-            <div
-              className="panel-surface"
-              style={{
-                padding: '1.25rem',
-                borderRadius: 'var(--radius-panel)',
-                border: '1px solid var(--terracotta)',
-              }}
-            >
-              <h3
-                style={{
-                  margin: '0 0 0.5rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: 'var(--terracotta)',
-                }}
-              >
+            <div className="terminated-banner">
+              <h3 className="margin-bottom-xs flex flex-center gap-xs text-warn">
                 <AlertOctagon size={20} aria-hidden="true" />
                 {isStranded ? strings.sea.strandedTitle : strings.sea.sunkTitle}
               </h3>
-              <p className="hint" style={{ margin: '0 0 1.25rem' }}>
+              <p className="hint margin-bottom-md">
                 {isStranded ? strings.sea.strandedHint : strings.sea.sunkHint}
               </p>
 
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-icon-text"
                 onClick={handleConclude}
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                }}
               >
                 {strings.sea.concludeSortie}
               </button>
             </div>
           ) : (
             <div>
-              <h3 style={{ margin: '0 0 0.5rem' }}>{strings.sea.vesselActions}</h3>
-              <p className="hint" style={{ margin: '0 0 1rem' }}>
+              <h3 className="margin-bottom-xs">{strings.sea.vesselActions}</h3>
+              <p className="hint margin-bottom-md">
                 {strings.sea.vesselActionsHint}
               </p>
 
-              <div className="flex" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="flex gap-sm flex-wrap">
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-icon-text"
                   onClick={handleHaul}
                   disabled={sortie.stamina <= 0 || holdCount >= holdMax}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
                 >
                   <Fish size={18} aria-hidden="true" />
                   {strings.sea.haulNets}
@@ -277,14 +203,8 @@ export function SeaTableScreen(): JSX.Element {
 
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn-icon-text"
                   onClick={handleReturn}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
                 >
                   <Navigation size={18} aria-hidden="true" />
                   {strings.sea.returnToPort} ({sortie.distanceLeft}{' '}
@@ -294,15 +214,8 @@ export function SeaTableScreen(): JSX.Element {
                 {isStorm && (
                   <button
                     type="button"
-                    className="btn"
+                    className="btn btn-icon-text text-warn"
                     onClick={handleLighten}
-                    style={{
-                      padding: '0.75rem 1.5rem',
-                      color: 'var(--terracotta)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                    }}
                   >
                     <AlertOctagon size={18} aria-hidden="true" />
                     {strings.sea.lightenHold}
@@ -315,20 +228,13 @@ export function SeaTableScreen(): JSX.Element {
 
         {/* Emitted event ticker */}
         {emitted.length > 0 && (
-          <section className="panel" style={{ maxHeight: '10rem', overflowY: 'auto' }}>
-            <h4
-              style={{
-                margin: 0,
-                marginBottom: '0.5rem',
-                fontSize: 'var(--text-xs)',
-                color: 'var(--ink-soft)',
-              }}
-            >
+          <section className="panel logbook-ticker-box">
+            <h4 className="margin-none margin-bottom-xs text-xs text-soft">
               {strings.sea.logbookTicker}
             </h4>
-            <div className="flex" style={{ flexDirection: 'column', gap: '0.25rem' }}>
+            <div className="action-stack gap-xs">
               {emitted.slice(-6).map((e, idx) => (
-                <div key={idx} style={{ fontSize: 'var(--text-xs)', color: 'var(--ink)' }}>
+                <div key={idx} className="text-xs text-ink">
                   • {e.type}
                 </div>
               ))}

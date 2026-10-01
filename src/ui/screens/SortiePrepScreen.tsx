@@ -67,41 +67,26 @@ export function SortiePrepScreen(): JSX.Element {
         </div>
 
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.25rem',
-            }}
-          >
+          <div className="flex flex-between flex-center margin-bottom-md">
             <div>
-              <h2 style={{ margin: 0 }}>{strings.prep.title}</h2>
-              <p className="hint" style={{ margin: 0 }}>
+              <h2 className="margin-none">{strings.prep.title}</h2>
+              <p className="hint margin-none">
                 {strings.prep.subtitle}
               </p>
             </div>
             <button
               type="button"
-              className="btn"
+              className="btn btn-icon-text"
               onClick={handleBack}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
             >
               <ArrowLeft size={16} aria-hidden="true" />
               {strings.prep.backToDawn}
             </button>
           </div>
 
-          <h3 style={{ margin: '0 0 0.5rem' }}>{strings.prep.step1Title}</h3>
+          <h3 className="margin-bottom-xs">{strings.prep.step1Title}</h3>
 
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))',
-              gap: '0.75rem',
-              marginTop: '0.75rem',
-            }}
-          >
+          <div className="card-grid-3col margin-top-sm">
             {ZONES_CONFIG.map((zone) => {
               const isSelected = zone.id === selectedZone
               const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
@@ -118,42 +103,21 @@ export function SortiePrepScreen(): JSX.Element {
                       setSelectedZone(zone.id)
                     }
                   }}
-                  className={isSelected ? 'panel-surface' : 'card'}
-                  style={{
-                    padding: '1rem',
-                    cursor: 'pointer',
-                    border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
-                    borderRadius: 'var(--radius-panel)',
-                  }}
+                  className={isSelected ? 'zone-card-selected' : 'zone-card'}
                 >
-                  <div
-                    className="flex"
-                    style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                  >
+                  <div className="flex flex-between flex-center">
                     <strong>{localizedZone?.name ?? zone.id}</strong>
-                    <span className="chip" style={{ fontSize: 'var(--text-2xs)' }}>
+                    <span className="chip chip-sm">
                       {zone.distance} {unitLabel}
                     </span>
                   </div>
-                  <p
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      marginTop: '0.5rem',
-                      color: 'var(--ink)',
-                    }}
-                  >
+                  <p className="text-xs margin-top-xs">
                     {localizedZone?.desc ?? ''}
                   </p>
-                  <p
-                    style={{
-                      fontSize: 'var(--text-2xs)',
-                      color: 'var(--ink-soft)',
-                      marginTop: '0.25rem',
-                    }}
-                  >
+                  <p className="text-2xs text-soft margin-top-xs">
                     {localizedZone?.richness ?? ''}
                   </p>
-                  <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)' }}>
+                  <div className="margin-top-sm text-xs">
                     {strings.prep.travelCost}{' '}
                     <strong>
                       {zone.roundTripBlocks} {strings.common.blocks}
@@ -165,12 +129,9 @@ export function SortiePrepScreen(): JSX.Element {
           </div>
         </section>
 
-        <section
-          className="panel-surface panel"
-          style={{ padding: '1rem', borderRadius: 'var(--radius-panel)' }}
-        >
-          <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.prep.timelineTitle}</h4>
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
+        <section className="panel-surface panel">
+          <h4 className="margin-none margin-bottom-xs">{strings.prep.timelineTitle}</h4>
+          <p className="margin-none text-sm">
             {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
             {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
             {strings.prep.leavingFishing}{' '}
@@ -180,17 +141,7 @@ export function SortiePrepScreen(): JSX.Element {
             .
           </p>
           {selectedZone === 'largo' && (
-            <p
-              style={{
-                margin: 0,
-                marginTop: '0.5rem',
-                color: 'var(--warn)',
-                fontSize: 'var(--text-xs)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-              }}
-            >
+            <p className="warning-banner">
               <AlertTriangle size={15} aria-hidden="true" />
               {strings.prep.largoWarning}
             </p>
@@ -200,13 +151,10 @@ export function SortiePrepScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.prep.step2Title}</h3>
+          <h3 className="margin-bottom-sm">{strings.prep.step2Title}</h3>
 
-          <div className="flex" style={{ flexDirection: 'column', gap: '1rem' }}>
-            <label
-              className="flex"
-              style={{ alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
-            >
+          <div className="action-stack">
+            <label className="checkbox-label">
               <input
                 type="checkbox"
                 checked={paired}
@@ -218,25 +166,11 @@ export function SortiePrepScreen(): JSX.Element {
             </label>
 
             <div>
-              <span
-                style={{
-                  display: 'block',
-                  marginBottom: '0.4rem',
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--ink-soft)',
-                }}
-              >
+              <span className="form-label margin-bottom-xs">
                 {strings.prep.provisionsTitle}
               </span>
-              <div className="flex" style={{ flexDirection: 'column', gap: '0.5rem' }}>
-                <label
-                  style={{
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
+              <div className="action-stack gap-xs">
+                <label className="radio-label">
                   <input
                     type="radio"
                     name="provisions"
@@ -245,14 +179,7 @@ export function SortiePrepScreen(): JSX.Element {
                   />{' '}
                   {strings.prep.provisionsStandard}
                 </label>
-                <label
-                  style={{
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
+                <label className="radio-label">
                   <input
                     type="radio"
                     name="provisions"
@@ -264,26 +191,11 @@ export function SortiePrepScreen(): JSX.Element {
               </div>
             </div>
 
-            <div
-              style={{
-                borderTop: '1px solid var(--line)',
-                paddingTop: '1rem',
-                marginTop: '0.5rem',
-              }}
-            >
+            <div className="divider-top">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-lg btn-icon-text btn-full"
                 onClick={handleCastOff}
-                style={{
-                  padding: '0.85rem 1.5rem',
-                  fontSize: 'var(--text-base)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  width: '100%',
-                }}
               >
                 <Navigation size={18} aria-hidden="true" />
                 {strings.prep.castOff}

@@ -43,31 +43,17 @@ export function DawnScreen(): JSX.Element {
         </div>
 
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '0.75rem',
-            }}
-          >
-            <h3 style={{ margin: 0 }}>
-              <CloudSun size={18} style={{ verticalAlign: 'middle', marginRight: '0.4rem' }} />
+          <div className="flex flex-between flex-center margin-bottom-sm">
+            <h3 className="margin-none">
+              <CloudSun size={18} className="margin-right-xs" style={{ verticalAlign: 'middle' }} />
               {strings.dawn.weatherForecast}
             </h3>
-            <span className="hint" style={{ margin: 0 }}>
+            <span className="hint margin-none">
               {strings.dawn.forecastHint}
             </span>
           </div>
 
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: 'repeat(auto-fit, minmax(9.5rem, 1fr))',
-              gap: '0.75rem',
-              marginTop: '0.75rem',
-            }}
-          >
+          <div className="card-grid-3col margin-top-sm">
             {forecast?.top3.map((cardId) => {
               const isRevealed = forecast.revealed.includes(cardId)
 
@@ -75,25 +61,10 @@ export function DawnScreen(): JSX.Element {
                 return (
                   <div
                     key={cardId}
-                    className="weather-card card-back flex"
-                    style={{
-                      height: '11rem',
-                      flexDirection: 'column',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      border: '1px dashed var(--line)',
-                      background: 'var(--night-wash-panel)',
-                      borderRadius: 'var(--radius-panel)',
-                    }}
+                    className="weather-card card-back weather-card-unrevealed flex"
                   >
                     <EyeOff size={24} color="var(--ink-soft)" aria-hidden="true" />
-                    <span
-                      style={{
-                        marginTop: '0.5rem',
-                        fontSize: 'var(--text-xs)',
-                        color: 'var(--ink-soft)',
-                      }}
-                    >
+                    <span className="margin-top-xs text-xs text-soft">
                       {strings.dawn.unrevealed}
                     </span>
                   </div>
@@ -106,33 +77,18 @@ export function DawnScreen(): JSX.Element {
               return (
                 <div
                   key={cardId}
-                  className="weather-card card-face panel-surface"
-                  style={{
-                    height: '11rem',
-                    padding: '0.75rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    borderRadius: 'var(--radius-panel)',
-                    border: '1px solid var(--line)',
-                  }}
+                  className="weather-card card-face weather-card-revealed"
                 >
                   <div>
-                    <div
-                      className="flex"
-                      style={{ justifyContent: 'space-between', alignItems: 'center' }}
-                    >
-                      <strong style={{ textTransform: 'capitalize' }}>{info.wind}</strong>
-                      <span
-                        className="chip"
-                        style={{ padding: '0.1rem 0.3rem', fontSize: 'var(--text-2xs)' }}
-                      >
+                    <div className="flex flex-between flex-center">
+                      <strong className="text-capitalize">{info.wind}</strong>
+                      <span className="chip chip-sm">
                         {strings.dawn.str} {info.strength}
                       </span>
                     </div>
-                    <p style={{ fontSize: 'var(--text-xs)', marginTop: '0.5rem' }}>{weatherText}</p>
+                    <p className="text-xs margin-top-xs">{weatherText}</p>
                   </div>
-                  <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
+                  <div className="text-2xs text-soft">
                     {strings.dawn.tension} {info.tension >= 0 ? `+${info.tension}` : info.tension}
                   </div>
                 </div>
@@ -144,60 +100,37 @@ export function DawnScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '0.75rem',
-            }}
-          >
-            <h2 style={{ margin: 0 }}>{strings.dawn.title}</h2>
-            <span className="chip" style={{ fontSize: 'var(--text-xs)', padding: '0.3rem 0.6rem' }}>
+          <div className="flex flex-between flex-center margin-bottom-sm">
+            <h2 className="margin-none">{strings.dawn.title}</h2>
+            <span className="chip chip-sm">
               {seasonName} ({strings.common.day} {game.date.day})
             </span>
           </div>
-          <p className="hint" style={{ margin: 0 }}>
+          <p className="hint margin-none">
             {strings.dawn.subtitle}
           </p>
         </section>
 
         {context?.fleet && (
           <section className="panel">
-            <h4 style={{ margin: '0 0 0.4rem' }}>{strings.dawn.fleetSignal}</h4>
-            <p
-              style={{
-                margin: 0,
-                fontStyle: 'italic',
-                fontSize: 'var(--text-sm)',
-                color: 'var(--info)',
-              }}
-            >
+            <h4 className="margin-bottom-xs">{strings.dawn.fleetSignal}</h4>
+            <p className="fleet-signal-text">
               "{getFleetSignal(lang, context.fleet.signal.ratio)}"
             </p>
           </section>
         )}
 
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.5rem' }}>{strings.dawn.todaysOrder}</h3>
-          <p className="hint" style={{ margin: '0 0 1rem' }}>
+          <h3 className="margin-bottom-xs">{strings.dawn.todaysOrder}</h3>
+          <p className="hint margin-bottom-md">
             {strings.dawn.orderHint}
           </p>
 
-          <div className="flex" style={{ flexDirection: 'column', gap: '0.75rem' }}>
+          <div className="action-stack">
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-lg btn-icon-text btn-full"
               onClick={handleSea}
-              style={{
-                padding: '0.85rem 1.5rem',
-                fontSize: 'var(--text-base)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                width: '100%',
-              }}
             >
               <Ship size={18} aria-hidden="true" />
               {strings.dawn.goToSea}
@@ -205,17 +138,8 @@ export function DawnScreen(): JSX.Element {
 
             <button
               type="button"
-              className="btn"
+              className="btn btn-lg btn-icon-text btn-full"
               onClick={handleLand}
-              style={{
-                padding: '0.85rem 1.5rem',
-                fontSize: 'var(--text-base)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                width: '100%',
-              }}
             >
               <Home size={18} aria-hidden="true" />
               {strings.dawn.stayAshore}
