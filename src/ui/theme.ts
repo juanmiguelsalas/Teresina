@@ -39,7 +39,7 @@ export function writeSetting(key: string, value: string): void {
 }
 
 function readStored(): ThemeChoice {
-  return readSetting(THEME_STORAGE_KEY, ['night', 'day', 'auto'], 'auto')
+  return readSetting(THEME_STORAGE_KEY, ['night', 'day', 'auto'], 'night')
 }
 
 /** The watch the sky is actually standing: resolves `auto` against the OS. */

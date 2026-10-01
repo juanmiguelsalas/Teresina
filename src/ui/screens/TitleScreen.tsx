@@ -62,13 +62,8 @@ export function TitleScreen(): JSX.Element {
             <PixiStage era={selectedEra} sceneType="title" />
           </div>
 
-          <h1 style={{ fontSize: 'var(--text-3xl)', margin: 0 }}>Teresina</h1>
-          <p
-            className="tagline"
-            style={{ fontSize: 'var(--text-base)', margin: '0.75rem 0 1.5rem' }}
-          >
-            {strings.title.tagline}
-          </p>
+          <h1 className="title-hero-heading">Teresina</h1>
+          <p className="title-hero-tagline">{strings.title.tagline}</p>
 
           <div className="flex" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <button

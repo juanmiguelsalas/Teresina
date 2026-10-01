@@ -8,238 +8,210 @@
    Phase 1 of docs/UI_MODERNIZATION_PLAN.md. A future theme (phase 2's night
    watch) overrides the semantic tier only; the raw palette never moves. */
 :root {
-  /* ---- Tier 1: the raw §10.2 palette. Never used directly by components. */
-  --ochre: #c8902e;
-  --brick-red: #9e3b26;
-  --pitch-black: #1e1b18;
-  --salt-white: #efe8da;
-  --adriatic-blue: #3e6e86;
-  --sail-blue: #2f5d7c;
-  --sand: #d9c49a;
-  --warm-wood: #8a5a34;
-  --filler-grey: #8c8c88;
+  /* ---- Tier 1: Deep Maritime Palette */
+  --ochre: #f59e0b;
+  --brick-red: #f43f5e;
+  --pitch-black: #030712;
+  --salt-white: #f8fafc;
+  --adriatic-blue: #38bdf8;
+  --sail-blue: #0284c7;
+  --sand: #fbbf24;
+  --warm-wood: #d97706;
+  --filler-grey: #94a3b8;
 
-  /* ---- Tier 2: semantic tokens. The only names components may consume. */
-  --bg: var(--salt-white);
-  --ink: var(--pitch-black);
-  /* Raw filler-grey on the panel was 3.0:1 — below §12.4's 4.5 floor and
-     docs/UI_REFRESH.md's. Pulled toward the palette's own black until it
-     clears the floor everywhere it sits (4.6:1 on the page, 4.9:1 on the
-     lightest panel); still the quiet voice. */
-  --ink-soft: color-mix(in srgb, var(--filler-grey) 68%, var(--pitch-black));
-  /* Text set on an ochre surface: black in both watches — white on ochre is
-     2.8:1, black on ochre is 6.1:1. Night mode flips --ink to salt-white, so
-     this token exists to keep .block-now readable there. */
-  --accent-ink: var(--pitch-black);
+  /* ---- Tier 2: Semantic Glassmorphic Tokens */
+  --bg: #070d18;
+  --ink: #f8fafc;
+  --ink-soft: #94a3b8;
+  --accent-ink: #030712;
 
-  /* Surfaces. White is not a palette colour; as a fixed pure-white field for
-     inputs and cards it is a material, not a hue, so it stays literal. */
-  --paper: white;
-  --surface: color-mix(in srgb, var(--salt-white) 60%, white);
-  --paper-ghost: color-mix(in srgb, white 55%, transparent);
+  /* Surfaces & Frosted Glass */
+  --paper: rgba(15, 23, 42, 0.88);
+  --surface: rgba(13, 22, 38, 0.72);
+  --paper-ghost: rgba(255, 255, 255, 0.05);
 
-  /* Lines and washes, derived from the palette's own black. */
-  --line: color-mix(in srgb, var(--pitch-black) 18%, transparent);
-  --line-strong: color-mix(in srgb, var(--pitch-black) 25%, transparent);
-  --shade: color-mix(in srgb, var(--pitch-black) 12%, transparent);
-  --wash: color-mix(in srgb, var(--filler-grey) 22%, white);
+  /* Lines, Sheen, and Borders */
+  --line: rgba(148, 163, 184, 0.16);
+  --line-strong: rgba(148, 163, 184, 0.28);
+  --shade: rgba(0, 0, 0, 0.55);
+  --wash: rgba(255, 255, 255, 0.07);
 
-  /* Accents. Ochre is the §10.2 "UI accent"; warm wood is its border; sand is
-     the soft, large-area accent (the milestone pill). */
-  --accent: var(--ochre);
-  --accent-line: var(--warm-wood);
-  --accent-soft: var(--sand);
+  /* Accents - Warm Bronze & Gold */
+  --accent: #f59e0b;
+  --accent-line: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-strong: #fbbf24;
 
-  /* Meaning. Adriatic blue is §10.2's "calm state" colour — information and
-     safe emphasis; brick red is §10.2's "warnings" colour — damage and loss. */
-  --info: var(--adriatic-blue);
-  --warn: var(--brick-red);
-  --focus: var(--adriatic-blue);
+  /* Meaning - Luminous Signals */
+  --info: #38bdf8;
+  --warn: #f43f5e;
+  --focus: #38bdf8;
 
-  /* §5.1 night at sea — the one place colour carries rule meaning (§10.3's
-     stated exception). Sail blue at two strengths, over paper. */
-  --night-accent: var(--sail-blue);
-  --night-bg: color-mix(in srgb, var(--sail-blue) 18%, white);
-  --night-bg-soft: color-mix(in srgb, var(--sail-blue) 8%, white);
+  /* Maritime Sea & Night */
+  --night-accent: #38bdf8;
+  --night-bg: rgba(14, 26, 49, 0.85);
+  --night-bg-soft: rgba(14, 26, 49, 0.45);
+  --night-wash-panel: rgba(12, 22, 40, 0.78);
 
-  /* ---- Type scale (phase 3 of docs/UI_MODERNIZATION_PLAN.md).
+  /* Type Scale */
+  --text-base: clamp(1rem, 0.9rem + 0.4vw, 1.45rem);
+  --text-2xs: clamp(0.7rem, 0.68rem + 0.15vw, 0.95rem);
+  --text-xs: clamp(0.78rem, 0.75rem + 0.2vw, 1.05rem);
+  --text-sm: clamp(0.88rem, 0.82rem + 0.25vw, 1.18rem);
+  --text-md: clamp(0.98rem, 0.9rem + 0.35vw, 1.35rem);
+  --text-control: clamp(1.15rem, 1rem + 0.55vw, 1.7rem);
+  --text-lg: clamp(1.15rem, 1.05rem + 0.45vw, 1.6rem);
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.2vw, 2.7rem);
+  --text-3xl: clamp(2.6rem, 1.95rem + 2.1vw, 4.2rem);
 
-     Eight named fluid steps replacing the ad-hoc sizes the stylesheet grew.
-     Every step is rem-based, so §12.4's text-size 100–150% requirement is
-     preserved: the browser's text scaling moves the whole scale, and the
-     root clamp below stays the single driver of it.
+  /* Elevation & Curves */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
 
-     Boundary: labels *inside* a component (.rule inside its h2, .card-id
-     inside its card, the deck ticks) keep em on purpose — they are relative
-     to their container by design, and the deck strip's geometry is built on
-     that. The scale governs the page and panel text hierarchy. */
-  --text-base: clamp(1rem, 0.9rem + 0.4vw, 1.5rem);
-  --text-2xs: clamp(0.68rem, 0.66rem + 0.15vw, 0.95rem);
-  --text-xs: clamp(0.75rem, 0.72rem + 0.2vw, 1.05rem);
-  --text-sm: clamp(0.85rem, 0.8rem + 0.25vw, 1.2rem);
-  --text-md: clamp(0.95rem, 0.88rem + 0.35vw, 1.35rem);
-  --text-control: clamp(1.2rem, 1.05rem + 0.55vw, 1.8rem);
-  --text-lg: clamp(1.1rem, 1rem + 0.45vw, 1.55rem);
-  --text-2xl: clamp(1.7rem, 1.35rem + 1.2vw, 2.6rem);
-  --text-3xl: clamp(2.6rem, 1.9rem + 2.1vw, 4.1rem);
+  /* Motion */
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
+  --dur-flip: 320ms;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* ---- Elevation and texture (phase 5 of docs/UI_MODERNIZATION_PLAN.md,
-     authorized by docs/UI_REFRESH.md). Panels float instead of outlining;
-     the page carries a faint grade and a paper grain; --line is a hairline
-     accent, not the thing holding panels apart. */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-
-  /* ---- Motion (phase 6 of docs/UI_MODERNIZATION_PLAN.md).
-
-     One vocabulary: durations in the 120–320 ms band §10.7 pitches, one
-     soft out-curve, and the existing prefers-reduced-motion block as the
-     single kill switch — anything animated must be silenced by it. */
-  --dur-fast: 120ms;
-  --dur-med: 200ms;
-  --dur-flip: 300ms; /* §10.7: the weather-card reveal. */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-panel:
-    0 1px 2px color-mix(in srgb, var(--pitch-black) 8%, transparent),
-    0 6px 24px color-mix(in srgb, var(--pitch-black) 10%, transparent);
+  /* High-end Glass Shadows */
+  --shadow-panel: 0 8px 32px 0 rgba(0, 0, 0, 0.48), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
   --shadow-float:
-    0 2px 4px color-mix(in srgb, var(--pitch-black) 10%, transparent),
-    0 10px 28px color-mix(in srgb, var(--pitch-black) 14%, transparent);
-  /* The milestone pill's ink: sand alone was too faint to carry a border. */
-  --accent-strong: color-mix(in srgb, var(--sand) 70%, var(--pitch-black));
-  /* A panel holding §5.1 night blocks washes toward the water colour. */
-  --night-wash-panel: color-mix(in srgb, var(--sail-blue) 14%, transparent);
-  /* The page's time-of-day grade; the night watch overrides it. */
-  --grade-tint: color-mix(in srgb, var(--adriatic-blue) 5%, transparent);
+    0 16px 44px -4px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
 
-  /* ---- Type families (phase 8). §12.4's dyslexia-friendly option is a token
-     override: [data-dyslexia] re-points --font-hand at the body face, and
-     every Kalam label in the interface follows. */
-  --font-title: 'IM Fell English', Georgia, serif;
-  --font-body: 'EB Garamond', Georgia, serif;
-  --font-hand: 'Kalam', cursive;
+  --grade-tint: rgba(56, 189, 248, 0.05);
 
-  /* ---- Density (phase 8). The spacing the lab breathes with; the compact
-     setting tightens them for long debug sessions. */
+  /* Modern Maritime Typography */
+  --font-title: 'Cinzel', 'IM Fell English', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-hand: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Density */
   --pad-page-bottom: 4rem;
-  --gap-app: 1rem;
+  --gap-app: 1.25rem;
   --gap-lab: 1.25rem;
-  --pad-panel: 1rem 1.25rem 1.25rem;
-  --gap-controls: 0.75rem 1.25rem;
+  --pad-panel: 1.25rem 1.5rem 1.5rem;
+  --gap-controls: 0.85rem 1.25rem;
   --gap-buttons: 1rem;
-  --gap-forecast: 0.6rem;
+  --gap-forecast: 0.75rem;
   --gap-log: 0.35rem;
   --gap-hint: 0.9rem;
-  --pad-row: 0.25rem 0;
+  --pad-row: 0.35rem 0;
 
-  /* ---- Screen aliases (game UI compatibility) */
+  /* Screen Aliases */
   --border: var(--line);
   --radius-panel: var(--radius-md);
   --radius-chip: var(--radius-sm);
   --surface-raised: var(--paper);
   --terracotta: var(--warn);
-  --sea-green: var(--info);
+  --sea-green: #10b981;
   --canvas-height-desktop: 380px;
   --canvas-height-tablet: 275px;
   --canvas-height-mobile: 205px;
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-/* §12.4: the dyslexia-friendly option — the handwriting voice (Kalam, Marta's
-   notes) steps aside for the body face everywhere it is used as a label.
-   §10.6's logbook assignments are untouched: this is the interface's hand,
-   not the logbooks'. */
 [data-dyslexia] {
   --font-hand: var(--font-body);
   letter-spacing: normal;
 }
 
-/* §12.4-adjacent: the density setting. Compact tightens the lab's breathing
-   room — nothing shrinks below readable, nothing moves a target's meaning. */
 [data-density='compact'] {
   --pad-page-bottom: 2.5rem;
-  --gap-app: 0.5rem;
-  --gap-lab: 0.75rem;
-  --pad-panel: 0.7rem 0.9rem 0.9rem;
-  --gap-controls: 0.5rem 0.9rem;
-  --gap-buttons: 0.6rem;
-  --gap-forecast: 0.4rem;
-  --gap-log: 0.2rem;
-  --gap-hint: 0.6rem;
-  --pad-row: 0.15rem 0;
+  --gap-app: 0.65rem;
+  --gap-lab: 0.85rem;
+  --pad-panel: 0.85rem 1rem 1rem;
+  --gap-controls: 0.6rem 1rem;
+  --gap-buttons: 0.75rem;
+  --gap-forecast: 0.5rem;
+  --gap-log: 0.25rem;
+  --gap-hint: 0.65rem;
+  --pad-row: 0.2rem 0;
 }
 
-/* ---- The night watch (phase 2 of docs/UI_MODERNIZATION_PLAN.md).
-
-   §5.1's night at sea, as a theme: the interface dressed for the dark watch,
-   every value still derived from the closed §10.2 palette — deep sail-blue
-   water for ground, salt-white ink, ochre accents. Blues and brick red are
-   lightened toward salt-white so they keep §12.4's 4.5:1 floor on dark
-   surfaces, where their raw palette values would drop to ~2:1.
-
-   Applied by [data-theme='night'] on <html>, set pre-paint by an inline
-   bootstrap in index.html / styleguide.html (so a dark preference never
-   flashes light) and toggled by src/ui/ThemeToggle.tsx. */
+/* Deep Maritime Night Theme */
 [data-theme='night'] {
-  --bg: color-mix(in srgb, var(--sail-blue) 22%, var(--pitch-black));
-  /* Night surfaces go translucent (over their own base colour) so the grade
-     and the world layer breathe through the same glass the day watch uses. */
-  --surface: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--sail-blue) 14%, var(--pitch-black)) 88%,
-    transparent
-  );
-  --paper: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--sail-blue) 10%, var(--pitch-black)) 92%,
-    transparent
-  );
-  --paper-ghost: color-mix(in srgb, var(--salt-white) 8%, transparent);
-
-  --ink: var(--salt-white);
-  --ink-soft: color-mix(in srgb, var(--salt-white) 55%, var(--sail-blue));
-
-  --line: color-mix(in srgb, var(--salt-white) 22%, transparent);
-  --line-strong: color-mix(in srgb, var(--salt-white) 34%, transparent);
-  --shade: color-mix(in srgb, var(--salt-white) 12%, transparent);
-  --wash: color-mix(in srgb, var(--salt-white) 10%, transparent);
-
-  --accent: var(--ochre);
-  --accent-line: var(--sand);
-  --accent-soft: var(--sand);
-  --accent-strong: color-mix(in srgb, var(--sand) 60%, var(--salt-white));
-  --accent-ink: var(--pitch-black);
-
-  --info: color-mix(in srgb, var(--adriatic-blue) 55%, var(--salt-white));
-  --warn: color-mix(in srgb, var(--brick-red) 55%, var(--salt-white));
-  --focus: color-mix(in srgb, var(--adriatic-blue) 50%, var(--salt-white));
-
-  /* The night-at-sea marker must still read as *night* against a dark page,
-     so it flips: a lightened sail-blue edge over a deeper water wash. */
-  --night-accent: color-mix(in srgb, var(--sail-blue) 50%, var(--salt-white));
-  --night-bg: color-mix(in srgb, var(--sail-blue) 26%, var(--pitch-black));
-  --night-bg-soft: color-mix(in srgb, var(--sail-blue) 18%, transparent);
-  --night-wash-panel: color-mix(in srgb, var(--sail-blue) 30%, transparent);
-
-  /* Deeper shadows and a stronger, water-coloured grade: the dark watch sits
-     lower in the water than the day watch. */
-  --shadow-panel:
-    0 1px 2px color-mix(in srgb, var(--pitch-black) 50%, transparent),
-    0 8px 28px color-mix(in srgb, var(--pitch-black) 45%, transparent);
+  --bg: #040813;
+  --surface: rgba(10, 18, 33, 0.76);
+  --paper: rgba(13, 23, 41, 0.9);
+  --paper-ghost: rgba(255, 255, 255, 0.04);
+  --ink: #f8fafc;
+  --ink-soft: #94a3b8;
+  --line: rgba(148, 163, 184, 0.16);
+  --line-strong: rgba(148, 163, 184, 0.3);
+  --shade: rgba(0, 0, 0, 0.6);
+  --wash: rgba(255, 255, 255, 0.06);
+  --accent: #f59e0b;
+  --accent-line: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-strong: #fbbf24;
+  --accent-ink: #030712;
+  --info: #38bdf8;
+  --warn: #f43f5e;
+  --focus: #38bdf8;
+  --night-accent: #38bdf8;
+  --night-bg: rgba(12, 24, 46, 0.88);
+  --night-bg-soft: rgba(12, 24, 46, 0.45);
+  --night-wash-panel: rgba(10, 20, 38, 0.8);
+  --shadow-panel: 0 10px 36px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
   --shadow-float:
-    0 2px 4px color-mix(in srgb, var(--pitch-black) 55%, transparent),
-    0 12px 32px color-mix(in srgb, var(--pitch-black) 50%, transparent);
-  --grade-tint: color-mix(in srgb, var(--sail-blue) 22%, transparent);
+    0 18px 48px -4px rgba(0, 0, 0, 0.7), 0 0 28px rgba(56, 189, 248, 0.22),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+  --grade-tint: rgba(2, 132, 199, 0.08);
 
-  /* ---- Screen aliases (game UI compatibility) */
   --border: var(--line);
   --radius-panel: var(--radius-md);
   --radius-chip: var(--radius-sm);
   --surface-raised: var(--paper);
   --terracotta: var(--warn);
-  --sea-green: var(--info);
+  --sea-green: #10b981;
+  --canvas-height-desktop: 380px;
+  --canvas-height-tablet: 275px;
+  --canvas-height-mobile: 205px;
+
+  color-scheme: dark;
+}
+
+/* Adriatic Azure Day Theme */
+[data-theme='day'] {
+  --bg: #091a30;
+  --surface: rgba(16, 32, 58, 0.78);
+  --paper: rgba(18, 38, 70, 0.9);
+  --paper-ghost: rgba(255, 255, 255, 0.06);
+  --ink: #f0f9ff;
+  --ink-soft: #bae6fd;
+  --line: rgba(186, 230, 253, 0.2);
+  --line-strong: rgba(186, 230, 253, 0.35);
+  --shade: rgba(0, 0, 0, 0.5);
+  --wash: rgba(255, 255, 255, 0.08);
+  --accent: #fbbf24;
+  --accent-line: #f59e0b;
+  --accent-soft: rgba(251, 191, 36, 0.2);
+  --accent-strong: #fef08a;
+  --accent-ink: #04101e;
+  --info: #38bdf8;
+  --warn: #fb7185;
+  --focus: #38bdf8;
+  --night-accent: #7dd3fc;
+  --night-bg: rgba(14, 30, 56, 0.85);
+  --night-bg-soft: rgba(14, 30, 56, 0.5);
+  --night-wash-panel: rgba(12, 26, 50, 0.78);
+  --shadow-panel: 0 8px 32px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+  --shadow-float:
+    0 16px 44px -4px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.25),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+  --grade-tint: rgba(56, 189, 248, 0.06);
+
+  --border: var(--line);
+  --radius-panel: var(--radius-md);
+  --radius-chip: var(--radius-sm);
+  --surface-raised: var(--paper);
+  --terracotta: var(--warn);
+  --sea-green: #10b981;
   --canvas-height-desktop: 380px;
   --canvas-height-tablet: 275px;
   --canvas-height-mobile: 205px;
@@ -255,17 +227,20 @@ html,
 body {
   margin: 0;
   height: 100%;
-  /* The page is the table the interface sits on (docs/UI_REFRESH.md §3): the
-     paper grain, then the time-of-day grade, then the ground. Texture lives
-     here and nowhere else — never over panels, never over the world layer. */
-  background:
-    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200%200.35%200'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23g)'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--grade-tint), transparent 30rem), var(--bg);
+  /* Oceanic mesh backdrop with fixed celestial glows */
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle 800px at 50% -15%, rgba(2, 132, 199, 0.28), transparent 70%),
+    radial-gradient(circle 600px at 95% 40%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(circle 700px at 5% 70%, rgba(217, 119, 6, 0.09), transparent 60%),
+    radial-gradient(circle 500px at 50% 110%, rgba(2, 132, 199, 0.18), transparent 70%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
-  /* §12.4 accessibility: text size 100-150% without breaking layout. The
-     clamp is --text-base; every other step scales from it. */
   font-size: var(--text-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
@@ -282,41 +257,50 @@ body {
   text-align: center;
 }
 
-.title h1 {
+.title h1,
+.title-hero-heading {
   font-family: var(--font-title);
   font-size: var(--text-3xl);
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   text-wrap: balance;
-  margin: 0 0 0.2em;
-  color: var(--ink);
+  margin: 0 0 0.25em;
+  background: linear-gradient(180deg, #ffffff 15%, #fef08a 50%, #f59e0b 80%, #b45309 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 24px rgba(245, 158, 11, 0.45));
 }
 
-.tagline {
-  color: var(--info);
-  font-style: italic;
-  margin: 0 0 2.5em;
+.tagline,
+.title-hero-tagline {
+  color: var(--ink-soft);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--text-sm);
+  margin: 0.5rem 0 1.8rem;
+  opacity: 0.9;
 }
 
 .milestone {
   display: inline-block;
-  font-family: var(--font-hand);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  /* A paper chip, not bare ink on the grain: the sand accent lives in the
-     border, the text takes the quiet voice, and both pass on any ground. */
-  background: var(--paper);
-  color: var(--ink-soft);
-  border: 1px solid var(--accent-strong);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
   border-radius: 999px;
   padding: 0.35em 1.2em;
   margin: 0 0 1.5em;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.15);
 }
 
-/* §10.7 / §12.4: honour the OS reduced-motion setting. The single kill
-   switch for everything phase 6 animates — card flips, log entrances, hover
-   lifts, theme watch changes. Nothing may animate that this does not mute. */
+/* §10.7 / §12.4: honour the OS reduced-motion setting */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -327,10 +311,7 @@ body {
   }
 }
 
-/* §10.7's weather-card reveal: the dealt card turns over in 300 ms around
-   its left edge, like a card lifted off the deck. Runs on .card-up only —
-   the face-down slot stays still, so the motion itself says which is which
-   (§12.4: never on colour alone — nor on movement alone). */
+/* §10.7 weather card reveal */
 .card-up {
   animation: card-flip var(--dur-flip) var(--ease-out-soft) both;
   transform-style: preserve-3d;
@@ -346,10 +327,8 @@ body {
     transform: perspective(600px) rotateY(0);
     opacity: 1;
   }
-} /* The log writes itself: each row fades up as it enters. No stagger delay —
-   during play the lab already adds one row per step, so the cascade is the
-   gameplay, and a delayed row would sit invisible (fill: both) waiting to
-   appear. A batch mount just materializes softly, together. */
+}
+
 .log-row {
   animation: fade-up var(--dur-med) var(--ease-out-soft) both;
 }
@@ -366,8 +345,6 @@ body {
   }
 }
 
-/* Hover lifts ride phase 5's elevation, only where a hover exists (§1.5's
-   mouse-first audience) and never under reduced motion (muted above). */
 @media (hover: hover) {
   .card-slot:hover {
     box-shadow: var(--shadow-float);
@@ -383,25 +360,12 @@ body {
   }
 }
 
-/* The watch changes gently: the ground and the glass cross-fade instead of
-   snapping. Colours only — never layout. */
 body,
 .panel {
   transition: background-color var(--dur-med) var(--ease-out-soft);
 }
 
-/* ---------------------------------------------------------------------------
-   M1 — the sortie lab (§15 "core + sim + debug UI").
-
-   §10.3 keeps the era grading on the world layer and never on the interface,
-   so everything below is the neutral palette. The one place a colour carries
-   meaning is `.log-night` and `.block-night`, and those are the §5.1 night:
-   an interface that cannot make "this happened after dark" visible is an
-   interface that will have that bug reported to it as something else.
---------------------------------------------------------------------------- */
-/* ---------------------------------------------------------------------------
-   Game layout and component foundations
---------------------------------------------------------------------------- */
+/* Game layout and cockpit foundations */
 .app {
   width: 100%;
   display: flex;
@@ -468,16 +432,43 @@ body,
   gap: 1.25rem;
 }
 
+/* Centerpiece boat observation viewport */
 .canvas-viewport {
   width: 100%;
   height: var(--canvas-height-mobile);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(245, 158, 11, 0.3);
   position: relative;
-  background: var(--paper);
-  box-shadow: 0 4px 18px var(--shade);
-  transition: height var(--dur-med) var(--ease-out-soft);
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(30, 64, 110, 0.75) 0%, rgba(8, 15, 30, 0.95) 75%),
+    linear-gradient(180deg, #0e1e38 0%, #050a14 100%);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.8),
+    0 16px 44px -4px rgba(0, 0, 0, 0.65),
+    0 0 30px rgba(245, 158, 11, 0.12);
+  transition:
+    height var(--dur-med) var(--ease-out-soft),
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+
+.canvas-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.canvas-viewport:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.8),
+    0 20px 52px -4px rgba(0, 0, 0, 0.75),
+    0 0 40px rgba(245, 158, 11, 0.25);
 }
 
 /* Tablet breakpoint */
@@ -579,62 +570,83 @@ body,
   -webkit-user-select: none;
 }
 
-/* Form inputs */
+/* Form inputs with sleek glass */
 input[type='text'],
 input[type='number'],
 select {
   font-family: var(--font-body);
   font-size: var(--text-base);
   color: var(--ink);
-  background: var(--surface);
+  background: rgba(9, 16, 30, 0.75);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  padding: 0.4em 0.7em;
+  padding: 0.55em 0.85em;
   box-sizing: border-box;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
 }
 
 input[type='text']:focus,
 input[type='number']:focus,
 select:focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--focus);
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.25),
+    inset 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
-/* General action buttons */
+/* Action buttons */
 .btn {
-  font-family: var(--font-hand);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.55em 1.4em;
+  padding: 0.6em 1.45em;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--pitch-black) 6%, transparent);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transition:
     background-color var(--dur-fast) var(--ease-out-soft),
     border-color var(--dur-fast) var(--ease-out-soft),
     color var(--dur-fast) var(--ease-out-soft),
-    transform var(--dur-fast) var(--ease-out-soft);
+    transform var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--wash);
-  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+  box-shadow:
+    0 4px 18px rgba(56, 189, 248, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97) translateY(0);
 }
 
 .btn:disabled {
-  background: transparent;
-  color: var(--ink-soft);
-  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(148, 163, 184, 0.4);
+  border-color: rgba(148, 163, 184, 0.1);
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.5;
+  box-shadow: none;
 }
 
 .btn:focus-visible {
@@ -643,33 +655,43 @@ select:focus {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent-line);
-  font-weight: 600;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 60%, #b45309 100%);
+  color: #030712;
+  border-color: rgba(253, 224, 71, 0.6);
+  font-weight: 700;
+  box-shadow:
+    0 4px 20px rgba(245, 158, 11, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 85%, var(--pitch-black));
-  border-color: var(--accent-line);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 60%, #c2410c 100%);
+  border-color: #fef08a;
+  color: #030712;
+  box-shadow:
+    0 6px 28px rgba(245, 158, 11, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: translateY(-1px);
 }
 
 /* Status chips / badges */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-hand);
+  gap: 0.4rem;
+  font-family: var(--font-body);
   font-size: var(--text-2xs);
+  font-weight: 600;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 0.25em 0.75em;
+  padding: 0.3em 0.8em;
   border-radius: 999px;
-  background: var(--wash);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--line);
   color: var(--ink-soft);
   white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 button.chip {
@@ -677,13 +699,15 @@ button.chip {
   transition:
     background-color var(--dur-fast) var(--ease-out-soft),
     color var(--dur-fast) var(--ease-out-soft),
-    border-color var(--dur-fast) var(--ease-out-soft);
+    border-color var(--dur-fast) var(--ease-out-soft),
+    transform var(--dur-fast) var(--ease-out-soft);
 }
 
 button.chip:hover {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px);
 }
 
 /* Card and nested panel surfaces */
@@ -691,13 +715,24 @@ button.chip:hover {
   background: var(--paper-ghost);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  transition: background-color var(--dur-med) var(--ease-out-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    background-color var(--dur-med) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft);
 }
 
 .card {
   background: var(--paper-ghost);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--shadow-panel);
   transition:
     border-color var(--dur-fast) var(--ease-out-soft),
     transform var(--dur-fast) var(--ease-out-soft),
@@ -705,7 +740,11 @@ button.chip:hover {
 }
 
 .card:hover {
-  border-color: var(--accent-line);
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(245, 158, 11, 0.15);
+  transform: translateY(-2px);
 }
 
 /* Weather forecast cards */
@@ -718,18 +757,22 @@ button.chip:hover {
 .weather-card {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transition:
     transform var(--dur-flip) var(--ease-out-soft),
-    box-shadow var(--dur-fast) var(--ease-out-soft);
+    box-shadow var(--dur-fast) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft);
 }
 
 .weather-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-float);
+  border-color: rgba(56, 189, 248, 0.4);
 }
 
 .weather-card.card-face {
-  background: var(--paper);
+  background: rgba(15, 25, 45, 0.85);
   border: 1px solid var(--line);
 }
 
@@ -749,90 +792,7 @@ button.chip:hover {
   gap: var(--gap-lab);
   padding: 0 1.5rem;
 }
-
-/* The two setting toggles sit together at the top of the page. */
-.toggles {
-  display: flex;
-  gap: 0.5rem;
-  padding-top: 1rem;
-}
-
-.lab-head h1 {
-  font-family: var(--font-title);
-  font-weight: 400;
-  margin: 0 0 0.3em;
-}
-
-.panel {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: var(--pad-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-panel);
-  /* The glass: the grade and (in the game, later) the world layer blur
-     softly behind the panel. Docs/UI_REFRESH.md §1. */
-  backdrop-filter: blur(8px) saturate(1.1);
-  -webkit-backdrop-filter: blur(8px) saturate(1.1);
-
-  /* Phase 4: each panel is its own responsive context. The reflows at the
-     bottom of the lab section query THIS width, not the window's, so a
-     panel squeezed by its neighbours reflows even on a wide screen. */
-  container: panel / inline-size;
-}
-
-/* §5.1 via :has(): a panel holding night blocks takes the night wash, so the
-   day panel says "this day went past B7" before you read a single block.
-   State styling straight off the DOM — no class threaded through React. */
-.panel:has(.block-night) {
-  background: var(--night-wash-panel);
-}
-
-.panel h2 {
-  font-family: var(--font-title);
-  font-weight: 400;
-  font-size: var(--text-lg);
-  text-wrap: balance;
-  margin: 0 0 0.75rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-}
-
-.rule {
-  font-family: var(--font-hand);
-  font-size: 0.6em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.hint {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  text-wrap: pretty;
-  margin: var(--gap-hint) 0 0;
-  max-width: 52em;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-controls);
-  align-items: end;
-}
-
-.controls label {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-hand);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--info);
-  gap: 0.3em;
-}
-
+/* Controls inputs */
 .controls label.check {
   flex-direction: row;
   align-items: center;
@@ -848,49 +808,61 @@ button.chip:hover {
   text-transform: none;
   letter-spacing: normal;
   color: var(--ink);
-  background: var(--paper);
+  background: rgba(9, 16, 30, 0.75);
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  padding: 0.3em 0.6em;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 .controls input[type='number'] {
-  width: 4.5em;
+  width: 4.8em;
 }
 
-/* Native control theming: the pair/engine checkboxes take the accent. */
+/* Native control theming: the pair/engine checkboxes take the accent */
 .controls input[type='checkbox'] {
   accent-color: var(--accent);
 }
 
 .buttons {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.75rem;
   margin-top: var(--gap-buttons);
   flex-wrap: wrap;
 }
 
 .buttons button {
-  font-family: var(--font-hand);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 0.55em 1.4em;
+  padding: 0.6em 1.5em;
   border-radius: 999px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--bg);
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: all var(--dur-fast) var(--ease-out-soft);
+}
+
+.buttons button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .buttons button:disabled {
   background: transparent;
   color: var(--ink-soft);
-  border-color: var(--ink-soft);
+  border-color: var(--line);
   cursor: not-allowed;
+  opacity: 0.5;
 }
 
-/* §12.4: a keyboard focus ring that survives the pill buttons' radius. */
+/* §12.4 keyboard focus ring */
 .controls input:focus-visible,
 .controls select:focus-visible,
 .buttons button:focus-visible {
@@ -898,25 +870,30 @@ button.chip:hover {
   outline-offset: 2px;
 }
 
-/* The night-watch toggle (§5.1's night, as a theme choice). Quieter than the
-   action pills: a watch changes, it is not a step the boat takes. */
+/* Theme and settings toggles */
 .theme-toggle {
-  font-family: var(--font-hand);
-  font-size: 0.68em;
-  letter-spacing: 0.1em;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 0.35em 1.1em;
+  padding: 0.4em 1.1em;
   margin: 0;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.05);
   color: var(--ink-soft);
   cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all var(--dur-fast) var(--ease-out-soft);
 }
 
 .theme-toggle:hover {
-  color: var(--ink);
-  border-color: var(--ink-soft);
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
 }
 
 .theme-toggle:focus-visible {
@@ -924,25 +901,29 @@ button.chip:hover {
   outline-offset: 2px;
 }
 
+/* Time and sortie blocks */
 .blocks {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .block {
   border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 0.4em 0.55em;
-  min-width: 4.6em;
+  border-radius: var(--radius-sm);
+  padding: 0.45em 0.65em;
+  min-width: 4.8em;
   text-align: center;
-  background: var(--paper);
+  background: rgba(14, 25, 45, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: all var(--dur-fast) var(--ease-out-soft);
 }
 
 .block-id {
   display: block;
-  font-family: var(--font-hand);
-  font-size: 0.6em;
+  font-family: var(--font-mono);
+  font-size: 0.65em;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--info);
 }
@@ -950,21 +931,25 @@ button.chip:hover {
 .block-clock {
   display: block;
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .block-past {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .block-now {
-  background: var(--accent);
-  border-color: var(--accent-line);
-  color: var(--accent-ink);
-  box-shadow: var(--shadow-float);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: rgba(253, 224, 71, 0.6);
+  color: #030712;
+  box-shadow:
+    0 4px 18px rgba(245, 158, 11, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  font-weight: 700;
 }
 
 .block-now .block-id {
-  color: var(--accent-ink);
+  color: #030712;
 }
 
 .block-night {
@@ -974,8 +959,9 @@ button.chip:hover {
 
 .block-night-mark {
   display: block;
-  font-family: var(--font-hand);
-  font-size: 0.5em;
+  font-family: var(--font-body);
+  font-size: 0.55em;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--night-accent);
@@ -991,11 +977,19 @@ button.chip:hover {
 .card-slot {
   width: 11em;
   min-height: 6em;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--ink);
-  box-shadow: var(--shadow-float);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: rgba(13, 24, 44, 0.8);
+  box-shadow: var(--shadow-panel);
   display: grid;
   place-items: center;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: all var(--dur-fast) var(--ease-out-soft);
+}
+
+.card-slot:hover {
+  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .card-back {
@@ -1003,12 +997,10 @@ button.chip:hover {
   color: var(--ink-soft);
 }
 
-/* §12.4: a card state never rides on colour alone, so the face-down forecast
-   slot gets a dashed border and a tilt, not just the grey `?`. */
 .card-down {
   border-style: dashed;
-  background: transparent;
-  transform: rotate(-3deg);
+  background: rgba(10, 18, 33, 0.5);
+  transform: rotate(-2deg);
 }
 
 .deck {
@@ -1441,8 +1433,9 @@ button.chip:hover {
 
 .rose-spoke-lit {
   stroke: var(--info);
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-linecap: round;
+  filter: drop-shadow(0 0 5px var(--info));
 }
 
 .rose-calm {
@@ -1459,8 +1452,9 @@ button.chip:hover {
 .gauge-fill {
   fill: none;
   stroke: var(--warn);
-  stroke-width: 2.6;
+  stroke-width: 2.8;
   stroke-linecap: round;
+  filter: drop-shadow(0 0 5px var(--warn));
 }
 
 .spark-track {
@@ -1469,6 +1463,31 @@ button.chip:hover {
 
 .spark-fill {
   fill: var(--info);
+  filter: drop-shadow(0 0 4px var(--info));
+}
+
+/* Custom dark maritime scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 8, 19, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+::selection {
+  background: rgba(245, 158, 11, 0.35);
+  color: #ffffff;
 }
 
 .bank-sparks {

@@ -8,18 +8,20 @@
       name="description"
       content="Every lab component on one page: the review surface for the UI modernization."
     />
-    <!-- Same self-hosted fonts as index.html (§10.6); the two entries must
-         not drift. See src/fonts.css and assets/fonts/LICENSES.json. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>
-    <!-- Same pre-paint bootstrap as index.html; the two entries must not
-         drift. Keep in sync with THEME_STORAGE_KEY in src/ui/theme.ts. -->
     <script>
       ;(function () {
-        var theme = 'auto'
+        var theme = 'night'
         try {
-          theme = localStorage.getItem('teresina-theme') || 'auto'
+          theme = localStorage.getItem('teresina-theme') || 'night'
         } catch (e) {}
         var dark =
           theme === 'night' ||
