@@ -164,7 +164,7 @@ export function LandScreen(): JSX.Element {
 
           {log.length === 0 ? (
             <p className="hint" style={{ margin: '0 0 1.25rem', fontSize: 'var(--text-xs)' }}>
-              No activities logged today yet.
+              {strings.land.noActivities}
             </p>
           ) : (
             <div

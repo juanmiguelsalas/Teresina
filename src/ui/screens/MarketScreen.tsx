@@ -7,9 +7,7 @@
 
 import { CheckCircle, Coins } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
-import { SPECIES } from '../../core/sea/catch.js'
-import type { SpeciesId } from '../../core/types.js'
-import { Language, useTranslation } from '../../i18n/index.js'
+import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 
 export function MarketScreen(): JSX.Element {
@@ -29,20 +27,6 @@ export function MarketScreen(): JSX.Element {
     useGameStore.setState({
       game: { ...game, phase: 'night' },
     })
-  }
-
-  const getSpeciesLabel = (speciesId: string): string => {
-    const spec = (SPECIES as Record<string, (typeof SPECIES)[SpeciesId]>)[speciesId]
-    if (!spec) {
-      return speciesId
-    }
-    if (lang === Language.IT) {
-      return spec.nameIt
-    }
-    if (lang === Language.ES) {
-      return strings.species[speciesId]?.name ?? spec.nameIt
-    }
-    return `${spec.nameIt} (${spec.nameEn})`
   }
 
   return (
@@ -102,7 +86,7 @@ export function MarketScreen(): JSX.Element {
                       className="panel-surface"
                       style={{ padding: '0.85rem', borderRadius: 'var(--radius-panel)' }}
                     >
-                      <strong>{getSpeciesLabel(crate.species)}</strong>
+                      <strong>{getSpeciesName(lang, crate.species)}</strong>
                       <div
                         style={{
                           fontSize: 'var(--text-xs)',
@@ -156,8 +140,11 @@ export function MarketScreen(): JSX.Element {
                   >
                     <span>
                       {strings.market.buyerLabel}{' '}
-                      <strong style={{ textTransform: 'capitalize' }}>{line.buyer}</strong> (
-                      {strings.market.crateLabel} #{line.crateId})
+                      <strong style={{ textTransform: 'capitalize' }}>
+                        {strings.market.buyers[line.buyer as keyof typeof strings.market.buyers] ??
+                          line.buyer}
+                      </strong>{' '}
+                      ({strings.market.crateLabel} #{line.crateId})
                     </span>
                     <span>
                       <strong>+{line.coins}</strong> {strings.common.coins}
@@ -172,7 +159,7 @@ export function MarketScreen(): JSX.Element {
 
       <div className="cockpit-sidebar">
         <section className="panel">
-          <h3 style={{ margin: '0 0 0.75rem' }}>Pescheria</h3>
+          <h3 style={{ margin: '0 0 0.75rem' }}>{strings.market.sidebarTitle}</h3>
 
           <div
             className="panel-surface"

@@ -57,7 +57,7 @@ describe('i18n catalogs and translation engine', () => {
     }
   })
 
-  it('contains matching weather card descriptions in all three languages', () => {
+  it('contains matching weather card descriptions for all weather.json cards', () => {
     const weatherKeys = [
       'maestrale_1',
       'maestrale_2',
@@ -70,10 +70,10 @@ describe('i18n catalogs and translation engine', () => {
       'bora_3',
       'garbino_1',
       'garbino_2',
-      'nebbia',
-      'burrasca',
-      'rientro',
-      'maestralino',
+      'garbino_3',
+      'fog',
+      'squall',
+      'clearing',
     ]
 
     for (const key of weatherKeys) {
@@ -81,6 +81,44 @@ describe('i18n catalogs and translation engine', () => {
       expect(itCatalog.weather[key]).toBeDefined()
       expect(es.weather[key]).toBeDefined()
     }
+  })
+
+  it('matches all 14 species from species.json across catalogs', () => {
+    const speciesKeys = [
+      'mixed_fish',
+      'anchovy',
+      'sardine',
+      'cuttlefish',
+      'mantis_shrimp',
+      'red_mullet',
+      'hake',
+      'musky_octopus',
+      'squid',
+      'prawn',
+      'sole',
+      'turbot',
+      'striped_venus',
+      'smooth_clam',
+    ]
+
+    for (const key of speciesKeys) {
+      expect(en.species[key]).toBeDefined()
+      expect(itCatalog.species[key]).toBeDefined()
+      expect(es.species[key]).toBeDefined()
+      expect(en.species[key]?.name.length).toBeGreaterThan(0)
+      expect(itCatalog.species[key]?.name.length).toBeGreaterThan(0)
+      expect(es.species[key]?.name.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('corrects Italian groundLabel away from fondotinta', () => {
+    expect(itCatalog.sea.groundLabel).not.toContain('Fondotinta')
+    expect(itCatalog.sea.groundLabel).toBe('Fondali:')
+  })
+
+  it('corrects Spanish bepis_bank away from robo', () => {
+    expect(es.knowledge.bepis_bank).toBeDefined()
+    expect(es.knowledge.bepis_bank?.effect).not.toContain('robo')
   })
 
   it('matches all 24 knowledge cards across catalogs', () => {
@@ -131,6 +169,22 @@ describe('i18n catalogs and translation engine', () => {
       expect(enPass?.badChoice.length).toBeGreaterThan(0)
       expect(itPass?.badChoice.length).toBeGreaterThan(0)
       expect(esPass?.badChoice.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('contains fleet signals and buyers across all catalogs', () => {
+    const signalKeys = ['canalSails', 'mostOut', 'boldOnly', 'oldMenOsteria'] as const
+    for (const key of signalKeys) {
+      expect(en.dawn.fleetSignals[key]).toBeDefined()
+      expect(itCatalog.dawn.fleetSignals[key]).toBeDefined()
+      expect(es.dawn.fleetSignals[key]).toBeDefined()
+    }
+
+    const buyerKeys = ['pescheria', 'quay', 'trattoria', 'hotel', 'wholesaler'] as const
+    for (const key of buyerKeys) {
+      expect(en.market.buyers[key]).toBeDefined()
+      expect(itCatalog.market.buyers[key]).toBeDefined()
+      expect(es.market.buyers[key]).toBeDefined()
     }
   })
 })

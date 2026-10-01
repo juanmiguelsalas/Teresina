@@ -35,6 +35,7 @@ export interface TranslationDictionary {
     export: string
     import: string
     none: string
+    calm: string
     seasons: {
       spring: string
       summer: string
@@ -69,6 +70,9 @@ export interface TranslationDictionary {
     densityCompact: string
     densityComfortable: string
     languageName: string
+    langTooltip: string
+    labButton: string
+    returnTitle: string
   }
   title: {
     tagline: string
@@ -100,6 +104,9 @@ export interface TranslationDictionary {
     importBtn: string
     returnTitle: string
     confirmDelete: string
+    slotLabel: string
+    saveNameSuffix: string
+    invalidJson: string
   }
   dawn: {
     title: string
@@ -115,6 +122,12 @@ export interface TranslationDictionary {
     orderHint: string
     goToSea: string
     stayAshore: string
+    fleetSignals: {
+      canalSails: string
+      mostOut: string
+      boldOnly: string
+      oldMenOsteria: string
+    }
   }
   prep: {
     title: string
@@ -149,6 +162,26 @@ export interface TranslationDictionary {
         desc: string
         richness: string
       }
+      bed_uso?: {
+        name: string
+        desc: string
+        richness: string
+      }
+      bed_cagnona?: {
+        name: string
+        desc: string
+        richness: string
+      }
+      bed_torre?: {
+        name: string
+        desc: string
+        richness: string
+      }
+      bed_fondo?: {
+        name: string
+        desc: string
+        richness: string
+      }
     }
   }
   sea: {
@@ -165,10 +198,14 @@ export interface TranslationDictionary {
     triageHint: string
     stowSelected: string
     specialCardDebris: string
+    specialLabel: string
     keepLabel: string
     releaseLabel: string
     groundLabel: string
     sizeLabel: string
+    strengthLabel: string
+    staminaTooltip: string
+    holdTooltip: string
     vesselActions: string
     vesselActionsHint: string
     haulNets: string
@@ -179,6 +216,7 @@ export interface TranslationDictionary {
   market: {
     title: string
     subtitle: string
+    sidebarTitle: string
     unsoldHold: string
     cratesAwaiting: string
     emptyHold: string
@@ -190,6 +228,13 @@ export interface TranslationDictionary {
     buyerLabel: string
     crateLabel: string
     proceedNight: string
+    buyers: {
+      pescheria: string
+      quay: string
+      trattoria: string
+      hotel: string
+      wholesaler: string
+    }
   }
   land: {
     title: string
@@ -206,6 +251,7 @@ export interface TranslationDictionary {
     hullLabel: string
     gearLabel: string
     actionsLogTitle: string
+    noActivities: string
     restLog: string
     mendLog: string
     endDayBtn: string
@@ -214,10 +260,12 @@ export interface TranslationDictionary {
     title: string
     subtitle: string
     treasury: string
+    netBalance: string
     livingPaid: string
     notesSettled: string
     outstandingNotes: string
     ledgerSteps: string
+    reconciliationProgress: string
     nextSeasonBtn: string
   }
   night: {
@@ -249,6 +297,7 @@ export interface TranslationDictionary {
       noDebts: string
       strikes: string
       due: string
+      dueSoon: string
     }
     boat: {
       conditionTitle: string
@@ -271,6 +320,12 @@ export interface TranslationDictionary {
       shoreCall: string
       knowledgeTitle: string
       noKnowledge: string
+    }
+    creditors: {
+      squero: string
+      pescheria: string
+      village: string
+      family: string
     }
     reputation: {
       title: string

@@ -32,6 +32,7 @@ export const es: TranslationDictionary = {
     export: 'Exportar',
     import: 'Importar',
     none: 'Ninguno',
+    calm: 'calma',
     seasons: {
       spring: 'Primavera',
       summer: 'Verano',
@@ -66,6 +67,9 @@ export const es: TranslationDictionary = {
     densityCompact: 'densidad — compacta',
     densityComfortable: 'densidad — cómoda',
     languageName: 'Idioma: Español',
+    langTooltip: 'Cambiar idioma',
+    labButton: 'Lab',
+    returnTitle: 'Volver a la Pantalla de Inicio',
   },
   title: {
     tagline:
@@ -98,6 +102,9 @@ export const es: TranslationDictionary = {
     importBtn: 'Importar archivo',
     returnTitle: 'Volver a la Pantalla de Inicio',
     confirmDelete: '¿Seguro que deseas eliminar esta ranura de guardado?',
+    slotLabel: 'Ranura',
+    saveNameSuffix: 'Partida guardada',
+    invalidJson: 'Archivo JSON no válido',
   },
   dawn: {
     title: 'Alba — Amanecer en el Portocanale',
@@ -114,6 +121,12 @@ export const es: TranslationDictionary = {
     orderHint: 'Toma la decisión matutina:',
     goToSea: 'Salir a la Mar (Faenar)',
     stayAshore: 'Quedarse en Tierra (Pueblo)',
+    fleetSignals: {
+      canalSails: 'Todo el canal está largando velas.',
+      mostOut: 'La mayoría de las barcas salen a la mar.',
+      boldOnly: 'Solo los más audaces se atreven a salir.',
+      oldMenOsteria: 'Los viejos se quedan en la taberna.',
+    },
   },
   prep: {
     title: 'Preparativos — Planificación de la Marea',
@@ -149,6 +162,26 @@ export const es: TranslationDictionary = {
         desc: 'A 3 millas mar adentro. Travesía exigente; alto riesgo de quedar varado de noche.',
         richness: 'Piezas de mayor cotización y bodega repleta.',
       },
+      bed_uso: {
+        name: 'Banco: Uso',
+        desc: 'Banco de almejas en la desembocadura del río Uso.',
+        richness: 'Chirlas y almejas',
+      },
+      bed_cagnona: {
+        name: 'Banco: Cagnona',
+        desc: 'Banco a lo largo de la playa de Cagnona.',
+        richness: 'Chirlas y almejas',
+      },
+      bed_torre: {
+        name: 'Banco: Torre',
+        desc: 'Banco frente a la torre sarracena.',
+        richness: 'Densos lechos de chirlas',
+      },
+      bed_fondo: {
+        name: 'Banco: Fondo',
+        desc: 'Fondo fangoso profundo mar adentro.',
+        richness: 'Almejón de sangre / Fasolari',
+      },
     },
   },
   sea: {
@@ -167,10 +200,14 @@ export const es: TranslationDictionary = {
       'Elige las cajas que deseas estibar. Liberar los peces pequeños protege los caladeros.',
     stowSelected: 'Estibar Selección en Bodega',
     specialCardDebris: 'Restos flotantes o evento izado en la red.',
+    specialLabel: 'Especial',
     keepLabel: '✓ Guardar',
     releaseLabel: '✗ Devolver',
     groundLabel: 'Caladero:',
     sizeLabel: 'Talla:',
+    strengthLabel: 'fuerza',
+    staminaTooltip: 'Resistencia de la tripulación',
+    holdTooltip: 'Cajas cargadas en bodega',
     vesselActions: 'Maniobras del Barco',
     vesselActionsHint: 'Elige tu siguiente maniobra. Cada acción consume bloques de tiempo de luz.',
     haulNets: 'Calar y Virar Redes (1 bloque)',
@@ -182,6 +219,7 @@ export const es: TranslationDictionary = {
     title: 'La Pescheria — La Lonja del Pescado',
     subtitle:
       'Bancos de subasta en la desembocadura del canal. Las cajas se tasan por especie, tamaño y frescura.',
+    sidebarTitle: 'Lonja',
     unsoldHold: 'Carga sin vender:',
     cratesAwaiting: 'Cajas en Espera de Subasta',
     emptyHold: 'La bodega llegó vacía al muelle.',
@@ -193,6 +231,13 @@ export const es: TranslationDictionary = {
     buyerLabel: 'Comprador:',
     crateLabel: 'caja',
     proceedNight: 'Pasar a la Noche y al Diario',
+    buyers: {
+      pescheria: 'lonja del pescado (pescheria)',
+      quay: 'muelle del canal (banchina)',
+      trattoria: 'casa de comidas Mario',
+      hotel: 'hotel Assunta',
+      wholesaler: 'mayorista',
+    },
   },
   land: {
     title: 'Il Borgo — Día en Tierra en Bellaria',
@@ -211,6 +256,7 @@ export const es: TranslationDictionary = {
     hullLabel: 'Casco:',
     gearLabel: 'Aparejos:',
     actionsLogTitle: 'Acciones Realizadas Hoy',
+    noActivities: 'No hay actividades registradas hoy todavía.',
     restLog: 'Descanso en el hogar: el ánimo familiar aumentó (+5).',
     mendLog: 'Reparación de redes en el muelle: aparejos mejorados (+15).',
     endDayBtn: 'Finalizar Día en Tierra y Dormir',
@@ -220,10 +266,12 @@ export const es: TranslationDictionary = {
     subtitle:
       'Se cierran los libros de esta estación. Se concilian deudas, sustento y letras de cambio.',
     treasury: 'Tesorería:',
+    netBalance: 'Saldo Neto',
     livingPaid: 'Gastos de Sustento Pagados',
     notesSettled: 'Letras de Cambio Liquidadas',
     outstandingNotes: 'Letras Pendientes',
     ledgerSteps: 'Asientos de Liquidación Contable',
+    reconciliationProgress: 'Conciliación de liquidación en curso...',
     nextSeasonBtn: 'Avanzar a la Siguiente Estación',
   },
   night: {
@@ -256,6 +304,7 @@ export const es: TranslationDictionary = {
       noDebts: 'Sin deudas pendientes.',
       strikes: 'Avisos de impago:',
       due: 'Vencimiento:',
+      dueSoon: 'pronto',
     },
     boat: {
       conditionTitle: 'Estado de la Embarcación',
@@ -278,6 +327,12 @@ export const es: TranslationDictionary = {
       shoreCall: 'Vocación Terrestre:',
       knowledgeTitle: 'Tradiciones y Saberes',
       noKnowledge: 'Aún no se han transmitido tradiciones ni secretos del oficio.',
+    },
+    creditors: {
+      squero: 'Varadero (Squero)',
+      pescheria: 'Lonja (Pescheria)',
+      village: 'Pueblo (Borgo)',
+      family: 'Familia',
     },
     reputation: {
       title: 'Prestigio en el Pueblo',
@@ -302,10 +357,10 @@ export const es: TranslationDictionary = {
     bora_3: 'Bora 3. Viento huracanado; peligro crítico de tempestad.',
     garbino_1: 'Garbino/Lebeche (SO) 1.',
     garbino_2: 'Garbino 2. Rachas de tierra adentro empujan las barcas mar afuera.',
-    nebbia: 'Niebla espesa. Oculta la siguiente carta del pronóstico.',
-    burrasca: 'Turbonada. Repentino pico de tensión sin alteración del viento.',
-    rientro: 'Calma de retorno. La tensión amaina hacia la bonanza.',
-    maestralino: 'Maestralino (NO) 1. Brisa costera suave y favorable.',
+    garbino_3: 'Garbino 3. Penalización de viaje fuerza 3; la tormenta añade +1 distancia.',
+    fog: 'Niebla espesa. Oculta la siguiente carta del pronóstico al alba.',
+    squall: 'Turbonada. Repentino pico de tensión sin alteración del viento.',
+    clearing: 'Calma de retorno. La tensión amaina hacia la bonanza.',
   },
   species: {
     mixed_fish: { name: 'Morralla / Pesca variada' },
@@ -313,15 +368,15 @@ export const es: TranslationDictionary = {
     sardine: { name: 'Sardinas' },
     cuttlefish: { name: 'Sepias / Jibias' },
     mantis_shrimp: { name: 'Galeras' },
-    sole: { name: 'Lenguados' },
     red_mullet: { name: 'Salmonetes' },
-    sea_bass: { name: 'Lubinas' },
+    hake: { name: 'Merluza / Pescadilla (Naselli)' },
+    musky_octopus: { name: 'Pulpitos cabezones (Moscardini)' },
+    squid: { name: 'Calamares' },
+    prawn: { name: 'Langostinos (Mazzancolle)' },
+    sole: { name: 'Lenguados' },
     turbot: { name: 'Rodaballos' },
-    mackerel: { name: 'Caballas' },
-    chamelea_clam: { name: 'Chirlas' },
+    striped_venus: { name: 'Chirlas / Almejas (Vongole)' },
     smooth_clam: { name: 'Almejón de sangre / Fasolari' },
-    scallop: { name: 'Zamburiñas / Canestrelli' },
-    purple_dye_murex: { name: 'Cañaíllas / Garagoli' },
   },
   knowledge: {
     chioggia_blood: {
@@ -362,7 +417,7 @@ export const es: TranslationDictionary = {
     bepis_bank: {
       name: 'El Banco de Bepi',
       desc: 'Una fosa de cinco brazas donde se concentran los salmonetes al amainar la corriente.',
-      effect: '+1 robo en aguas intermedias',
+      effect: '+1 lance en aguas medias',
     },
     sponteri_trick: {
       name: 'El Truco de los Tangones',

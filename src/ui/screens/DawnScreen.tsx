@@ -9,14 +9,14 @@ import { CloudSun, EyeOff, Home, Ship } from 'lucide-react'
 import { DayChoice, useGameStore } from '../../app/store.js'
 import { cardView } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
-import { useTranslation } from '../../i18n/index.js'
+import { getFleetSignal, getWeatherText, useTranslation } from '../../i18n/index.js'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const forecast = useGameStore((s) => s.forecast)
   const context = useGameStore((s) => s.context)
   const decideDay = useGameStore((s) => s.decideDay)
-  const { strings } = useTranslation()
+  const { lang, strings } = useTranslation()
 
   const handleSea = (): void => {
     decideDay(DayChoice.Sea)
@@ -101,7 +101,7 @@ export function DawnScreen(): JSX.Element {
               }
 
               const info = cardView(cardId)
-              const weatherText = strings.weather[cardId] ?? info.text
+              const weatherText = getWeatherText(lang, cardId, info.text)
 
               return (
                 <div
@@ -173,7 +173,7 @@ export function DawnScreen(): JSX.Element {
                 color: 'var(--info)',
               }}
             >
-              "{context.fleet.signal.text}"
+              "{getFleetSignal(lang, context.fleet.signal.ratio)}"
             </p>
           </section>
         )}

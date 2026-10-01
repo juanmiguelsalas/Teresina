@@ -41,7 +41,12 @@ export function LanguageToggle(): JSX.Element {
   }
 
   return (
-    <button type="button" className="theme-toggle" onClick={cycleLang} title="Switch language">
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={cycleLang}
+      title={strings.nav.langTooltip}
+    >
       {strings.nav.languageName}
     </button>
   )

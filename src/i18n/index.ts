@@ -88,3 +88,79 @@ export function useTranslation(): {
 
   return { lang, setLanguage, t, strings }
 }
+
+/**
+ * Resolves a species localized name with EN fallback.
+ */
+export function getSpeciesName(lang: Language, id: string): string {
+  const cat = getCatalog(lang)
+  const entry = cat.species[id]
+  if (entry?.name) {
+    return entry.name
+  }
+
+  const enEntry = CATALOGS[Language.EN].species[id]
+  if (enEntry?.name) {
+    return enEntry.name
+  }
+
+  return id
+}
+
+/**
+ * Resolves a weather card description with EN fallback.
+ */
+export function getWeatherText(lang: Language, cardId: string, fallback?: string): string {
+  const cat = getCatalog(lang)
+  const text = cat.weather[cardId]
+  if (text) {
+    return text
+  }
+
+  const enText = CATALOGS[Language.EN].weather[cardId]
+  if (enText) {
+    return enText
+  }
+
+  return fallback ?? cardId
+}
+
+/**
+ * Resolves localized fleet signal text based on §5.6.3 ratio.
+ */
+export function getFleetSignal(lang: Language, ratio: number): string {
+  const cat = getCatalog(lang)
+  const signals = cat.dawn.fleetSignals
+
+  if (ratio >= 0.8) {
+    return signals.canalSails
+  }
+
+  if (ratio >= 0.5) {
+    return signals.mostOut
+  }
+
+  if (ratio >= 0.2) {
+    return signals.boldOnly
+  }
+
+  return signals.oldMenOsteria
+}
+
+/**
+ * Formats a game date idiomatically per language.
+ */
+export function formatDate(lang: Language, season: string, day: number, year: number): string {
+  const cat = getCatalog(lang)
+  const sName = cat.common.seasons[season as keyof typeof cat.common.seasons] ?? season
+
+  if (lang === Language.ES) {
+    return `${cat.common.day} ${day} de ${sName}, ${year}`
+  }
+
+  if (lang === Language.IT) {
+    return `${cat.common.day} ${day} di ${sName}, ${year}`
+  }
+
+  return `${sName} ${cat.common.day} ${day}, ${year}`
+}

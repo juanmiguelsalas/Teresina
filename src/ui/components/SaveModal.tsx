@@ -13,10 +13,10 @@ import { exportSaveJson, importSaveJson } from '../../app/save/manager.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
 
-const MANUAL_SLOTS: Array<{ id: SaveSlotId; label: string }> = [
-  { id: 'slot_1', label: 'Slot 1' },
-  { id: 'slot_2', label: 'Slot 2' },
-  { id: 'slot_3', label: 'Slot 3' },
+const MANUAL_SLOTS: Array<{ id: SaveSlotId; slotNum: number }> = [
+  { id: 'slot_1', slotNum: 1 },
+  { id: 'slot_2', slotNum: 2 },
+  { id: 'slot_3', slotNum: 3 },
 ]
 
 export function SaveModal(): JSX.Element | null {
@@ -43,8 +43,8 @@ export function SaveModal(): JSX.Element | null {
     setSaveModal(DrawerVisibility.Closed)
   }
 
-  const handleSave = (slotId: SaveSlotId, label: string): void => {
-    saveGame(slotId, `${label} Save`)
+  const handleSave = (slotId: SaveSlotId, slotLabel: string): void => {
+    saveGame(slotId, `${slotLabel} ${strings.save.saveNameSuffix}`)
     setRefreshKey((k) => k + 1)
   }
 
@@ -86,7 +86,7 @@ export function SaveModal(): JSX.Element | null {
         setImportError(null)
         setRefreshKey((k) => k + 1)
       } catch (err) {
-        setImportError(err instanceof Error ? err.message : 'Invalid JSON file')
+        setImportError(err instanceof Error ? err.message : strings.save.invalidJson)
       }
     }
     reader.readAsText(file)
@@ -146,8 +146,9 @@ export function SaveModal(): JSX.Element | null {
             gap: '1rem',
           }}
         >
-          {MANUAL_SLOTS.map(({ id, label }) => {
+          {MANUAL_SLOTS.map(({ id, slotNum }) => {
             const meta = metaMap.get(id)
+            const slotLabel = `${strings.save.slotLabel} ${slotNum}`
 
             return (
               <div
@@ -163,7 +164,7 @@ export function SaveModal(): JSX.Element | null {
                   className="flex"
                   style={{ justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                  <strong>{label}</strong>
+                  <strong>{slotLabel}</strong>
                   {meta && (
                     <span className="hint" style={{ fontSize: 'var(--text-2xs)' }}>
                       {new Date(meta.updatedAt).toLocaleTimeString([], {
@@ -202,14 +203,14 @@ export function SaveModal(): JSX.Element | null {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => handleSave(id, label)}
+                    onClick={() => handleSave(id, slotLabel)}
                     style={{
                       fontSize: 'var(--text-xs)',
                       minHeight: '38px',
                       padding: '0.45rem 0.85rem',
                     }}
                   >
-                    {strings.save.saveBtn} ({label})
+                    {strings.save.saveBtn} ({slotLabel})
                   </button>
 
                   {meta && (

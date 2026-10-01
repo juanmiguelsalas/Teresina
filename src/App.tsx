@@ -4,10 +4,12 @@ import { GameShell } from './ui/components/GameShell.js'
 import { SortieLab } from './ui/SortieLab.js'
 import { TitleScreen } from './ui/screens/TitleScreen.js'
 import { SettingsToggles } from './ui/ThemeToggle.js'
+import { useTranslation } from './i18n/index.js'
 
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const { strings } = useTranslation()
 
   if (activeTab === AppTab.Title) {
     return (
@@ -31,7 +33,7 @@ export function App(): JSX.Element {
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <ArrowLeft size={16} aria-hidden="true" />
-            Return to Title Screen
+            {strings.nav.returnTitle}
           </button>
           <SettingsToggles />
         </header>

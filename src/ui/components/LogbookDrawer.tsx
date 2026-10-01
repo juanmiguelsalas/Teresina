@@ -133,14 +133,19 @@ export function LogbookDrawer(): JSX.Element | null {
                     style={{ justifyContent: 'space-between', padding: '0.5rem 0.75rem' }}
                   >
                     <span>
-                      <strong>{note.creditor}</strong>: {note.amount} {strings.common.coins}
+                      <strong>
+                        {strings.logbook.creditors[
+                          note.creditor as keyof typeof strings.logbook.creditors
+                        ] ?? note.creditor}
+                      </strong>
+                      : {note.amount} {strings.common.coins}
                     </span>
                     <span className="hint">
                       {strings.logbook.accounts.strikes} {note.strikes} / 3 ·{' '}
                       {strings.logbook.accounts.due}{' '}
                       {note.due?.season
                         ? (strings.common.seasons[note.due.season] ?? note.due.season)
-                        : 'soon'}{' '}
+                        : strings.logbook.accounts.dueSoon}{' '}
                       {note.due?.year ?? ''}
                     </span>
                   </div>

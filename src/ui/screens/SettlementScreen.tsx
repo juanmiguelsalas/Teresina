@@ -130,7 +130,7 @@ export function SettlementScreen(): JSX.Element {
               </div>
             </div>
           ) : (
-            <p className="hint">Settlement reconciliation in progress...</p>
+            <p className="hint">{strings.settlement.reconciliationProgress}</p>
           )}
         </section>
       </div>
@@ -148,7 +148,7 @@ export function SettlementScreen(): JSX.Element {
             }}
           >
             <span className="hint" style={{ fontSize: 'var(--text-xs)' }}>
-              Net Balance
+              {strings.settlement.netBalance}
             </span>
             <h2 style={{ margin: '0.25rem 0', color: 'var(--accent)' }}>
               {game.cash} {strings.common.coins}

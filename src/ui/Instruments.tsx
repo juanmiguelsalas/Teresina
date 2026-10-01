@@ -13,6 +13,7 @@
  * They read the lab's real state — no fixture numbers, no re-implementation.
  */
 import type { Wind, WindDirection } from '../core/types.js'
+import { useTranslation } from '../i18n/index.js'
 
 /** The four §5.2.1 winds, in the order the rose draws them, plus calm. */
 const ROSE_POINTS: { dir: WindDirection; label: string; angle: number }[] = [
@@ -28,6 +29,7 @@ const ROSE_POINTS: { dir: WindDirection; label: string; angle: number }[] = [
  * instrument's actual reading.
  */
 export function WindRose({ wind }: { wind: Wind }): JSX.Element {
+  const { strings } = useTranslation()
   const active = ROSE_POINTS.find((p) => p.dir === wind.direction)
   const spoke = wind.strength > 0 ? 3.4 + wind.strength * 1.8 : 0
   return (
@@ -58,7 +60,7 @@ export function WindRose({ wind }: { wind: Wind }): JSX.Element {
         {wind.strength === 0 && <circle cx="8" cy="8" r="1.6" className="rose-calm" />}
       </svg>
       <span className="instrument-reading">
-        {active ? `${active.label} ${wind.strength}` : 'calm'}
+        {active ? `${active.label} ${wind.strength}` : strings.common.calm}
       </span>
     </span>
   )

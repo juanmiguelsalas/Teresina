@@ -98,7 +98,7 @@ export function HeaderBar(): JSX.Element {
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <FlaskConical size={15} aria-hidden="true" />
-            Lab
+            {strings.nav.labButton}
           </button>
 
           <SettingsToggles />

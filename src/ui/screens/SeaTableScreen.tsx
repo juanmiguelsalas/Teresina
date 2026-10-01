@@ -11,10 +11,9 @@ import { AlertOctagon, ArrowDownCircle, Fish, Navigation } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import { TensionGauge, WindRose } from '../Instruments.js'
 import { blockClock, isNight } from '../lab.js'
-import { SPECIES } from '../../core/sea/catch.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
-import { Language, useTranslation } from '../../i18n/index.js'
+import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -135,7 +134,9 @@ export function SeaTableScreen(): JSX.Element {
                           border: '1px solid var(--line)',
                         }}
                       >
-                        <strong>Special: {card.id}</strong>
+                        <strong>
+                          {strings.sea.specialLabel}: {card.id}
+                        </strong>
                         <p
                           className="hint"
                           style={{ margin: 0, marginTop: '0.25rem', fontSize: 'var(--text-xs)' }}
@@ -146,18 +147,8 @@ export function SeaTableScreen(): JSX.Element {
                     )
                   }
 
-                  const speciesInfo = SPECIES[card.id]
                   const isSelected = selectedKeeps.includes(cardId)
-                  let speciesDisplayName: string = card.id
-                  if (speciesInfo) {
-                    if (lang === Language.IT) {
-                      speciesDisplayName = speciesInfo.nameIt
-                    } else if (lang === Language.ES) {
-                      speciesDisplayName = strings.species[card.id]?.name ?? speciesInfo.nameIt
-                    } else {
-                      speciesDisplayName = `${speciesInfo.nameIt} (${speciesInfo.nameEn})`
-                    }
-                  }
+                  const speciesDisplayName = getSpeciesName(lang, card.id)
 
                   return (
                     <div
@@ -332,10 +323,10 @@ export function SeaTableScreen(): JSX.Element {
               className="flex"
               style={{ gap: '0.5rem', alignItems: 'center', fontSize: 'var(--text-xs)' }}
             >
-              <span className="chip" title="Crew stamina">
+              <span className="chip" title={strings.sea.staminaTooltip}>
                 {strings.sea.staminaLabel}: <strong>{sortie.stamina}</strong>
               </span>
-              <span className="chip" title="Hold crates loaded">
+              <span className="chip" title={strings.sea.holdTooltip}>
                 {strings.sea.holdLabel}:{' '}
                 <strong>
                   {holdCount}/{holdMax}
@@ -393,7 +384,8 @@ export function SeaTableScreen(): JSX.Element {
           <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.sea.windAndWeather}</h4>
           <WindRose wind={currentWind} />
           <p style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: 'var(--text-xs)' }}>
-            <strong>{currentWind.direction.toUpperCase()}</strong> strength {currentWind.strength}
+            <strong>{currentWind.direction.toUpperCase()}</strong> {strings.sea.strengthLabel}{' '}
+            {currentWind.strength}
           </p>
         </section>
 
