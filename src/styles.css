@@ -404,9 +404,22 @@ body {
   }
 }
 
-body,
-.panel {
+body {
   transition: background-color var(--dur-med) var(--ease-out-soft);
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  padding: var(--pad-panel);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    background-color var(--dur-med) var(--ease-out-soft),
+    border-color var(--dur-fast) var(--ease-out-soft),
+    box-shadow var(--dur-fast) var(--ease-out-soft);
 }
 
 /* Game layout and cockpit foundations */
@@ -525,17 +538,33 @@ body,
 }
 
 /* Responsive Drawers and Modals */
+.logbook-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(3, 7, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 90;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .logbook-drawer {
   position: fixed;
   top: 1.5rem;
   right: 1.5rem;
   bottom: 1.5rem;
   width: min(92vw, 36rem);
-  z-index: 50;
+  z-index: 95;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
 .logbook-tabs {

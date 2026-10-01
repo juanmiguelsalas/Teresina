@@ -33,19 +33,32 @@ export function LogbookDrawer(): JSX.Element | null {
     strings.common.phases[game.phase as keyof typeof strings.common.phases] ?? game.phase
   ).toUpperCase()
 
+  // Closes drawer when clicking on the dimmed backdrop overlay
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>): void => {
+    if (event.target === event.currentTarget) {
+      setLogbook(DrawerVisibility.Closed)
+    }
+  }
+
   return (
-    <aside className="panel logbook-drawer">
-      <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
-        <h2 className="margin-none text-lg">{strings.logbook.title}</h2>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={handleClose}
-          aria-label={strings.common.close}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-      </div>
+    <div className="logbook-backdrop" onClick={handleBackdropClick}>
+      <aside
+        className="panel logbook-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.logbook.title}
+      >
+        <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
+          <h2 className="margin-none text-lg">{strings.logbook.title}</h2>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={handleClose}
+            aria-label={strings.common.close}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
 
       <nav className="logbook-tabs margin-bottom-sm border-bottom-line padding-bottom-xs">
         {(['today', 'accounts', 'boat', 'family', 'reputation'] as LogbookTab[]).map((tab) => (
@@ -257,5 +270,6 @@ export function LogbookDrawer(): JSX.Element | null {
         )}
       </div>
     </aside>
+  </div>
   )
 }
