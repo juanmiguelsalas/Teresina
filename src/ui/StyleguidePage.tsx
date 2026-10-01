@@ -38,6 +38,7 @@ import {
   type LabState,
   type MatrixRow,
 } from './lab.js'
+import { useTranslation } from '../i18n/index.js'
 
 const STYLEGUIDE_CONFIG: LabConfig = {
   // A seed that plays through to the market with crates to sell — the fixture
@@ -78,22 +79,20 @@ const WINDS: Wind[] = (
 ).map(([direction, strength]) => ({ direction, strength }))
 
 export function StyleguidePage(): JSX.Element {
+  const { strings } = useTranslation()
   return (
     <div className="app">
       <SettingsToggles />
       <main className="title">
-        <h1>Styleguide</h1>
-        <p className="tagline">
-          Every lab component, driven by the real core on one fixture day — the review surface for
-          the UI modernization (docs/UI_MODERNIZATION_PLAN.md).
-        </p>
-        <p className="milestone">phase 0 — the review surface</p>
+        <h1>{strings.styleguide.title}</h1>
+        <p className="tagline">{strings.styleguide.tagline}</p>
+        <p className="milestone">{strings.styleguide.milestone}</p>
       </main>
 
       <div className="lab">
         <section className="panel">
           <h2>
-            The palette <span className="rule">§10.2</span>
+            {strings.styleguide.paletteTitle} <span className="rule">§10.2</span>
           </h2>
           <div className="sg-swatches">
             {paletteColors.colors.map((c) => (
@@ -107,15 +106,12 @@ export function StyleguidePage(): JSX.Element {
               </figure>
             ))}
           </div>
-          <p className="hint">
-            The closed twelve from <code>content/art/palette.json</code>, the single source of
-            truth. The stylesheet may only consume these by variable.
-          </p>
+          <p className="hint">{strings.styleguide.paletteHint}</p>
         </section>
 
         <section className="panel">
           <h2>
-            The winds <span className="rule">§5.2.1</span>
+            {strings.styleguide.windsTitle} <span className="rule">§5.2.1</span>
           </h2>
           <div className="sg-wind">
             {WINDS.map((w) => (

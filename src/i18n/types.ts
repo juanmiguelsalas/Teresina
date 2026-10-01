@@ -349,4 +349,114 @@ export interface TranslationDictionary {
     string,
     { title: string; prompt: string; goodChoice: string; badChoice: string }
   >
+  lab: {
+    title: string
+    tagline: string
+    subTagline: string
+    configTitle: string
+    seed: string
+    era: string
+    season: string
+    zone: string
+    crew: string
+    pair: string
+    engine: string
+    fuel: string
+    oneBlock: string
+    playSortie: string
+    settleSeason: string
+    whichWriters: string
+    matrixEras: string
+    matrixZones: string
+    matrixHint: string
+    reset: string
+    unit: string
+    units: string
+    perHaul: string
+    zoneFactHint: string
+  }
+  panels: {
+    dayTitle: string
+    dayHint: string
+    nightSeaPastB7: string
+    deckTitle: string
+    deckHint: string
+    deckWrapped: string
+    faceUpForecast: string
+    faceDownForecast: string
+    keepsWind: string
+    tensionPoints: string
+    boatTitle: string
+    ashore: string
+    distFromPort: string
+    emptyHold: string
+    ashoreNoSky: string
+    banks: string
+    boatHint: string
+    saleTitle: string
+    saleLanded: string
+    saleSpoiled: string
+    saleUnsold: string
+    opinionsTitle: string
+    standing: string
+    opinionsHint: string
+    matrixTitle: string
+    matrixHeader: string
+    matrixHint: string
+    logTitle: string
+    ariaDayLog: string
+    stopped: string
+    dawnAction: string
+    nightMark: string
+    nightTooltip: string
+    dayTooltip: string
+    events: {
+      revealed: string
+      travel: string
+      haulDrawn: string
+      haulAborted: string
+      kept: string
+      released: string
+      discarded: string
+      storm: string
+      escortPaired: string
+      escortFleet: string
+      escortNone: string
+      tensionChanged: string
+      componentDamaged: string
+      gearWorn: string
+      scarCreated: string
+      leak: string
+      holdFull: string
+      nightAtSea: string
+      arrived: string
+      arrivedClosed: string
+      fuelSpent: string
+      boatSunk: string
+      forcedReturn: string
+      bankShift: string
+      eventFired: string
+      phaseChanged: string
+      memoryUnlocked: string
+      handoverComplete: string
+    }
+  }
+  instruments: {
+    windTitle: string
+    tensionTitle: string
+    banksTitle: string
+    bankGroups: {
+      coastal: string
+      pelagic: string
+      offshore: string
+    }
+  }
+  styleguide: {
+    title: string
+    tagline: string
+    milestone: string
+    paletteTitle: string
+    paletteHint: string
+    windsTitle: string
+  }
 }

@@ -39,8 +39,8 @@ export function App(): JSX.Element {
         </header>
 
         <main className="title">
-          <h1>Teresina — M1 Sortie Lab</h1>
-          <p className="tagline">Deterministic simulation & replay harness</p>
+          <h1>{strings.lab.title}</h1>
+          <p className="tagline">{strings.lab.tagline}</p>
         </main>
         <SortieLab />
       </div>

@@ -40,6 +40,7 @@ import {
   SalePanel,
 } from './panels.js'
 import type { EraId, Season, ZoneId } from '../core/types.js'
+import { useTranslation } from '../i18n/index.js'
 
 const ERAS: EraId[] = ['e1', 'e2', 'e3', 'e4']
 
@@ -58,6 +59,7 @@ const DEFAULT_CONFIG: LabConfig = {
 const ENGINE_TANK = 6
 
 export function SortieLab(): JSX.Element {
+  const { strings } = useTranslation()
   const [config, setConfig] = useState<LabConfig>(DEFAULT_CONFIG)
   // The lab is immutable — every step returns a new one — so this is state and
   // not a ref, and React re-renders on each step without the view reaching into
@@ -100,18 +102,15 @@ export function SortieLab(): JSX.Element {
   return (
     <div className="lab">
       <header className="lab-head">
-        <h1>Sortie lab</h1>
-        <p className="tagline">
-          M1 — the sea table, one day at a time. Every block, card and coin below came from{' '}
-          <code>src/core</code>; nothing here re-implements a rule.
-        </p>
+        <h1>{strings.lab.title}</h1>
+        <p className="tagline">{strings.lab.subTagline}</p>
       </header>
 
       <section className="panel">
-        <h2>The day you want</h2>
+        <h2>{strings.lab.configTitle}</h2>
         <div className="controls">
           <label>
-            seed
+            {strings.lab.seed}
             <input
               type="text"
               value={config.seed}
@@ -120,7 +119,7 @@ export function SortieLab(): JSX.Element {
             />
           </label>
           <label>
-            era
+            {strings.lab.era}
             <select value={config.era} onChange={(e) => patch({ era: e.target.value as EraId })}>
               {ERAS.map((era) => (
                 <option key={era} value={era}>
@@ -130,30 +129,33 @@ export function SortieLab(): JSX.Element {
             </select>
           </label>
           <label>
-            season
+            {strings.lab.season}
             <select
               value={config.season}
               onChange={(e) => patch({ season: e.target.value as Season })}
             >
               {LAB_SEASONS.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {strings.common.seasons[s] ?? s}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            zone
+            {strings.lab.zone}
             <select value={config.zone} onChange={(e) => patch({ zone: e.target.value as ZoneId })}>
               {LAB_ZONES.map((z) => (
                 <option key={z} value={z}>
-                  {z} — {zoneDistance(z)} unit{z === 'sotto_costa' ? '' : 's'}, {zoneDraw(z)}/haul
+                  {z} — {zoneDistance(z)}{' '}
+                  {zoneDistance(z) === 1 ? strings.lab.unit : strings.lab.units},{' '}
+                  {zoneDraw(z)}
+                  {strings.lab.perHaul}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            crew
+            {strings.lab.crew}
             <select
               value={config.crew.length}
               onChange={(e) => {
@@ -178,7 +180,7 @@ export function SortieLab(): JSX.Element {
               checked={config.paired}
               onChange={(e) => patch({ paired: e.target.checked })}
             />
-            pair (§5.10)
+            {strings.lab.pair}
           </label>
           <label className="check">
             <input
@@ -188,10 +190,10 @@ export function SortieLab(): JSX.Element {
                 patch({ engine: e.target.checked, fuel: e.target.checked ? ENGINE_TANK : 0 })
               }
             />
-            engine (§5.16)
+            {strings.lab.engine}
           </label>
           <label>
-            fuel
+            {strings.lab.fuel}
             <input
               type="number"
               min={0}
@@ -205,23 +207,24 @@ export function SortieLab(): JSX.Element {
 
         <div className="buttons">
           <button type="button" onClick={step} disabled={lab.done}>
-            one block
+            {strings.lab.oneBlock}
           </button>
           <button type="button" onClick={play} disabled={lab.done}>
-            play the sortie
+            {strings.lab.playSortie}
           </button>{' '}
           <button type="button" onClick={settle} disabled={lab.settlement !== null}>
-            settle the season (§5.12.3)
+            {strings.lab.settleSeason}
           </button>
           <button type="button" onClick={() => runMatrix(config)}>
-            which writers bite (3 seeds × 4 seasons × {matrixEras.length} era
-            {matrixEras.length === 1 ? '' : 's'} × {matrixZones.length} zone
+            {strings.lab.whichWriters} (3 {strings.lab.seed}s × 4 {strings.lab.season}s ×{' '}
+            {matrixEras.length} {strings.lab.era}
+            {matrixEras.length === 1 ? '' : 's'} × {matrixZones.length} {strings.lab.zone}
             {matrixZones.length === 1 ? '' : 's'})
           </button>
         </div>
         <div className="controls">
           <label>
-            matrix eras
+            {strings.lab.matrixEras}
             <select
               multiple
               value={matrixEras}
@@ -237,7 +240,7 @@ export function SortieLab(): JSX.Element {
             </select>
           </label>
           <label>
-            matrix zones
+            {strings.lab.matrixZones}
             <select
               multiple
               value={matrixZones}
@@ -253,27 +256,23 @@ export function SortieLab(): JSX.Element {
             </select>
           </label>
           <span className="hint">
-            {matrixEras.length * matrixZones.length * 12} seasons per run; cmd/ctrl-click for
-            several.
+            {matrixEras.length * matrixZones.length * 12} {strings.lab.matrixHint}
           </span>
           <button type="button" onClick={() => restart(config)}>
-            reset
+            {strings.lab.reset}
           </button>
         </div>
 
-        {/*
-          This line used to do the arithmetic for the player — "*2 units, so N
-          blocks for the crossing" — and it was wrong the first time anyone
-          pressed the button. §5.3.3 does not price a crossing by distance: it
-          prices it by the wind *at each moment*, and a calm costs a sail-only
-          boat a block and no ground. The strip below is the honest answer, and
-          a hint that contradicts the log it sits above is worse than no hint.
-        */}
         <p className="hint">
-          §5.3.2 puts <b>{zone}</b> {facts.distance} unit{facts.distance === 1 ? '' : 's'} out and
-          draws {facts.draw} a haul, and §5.1 gives the boat {BLOCKS_PER_DAY} blocks. What the
-          crossing costs is §5.3.3's wind table, read afresh every block because every block reveals
-          a card — so the strip below, not this sentence, is the day's arithmetic.
+          {strings.lab.zoneFactHint
+            .replace('{zone}', zone)
+            .replace('{distance}', String(facts.distance))
+            .replace(
+              '{units}',
+              facts.distance === 1 ? strings.lab.unit : strings.lab.units,
+            )
+            .replace('{draw}', String(facts.draw))
+            .replace('{blocks}', String(BLOCKS_PER_DAY))}
         </p>
       </section>
 

@@ -77,6 +77,7 @@ export function TensionGauge({
   tension: number
   max?: number
 }): JSX.Element {
+  const { strings } = useTranslation()
   const frac = Math.max(0, Math.min(1, tension / max))
   const sweep = frac * 270
   const arc = (startAngle: number, endAngle: number, r: number): string => {
@@ -89,7 +90,7 @@ export function TensionGauge({
     return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${endAngle - startAngle > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`
   }
   return (
-    <span className="instrument" title="§5.2.4 — tension, storm at 10">
+    <span className="instrument" title={strings.instruments.tensionTitle}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path d={arc(135, 405, 9)} className="gauge-track" />
         {sweep > 0 && <path d={arc(135, 135 + sweep, 9)} className="gauge-fill" />}
@@ -99,11 +100,7 @@ export function TensionGauge({
   )
 }
 
-const BANKS: { group: 'coastal' | 'pelagic' | 'offshore'; label: string }[] = [
-  { group: 'coastal', label: 'coastal' },
-  { group: 'pelagic', label: 'pelagic' },
-  { group: 'offshore', label: 'offshore' },
-]
+const BANK_KEYS: Array<'coastal' | 'pelagic' | 'offshore'> = ['coastal', 'pelagic', 'offshore']
 
 /**
  * §5.5's bank health, one spark bar per group (0–100). Numeric text sits on
@@ -114,10 +111,12 @@ export function BankSparks({
 }: {
   banks: Record<'coastal' | 'pelagic' | 'offshore', number>
 }): JSX.Element {
+  const { strings } = useTranslation()
   return (
-    <div className="bank-sparks" title="§5.5 — bank health, the catch deck weights itself by this">
-      {BANKS.map(({ group, label }) => {
+    <div className="bank-sparks" title={strings.instruments.banksTitle}>
+      {BANK_KEYS.map((group) => {
         const v = Math.round(banks[group] ?? 0)
+        const label = strings.instruments.bankGroups[group] ?? group
         return (
           <span className="instrument bank-spark" key={group}>
             <svg viewBox="0 0 20 6" width="20" height="6" aria-hidden="true" focusable="false">
