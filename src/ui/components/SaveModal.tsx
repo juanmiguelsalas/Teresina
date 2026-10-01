@@ -93,33 +93,8 @@ export function SaveModal(): JSX.Element | null {
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(3, 7, 18, 0.75)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.5rem',
-      }}
-    >
-      <div
-        className="panel"
-        style={{
-          width: 'min(92vw, 40rem)',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: 'var(--shadow-float)',
-        }}
-      >
+    <div className="save-modal-backdrop">
+      <div className="panel save-modal-dialog">
         <div
           className="flex"
           style={{
@@ -147,7 +122,7 @@ export function SaveModal(): JSX.Element | null {
             className="btn"
             onClick={handleClose}
             aria-label={strings.common.close}
-            style={{ padding: '0.25rem 0.5rem' }}
+            style={{ minHeight: '36px', minWidth: '36px', padding: '0.35rem 0.6rem' }}
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -228,7 +203,11 @@ export function SaveModal(): JSX.Element | null {
                     type="button"
                     className="btn btn-primary"
                     onClick={() => handleSave(id, label)}
-                    style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
+                    style={{
+                      fontSize: 'var(--text-xs)',
+                      minHeight: '38px',
+                      padding: '0.45rem 0.85rem',
+                    }}
                   >
                     {strings.save.saveBtn} ({label})
                   </button>
@@ -239,7 +218,11 @@ export function SaveModal(): JSX.Element | null {
                         type="button"
                         className="btn"
                         onClick={() => handleLoad(id)}
-                        style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.75rem' }}
+                        style={{
+                          fontSize: 'var(--text-xs)',
+                          minHeight: '38px',
+                          padding: '0.45rem 0.85rem',
+                        }}
                       >
                         {strings.save.loadBtn}
                       </button>
@@ -251,7 +234,8 @@ export function SaveModal(): JSX.Element | null {
                         title={strings.save.exportBtn}
                         style={{
                           fontSize: 'var(--text-xs)',
-                          padding: '0.35rem 0.75rem',
+                          minHeight: '38px',
+                          padding: '0.45rem 0.85rem',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.3rem',
@@ -272,7 +256,8 @@ export function SaveModal(): JSX.Element | null {
                         title={strings.save.deleteBtn}
                         style={{
                           fontSize: 'var(--text-xs)',
-                          padding: '0.35rem 0.5rem',
+                          minHeight: '38px',
+                          padding: '0.45rem 0.65rem',
                           color: 'var(--terracotta)',
                         }}
                       >
@@ -285,7 +270,8 @@ export function SaveModal(): JSX.Element | null {
                     className="btn"
                     style={{
                       fontSize: 'var(--text-xs)',
-                      padding: '0.35rem 0.75rem',
+                      minHeight: '38px',
+                      padding: '0.45rem 0.85rem',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',

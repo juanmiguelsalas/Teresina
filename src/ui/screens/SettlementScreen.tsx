@@ -9,6 +9,7 @@
 import { Check } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -25,6 +26,17 @@ export function SettlementScreen(): JSX.Element {
   return (
     <div className="cockpit-grid">
       <div className="cockpit-main">
+        <div className="canvas-viewport">
+          <PixiStage
+            boat={game.boat}
+            sails={game.sail}
+            scars={game.scars}
+            era={game.era}
+            sceneType="harbor"
+            windStrength={1}
+          />
+        </div>
+
         <section className="panel">
           <div
             className="flex"

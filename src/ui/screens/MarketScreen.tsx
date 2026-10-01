@@ -10,6 +10,7 @@ import { useGameStore } from '../../app/store.js'
 import { SPECIES } from '../../core/sea/catch.js'
 import type { SpeciesId } from '../../core/types.js'
 import { Language, useTranslation } from '../../i18n/index.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
 
 export function MarketScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -47,6 +48,17 @@ export function MarketScreen(): JSX.Element {
   return (
     <div className="cockpit-grid">
       <div className="cockpit-main">
+        <div className="canvas-viewport">
+          <PixiStage
+            boat={game.boat}
+            sails={game.sail}
+            scars={game.scars}
+            era={game.era}
+            sceneType="harbor"
+            windStrength={1}
+          />
+        </div>
+
         <section className="panel">
           <div
             className="flex"

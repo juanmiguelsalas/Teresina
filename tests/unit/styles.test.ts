@@ -56,6 +56,16 @@ describe('CSS Style Contract', () => {
 
   it('defines responsive breakpoint queries', () => {
     expect(css).toContain('@media (min-width: 1024px)')
+    expect(css).toContain('@media (min-width: 768px) and (max-width: 1023px)')
     expect(css).toContain('@media (max-width: 767px)')
+  })
+
+  it('defines responsive header, drawer, and strip classes', () => {
+    expect(css).toMatch(/\.toggles\s*\{/)
+    expect(css).toMatch(/\.header-bar-inner\s*\{/)
+    expect(css).toMatch(/\.header-resources\s*\{/)
+    expect(css).toMatch(/\.logbook-drawer\s*\{/)
+    expect(css).toMatch(/\.logbook-tabs\s*\{/)
+    expect(css).toMatch(/\.sea-blocks-strip\s*\{/)
   })
 })

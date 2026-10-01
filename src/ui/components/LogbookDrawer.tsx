@@ -34,21 +34,7 @@ export function LogbookDrawer(): JSX.Element | null {
   ).toUpperCase()
 
   return (
-    <aside
-      className="panel"
-      style={{
-        position: 'fixed',
-        top: '2rem',
-        right: '2rem',
-        bottom: '2rem',
-        width: 'min(90vw, 36rem)',
-        zIndex: 50,
-        boxShadow: 'var(--shadow-float)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
-    >
+    <aside className="panel logbook-drawer">
       <div
         className="flex"
         style={{
@@ -65,16 +51,15 @@ export function LogbookDrawer(): JSX.Element | null {
           className="btn"
           onClick={handleClose}
           aria-label={strings.common.close}
-          style={{ padding: '0.25rem 0.5rem' }}
+          style={{ minHeight: '36px', minWidth: '36px', padding: '0.35rem 0.6rem' }}
         >
           <X size={16} aria-hidden="true" />
         </button>
       </div>
 
       <nav
-        className="flex"
+        className="logbook-tabs"
         style={{
-          gap: '0.5rem',
           marginBottom: '1rem',
           borderBottom: '1px solid var(--line)',
           paddingBottom: '0.5rem',
@@ -85,7 +70,7 @@ export function LogbookDrawer(): JSX.Element | null {
             key={tab}
             type="button"
             className={activeTab === tab ? 'chip' : 'btn'}
-            style={{ textTransform: 'capitalize', fontSize: 'var(--text-xs)' }}
+            style={{ textTransform: 'capitalize', fontSize: 'var(--text-xs)', minHeight: '36px' }}
             onClick={() => setActiveTab(tab)}
           >
             {tabLabels[tab]}

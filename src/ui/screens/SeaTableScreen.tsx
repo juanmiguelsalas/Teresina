@@ -345,10 +345,7 @@ export function SeaTableScreen(): JSX.Element {
           </div>
 
           {/* Daylight block strip */}
-          <div
-            className="blocks"
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '0.25rem' }}
-          >
+          <div className="blocks sea-blocks-strip">
             {Array.from({ length: 8 }, (_, i) => i + 1).map((b) => {
               const isPast = b < currentBlock
               const isNow = b === currentBlock
@@ -365,7 +362,7 @@ export function SeaTableScreen(): JSX.Element {
                     .filter(Boolean)
                     .join(' ')}
                   style={{
-                    padding: '0.35rem 0.15rem',
+                    padding: '0.35rem 0.25rem',
                     textAlign: 'center',
                     borderRadius: 'var(--radius-chip)',
                     border: isNow ? '2px solid var(--accent)' : '1px solid var(--line)',
@@ -373,7 +370,13 @@ export function SeaTableScreen(): JSX.Element {
                   }}
                 >
                   <div style={{ fontSize: 'var(--text-2xs)', fontWeight: 600 }}>B{b - 1}</div>
-                  <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--ink-soft)' }}>
+                  <div
+                    style={{
+                      fontSize: 'var(--text-2xs)',
+                      color: 'var(--ink-soft)',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     {blockClock(b)}
                   </div>
                 </div>

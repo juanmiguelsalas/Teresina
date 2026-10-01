@@ -42,102 +42,32 @@ export function HeaderBar(): JSX.Element {
 
   return (
     <header className="header-bar panel" style={{ marginBottom: '1rem' }}>
-      <div
-        className="flex"
-        style={{
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
-        <div className="flex" style={{ alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 'var(--text-xl)',
-                fontFamily: 'var(--font-title)',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                background: 'linear-gradient(180deg, #ffffff 30%, #fde68a 70%, #d97706 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
-              {strings.nav.title}
-            </h1>
-            <span
-              className="chip"
-              style={{
-                fontSize: 'var(--text-xs)',
-                letterSpacing: '0.06em',
-                marginTop: '0.2rem',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
-                background: 'rgba(56, 189, 248, 0.08)',
-                color: '#38bdf8',
-              }}
-            >
-              {activeEra} · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
-            </span>
-          </div>
-
-          <div className="flex" style={{ gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <span
-              title={strings.nav.cashTooltip}
-              className="chip"
-              style={{
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                background: 'rgba(245, 158, 11, 0.1)',
-                color: '#fef08a',
-                boxShadow: '0 0 12px rgba(245, 158, 11, 0.12)',
-              }}
-            >
-              <Coins size={15} color="var(--ochre)" aria-hidden="true" />
-              <strong>{game.cash}</strong> {strings.common.coins}
-            </span>
-
-            <span
-              title={strings.nav.notesTooltip}
-              className="chip"
-              style={{
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                border: '1px solid rgba(244, 63, 94, 0.35)',
-                background: 'rgba(244, 63, 94, 0.1)',
-                color: '#fecdd3',
-                boxShadow: '0 0 12px rgba(244, 63, 94, 0.12)',
-              }}
-            >
-              <Compass size={15} color="var(--terracotta)" aria-hidden="true" />
-              <strong>{game.notes.length}</strong> {strings.common.cambiali}
-            </span>
-
-            <span
-              title={strings.nav.boatTooltip}
-              className="chip"
-              style={{
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.35rem 0.75rem',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
-                background: 'rgba(16, 185, 129, 0.1)',
-                color: '#a7f3d0',
-                boxShadow: '0 0 12px rgba(16, 185, 129, 0.12)',
-              }}
-            >
-              <LifeBuoy size={15} color="var(--sea-green)" aria-hidden="true" />
-              <strong>{conditionAverage}%</strong> {strings.common.boat}
-            </span>
-          </div>
+      <div className="header-bar-inner">
+        <div className="header-brand">
+          <h1 className="header-title">{strings.nav.title}</h1>
+          <span className="chip chip-date">
+            {activeEra} · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
+          </span>
         </div>
 
-        <div className="flex" style={{ alignItems: 'center', gap: '0.75rem' }}>
+        <div className="header-resources">
+          <span title={strings.nav.cashTooltip} className="chip chip-coins">
+            <Coins size={15} color="var(--ochre)" aria-hidden="true" />
+            <strong>{game.cash}</strong> {strings.common.coins}
+          </span>
+
+          <span title={strings.nav.notesTooltip} className="chip chip-notes">
+            <Compass size={15} color="var(--terracotta)" aria-hidden="true" />
+            <strong>{game.notes.length}</strong> {strings.common.cambiali}
+          </span>
+
+          <span title={strings.nav.boatTooltip} className="chip chip-boat">
+            <LifeBuoy size={15} color="var(--sea-green)" aria-hidden="true" />
+            <strong>{conditionAverage}%</strong> {strings.common.boat}
+          </span>
+        </div>
+
+        <div className="header-actions">
           <button
             type="button"
             className="btn"
