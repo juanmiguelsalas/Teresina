@@ -246,23 +246,16 @@ export function SeaTableScreen(): JSX.Element {
       <div className="cockpit-sidebar">
         {/* 1. Timeline & Voyage Status */}
         <section className="panel">
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '0.75rem',
-            }}
-          >
+          <div className="flex flex-between flex-center margin-bottom-sm">
             <div>
-              <h3 style={{ margin: 0 }}>
+              <h3 className="margin-none">
                 {strings.sea.sortieTitle}{' '}
                 <strong>
                   {strings.prep.zones[sortie.zone as keyof typeof strings.prep.zones]?.name ??
                     sortie.zone.replace('_', ' ')}
                 </strong>
               </h3>
-              <span className="hint" style={{ fontSize: 'var(--text-2xs)' }}>
+              <span className="hint text-2xs">
                 {strings.sea.distanceToPort} {sortie.distanceLeft}{' '}
                 {sortie.distanceLeft > 1 ? strings.common.units : strings.common.unit} ·{' '}
                 {(
@@ -272,10 +265,7 @@ export function SeaTableScreen(): JSX.Element {
               </span>
             </div>
 
-            <div
-              className="flex"
-              style={{ gap: '0.5rem', alignItems: 'center', fontSize: 'var(--text-xs)' }}
-            >
+            <div className="flex flex-center gap-xs text-xs">
               <span className="chip" title={strings.sea.staminaTooltip}>
                 {strings.sea.staminaLabel}: <strong>{sortie.stamina}</strong>
               </span>
@@ -305,22 +295,9 @@ export function SeaTableScreen(): JSX.Element {
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  style={{
-                    padding: '0.35rem 0.25rem',
-                    textAlign: 'center',
-                    borderRadius: 'var(--radius-chip)',
-                    border: isNow ? '2px solid var(--accent)' : '1px solid var(--line)',
-                    background: isNow ? 'var(--surface-raised)' : 'transparent',
-                  }}
                 >
-                  <div style={{ fontSize: 'var(--text-2xs)', fontWeight: 600 }}>B{b - 1}</div>
-                  <div
-                    style={{
-                      fontSize: 'var(--text-2xs)',
-                      color: 'var(--ink-soft)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
+                  <div className="block-id">B{b - 1}</div>
+                  <div className="block-clock">
                     {blockClock(b)}
                   </div>
                 </div>
@@ -330,31 +307,18 @@ export function SeaTableScreen(): JSX.Element {
         </section>
 
         {/* 2. Instruments & Tension Bar */}
-        <section
-          className="panel flex"
-          style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <h4 style={{ margin: 0, marginBottom: '0.5rem' }}>{strings.sea.windAndWeather}</h4>
+        <section className="panel flex flex-center" style={{ flexDirection: 'column' }}>
+          <h4 className="margin-none margin-bottom-xs">{strings.sea.windAndWeather}</h4>
           <WindRose wind={currentWind} />
-          <p style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: 'var(--text-xs)' }}>
+          <p className="margin-none margin-top-xs text-xs">
             <strong>{currentWind.direction.toUpperCase()}</strong> {strings.sea.strengthLabel}{' '}
             {currentWind.strength}
           </p>
         </section>
 
-        <section
-          className="panel flex"
-          style={{ flexDirection: 'column', justifyContent: 'center' }}
-        >
-          <div
-            className="flex"
-            style={{
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '0.5rem',
-            }}
-          >
-            <h4 style={{ margin: 0 }}>{strings.sea.seaTension}</h4>
+        <section className="panel flex" style={{ flexDirection: 'column', justifyContent: 'center' }}>
+          <div className="flex flex-between flex-center margin-bottom-xs">
+            <h4 className="margin-none">{strings.sea.seaTension}</h4>
             <span
               className="chip"
               style={{
@@ -366,10 +330,7 @@ export function SeaTableScreen(): JSX.Element {
             </span>
           </div>
           <TensionGauge tension={sortie.tension} />
-          <p
-            className="hint"
-            style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: 'var(--text-xs)' }}
-          >
+          <p className="hint margin-none margin-top-xs text-xs">
             {strings.sea.tensionHint}
           </p>
         </section>
