@@ -214,6 +214,11 @@ export const es: TranslationDictionary = {
     returnToPort: 'Regresar a Puerto',
     lightenHold: 'Aligerar Bodega (Emergencia)',
     logbookTicker: 'Diario de Maniobras',
+    strandedTitle: 'Embarcación Varada en el Mar',
+    strandedHint: 'Sin viento y con tripulación agotada. La barca no puede llegar a puerto esta noche.',
+    sunkTitle: 'Embarcación Hundida',
+    sunkHint: 'La embarcación se ha hundido debido al daño del temporal.',
+    concludeSortie: 'Concluir Salida (Noche)',
   },
   market: {
     title: 'La Pescheria — La Lonja del Pescado',

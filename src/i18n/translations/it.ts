@@ -214,6 +214,11 @@ export const it: TranslationDictionary = {
     returnToPort: 'Rientra in Porto',
     lightenHold: 'Alleggerisci Stiva (Emergenza)',
     logbookTicker: 'Eventi di Bordo',
+    strandedTitle: 'Imbarcazione Arenata in Mare',
+    strandedHint: 'Senza vento e con equipaggio esausto. La barca non può raggiungere il porto stanotte.',
+    sunkTitle: 'Imbarcazione Affondata',
+    sunkHint: "L'imbarcazione è affondata a causa dei danni della tempesta.",
+    concludeSortie: 'Concludi Sortita (Notte)',
   },
   market: {
     title: 'La Pescheria — Il Mercato Ittico',

@@ -182,7 +182,6 @@ export function MarketScreen(): JSX.Element {
               type="button"
               className="btn btn-primary"
               onClick={handleSell}
-              disabled={cratesToSell.length === 0}
               style={{
                 padding: '0.85rem 1.5rem',
                 fontSize: 'var(--text-base)',
@@ -194,7 +193,7 @@ export function MarketScreen(): JSX.Element {
               }}
             >
               <Coins size={18} aria-hidden="true" />
-              {strings.market.sellCatch}
+              {cratesToSell.length === 0 ? strings.market.proceedNight : strings.market.sellCatch}
             </button>
           ) : (
             <button

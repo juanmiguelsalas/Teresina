@@ -209,6 +209,11 @@ export const en: TranslationDictionary = {
     returnToPort: 'Return to Port',
     lightenHold: 'Lighten Hold (Emergency)',
     logbookTicker: 'Logbook Ticker',
+    strandedTitle: 'Vessel Stranded at Sea',
+    strandedHint: 'Becalmed with exhausted crew. The vessel cannot make port tonight.',
+    sunkTitle: 'Vessel Sunk',
+    sunkHint: 'The vessel has succumbed to storm damage and sunk.',
+    concludeSortie: 'Conclude Sortie (Nightfall)',
   },
   market: {
     title: 'La Pescheria — The Fish Market',

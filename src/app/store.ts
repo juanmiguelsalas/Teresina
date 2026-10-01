@@ -71,6 +71,7 @@ export interface GameStoreState {
   decideDay: (choice: DayChoice) => void
   prepSortie: (config: SortieConfig) => void
   stepSea: (action: Action) => void
+  concludeSortie: () => void
   sellCatch: () => void
   finishDay: () => void
   finishSettlement: () => void
@@ -246,6 +247,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         game: nextGame,
         emitted: nextEmitted,
+        actionsSinceDawn: nextActions,
+      })
+    },
+
+    concludeSortie: (): void => {
+      const { game, actionsSinceDawn } = get()
+      const sortie = game.sortie
+      if (!sortie) {
+        return
+      }
+
+      // Record tally for stranded or sunken sorties (§14.3).
+      const flags = { ...game.flags }
+      if (sortie.phase === 'stranded') {
+        flags.fleetStrandings = (flags.fleetStrandings ?? 0) + 1
+      } else if (sortie.phase === 'sunk') {
+        flags.fleetSinkings = (flags.fleetSinkings ?? 0) + 1
+      }
+
+      const nextGame: GameState = {
+        ...game,
+        flags,
+        phase: 'night',
+      }
+
+      const action: Action = { type: 'END_PHASE' }
+      const nextActions = [...actionsSinceDawn, action]
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, nextActions)
+
+      set({
+        game: nextGame,
+        saleResult: null,
         actionsSinceDawn: nextActions,
       })
     },

@@ -212,6 +212,11 @@ export interface TranslationDictionary {
     returnToPort: string
     lightenHold: string
     logbookTicker: string
+    strandedTitle: string
+    strandedHint: string
+    sunkTitle: string
+    sunkHint: string
+    concludeSortie: string
   }
   market: {
     title: string

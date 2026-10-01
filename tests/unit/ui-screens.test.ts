@@ -129,4 +129,38 @@ describe('GameStore and UI screen orchestrator', () => {
     expect(nextSeason.game.date.day).toBe(1)
     expect(nextSeason.game.phase).toBe('dawn')
   })
+
+  it('concludes stranded sortie and advances to nightfall', () => {
+    useGameStore.getState().initGame('test-stranded', 'e1')
+
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'largo',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    // Simulate stranded condition: stamina exhausted and stranded at sea
+    const state = useGameStore.getState().game
+    if (state.sortie) {
+      state.sortie.phase = 'stranded'
+      state.sortie.stamina = 0
+      state.sortie.distanceLeft = 1
+    }
+
+    // Attempt to conclude stranded sortie
+    useGameStore.getState().concludeSortie()
+
+    const nightState = useGameStore.getState()
+    expect(nightState.game.phase).toBe('night')
+    expect(nightState.game.flags.fleetStrandings).toBe(1)
+
+    // Finish night to reach next day dawn
+    useGameStore.getState().finishDay()
+    expect(useGameStore.getState().game.phase).toBe('dawn')
+    expect(useGameStore.getState().game.date.day).toBe(2)
+  })
 })
+

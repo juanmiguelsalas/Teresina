@@ -18,6 +18,7 @@ import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const stepSea = useGameStore((s) => s.stepSea)
+  const concludeSortie = useGameStore((s) => s.concludeSortie)
   const emitted = useGameStore((s) => s.emitted)
   const { lang, strings } = useTranslation()
 
@@ -41,6 +42,9 @@ export function SeaTableScreen(): JSX.Element {
   const currentHaul = sortie.currentHaul ?? []
   const hasPendingHaul = currentHaul.length > 0
   const isStorm = sortie.tension >= 10 || sortie.pendingStorm !== undefined
+  const isStranded = sortie.phase === 'stranded'
+  const isSunk = sortie.phase === 'sunk'
+  const isTerminated = isStranded || isSunk
 
   const handleHaul = (): void => {
     stepSea({ type: 'HAUL' })
@@ -52,6 +56,10 @@ export function SeaTableScreen(): JSX.Element {
 
   const handleLighten = (): void => {
     stepSea({ type: 'STORM_CHOICE', lighten: true })
+  }
+
+  const handleConclude = (): void => {
+    concludeSortie()
   }
 
   const handleConfirmCatch = (): void => {
@@ -203,6 +211,45 @@ export function SeaTableScreen(): JSX.Element {
                   )
                 })}
               </div>
+            </div>
+          ) : isTerminated ? (
+            <div
+              className="panel-surface"
+              style={{
+                padding: '1.25rem',
+                borderRadius: 'var(--radius-panel)',
+                border: '1px solid var(--terracotta)',
+              }}
+            >
+              <h3
+                style={{
+                  margin: '0 0 0.5rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: 'var(--terracotta)',
+                }}
+              >
+                <AlertOctagon size={20} aria-hidden="true" />
+                {isStranded ? strings.sea.strandedTitle : strings.sea.sunkTitle}
+              </h3>
+              <p className="hint" style={{ margin: '0 0 1.25rem' }}>
+                {isStranded ? strings.sea.strandedHint : strings.sea.sunkHint}
+              </p>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleConclude}
+                style={{
+                  padding: '0.75rem 1.5rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                {strings.sea.concludeSortie}
+              </button>
             </div>
           ) : (
             <div>
