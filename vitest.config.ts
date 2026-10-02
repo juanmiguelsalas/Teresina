@@ -16,6 +16,7 @@ export default defineConfig({
     // The art pipeline is pure Node (sharp, fs). The core is deliberately
     // DOM-free (§13.1), so nothing needs a browser environment yet.
     environment: 'node',
+    setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.ts'],
   },
 })

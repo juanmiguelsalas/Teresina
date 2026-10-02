@@ -65,11 +65,6 @@ jobs:
         # assertion. The numbers are the harness's job, not CI's.
         run: npx tsx tools/rules/simulate.ts --era=e1 --bot=pro --runs 3
 
-      - name: Content check
-        # §13.6: content is validated at build time. The custom rule
-        # teresina/no-generated-text also runs here via lint below.
-        run: npm run content:check
-
       - name: Fonts
         # The §10.6 faces are committed so the build is hermetic and text
         # compositing does not depend on the host. This also re-checks the
@@ -89,6 +84,11 @@ jobs:
         run: |
           npm run art:svg
           npx tsx tools/art/compose.ts --write
+
+      - name: Content check
+        # §13.6: content is validated at build time. The custom rule
+        # teresina/no-generated-text also runs here via lint below.
+        run: npm run content:check
 
       - name: Lint
         run: |
