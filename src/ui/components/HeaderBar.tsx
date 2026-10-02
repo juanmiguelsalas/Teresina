@@ -1,14 +1,15 @@
 /**
- * Top navigation and status bar (§12.1 HUD).
+ * Diegetic leather strap header and navigation bar (§12.1).
  *
- * Displays active game date, family treasury, vessel integrity,
- * and quick-access drawers (Logbook, Settings, and Lab mode toggle).
+ * Renders the top leather band across the captain's desk with
+ * coin pouch, chronometer readout, vessel integrity, and brass drawer buttons.
  */
 
 import { BookOpen, Coins, Compass, FlaskConical, HardDrive, LifeBuoy } from 'lucide-react'
 import { AppTab, DrawerVisibility, useGameStore } from '../../app/store.js'
 import { SettingsToggles } from '../ThemeToggle.js'
 import { useTranslation } from '../../i18n/index.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from './BrassButton.js'
 
 export function HeaderBar(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -20,7 +21,7 @@ export function HeaderBar(): JSX.Element {
   const { year, season, day } = game.date
   const activeEra = game.era.toUpperCase()
   const seasonName = strings.common.seasons[season] ?? season
-  const conditionAverage = Math.round(
+  const conditionAvg = Math.round(
     (game.boat.condition.hull +
       game.boat.condition.rigging +
       game.boat.condition.sails +
@@ -41,62 +42,65 @@ export function HeaderBar(): JSX.Element {
   }
 
   return (
-    <header className="header-bar panel">
+    <header className="header-bar">
       <div className="header-bar-inner">
+        {/* Title & Era Chronometer Tag */}
         <div className="header-brand">
           <h1 className="header-title">{strings.nav.title}</h1>
-          <span className="chip chip-date">
-            {activeEra} · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
+          <span className="chip-chronometer">
+            <span className="font-serif">⚓ {activeEra}</span> · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
           </span>
         </div>
 
+        {/* Resources: Coin Pouch, Notes, Boat Condition */}
         <div className="header-resources">
-          <span title={strings.nav.cashTooltip} className="chip chip-coins">
-            <Coins size={15} color="var(--ochre)" aria-hidden="true" />
+          <span title={strings.nav.cashTooltip} className="chip-pouch">
+            <Coins size={14} aria-hidden="true" />
             <strong>{game.cash}</strong> {strings.common.coins}
           </span>
 
-          <span title={strings.nav.notesTooltip} className="chip chip-notes">
-            <Compass size={15} color="var(--terracotta)" aria-hidden="true" />
+          <span title={strings.nav.notesTooltip} className="chip-captain">
+            <Compass size={14} aria-hidden="true" />
             <strong>{game.notes.length}</strong> {strings.common.cambiali}
           </span>
 
-          <span title={strings.nav.boatTooltip} className="chip chip-boat">
-            <LifeBuoy size={15} color="var(--sea-green)" aria-hidden="true" />
-            <strong>{conditionAverage}%</strong> {strings.common.boat}
+          <span title={strings.nav.boatTooltip} className="chip-chronometer">
+            <LifeBuoy size={14} aria-hidden="true" />
+            <strong>{conditionAvg}%</strong> {strings.common.boat}
           </span>
         </div>
 
+        {/* Diegetic Actions: Save Archive, Logbook Folio, Lab */}
         <div className="header-actions">
-          <button
-            type="button"
-            className="btn btn-icon-text"
+          <BrassButton
+            variant={BrassButtonVariant.Secondary}
+            size={BrassButtonSize.Small}
+            icon={<HardDrive size={14} aria-hidden="true" />}
             onClick={handleOpenSave}
             title={strings.nav.openSave}
           >
-            <HardDrive size={15} aria-hidden="true" />
             {strings.common.save}
-          </button>
+          </BrassButton>
 
-          <button
-            type="button"
-            className="btn btn-icon-text"
+          <BrassButton
+            variant={BrassButtonVariant.Secondary}
+            size={BrassButtonSize.Small}
+            icon={<BookOpen size={14} aria-hidden="true" />}
             onClick={handleOpenLogbook}
             title={strings.nav.openLogbook}
           >
-            <BookOpen size={15} aria-hidden="true" />
             {strings.logbook.title}
-          </button>
+          </BrassButton>
 
-          <button
-            type="button"
-            className="btn btn-icon-text"
+          <BrassButton
+            variant={BrassButtonVariant.Wood}
+            size={BrassButtonSize.Small}
+            icon={<FlaskConical size={14} aria-hidden="true" />}
             onClick={handleOpenLab}
             title={strings.nav.switchLab}
           >
-            <FlaskConical size={15} aria-hidden="true" />
             {strings.nav.labButton}
-          </button>
+          </BrassButton>
 
           <SettingsToggles />
         </div>

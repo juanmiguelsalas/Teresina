@@ -1,14 +1,19 @@
 /**
  * Sortie preparation screen (§4.1, §12.1).
  *
- * Configures the day's voyage: zone selection with distance/time budget,
- * crew assignment, pair trawling with Tonino, and provisioning.
- */ import { useState } from 'react'
+ * Navigator's outfitting desk: baize-lined tackle box for zone assignment,
+ * voyage time budget calculator, provisions ledger, and cast-off throttle.
+ */
+
+import { useState } from 'react'
 import { AlertTriangle, ArrowLeft, Navigation } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
 import { useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 interface ZoneMetaConfig {
   id: ZoneId
@@ -55,6 +60,7 @@ export function SortiePrepScreen(): JSX.Element {
   return (
     <div className="cockpit-grid">
       <div className="cockpit-main">
+        {/* Visual Outfitting Stage */}
         <div className="canvas-viewport">
           <PixiStage
             boat={game.boat}
@@ -66,25 +72,26 @@ export function SortiePrepScreen(): JSX.Element {
           />
         </div>
 
-        <section className="panel">
+        {/* Baize-Lined Tackle Box for Zone Navigation */}
+        <ParchmentCard variant={ParchmentVariant.Tackle}>
           <div className="flex flex-between flex-center margin-bottom-md">
             <div>
-              <h2 className="margin-none">{strings.prep.title}</h2>
-              <p className="hint margin-none">
+              <h2 className="margin-none font-serif">{strings.prep.title}</h2>
+              <p className="hint margin-none font-serif text-xs">
                 {strings.prep.subtitle}
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn-icon-text"
+            <BrassButton
+              variant={BrassButtonVariant.Secondary}
+              size={BrassButtonSize.Small}
+              icon={<ArrowLeft size={14} aria-hidden="true" />}
               onClick={handleBack}
             >
-              <ArrowLeft size={16} aria-hidden="true" />
               {strings.prep.backToDawn}
-            </button>
+            </BrassButton>
           </div>
 
-          <h3 className="margin-bottom-xs">{strings.prep.step1Title}</h3>
+          <h3 className="margin-bottom-xs font-serif">{strings.prep.step1Title}</h3>
 
           <div className="card-grid-3col margin-top-sm">
             {ZONES_CONFIG.map((zone) => {
@@ -93,45 +100,47 @@ export function SortiePrepScreen(): JSX.Element {
               const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
 
               return (
-                <div
+                <ParchmentCard
                   key={zone.id}
-                  role="button"
-                  tabIndex={0}
+                  variant={isSelected ? ParchmentVariant.Standard : ParchmentVariant.Aged}
+                  interactive
+                  selected={isSelected}
                   onClick={() => setSelectedZone(zone.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       setSelectedZone(zone.id)
                     }
                   }}
-                  className={isSelected ? 'zone-card-selected' : 'zone-card'}
+                  className="card-lift-hover"
                 >
                   <div className="flex flex-between flex-center">
-                    <strong>{localizedZone?.name ?? zone.id}</strong>
-                    <span className="chip chip-sm">
+                    <strong className="font-serif">{localizedZone?.name ?? zone.id}</strong>
+                    <span className="chip-pouch font-tabular">
                       {zone.distance} {unitLabel}
                     </span>
                   </div>
-                  <p className="text-xs margin-top-xs">
+                  <p className="text-xs margin-top-xs font-cursive text-md">
                     {localizedZone?.desc ?? ''}
                   </p>
                   <p className="text-2xs text-soft margin-top-xs">
                     {localizedZone?.richness ?? ''}
                   </p>
-                  <div className="margin-top-sm text-xs">
+                  <div className="margin-top-sm text-xs font-tabular">
                     {strings.prep.travelCost}{' '}
                     <strong>
                       {zone.roundTripBlocks} {strings.common.blocks}
                     </strong>
                   </div>
-                </div>
+                </ParchmentCard>
               )
             })}
           </div>
-        </section>
+        </ParchmentCard>
 
-        <section className="panel-surface panel">
-          <h4 className="margin-none margin-bottom-xs">{strings.prep.timelineTitle}</h4>
-          <p className="margin-none text-sm">
+        {/* Pinned Voyage Budget Checklist */}
+        <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-top-sm">
+          <h4 className="margin-none margin-bottom-xs font-serif">{strings.prep.timelineTitle}</h4>
+          <p className="margin-none text-sm font-serif">
             {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
             {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
             {strings.prep.leavingFishing}{' '}
@@ -141,20 +150,28 @@ export function SortiePrepScreen(): JSX.Element {
             .
           </p>
           {selectedZone === 'largo' && (
-            <p className="warning-banner">
+            <p className="warning-banner font-serif">
               <AlertTriangle size={15} aria-hidden="true" />
               {strings.prep.largoWarning}
             </p>
           )}
-        </section>
+        </ParchmentCard>
       </div>
 
       <div className="cockpit-sidebar">
-        <section className="panel">
-          <h3 className="margin-bottom-sm">{strings.prep.step2Title}</h3>
+        {/* Outfitting Provisions & Crew Ledger */}
+        <ParchmentCard variant={ParchmentVariant.Standard}>
+          <div className="flex flex-between flex-center margin-bottom-sm">
+            <h3 className="font-serif margin-none">{strings.prep.step2Title}</h3>
+            <WaxSealBadge
+              label="PREP"
+              color={WaxSealColor.Emerald}
+              size={WaxSealSize.Small}
+            />
+          </div>
 
           <div className="action-stack">
-            <label className="checkbox-label">
+            <label className="checkbox-label font-serif">
               <input
                 type="checkbox"
                 checked={paired}
@@ -166,11 +183,11 @@ export function SortiePrepScreen(): JSX.Element {
             </label>
 
             <div>
-              <span className="form-label margin-bottom-xs">
+              <span className="form-label font-serif margin-bottom-xs">
                 {strings.prep.provisionsTitle}
               </span>
               <div className="action-stack gap-xs">
-                <label className="radio-label">
+                <label className="radio-label font-serif">
                   <input
                     type="radio"
                     name="provisions"
@@ -179,7 +196,7 @@ export function SortiePrepScreen(): JSX.Element {
                   />{' '}
                   {strings.prep.provisionsStandard}
                 </label>
-                <label className="radio-label">
+                <label className="radio-label font-serif">
                   <input
                     type="radio"
                     name="provisions"
@@ -192,17 +209,18 @@ export function SortiePrepScreen(): JSX.Element {
             </div>
 
             <div className="divider-top">
-              <button
-                type="button"
-                className="btn btn-primary btn-lg btn-icon-text btn-full"
+              <BrassButton
+                variant={BrassButtonVariant.Primary}
+                size={BrassButtonSize.Large}
+                icon={<Navigation size={18} aria-hidden="true" />}
                 onClick={handleCastOff}
+                fullWidth
               >
-                <Navigation size={18} aria-hidden="true" />
                 {strings.prep.castOff}
-              </button>
+              </BrassButton>
             </div>
           </div>
-        </section>
+        </ParchmentCard>
       </div>
     </div>
   )

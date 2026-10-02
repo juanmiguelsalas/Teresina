@@ -1,9 +1,10 @@
 /**
  * Sea table screen (§5.3, §12.2).
  *
- * Production sea screen replacing the debug lab:
- * 8-block daylight track, wind instruments, weather cards,
- * interactive net hauls, keep/release triage, and emergency return.
+ * Production navigator's sea table:
+ * 8-block daylight track, brass analog tension gauge & wind rose,
+ * interactive net hauls in a slatted fish-well tray, keep/release triage,
+ * and emergency return throttle.
  */
 
 import { useState } from 'react'
@@ -14,6 +15,10 @@ import { blockClock, isNight } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
+import { AnalogDial, DialType } from '../components/AnalogDial.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -27,9 +32,9 @@ export function SeaTableScreen(): JSX.Element {
 
   if (!sortie) {
     return (
-      <section className="panel">
-        <p>{strings.sea.noActiveSortie}</p>
-      </section>
+      <ParchmentCard variant={ParchmentVariant.Aged}>
+        <p className="font-serif">{strings.sea.noActiveSortie}</p>
+      </ParchmentCard>
     )
   }
 
@@ -81,7 +86,7 @@ export function SeaTableScreen(): JSX.Element {
   return (
     <div className="cockpit-grid">
       <div className="cockpit-main">
-        {/* Visual Canvas Backdrop */}
+        {/* Brass Bezel Navigation Canvas */}
         <div className="canvas-viewport">
           <PixiStage
             boat={game.boat}
@@ -94,39 +99,39 @@ export function SeaTableScreen(): JSX.Element {
           />
         </div>
 
-        {/* Action Controls or Haul Triage Tray */}
-        <section className="panel">
+        {/* Slatted Fish-Well / Action Controls */}
+        <ParchmentCard variant={ParchmentVariant.Standard}>
           {hasPendingHaul ? (
             <div>
               <div className="flex flex-between flex-center margin-bottom-sm">
                 <div>
-                  <h3 className="margin-none">{strings.sea.triageTitle}</h3>
-                  <p className="hint margin-none">
+                  <h3 className="margin-none font-serif">{strings.sea.triageTitle}</h3>
+                  <p className="hint margin-none font-serif text-xs">
                     {strings.sea.triageHint}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-icon-text"
+                <BrassButton
+                  variant={BrassButtonVariant.Primary}
+                  size={BrassButtonSize.Small}
+                  icon={<ArrowDownCircle size={16} aria-hidden="true" />}
                   onClick={handleConfirmCatch}
                 >
-                  <ArrowDownCircle size={16} aria-hidden="true" />
                   {strings.sea.stowSelected}
-                </button>
+                </BrassButton>
               </div>
 
               <div className="card-grid-3col">
                 {currentHaul.map(({ cardId, card }) => {
                   if (card.kind !== 'fish') {
                     return (
-                      <div key={cardId} className="panel-surface padding-sm radius-panel border-line">
-                        <strong>
+                      <ParchmentCard key={cardId} variant={ParchmentVariant.Aged}>
+                        <strong className="font-serif">
                           {strings.sea.specialLabel}: {card.id}
                         </strong>
-                        <p className="hint margin-none margin-top-xs text-xs">
+                        <p className="hint margin-none margin-top-xs text-xs font-serif">
                           {strings.sea.specialCardDebris}
                         </p>
-                      </div>
+                      </ParchmentCard>
                     )
                   }
 
@@ -134,128 +139,129 @@ export function SeaTableScreen(): JSX.Element {
                   const speciesDisplayName = getSpeciesName(lang, card.id)
 
                   return (
-                    <div
+                    <ParchmentCard
                       key={cardId}
-                      role="button"
-                      tabIndex={0}
+                      variant={isSelected ? ParchmentVariant.Standard : ParchmentVariant.Aged}
+                      interactive
+                      selected={isSelected}
                       onClick={() => toggleKeep(cardId)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           toggleKeep(cardId)
                         }
                       }}
-                      className={isSelected ? 'haul-card-selected' : 'haul-card'}
+                      className="card-lift-hover"
                     >
                       <div className="flex flex-between flex-center">
-                        <strong>{speciesDisplayName}</strong>
-                        <span className="chip chip-sm">
+                        <strong className="font-serif">{speciesDisplayName}</strong>
+                        <span className="chip-pouch font-tabular">
                           {strings.sea.sizeLabel} {card.size}
                         </span>
                       </div>
-                      <p className="margin-xs-y text-xs text-soft">
+                      <p className="margin-xs-y text-xs text-soft font-serif">
                         {strings.sea.groundLabel} {card.bank}
                       </p>
                       <div className="flex flex-between flex-center margin-top-xs">
-                        <span className="text-xs font-bold">
-                          {isSelected ? strings.sea.keepLabel : strings.sea.releaseLabel}
+                        <span className="text-xs font-bold font-serif">
+                          {isSelected ? `✓ ${strings.sea.keepLabel}` : `✕ ${strings.sea.releaseLabel}`}
                         </span>
                       </div>
-                    </div>
+                    </ParchmentCard>
                   )
                 })}
               </div>
             </div>
           ) : isTerminated ? (
             <div className="terminated-banner">
-              <h3 className="margin-bottom-xs flex flex-center gap-xs text-warn">
+              <h3 className="margin-bottom-xs flex flex-center gap-xs text-warn font-serif">
                 <AlertOctagon size={20} aria-hidden="true" />
                 {isStranded ? strings.sea.strandedTitle : strings.sea.sunkTitle}
               </h3>
-              <p className="hint margin-bottom-md">
+              <p className="hint margin-bottom-md font-serif text-xs">
                 {isStranded ? strings.sea.strandedHint : strings.sea.sunkHint}
               </p>
 
-              <button
-                type="button"
-                className="btn btn-primary btn-icon-text"
+              <BrassButton
+                variant={BrassButtonVariant.Danger}
+                size={BrassButtonSize.Medium}
                 onClick={handleConclude}
               >
                 {strings.sea.concludeSortie}
-              </button>
+              </BrassButton>
             </div>
           ) : (
             <div>
-              <h3 className="margin-bottom-xs">{strings.sea.vesselActions}</h3>
-              <p className="hint margin-bottom-md">
+              <h3 className="margin-bottom-xs font-serif">{strings.sea.vesselActions}</h3>
+              <p className="hint margin-bottom-md font-serif text-xs">
                 {strings.sea.vesselActionsHint}
               </p>
 
               <div className="flex gap-sm flex-wrap">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-icon-text"
+                <BrassButton
+                  variant={BrassButtonVariant.Primary}
+                  size={BrassButtonSize.Medium}
+                  icon={<Fish size={18} aria-hidden="true" />}
                   onClick={handleHaul}
                   disabled={sortie.stamina <= 0 || holdCount >= holdMax}
                 >
-                  <Fish size={18} aria-hidden="true" />
                   {strings.sea.haulNets}
-                </button>
+                </BrassButton>
 
-                <button
-                  type="button"
-                  className="btn btn-icon-text"
+                <BrassButton
+                  variant={BrassButtonVariant.Secondary}
+                  size={BrassButtonSize.Medium}
+                  icon={<Navigation size={18} aria-hidden="true" />}
                   onClick={handleReturn}
                 >
-                  <Navigation size={18} aria-hidden="true" />
                   {strings.sea.returnToPort} ({sortie.distanceLeft}{' '}
                   {sortie.distanceLeft > 1 ? strings.common.blocks : strings.common.block})
-                </button>
+                </BrassButton>
 
                 {isStorm && (
-                  <button
-                    type="button"
-                    className="btn btn-icon-text text-warn"
+                  <BrassButton
+                    variant={BrassButtonVariant.Danger}
+                    size={BrassButtonSize.Medium}
+                    icon={<AlertOctagon size={18} aria-hidden="true" />}
                     onClick={handleLighten}
                   >
-                    <AlertOctagon size={18} aria-hidden="true" />
                     {strings.sea.lightenHold}
-                  </button>
+                  </BrassButton>
                 )}
               </div>
             </div>
           )}
-        </section>
+        </ParchmentCard>
 
-        {/* Emitted event ticker */}
+        {/* Emitted Event Ticker */}
         {emitted.length > 0 && (
-          <section className="panel logbook-ticker-box">
-            <h4 className="margin-none margin-bottom-xs text-xs text-soft">
+          <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-top-sm logbook-ticker-box">
+            <h4 className="margin-none margin-bottom-xs text-xs font-serif">
               {strings.sea.logbookTicker}
             </h4>
             <div className="action-stack gap-xs">
               {emitted.slice(-6).map((e, idx) => (
-                <div key={idx} className="text-xs text-ink">
+                <div key={idx} className="text-xs font-cursive text-md">
                   • {e.type}
                 </div>
               ))}
             </div>
-          </section>
+          </ParchmentCard>
         )}
       </div>
 
       <div className="cockpit-sidebar">
         {/* 1. Timeline & Voyage Status */}
-        <section className="panel">
+        <ParchmentCard variant={ParchmentVariant.Aged}>
           <div className="flex flex-between flex-center margin-bottom-sm">
             <div>
-              <h3 className="margin-none">
+              <h3 className="margin-none font-serif">
                 {strings.sea.sortieTitle}{' '}
                 <strong>
                   {strings.prep.zones[sortie.zone as keyof typeof strings.prep.zones]?.name ??
                     sortie.zone.replace('_', ' ')}
                 </strong>
               </h3>
-              <span className="hint text-2xs">
+              <span className="hint text-2xs font-serif">
                 {strings.sea.distanceToPort} {sortie.distanceLeft}{' '}
                 {sortie.distanceLeft > 1 ? strings.common.units : strings.common.unit} ·{' '}
                 {(
@@ -266,19 +272,16 @@ export function SeaTableScreen(): JSX.Element {
             </div>
 
             <div className="flex flex-center gap-xs text-xs">
-              <span className="chip" title={strings.sea.staminaTooltip}>
-                {strings.sea.staminaLabel}: <strong>{sortie.stamina}</strong>
+              <span className="chip-pouch font-tabular" title={strings.sea.staminaTooltip}>
+                ⚡ {sortie.stamina}
               </span>
-              <span className="chip" title={strings.sea.holdTooltip}>
-                {strings.sea.holdLabel}:{' '}
-                <strong>
-                  {holdCount}/{holdMax}
-                </strong>
+              <span className="chip-chronometer font-tabular" title={strings.sea.holdTooltip}>
+                🐟 {holdCount}/{holdMax}
               </span>
             </div>
           </div>
 
-          {/* Daylight block strip */}
+          {/* Chronometer Daylight Block Strip */}
           <div className="blocks sea-blocks-strip">
             {Array.from({ length: 8 }, (_, i) => i + 1).map((b) => {
               const isPast = b < currentBlock
@@ -296,44 +299,48 @@ export function SeaTableScreen(): JSX.Element {
                     .filter(Boolean)
                     .join(' ')}
                 >
-                  <div className="block-id">B{b - 1}</div>
-                  <div className="block-clock">
+                  <div className="block-id font-tabular">B{b - 1}</div>
+                  <div className="block-clock font-tabular">
                     {blockClock(b)}
                   </div>
                 </div>
               )
             })}
           </div>
-        </section>
+        </ParchmentCard>
 
-        {/* 2. Instruments & Tension Bar */}
-        <section className="panel flex flex-center" style={{ flexDirection: 'column' }}>
-          <h4 className="margin-none margin-bottom-xs">{strings.sea.windAndWeather}</h4>
+        {/* 2. Analog Wind Rose & Tension Barometer */}
+        <ParchmentCard variant={ParchmentVariant.Standard} className="flex flex-center" style={{ flexDirection: 'column' }}>
+          <h4 className="margin-none margin-bottom-xs font-serif">{strings.sea.windAndWeather}</h4>
           <WindRose wind={currentWind} />
-          <p className="margin-none margin-top-xs text-xs">
-            <strong>{currentWind.direction.toUpperCase()}</strong> {strings.sea.strengthLabel}{' '}
-            {currentWind.strength}
+          <p className="margin-none margin-top-xs text-xs font-serif">
+            <strong className="font-serif">{currentWind.direction.toUpperCase()}</strong> {strings.sea.strengthLabel}{' '}
+            <span className="font-tabular">{currentWind.strength}</span>
           </p>
-        </section>
+        </ParchmentCard>
 
-        <section className="panel flex" style={{ flexDirection: 'column', justifyContent: 'center' }}>
+        <ParchmentCard variant={ParchmentVariant.Standard} className="flex" style={{ flexDirection: 'column', justifyContent: 'center' }}>
           <div className="flex flex-between flex-center margin-bottom-xs">
-            <h4 className="margin-none">{strings.sea.seaTension}</h4>
-            <span
-              className="chip"
-              style={{
-                color: sortie.tension >= 7 ? 'var(--warn)' : 'var(--ink)',
-                fontWeight: 600,
-              }}
-            >
-              {sortie.tension} / 10 {sortie.tension >= 10 ? `— ${strings.sea.stormWarning}` : ''}
-            </span>
+            <h4 className="margin-none font-serif">{strings.sea.seaTension}</h4>
+            <WaxSealBadge
+              label={`${sortie.tension}/10`}
+              color={sortie.tension >= 7 ? WaxSealColor.Vermilion : WaxSealColor.Prussian}
+              size={WaxSealSize.Small}
+            />
           </div>
-          <TensionGauge tension={sortie.tension} />
-          <p className="hint margin-none margin-top-xs text-xs">
+          <AnalogDial
+            value={sortie.tension}
+            min={0}
+            max={10}
+            label={sortie.tension >= 10 ? strings.sea.stormWarning : strings.sea.seaTension}
+            dialType={DialType.Tension}
+            dangerThreshold={7}
+            size={110}
+          />
+          <p className="hint margin-none margin-top-xs text-xs font-serif">
             {strings.sea.tensionHint}
           </p>
-        </section>
+        </ParchmentCard>
       </div>
     </div>
   )

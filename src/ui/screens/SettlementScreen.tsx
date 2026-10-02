@@ -2,14 +2,17 @@
  * Quarterly season settlement screen (§4.4, §5.12.3, §12.1).
  *
  * Balances the ledger at the close of each season:
- * charges living costs, clears maturing cambiali, updates bank biomass,
- * and reports reputation shifts.
+ * double-entry Italian bookkeeping folio with living costs, maturing cambiali,
+ * bank biomass updates, and quarterly wax sealing.
  */
 
 import { Check } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -26,6 +29,7 @@ export function SettlementScreen(): JSX.Element {
   return (
     <div className="cockpit-grid">
       <div className="cockpit-main">
+        {/* Harbor Season Close Backdrop */}
         <div className="canvas-viewport">
           <PixiStage
             boat={game.boat}
@@ -37,57 +41,64 @@ export function SettlementScreen(): JSX.Element {
           />
         </div>
 
-        <section className="panel">
-          <div className="flex flex-between flex-center margin-bottom-md">
+        {/* Double-Entry Balancing Ledger Folio */}
+        <ParchmentCard variant={ParchmentVariant.Standard}>
+          <div className="flex flex-between flex-center margin-bottom-md border-bottom-line padding-bottom-xs">
             <div>
-              <h2 className="margin-none">{strings.settlement.title}</h2>
-              <p className="hint margin-none">
+              <h2 className="margin-none font-serif">{strings.settlement.title}</h2>
+              <p className="hint margin-none font-serif text-xs">
                 {strings.settlement.subtitle} ({seasonName} {game.date.year})
               </p>
             </div>
+            <WaxSealBadge
+              label="SETTLE"
+              color={WaxSealColor.Gold}
+              size={WaxSealSize.Small}
+            />
           </div>
 
           {settlementReport ? (
             <div>
               <div className="card-grid-3col margin-bottom-md">
-                <div className="panel-surface padding-sm radius-panel border-line">
-                  <span className="hint text-xs">
+                <ParchmentCard variant={ParchmentVariant.Aged}>
+                  <span className="hint text-xs font-serif">
                     {strings.settlement.livingPaid}
                   </span>
-                  <h3 className="margin-xs-y">
+                  <h3 className="margin-xs-y font-tabular">
                     -{settlementReport.livingPaid} {strings.common.coins}
                   </h3>
-                </div>
+                </ParchmentCard>
 
-                <div className="panel-surface padding-sm radius-panel border-line">
-                  <span className="hint text-xs">
+                <ParchmentCard variant={ParchmentVariant.Aged}>
+                  <span className="hint text-xs font-serif">
                     {strings.settlement.notesSettled}
                   </span>
-                  <h3 className="margin-xs-y">
+                  <h3 className="margin-xs-y font-tabular">
                     -{settlementReport.notesPaid} {strings.common.coins}
                   </h3>
-                </div>
+                </ParchmentCard>
 
-                <div className="panel-surface padding-sm radius-panel border-line">
-                  <span className="hint text-xs">
+                <ParchmentCard variant={ParchmentVariant.Aged}>
+                  <span className="hint text-xs font-serif">
                     {strings.settlement.outstandingNotes}
                   </span>
-                  <h3 className="margin-xs-y">
+                  <h3 className="margin-xs-y font-tabular">
                     {settlementReport.outstandingNotes} {strings.common.cambiali}
                   </h3>
-                </div>
+                </ParchmentCard>
               </div>
 
-              <h4>{strings.settlement.ledgerSteps}</h4>
+              <h4 className="font-serif">{strings.settlement.ledgerSteps}</h4>
               <div className="action-stack gap-xs">
                 {settlementReport.steps.map((step, idx) => (
-                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm">
+                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md">
                     <span>
-                      <strong>{step.step.toUpperCase()}</strong>: {step.detail ?? ''}
+                      <strong className="font-serif">{step.step.toUpperCase()}</strong>: {step.detail ?? ''}
                     </span>
                     <span
+                      className="font-tabular"
                       style={{
-                        color: step.amount < 0 ? 'var(--terracotta)' : 'var(--sea-green)',
+                        color: step.amount < 0 ? 'var(--warn)' : 'var(--sea-green)',
                         fontWeight: 600,
                       }}
                     >
@@ -98,36 +109,45 @@ export function SettlementScreen(): JSX.Element {
               </div>
             </div>
           ) : (
-            <p className="hint">{strings.settlement.reconciliationProgress}</p>
+            <p className="hint font-cursive text-md">{strings.settlement.reconciliationProgress}</p>
           )}
-        </section>
+        </ParchmentCard>
       </div>
 
       <div className="cockpit-sidebar">
-        <section className="panel">
-          <h3 className="margin-bottom-sm">{strings.settlement.treasury}</h3>
-
-          <div className="panel-surface padding-md radius-panel margin-bottom-md">
-            <span className="hint text-xs">
-              {strings.settlement.netBalance}
-            </span>
-            <h2 className="margin-xs-y text-accent">
-              {game.cash} {strings.common.coins}
-            </h2>
-            <span className="hint text-2xs">
-              {seasonName} {game.date.year}
-            </span>
+        {/* Treasury Summary & Season Seal */}
+        <ParchmentCard variant={ParchmentVariant.Standard}>
+          <div className="flex flex-between flex-center margin-bottom-sm">
+            <h3 className="font-serif margin-none">{strings.settlement.treasury}</h3>
+            <WaxSealBadge
+              label="BALANCE"
+              color={WaxSealColor.Emerald}
+              size={WaxSealSize.Small}
+            />
           </div>
 
-          <button
-            type="button"
-            className="btn btn-primary btn-lg btn-icon-text btn-full"
+          <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">
+            <span className="hint text-xs font-serif">
+              {strings.settlement.netBalance}
+            </span>
+            <h2 className="margin-xs-y font-tabular text-accent">
+              🪙 {game.cash} {strings.common.coins}
+            </h2>
+            <span className="hint text-2xs font-serif">
+              {seasonName} {game.date.year}
+            </span>
+          </ParchmentCard>
+
+          <BrassButton
+            variant={BrassButtonVariant.Primary}
+            size={BrassButtonSize.Large}
+            icon={<Check size={18} aria-hidden="true" />}
             onClick={handleNextSeason}
+            fullWidth
           >
-            <Check size={18} aria-hidden="true" />
             {strings.settlement.nextSeasonBtn}
-          </button>
-        </section>
+          </BrassButton>
+        </ParchmentCard>
       </div>
     </div>
   )

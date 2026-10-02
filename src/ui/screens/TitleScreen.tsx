@@ -1,8 +1,8 @@
 /**
  * Title and lineage selection screen (§12.1).
  *
- * Game entry point featuring continue option, lineage save management,
- * custom seed creation, and developer lab switcher.
+ * Game entry point styled as an open sea chest with wax-sealed lineage dossiers,
+ * brass nameplates, and voyage configuration charts.
  */
 
 import { useState } from 'react'
@@ -13,6 +13,9 @@ import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { EraId } from '../../core/types.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 export function TitleScreen(): JSX.Element {
   const initGame = useGameStore((s) => s.game && s.initGame)
@@ -45,48 +48,50 @@ export function TitleScreen(): JSX.Element {
   }
 
   return (
-    <div className="title-screen title-landscape">
+    <div className="title-screen title-landscape desk-viewport">
       <header className="screen-header">
         <SettingsToggles />
       </header>
 
       <div className="title-grid">
-        <section className="panel hero-panel">
+        {/* Main Hero Parchment & Brass Bezel */}
+        <ParchmentCard variant={ParchmentVariant.Standard} className="hero-panel">
           <div className="canvas-viewport">
             <PixiStage era={selectedEra} sceneType="title" />
           </div>
 
-          <h1 className="title-hero-heading">Teresina</h1>
-          <p className="title-hero-tagline">{strings.title.tagline}</p>
+          <h1 className="title-hero-heading font-serif">Teresina</h1>
+          <p className="title-hero-tagline font-serif">{strings.title.tagline}</p>
 
-          <div className="flex flex-center gap-md flex-wrap">
-            <button
-              type="button"
-              className="btn btn-primary btn-lg btn-icon-text"
+          <div className="flex flex-center gap-md flex-wrap margin-top-md">
+            <BrassButton
+              variant={BrassButtonVariant.Primary}
+              size={BrassButtonSize.Large}
+              icon={<Play size={18} aria-hidden="true" />}
               onClick={handleContinue}
             >
-              <Play size={18} aria-hidden="true" />
               {latestSave
                 ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
                 : strings.title.startGame}
-            </button>
+            </BrassButton>
 
-            <button
-              type="button"
-              className="btn btn-lg btn-icon-text"
+            <BrassButton
+              variant={BrassButtonVariant.Secondary}
+              size={BrassButtonSize.Large}
+              icon={<Plus size={18} aria-hidden="true" />}
               onClick={() => setShowNewGame(!showNewGame)}
             >
-              <Plus size={18} aria-hidden="true" />
               {strings.title.newLineage}
-            </button>
+            </BrassButton>
           </div>
 
+          {/* Voyage Configuration Parchment */}
           {showNewGame && (
-            <div className="config-box">
-              <h3 className="margin-bottom-sm">{strings.title.configureVoyage}</h3>
+            <ParchmentCard variant={ParchmentVariant.Aged} className="margin-top-md">
+              <h3 className="font-serif margin-bottom-sm">{strings.title.configureVoyage}</h3>
               <div className="flex gap-md flex-wrap margin-bottom-md">
                 <div className="form-group">
-                  <label className="form-label">{strings.title.worldSeed}</label>
+                  <label className="form-label font-serif">{strings.title.worldSeed}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -96,7 +101,7 @@ export function TitleScreen(): JSX.Element {
                 </div>
 
                 <div>
-                  <label className="form-label">{strings.title.openingEra}</label>
+                  <label className="form-label font-serif">{strings.title.openingEra}</label>
                   <select
                     className="form-select"
                     value={selectedEra}
@@ -110,64 +115,72 @@ export function TitleScreen(): JSX.Element {
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="btn btn-primary btn-icon-text"
+              <BrassButton
+                variant={BrassButtonVariant.Primary}
+                size={BrassButtonSize.Medium}
+                icon={<Ship size={16} aria-hidden="true" />}
                 onClick={handleStartNew}
               >
-                <Ship size={16} aria-hidden="true" />
                 {strings.title.launchLineage}
-              </button>
-            </div>
+              </BrassButton>
+            </ParchmentCard>
           )}
-        </section>
+        </ParchmentCard>
 
+        {/* Lineage Dossiers / Archives */}
         <div>
-          {/* Saved Lineages */}
           {metas.length > 0 && (
-            <section className="panel margin-bottom-md">
-              <h3 className="margin-bottom-sm">{strings.title.savedLineages}</h3>
+            <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">
+              <div className="flex flex-between flex-center margin-bottom-sm">
+                <h3 className="font-serif margin-none">{strings.title.savedLineages}</h3>
+                <WaxSealBadge
+                  label="LOG"
+                  color={WaxSealColor.Vermilion}
+                  size={WaxSealSize.Small}
+                />
+              </div>
+
               <div className="card-grid-1col">
                 {metas.map((meta) => {
                   const seasonName = strings.common.seasons[meta.season] ?? meta.season
                   return (
-                    <div key={meta.slotId} className="slot-card flex">
+                    <ParchmentCard key={meta.slotId} variant={ParchmentVariant.Standard} className="slot-card flex">
                       <div>
-                        <strong className="slot-card-title">{meta.name}</strong>
-                        <div className="slot-card-meta">
+                        <strong className="slot-card-title font-serif">{meta.name}</strong>
+                        <div className="slot-card-meta font-serif text-xs">
                           {meta.era.toUpperCase()} · {strings.common.year} {meta.year} ·{' '}
                           {seasonName} {strings.common.day.toLowerCase()} {meta.day}
                         </div>
-                        <div className="slot-card-sub">
+                        <div className="slot-card-sub text-xs">
                           🪙 {meta.cash} {strings.common.coins} · {meta.boatHealth}%{' '}
                           {strings.common.boat}
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        className="btn btn-sm"
+                      <BrassButton
+                        variant={BrassButtonVariant.Secondary}
+                        size={BrassButtonSize.Small}
                         onClick={() => handleLoadSlot(meta.slotId)}
                       >
                         {strings.common.load}
-                      </button>
-                    </div>
+                      </BrassButton>
+                    </ParchmentCard>
                   )
                 })}
               </div>
-            </section>
+            </ParchmentCard>
           )}
 
           {/* Tooling links */}
           <footer className="flex flex-center gap-md margin-top-md">
-            <button
-              type="button"
-              className="btn btn-icon-text btn-sm"
+            <BrassButton
+              variant={BrassButtonVariant.Wood}
+              size={BrassButtonSize.Small}
+              icon={<FlaskConical size={14} aria-hidden="true" />}
               onClick={() => setActiveTab(AppTab.Lab)}
             >
-              <FlaskConical size={14} aria-hidden="true" />
               {strings.title.m1Lab}
-            </button>
+            </BrassButton>
           </footer>
         </div>
       </div>

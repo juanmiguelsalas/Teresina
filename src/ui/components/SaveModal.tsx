@@ -1,8 +1,8 @@
 /**
- * In-game save and load modal dialog (§3.4, §12.1).
+ * In-game diegetic maritime archive chest and save manager (§3.4, §12.1).
  *
- * Allows saving to one of the 3 lineage slots, loading existing slots,
- * or exporting/importing JSON files.
+ * Allows saving voyages into lineage dossiers, restoring previous saves,
+ * and importing/exporting archive files.
  */
 
 import { useState } from 'react'
@@ -12,6 +12,9 @@ import { defaultStorageDriver } from '../../app/save/driver.js'
 import { exportSaveJson, importSaveJson } from '../../app/save/manager.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from './BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from './ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from './WaxSealBadge.js'
 
 const MANUAL_SLOTS: Array<{ id: SaveSlotId; slotNum: number }> = [
   { id: 'slot_1', slotNum: 1 },
@@ -94,20 +97,21 @@ export function SaveModal(): JSX.Element | null {
 
   return (
     <div className="save-modal-backdrop">
-      <div className="panel save-modal-dialog">
+      <div className="save-modal-dialog parchment-card parchment-standard">
+        {/* Header Plaque */}
         <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
-          <h2 className="margin-none text-lg flex flex-center gap-xs">
+          <h2 className="margin-none font-serif text-lg flex flex-center gap-xs">
             <HardDrive size={20} aria-hidden="true" />
             {strings.save.modalTitle}
           </h2>
-          <button
-            type="button"
-            className="btn btn-sm"
+          <BrassButton
+            variant={BrassButtonVariant.Secondary}
+            size={BrassButtonSize.Small}
             onClick={handleClose}
-            aria-label={strings.common.close}
+            title={strings.common.close}
           >
-            <X size={16} aria-hidden="true" />
-          </button>
+            <X size={14} aria-hidden="true" />
+          </BrassButton>
         </div>
 
         {importError && (
@@ -122,21 +126,20 @@ export function SaveModal(): JSX.Element | null {
             const slotLabel = `${strings.save.slotLabel} ${slotNum}`
 
             return (
-              <div key={id} className="panel-surface padding-md radius-panel border-line">
+              <ParchmentCard key={id} variant={ParchmentVariant.Aged}>
                 <div className="flex flex-between flex-center">
-                  <strong>{slotLabel}</strong>
+                  <strong className="font-serif">{slotLabel}</strong>
                   {meta && (
-                    <span className="hint text-2xs">
-                      {new Date(meta.updatedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                    <WaxSealBadge
+                      label={meta.era}
+                      color={WaxSealColor.Vermilion}
+                      size={WaxSealSize.Small}
+                    />
                   )}
                 </div>
 
                 {meta ? (
-                  <div className="margin-xs-y text-xs text-ink">
+                  <div className="margin-xs-y text-xs font-cursive text-md">
                     <p className="margin-none">
                       {strings.common.phase}: <strong>{meta.era.toUpperCase()}</strong> ·{' '}
                       {strings.common.year} {meta.year} ·{' '}
@@ -149,58 +152,59 @@ export function SaveModal(): JSX.Element | null {
                     </p>
                   </div>
                 ) : (
-                  <p className="hint margin-xs-y text-xs">
+                  <p className="hint margin-xs-y text-xs font-serif">
                     {strings.save.emptySlot}
                   </p>
                 )}
 
                 <div className="flex gap-xs margin-top-sm flex-wrap">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
+                  <BrassButton
+                    variant={BrassButtonVariant.Primary}
+                    size={BrassButtonSize.Small}
                     onClick={() => handleSave(id, slotLabel)}
                   >
                     {strings.save.saveBtn} ({slotLabel})
-                  </button>
+                  </BrassButton>
 
                   {meta && (
                     <>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
+                      <BrassButton
+                        variant={BrassButtonVariant.Secondary}
+                        size={BrassButtonSize.Small}
                         onClick={() => handleLoad(id)}
                       >
                         {strings.save.loadBtn}
-                      </button>
+                      </BrassButton>
 
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-icon-text"
+                      <BrassButton
+                        variant={BrassButtonVariant.Secondary}
+                        size={BrassButtonSize.Small}
+                        icon={<Download size={13} aria-hidden="true" />}
                         onClick={() => handleExport(id)}
                         title={strings.save.exportBtn}
                       >
-                        <Download size={13} aria-hidden="true" />
                         {strings.save.exportBtn}
-                      </button>
+                      </BrassButton>
 
-                      <button
-                        type="button"
-                        className="btn btn-sm text-warn"
+                      <BrassButton
+                        variant={BrassButtonVariant.Danger}
+                        size={BrassButtonSize.Small}
+                        icon={<Trash2 size={13} aria-hidden="true" />}
                         onClick={() => {
                           if (window.confirm(strings.save.confirmDelete)) {
                             handleDelete(id)
                           }
                         }}
                         title={strings.save.deleteBtn}
-                      >
-                        <Trash2 size={13} aria-hidden="true" />
-                      </button>
+                      />
                     </>
                   )}
 
-                  <label className="btn btn-sm btn-icon-text pointer">
-                    <Upload size={13} aria-hidden="true" />
-                    {strings.save.importBtn}
+                  <label className="brass-btn brass-btn-secondary brass-btn-sm pointer">
+                    <span className="brass-btn-content">
+                      <Upload size={13} aria-hidden="true" />
+                      {strings.save.importBtn}
+                    </span>
                     <input
                       type="file"
                       accept=".json"
@@ -209,7 +213,7 @@ export function SaveModal(): JSX.Element | null {
                     />
                   </label>
                 </div>
-              </div>
+              </ParchmentCard>
             )
           })}
         </div>
@@ -223,13 +227,13 @@ export function SaveModal(): JSX.Element | null {
             {strings.save.returnTitle}
           </button>
 
-          <button
-            type="button"
-            className="btn btn-sm"
+          <BrassButton
+            variant={BrassButtonVariant.Secondary}
+            size={BrassButtonSize.Small}
             onClick={handleClose}
           >
             {strings.common.close}
-          </button>
+          </BrassButton>
         </div>
       </div>
     </div>
