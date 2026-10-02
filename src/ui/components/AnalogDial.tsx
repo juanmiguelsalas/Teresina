@@ -46,7 +46,7 @@ export function AnalogDial({
   const ratio = (clampedValue - min) / Math.max(1, max - min)
 
   // Map 0..1 ratio to -125deg .. +125deg arc for gauge or 0..360deg for compass
-  const angle = dialType === DialType.Compass ? (value % 360) : -125 + ratio * 250
+  const angle = dialType === DialType.Compass ? value % 360 : -125 + ratio * 250
 
   const isDanger = dangerThreshold !== undefined && value >= dangerThreshold
 
@@ -76,12 +76,7 @@ export function AnalogDial({
       title={`${label ?? 'Dial'}: ${value}${unit}`}
     >
       <div className="brass-bezel-ring">
-        <svg
-          viewBox="0 0 100 100"
-          className="dial-svg"
-          aria-hidden="true"
-          focusable="false"
-        >
+        <svg viewBox="0 0 100 100" className="dial-svg" aria-hidden="true" focusable="false">
           {/* Dial Face Background */}
           <circle cx={center} cy={center} r={radius} className="dial-face" />
 
@@ -101,10 +96,18 @@ export function AnalogDial({
           {/* Compass cardinal points if compass mode */}
           {dialType === DialType.Compass && (
             <g className="compass-cardinals">
-              <text x="50" y="24" textAnchor="middle" className="cardinal-label">N</text>
-              <text x="78" y="53" textAnchor="middle" className="cardinal-label">E</text>
-              <text x="50" y="82" textAnchor="middle" className="cardinal-label">S</text>
-              <text x="22" y="53" textAnchor="middle" className="cardinal-label">W</text>
+              <text x="50" y="24" textAnchor="middle" className="cardinal-label">
+                N
+              </text>
+              <text x="78" y="53" textAnchor="middle" className="cardinal-label">
+                E
+              </text>
+              <text x="50" y="82" textAnchor="middle" className="cardinal-label">
+                S
+              </text>
+              <text x="22" y="53" textAnchor="middle" className="cardinal-label">
+                W
+              </text>
             </g>
           )}
 
@@ -125,11 +128,7 @@ export function AnalogDial({
           </g>
 
           {/* Glass Highlight Arc */}
-          <path
-            d="M 20 30 A 42 42 0 0 1 80 30"
-            fill="none"
-            className="dial-glass-glare"
-          />
+          <path d="M 20 30 A 42 42 0 0 1 80 30" fill="none" className="dial-glass-glare" />
         </svg>
 
         {/* Readout Slip */}

@@ -59,7 +59,11 @@ export function WaxSealBadge({
   const content = (
     <span className="wax-seal-inner">
       <span className="wax-seal-relief" aria-hidden="true" />
-      {icon && <span className="wax-seal-icon" aria-hidden="true">{icon}</span>}
+      {icon && (
+        <span className="wax-seal-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {label && <span className="wax-seal-label">{label}</span>}
       {sublabel && <span className="wax-seal-sublabel">{sublabel}</span>}
     </span>
@@ -67,12 +71,7 @@ export function WaxSealBadge({
 
   if (isButton) {
     return (
-      <button
-        type="button"
-        className={classes}
-        onClick={onClick}
-        title={title ?? label}
-      >
+      <button type="button" className={classes} onClick={onClick} title={title ?? label}>
         {content}
       </button>
     )

@@ -133,18 +133,18 @@ export function TitleScreen(): JSX.Element {
             <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">
               <div className="flex flex-between flex-center margin-bottom-sm">
                 <h3 className="font-serif margin-none">{strings.title.savedLineages}</h3>
-                <WaxSealBadge
-                  label="LOG"
-                  color={WaxSealColor.Vermilion}
-                  size={WaxSealSize.Small}
-                />
+                <WaxSealBadge label="LOG" color={WaxSealColor.Vermilion} size={WaxSealSize.Small} />
               </div>
 
               <div className="card-grid-1col">
                 {metas.map((meta) => {
                   const seasonName = strings.common.seasons[meta.season] ?? meta.season
                   return (
-                    <ParchmentCard key={meta.slotId} variant={ParchmentVariant.Standard} className="slot-card flex">
+                    <ParchmentCard
+                      key={meta.slotId}
+                      variant={ParchmentVariant.Standard}
+                      className="slot-card flex"
+                    >
                       <div>
                         <strong className="slot-card-title font-serif">{meta.name}</strong>
                         <div className="slot-card-meta font-serif text-xs">

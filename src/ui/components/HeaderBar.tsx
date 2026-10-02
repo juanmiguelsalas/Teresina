@@ -48,7 +48,8 @@ export function HeaderBar(): JSX.Element {
         <div className="header-brand">
           <h1 className="header-title">{strings.nav.title}</h1>
           <span className="chip-chronometer">
-            <span className="font-serif">⚓ {activeEra}</span> · {year} · {seasonName} {strings.common.day.toLowerCase()} {day}
+            <span className="font-serif">⚓ {activeEra}</span> · {year} · {seasonName}{' '}
+            {strings.common.day.toLowerCase()} {day}
           </span>
         </div>
 

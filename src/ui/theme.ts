@@ -43,23 +43,19 @@ function readStored(): ThemeChoice {
 }
 
 /** The watch the sky is actually standing: resolves `auto` against the OS. */
-function resolveTheme(choice: ThemeChoice, dark: boolean): 'night' | 'day' {
-  if (choice !== 'auto') return choice
+export function resolveTheme(choice: ThemeChoice, dark: boolean): 'night' | 'day' {
+  if (choice !== 'auto') {
+    return choice
+  }
   return dark ? 'night' : 'day'
 }
 
 /**
- * Set or clear the attribute. Clearing matters: light is the stylesheet's
- * default, and a stale data-theme from a previous visit would pin the page
- * dark against a `day` choice.
+ * Apply the resolved theme to the root <html> element as data-theme="night" or data-theme="day".
  */
-function applyTheme(choice: ThemeChoice, dark: boolean): void {
+export function applyTheme(choice: ThemeChoice, dark: boolean): void {
   const resolved = resolveTheme(choice, dark)
-  if (resolved === 'night') {
-    document.documentElement.setAttribute('data-theme', 'night')
-  } else {
-    document.documentElement.removeAttribute('data-theme')
-  }
+  document.documentElement.setAttribute('data-theme', resolved)
 }
 
 export function useTheme(): { choice: ThemeChoice; cycle: () => void } {

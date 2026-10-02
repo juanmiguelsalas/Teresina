@@ -75,9 +75,7 @@ export function LandScreen(): JSX.Element {
           <div className="flex flex-between flex-center margin-bottom-md border-bottom-line padding-bottom-xs">
             <div>
               <h2 className="margin-none font-serif">{strings.land.title}</h2>
-              <p className="hint margin-none font-serif text-xs">
-                {strings.land.subtitle}
-              </p>
+              <p className="hint margin-none font-serif text-xs">{strings.land.subtitle}</p>
             </div>
             <span className="chip-chronometer font-serif text-xs">
               {strings.land.dayLabel}{' '}
@@ -151,17 +149,11 @@ export function LandScreen(): JSX.Element {
         <ParchmentCard variant={ParchmentVariant.Standard}>
           <div className="flex flex-between flex-center margin-bottom-sm">
             <h3 className="font-serif margin-none">{strings.land.actionsLogTitle}</h3>
-            <WaxSealBadge
-              label="LAND"
-              color={WaxSealColor.Bronze}
-              size={WaxSealSize.Small}
-            />
+            <WaxSealBadge label="LAND" color={WaxSealColor.Bronze} size={WaxSealSize.Small} />
           </div>
 
           {log.length === 0 ? (
-            <p className="hint text-xs font-serif margin-bottom-md">
-              {strings.land.noActivities}
-            </p>
+            <p className="hint text-xs font-serif margin-bottom-md">{strings.land.noActivities}</p>
           ) : (
             <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-bottom-md">
               {log.map((item, idx) => (

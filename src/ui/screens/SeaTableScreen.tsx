@@ -10,7 +10,7 @@
 import { useState } from 'react'
 import { AlertOctagon, ArrowDownCircle, Fish, Navigation } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
-import { TensionGauge, WindRose } from '../Instruments.js'
+import { WindRose } from '../Instruments.js'
 import { blockClock, isNight } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
@@ -106,9 +106,7 @@ export function SeaTableScreen(): JSX.Element {
               <div className="flex flex-between flex-center margin-bottom-sm">
                 <div>
                   <h3 className="margin-none font-serif">{strings.sea.triageTitle}</h3>
-                  <p className="hint margin-none font-serif text-xs">
-                    {strings.sea.triageHint}
-                  </p>
+                  <p className="hint margin-none font-serif text-xs">{strings.sea.triageHint}</p>
                 </div>
                 <BrassButton
                   variant={BrassButtonVariant.Primary}
@@ -163,7 +161,9 @@ export function SeaTableScreen(): JSX.Element {
                       </p>
                       <div className="flex flex-between flex-center margin-top-xs">
                         <span className="text-xs font-bold font-serif">
-                          {isSelected ? `✓ ${strings.sea.keepLabel}` : `✕ ${strings.sea.releaseLabel}`}
+                          {isSelected
+                            ? `✓ ${strings.sea.keepLabel}`
+                            : `✕ ${strings.sea.releaseLabel}`}
                         </span>
                       </div>
                     </ParchmentCard>
@@ -234,7 +234,10 @@ export function SeaTableScreen(): JSX.Element {
 
         {/* Emitted Event Ticker */}
         {emitted.length > 0 && (
-          <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-top-sm logbook-ticker-box">
+          <ParchmentCard
+            variant={ParchmentVariant.Dispatch}
+            className="margin-top-sm logbook-ticker-box"
+          >
             <h4 className="margin-none margin-bottom-xs text-xs font-serif">
               {strings.sea.logbookTicker}
             </h4>
@@ -300,9 +303,7 @@ export function SeaTableScreen(): JSX.Element {
                     .join(' ')}
                 >
                   <div className="block-id font-tabular">B{b - 1}</div>
-                  <div className="block-clock font-tabular">
-                    {blockClock(b)}
-                  </div>
+                  <div className="block-clock font-tabular">{blockClock(b)}</div>
                 </div>
               )
             })}
@@ -310,16 +311,24 @@ export function SeaTableScreen(): JSX.Element {
         </ParchmentCard>
 
         {/* 2. Analog Wind Rose & Tension Barometer */}
-        <ParchmentCard variant={ParchmentVariant.Standard} className="flex flex-center" style={{ flexDirection: 'column' }}>
+        <ParchmentCard
+          variant={ParchmentVariant.Standard}
+          className="flex flex-center"
+          style={{ flexDirection: 'column' }}
+        >
           <h4 className="margin-none margin-bottom-xs font-serif">{strings.sea.windAndWeather}</h4>
           <WindRose wind={currentWind} />
           <p className="margin-none margin-top-xs text-xs font-serif">
-            <strong className="font-serif">{currentWind.direction.toUpperCase()}</strong> {strings.sea.strengthLabel}{' '}
-            <span className="font-tabular">{currentWind.strength}</span>
+            <strong className="font-serif">{currentWind.direction.toUpperCase()}</strong>{' '}
+            {strings.sea.strengthLabel} <span className="font-tabular">{currentWind.strength}</span>
           </p>
         </ParchmentCard>
 
-        <ParchmentCard variant={ParchmentVariant.Standard} className="flex" style={{ flexDirection: 'column', justifyContent: 'center' }}>
+        <ParchmentCard
+          variant={ParchmentVariant.Standard}
+          className="flex"
+          style={{ flexDirection: 'column', justifyContent: 'center' }}
+        >
           <div className="flex flex-between flex-center margin-bottom-xs">
             <h4 className="margin-none font-serif">{strings.sea.seaTension}</h4>
             <WaxSealBadge

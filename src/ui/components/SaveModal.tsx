@@ -152,9 +152,7 @@ export function SaveModal(): JSX.Element | null {
                     </p>
                   </div>
                 ) : (
-                  <p className="hint margin-xs-y text-xs font-serif">
-                    {strings.save.emptySlot}
-                  </p>
+                  <p className="hint margin-xs-y text-xs font-serif">{strings.save.emptySlot}</p>
                 )}
 
                 <div className="flex gap-xs margin-top-sm flex-wrap">
@@ -219,11 +217,7 @@ export function SaveModal(): JSX.Element | null {
         </div>
 
         <div className="flex flex-between flex-center border-top-line padding-top-sm margin-top-sm">
-          <button
-            type="button"
-            className="btn btn-sm text-soft"
-            onClick={returnToTitle}
-          >
+          <button type="button" className="btn btn-sm text-soft" onClick={returnToTitle}>
             {strings.save.returnTitle}
           </button>
 

@@ -94,11 +94,7 @@ export function LogbookDrawer(): JSX.Element | null {
             <div>
               <div className="flex flex-between flex-center margin-bottom-xs">
                 <h3 className="font-serif margin-none">{strings.logbook.today.journeyTitle}</h3>
-                <WaxSealBadge
-                  label={game.era}
-                  color={WaxSealColor.Gold}
-                  size={WaxSealSize.Small}
-                />
+                <WaxSealBadge label={game.era} color={WaxSealColor.Gold} size={WaxSealSize.Small} />
               </div>
 
               <p className="hint text-xs">
@@ -110,7 +106,8 @@ export function LogbookDrawer(): JSX.Element | null {
                   {strings.common.phase}: <strong>{phaseName}</strong>
                 </p>
                 <p>
-                  {strings.logbook.today.catchInStore} {game.catchStore.length} {strings.common.crates}
+                  {strings.logbook.today.catchInStore} {game.catchStore.length}{' '}
+                  {strings.common.crates}
                 </p>
               </div>
 
@@ -281,7 +278,8 @@ export function LogbookDrawer(): JSX.Element | null {
                   {strings.logbook.reputation.squero} <strong>{game.reputation.squero}</strong>
                 </div>
                 <div className="panel-surface padding-xs radius-panel border-line">
-                  {strings.logbook.reputation.pescheria} <strong>{game.reputation.pescheria}</strong>
+                  {strings.logbook.reputation.pescheria}{' '}
+                  <strong>{game.reputation.pescheria}</strong>
                 </div>
                 <div className="panel-surface padding-xs radius-panel border-line">
                   {strings.logbook.reputation.village} <strong>{game.reputation.village}</strong>
@@ -291,7 +289,8 @@ export function LogbookDrawer(): JSX.Element | null {
                   <strong>{game.reputation.capitaneria}</strong>
                 </div>
                 <div className="panel-surface padding-xs radius-panel border-line">
-                  {strings.logbook.reputation.hoteliers} <strong>{game.reputation.hoteliers}</strong>
+                  {strings.logbook.reputation.hoteliers}{' '}
+                  <strong>{game.reputation.hoteliers}</strong>
                 </div>
               </div>
             </div>

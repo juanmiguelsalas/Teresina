@@ -72,7 +72,9 @@ export function BlockStrip({ lab }: { lab: LabState }): JSX.Element {
         title={
           night
             ? strings.panels.nightTooltip.replace('{clock}', blockClock(b))
-            : strings.panels.dayTooltip.replace('{clock}', blockClock(b)).replace('{b}', String(b - 1))
+            : strings.panels.dayTooltip
+                .replace('{clock}', blockClock(b))
+                .replace('{b}', String(b - 1))
         }
       >
         <span className="block-id">B{b - 1}</span>
@@ -248,7 +250,10 @@ function SaleRow({ line }: { line: SaleResult['lines'][number] }): JSX.Element {
   const { strings } = useTranslation()
   const f = line.breakdown
   return (
-    <li className="sale-row" title={`${line.crateId} — ${line.breakdown.total} ${strings.common.coins}`}>
+    <li
+      className="sale-row"
+      title={`${line.crateId} — ${line.breakdown.total} ${strings.common.coins}`}
+    >
       <span className="sale-buyer">
         {strings.market.buyers[line.buyer] ?? BUYER_NAME[line.buyer] ?? line.buyer}
       </span>
@@ -284,7 +289,10 @@ export function SalePanel({ lab }: { lab: LabState }): JSX.Element | null {
       <p className="hint">
         {sale.coins} {strings.panels.saleLanded}
         {sale.spoiled.length > 0 && (
-          <> {sale.spoiled.length} {strings.panels.saleSpoiled}</>
+          <>
+            {' '}
+            {sale.spoiled.length} {strings.panels.saleSpoiled}
+          </>
         )}
         {sale.unsold.length > 0 && (
           <>
@@ -375,7 +383,8 @@ export function MatrixPanel({ rows }: { rows: MatrixRow[] }): JSX.Element | null
         {rows.map((row) => (
           <div key={`${row.era}-${row.zone}-${row.seed}-${row.season}`} className="matrix-row">
             <span className="matrix-label">
-              {row.era} · {row.zone} · {row.seed} · {strings.common.seasons[row.season] ?? row.season}
+              {row.era} · {row.zone} · {row.seed} ·{' '}
+              {strings.common.seasons[row.season] ?? row.season}
             </span>
             <span className="matrix-coin">{row.coins}</span>
             {MATRIX_FACTIONS.map((f) => {
@@ -417,7 +426,9 @@ function eventLine(e: EmittedEvent, strings: ReturnType<typeof useTranslation>['
         .replace('{wind}', WIND_NAME[e.wind.direction] ?? '')
         .replace('{strength}', String(e.wind.strength))
     case 'HAUL_DRAWN':
-      return ev.haulDrawn.replace('{count}', String(e.cards.length)).replace('{block}', String(e.block - 1))
+      return ev.haulDrawn
+        .replace('{count}', String(e.cards.length))
+        .replace('{block}', String(e.block - 1))
     case 'HAUL_ABORTED':
       return ev.haulAborted.replace('{reason}', e.reason)
     case 'CARD_KEPT':
@@ -432,21 +443,21 @@ function eventLine(e: EmittedEvent, strings: ReturnType<typeof useTranslation>['
         .replace('{wind}', WIND_NAME[e.wind.direction] ?? '')
         .replace('{strength}', String(e.wind.strength))
     case 'ESCORT_SAILING':
-      return e.escorted
-        ? e.paired
-          ? ev.escortPaired
-          : ev.escortFleet
-        : ev.escortNone
+      return e.escorted ? (e.paired ? ev.escortPaired : ev.escortFleet) : ev.escortNone
     case 'TENSION_CHANGED':
       return ev.tensionChanged
         .replace('{delta}', `${e.delta >= 0 ? '+' : ''}${e.delta}`)
         .replace('{tension}', String(e.tension))
     case 'COMPONENT_DAMAGED':
-      return ev.componentDamaged.replace('{component}', e.component).replace('{amount}', String(e.amount))
+      return ev.componentDamaged
+        .replace('{component}', e.component)
+        .replace('{amount}', String(e.amount))
     case 'GEAR_WORN':
       return ev.gearWorn.replace('{gear}', String(e.gear))
     case 'SCAR_CREATED':
-      return ev.scarCreated.replace('{component}', e.scar.component).replace('{severity}', e.scar.severity)
+      return ev.scarCreated
+        .replace('{component}', e.scar.component)
+        .replace('{severity}', e.scar.severity)
     case 'LEAK':
       return ev.leak.replace('{stamina}', String(e.stamina))
     case 'HOLD_FULL':
@@ -518,7 +529,9 @@ function LogRow({
       <span className="log-block">
         {dawn ? '—' : `B${step.block - 1}`} <i>{step.clock}</i>
       </span>
-      <span className="log-action">{step.action ? step.action.type : strings.panels.dawnAction}</span>
+      <span className="log-action">
+        {step.action ? step.action.type : strings.panels.dawnAction}
+      </span>
       <span className="log-wind">
         <WindReadout wind={{ direction: step.wind.direction, strength: step.wind.strength }} />
       </span>

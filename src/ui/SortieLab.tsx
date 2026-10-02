@@ -147,8 +147,7 @@ export function SortieLab(): JSX.Element {
               {LAB_ZONES.map((z) => (
                 <option key={z} value={z}>
                   {z} — {zoneDistance(z)}{' '}
-                  {zoneDistance(z) === 1 ? strings.lab.unit : strings.lab.units},{' '}
-                  {zoneDraw(z)}
+                  {zoneDistance(z) === 1 ? strings.lab.unit : strings.lab.units}, {zoneDraw(z)}
                   {strings.lab.perHaul}
                 </option>
               ))}
@@ -267,10 +266,7 @@ export function SortieLab(): JSX.Element {
           {strings.lab.zoneFactHint
             .replace('{zone}', zone)
             .replace('{distance}', String(facts.distance))
-            .replace(
-              '{units}',
-              facts.distance === 1 ? strings.lab.unit : strings.lab.units,
-            )
+            .replace('{units}', facts.distance === 1 ? strings.lab.unit : strings.lab.units)
             .replace('{draw}', String(facts.draw))
             .replace('{blocks}', String(BLOCKS_PER_DAY))}
         </p>

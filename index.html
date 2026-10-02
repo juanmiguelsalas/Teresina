@@ -28,9 +28,10 @@
         var dark =
           theme === 'night' ||
           (theme !== 'day' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-        if (dark) document.documentElement.setAttribute('data-theme', 'night')
+        document.documentElement.setAttribute('data-theme', dark ? 'night' : 'day')
       })()
     </script>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

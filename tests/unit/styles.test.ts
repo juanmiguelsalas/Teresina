@@ -60,14 +60,23 @@ describe('CSS Style Contract', () => {
     expect(css).toContain('@media (max-width: 767px)')
   })
 
-  it('defines responsive header, drawer, and strip classes', () => {
-    expect(css).toMatch(/\.toggles\s*\{/)
-    expect(css).toMatch(/\.header-bar-inner\s*\{/)
-    expect(css).toMatch(/\.header-resources\s*\{/)
-    expect(css).toMatch(/\.logbook-drawer\s*\{/)
-    expect(css).toMatch(/\.logbook-backdrop\s*\{/)
-    expect(css).toMatch(/\.logbook-tabs\s*\{/)
-    expect(css).toMatch(/\.panel\s*\{/)
-    expect(css).toMatch(/\.sea-blocks-strip\s*\{/)
+  it('activates container queries on panel elements', () => {
+    expect(css).toMatch(/\.panel\s*\{[^}]*container:\s*panel\s*\/\s*inline-size/)
+  })
+
+  it('provides day theme overrides for desk materials', () => {
+    expect(css).toContain("[data-theme='day']")
+    const dayBlockMatch = css.match(/\[data-theme='day'\]\s*\{([^}]+)\}/)
+    expect(dayBlockMatch).not.toBeNull()
+    const dayBlock = dayBlockMatch ? dayBlockMatch[1] : ''
+    expect(dayBlock).toContain('--desk-oak-deep:')
+    expect(dayBlock).toContain('--leather-strap:')
+  })
+
+  it('avoids sub-10px font sizes in component rules', () => {
+    // Check that card numbers, night mark, deck slots do not use 0.5em or 0.55em
+    expect(css).not.toMatch(/\.card-face-compact\s+\.card-numbers\s*\{[^}]*font-size:\s*0\.5em/)
+    expect(css).not.toMatch(/\.block-night-mark\s*\{[^}]*font-size:\s*0\.55em/)
+    expect(css).not.toMatch(/\.deck-slot\s*\{[^}]*font-size:\s*0\.55em/)
   })
 })

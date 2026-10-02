@@ -163,4 +163,3 @@ describe('GameStore and UI screen orchestrator', () => {
     expect(useGameStore.getState().game.date.day).toBe(2)
   })
 })
-

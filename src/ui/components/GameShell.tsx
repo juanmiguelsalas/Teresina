@@ -76,11 +76,7 @@ export function GameShell(): JSX.Element {
           {strings.common.save}
         </button>
 
-        <button
-          type="button"
-          className="drawer-pull-tab"
-          onClick={() => setActiveTab(AppTab.Lab)}
-        >
+        <button type="button" className="drawer-pull-tab" onClick={() => setActiveTab(AppTab.Lab)}>
           <FlaskConical size={12} className="margin-right-xs" aria-hidden="true" />
           {strings.nav.labButton}
         </button>

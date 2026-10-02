@@ -56,9 +56,7 @@ export function DawnScreen(): JSX.Element {
               <CloudSun size={18} aria-hidden="true" />
               {strings.dawn.weatherForecast}
             </h3>
-            <span className="hint margin-none font-serif text-xs">
-              {strings.dawn.forecastHint}
-            </span>
+            <span className="hint margin-none font-serif text-xs">{strings.dawn.forecastHint}</span>
           </div>
 
           <div className="card-grid-3col margin-top-sm">
@@ -120,9 +118,7 @@ export function DawnScreen(): JSX.Element {
               size={WaxSealSize.Small}
             />
           </div>
-          <p className="hint margin-none font-serif text-xs">
-            {strings.dawn.subtitle}
-          </p>
+          <p className="hint margin-none font-serif text-xs">{strings.dawn.subtitle}</p>
 
           <div className="flex flex-center gap-md margin-top-md">
             <AnalogDial
@@ -150,9 +146,7 @@ export function DawnScreen(): JSX.Element {
         {/* Strategic Decision Stamps */}
         <ParchmentCard variant={ParchmentVariant.Standard}>
           <h3 className="font-serif margin-bottom-xs">{strings.dawn.todaysOrder}</h3>
-          <p className="hint margin-bottom-md font-serif text-xs">
-            {strings.dawn.orderHint}
-          </p>
+          <p className="hint margin-bottom-md font-serif text-xs">{strings.dawn.orderHint}</p>
 
           <div className="action-stack">
             <BrassButton

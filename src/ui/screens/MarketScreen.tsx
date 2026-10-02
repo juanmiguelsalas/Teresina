@@ -52,9 +52,7 @@ export function MarketScreen(): JSX.Element {
           <div className="flex flex-between flex-center margin-bottom-md border-bottom-line padding-bottom-xs">
             <div>
               <h2 className="margin-none font-serif">{strings.market.title}</h2>
-              <p className="hint margin-none text-xs">
-                {strings.market.subtitle}
-              </p>
+              <p className="hint margin-none text-xs">{strings.market.subtitle}</p>
             </div>
             <span className="chip-pouch font-tabular">
               {strings.market.unsoldHold}{' '}
@@ -105,7 +103,10 @@ export function MarketScreen(): JSX.Element {
               <h4 className="font-serif">{strings.market.breakdownTitle}</h4>
               <div className="action-stack gap-xs">
                 {saleResult.lines.map((line, idx) => (
-                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md">
+                  <div
+                    key={idx}
+                    className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md"
+                  >
                     <span>
                       {strings.market.buyerLabel}{' '}
                       <strong className="text-capitalize font-serif">
@@ -130,11 +131,7 @@ export function MarketScreen(): JSX.Element {
         <ParchmentCard variant={ParchmentVariant.Standard}>
           <div className="flex flex-between flex-center margin-bottom-sm">
             <h3 className="margin-none font-serif">{strings.market.sidebarTitle}</h3>
-            <WaxSealBadge
-              label="COIN"
-              color={WaxSealColor.Gold}
-              size={WaxSealSize.Small}
-            />
+            <WaxSealBadge label="COIN" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
           </div>
 
           <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">

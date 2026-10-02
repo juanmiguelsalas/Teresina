@@ -50,29 +50,21 @@ export function SettlementScreen(): JSX.Element {
                 {strings.settlement.subtitle} ({seasonName} {game.date.year})
               </p>
             </div>
-            <WaxSealBadge
-              label="SETTLE"
-              color={WaxSealColor.Gold}
-              size={WaxSealSize.Small}
-            />
+            <WaxSealBadge label="SETTLE" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
           </div>
 
           {settlementReport ? (
             <div>
               <div className="card-grid-3col margin-bottom-md">
                 <ParchmentCard variant={ParchmentVariant.Aged}>
-                  <span className="hint text-xs font-serif">
-                    {strings.settlement.livingPaid}
-                  </span>
+                  <span className="hint text-xs font-serif">{strings.settlement.livingPaid}</span>
                   <h3 className="margin-xs-y font-tabular">
                     -{settlementReport.livingPaid} {strings.common.coins}
                   </h3>
                 </ParchmentCard>
 
                 <ParchmentCard variant={ParchmentVariant.Aged}>
-                  <span className="hint text-xs font-serif">
-                    {strings.settlement.notesSettled}
-                  </span>
+                  <span className="hint text-xs font-serif">{strings.settlement.notesSettled}</span>
                   <h3 className="margin-xs-y font-tabular">
                     -{settlementReport.notesPaid} {strings.common.coins}
                   </h3>
@@ -91,9 +83,13 @@ export function SettlementScreen(): JSX.Element {
               <h4 className="font-serif">{strings.settlement.ledgerSteps}</h4>
               <div className="action-stack gap-xs">
                 {settlementReport.steps.map((step, idx) => (
-                  <div key={idx} className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md">
+                  <div
+                    key={idx}
+                    className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md"
+                  >
                     <span>
-                      <strong className="font-serif">{step.step.toUpperCase()}</strong>: {step.detail ?? ''}
+                      <strong className="font-serif">{step.step.toUpperCase()}</strong>:{' '}
+                      {step.detail ?? ''}
                     </span>
                     <span
                       className="font-tabular"
@@ -119,17 +115,11 @@ export function SettlementScreen(): JSX.Element {
         <ParchmentCard variant={ParchmentVariant.Standard}>
           <div className="flex flex-between flex-center margin-bottom-sm">
             <h3 className="font-serif margin-none">{strings.settlement.treasury}</h3>
-            <WaxSealBadge
-              label="BALANCE"
-              color={WaxSealColor.Emerald}
-              size={WaxSealSize.Small}
-            />
+            <WaxSealBadge label="BALANCE" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
           </div>
 
           <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">
-            <span className="hint text-xs font-serif">
-              {strings.settlement.netBalance}
-            </span>
+            <span className="hint text-xs font-serif">{strings.settlement.netBalance}</span>
             <h2 className="margin-xs-y font-tabular text-accent">
               🪙 {game.cash} {strings.common.coins}
             </h2>

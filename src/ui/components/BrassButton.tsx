@@ -58,20 +58,18 @@ export function BrassButton({
     .join(' ')
 
   return (
-    <button
-      type={type}
-      className={classes}
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-    >
+    <button type={type} className={classes} onClick={onClick} disabled={disabled} title={title}>
       <span className="brass-btn-bezel" aria-hidden="true">
         <span className="brass-rivet rivet-tl" />
         <span className="brass-rivet rivet-tr" />
       </span>
 
       <span className="brass-btn-content">
-        {icon && <span className="brass-btn-icon" aria-hidden="true">{icon}</span>}
+        {icon && (
+          <span className="brass-btn-icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         {children && <span className="brass-btn-text">{children}</span>}
       </span>
 

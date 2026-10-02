@@ -77,9 +77,7 @@ export function SortiePrepScreen(): JSX.Element {
           <div className="flex flex-between flex-center margin-bottom-md">
             <div>
               <h2 className="margin-none font-serif">{strings.prep.title}</h2>
-              <p className="hint margin-none font-serif text-xs">
-                {strings.prep.subtitle}
-              </p>
+              <p className="hint margin-none font-serif text-xs">{strings.prep.subtitle}</p>
             </div>
             <BrassButton
               variant={BrassButtonVariant.Secondary}
@@ -163,11 +161,7 @@ export function SortiePrepScreen(): JSX.Element {
         <ParchmentCard variant={ParchmentVariant.Standard}>
           <div className="flex flex-between flex-center margin-bottom-sm">
             <h3 className="font-serif margin-none">{strings.prep.step2Title}</h3>
-            <WaxSealBadge
-              label="PREP"
-              color={WaxSealColor.Emerald}
-              size={WaxSealSize.Small}
-            />
+            <WaxSealBadge label="PREP" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
           </div>
 
           <div className="action-stack">
