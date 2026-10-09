@@ -49,11 +49,11 @@ const DEFAULT_SAILS = 90
 const DEFAULT_RIGGING = 85
 const DEFAULT_GEAR = 88
 
-export function SqueroScreen({
-  initialTab = SqueroTab.Blueprint,
-}: {
-  initialTab?: SqueroTab
-} = {}): JSX.Element {
+export interface SqueroScreenProps {
+  readonly initialTab?: SqueroTab
+}
+
+export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenProps): JSX.Element {
   const game = useGameStore((s) => s.game)
   const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
