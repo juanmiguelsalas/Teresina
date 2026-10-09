@@ -62,9 +62,6 @@ export interface TranslationDictionary {
     cashTooltip: string
     notesTooltip: string
     boatTooltip: string
-    themeAuto: string
-    themeNight: string
-    themeDay: string
     dyslexiaOn: string
     dyslexiaOff: string
     densityCompact: string
@@ -462,13 +459,5 @@ export interface TranslationDictionary {
       pelagic: string
       offshore: string
     }
-  }
-  styleguide: {
-    title: string
-    tagline: string
-    milestone: string
-    paletteTitle: string
-    paletteHint: string
-    windsTitle: string
   }
 }

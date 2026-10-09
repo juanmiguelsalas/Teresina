@@ -42,30 +42,11 @@ const FONTS: FontSpec[] = [
     saveAs: 'IMFellEnglish-Regular.ttf',
   },
   {
-    // Phase 3 of docs/UI_MODERNIZATION_PLAN.md: the stylesheet self-hosts its
-    // web fonts, and the UI renders italics (.tagline, the coin unit), so the
-    // italic face ships beside the roman one instead of being left to the
-    // browser to fake.
-    slot: 'title',
-    family: 'IM Fell English',
-    dir: 'imfellenglish',
-    upstream: 'IMFeENit28P.ttf',
-    saveAs: 'IMFellEnglish-Italic.ttf',
-  },
-  {
     slot: 'body',
     family: 'EB Garamond',
     dir: 'ebgaramond',
     upstream: 'EBGaramond[wght].ttf',
     saveAs: 'EBGaramond-Regular.ttf',
-    variable: true,
-  },
-  {
-    slot: 'body',
-    family: 'EB Garamond',
-    dir: 'ebgaramond',
-    upstream: 'EBGaramond-Italic[wght].ttf',
-    saveAs: 'EBGaramond-Italic.ttf',
     variable: true,
   },
   {
@@ -96,16 +77,6 @@ const FONTS: FontSpec[] = [
     dir: 'kalam',
     upstream: 'Kalam-Regular.ttf',
     saveAs: 'Kalam-Regular.ttf',
-  },
-  {
-    // The UI sets Kalam inside <b> (event names in the log, the stop reason),
-    // which asks for 700; ship the real face instead of letting the browser
-    // synthesize it from the Regular.
-    slot: 'log_marta',
-    family: 'Kalam',
-    dir: 'kalam',
-    upstream: 'Kalam-Bold.ttf',
-    saveAs: 'Kalam-Bold.ttf',
   },
 ]
 

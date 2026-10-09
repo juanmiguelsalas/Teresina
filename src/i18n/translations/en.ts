@@ -56,9 +56,6 @@ export const en: TranslationDictionary = {
     cashTooltip: 'Family cash in hand',
     notesTooltip: 'Outstanding promissory notes',
     boatTooltip: 'Average vessel condition',
-    themeAuto: 'watch — follow the sky',
-    themeNight: 'watch — night',
-    themeDay: 'watch — day',
     dyslexiaOn: 'dyslexia-friendly text on',
     dyslexiaOff: 'dyslexia-friendly text off',
     densityCompact: 'density — compact',
@@ -688,15 +685,5 @@ export const en: TranslationDictionary = {
       pelagic: 'pelagic',
       offshore: 'offshore',
     },
-  },
-  styleguide: {
-    title: 'Styleguide',
-    tagline:
-      'Every lab component, driven by the real core on one fixture day — the review surface for the UI modernization (docs/UI_MODERNIZATION_PLAN.md).',
-    milestone: 'phase 0 — the review surface',
-    paletteTitle: 'The palette',
-    paletteHint:
-      'The closed twelve from content/art/palette.json, the single source of truth. The stylesheet may only consume these by variable.',
-    windsTitle: 'The winds',
   },
 }

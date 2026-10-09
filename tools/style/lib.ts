@@ -9,10 +9,9 @@
  * same silent failure content validation exists to stop.
  *
  * What "the token tier" means, precisely: a rule block whose selector is
- * :root, or an override block that re-points variables wholesale — the theme
- * and preference rules ([data-theme], [data-dyslexia],
- * [data-density='compact']) — including ones nested inside @media, which is
- * how prefers-reduced-transparency restores the night tokens. Everything else
+ * :root, or an override block that re-points variables wholesale — the
+ * preference rules ([data-dyslexia], [data-density='compact']) — including ones nested inside @media, which is
+ * e.g. a prefers-reduced-motion override. Everything else
  * is component territory.
  *
  * Two things a naive grep gets wrong, and this does not: the stylesheet's own
@@ -59,12 +58,12 @@ export interface ScanOptions {
  * territory: the tier is a single block, not a share.
  */
 const TOKEN_SELECTORS =
-  /^(?::root|\[data-theme(?:\s*=\s*['"]?[a-z-]+['"]?)?\]|\[data-dyslexia\]|\[data-density(?:\s*=\s*['"]?[a-z-]+['"]?)?\])$/i
+  /^(?::root|\[data-dyslexia\]|\[data-density(?:\s*=\s*['"]?[a-z-]+['"]?)?\])$/i
 
 /**
  * A block is token territory when every non-at-rule selector on the path to
  * it is a token selector. @media is a transparent container, so
- * `@media (prefers-reduced-transparency: reduce) { [data-theme='night'] }`
+ * `@media (prefers-reduced-motion: reduce) { [data-density='compact'] }`
  * counts, while @keyframes step blocks and anything under a component
  * selector do not.
  */
@@ -76,7 +75,7 @@ function isTokenTerritory(stack: string[]): boolean {
 /**
  * Blank comments and string contents while preserving line structure, so
  * matches keep their line numbers. Returns each line twice: once with strings
- * intact (selectors keep `[data-theme='night']`), once with string contents
+ * intact (selectors keep `[data-density='compact']`), once with string contents
  * blanked too (values cannot hide a hex in a quoted word).
  */
 export function scrub(source: string): { selectorLines: string[]; valueLines: string[] } {

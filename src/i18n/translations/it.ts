@@ -59,9 +59,6 @@ export const it: TranslationDictionary = {
     cashTooltip: 'Cassa familiare disponibile',
     notesTooltip: 'Cambiali in sospeso',
     boatTooltip: 'Condizione media dello scafo',
-    themeAuto: 'guardia — segui il cielo',
-    themeNight: 'guardia — notte',
-    themeDay: 'guardia — giorno',
     dyslexiaOn: 'testo ad alta leggibilità attivo',
     dyslexiaOff: 'testo ad alta leggibilità disattivato',
     densityCompact: 'densità — compatta',
@@ -694,15 +691,5 @@ export const it: TranslationDictionary = {
       pelagic: 'pelagico',
       offshore: 'alto mare',
     },
-  },
-  styleguide: {
-    title: 'Guida di Stile',
-    tagline:
-      "Ogni componente del laboratorio, alimentato dal motore reale su una giornata predefinita — superficie di verifica dell'interfaccia.",
-    milestone: 'fase 0 — superficie di revisione',
-    paletteTitle: 'La tavolozza',
-    paletteHint:
-      'I dodici colori definiti in content/art/palette.json. Il foglio di stile può usarli solo tramite variabili.',
-    windsTitle: 'I venti',
   },
 }

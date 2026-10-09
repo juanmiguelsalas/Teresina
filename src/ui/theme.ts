@@ -1,21 +1,8 @@
 /**
- * The night watch (phase 2 of docs/UI_MODERNIZATION_PLAN.md): theme choice
- * for the interface.
- *
- * Three states, cycled by ThemeToggle: `auto` follows the OS
- * (`prefers-color-scheme`), `night` and `day` pin it. The choice persists to
- * localStorage under the one key the inline bootstrap in index.html and
- * styleguide.html reads before first paint — so this hook never applies
- * anything the bootstrap has not already applied; it only keeps it true
- * afterwards. The theme is applied on <html> ([data-theme='night']) and the
- * stylesheet does the rest: components consume tokens, tokens flip by
- * attribute, and no component knows a theme exists.
+ * Interface preferences persisted to localStorage and applied on <html>.
  */
 import { useCallback, useEffect, useState } from 'react'
 
-export type ThemeChoice = 'auto' | 'night' | 'day'
-
-export const THEME_STORAGE_KEY = 'teresina-theme'
 /** §12.4's density setting (phase 8): comfortable is the lab's default. */
 export type DensityChoice = 'comfortable' | 'compact'
 export const DENSITY_STORAGE_KEY = 'teresina-density'
@@ -36,48 +23,6 @@ export function writeSetting(key: string, value: string): void {
   } catch {
     // Private mode or full storage: the choice lives for this visit only.
   }
-}
-
-function readStored(): ThemeChoice {
-  return readSetting(THEME_STORAGE_KEY, ['night', 'day', 'auto'], 'night')
-}
-
-/** The watch the sky is actually standing: resolves `auto` against the OS. */
-export function resolveTheme(choice: ThemeChoice, dark: boolean): 'night' | 'day' {
-  if (choice !== 'auto') {
-    return choice
-  }
-  return dark ? 'night' : 'day'
-}
-
-/**
- * Apply the resolved theme to the root <html> element as data-theme="night" or data-theme="day".
- */
-export function applyTheme(choice: ThemeChoice, dark: boolean): void {
-  const resolved = resolveTheme(choice, dark)
-  document.documentElement.setAttribute('data-theme', resolved)
-}
-
-export function useTheme(): { choice: ThemeChoice; cycle: () => void } {
-  const [choice, setChoice] = useState<ThemeChoice>(readStored)
-
-  useEffect(() => {
-    writeSetting(THEME_STORAGE_KEY, choice)
-    applyTheme(choice, window.matchMedia('(prefers-color-scheme: dark)').matches)
-  }, [choice])
-
-  useEffect(() => {
-    const sky = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => applyTheme(choice, e.matches)
-    sky.addEventListener('change', onChange)
-    return () => sky.removeEventListener('change', onChange)
-  }, [choice])
-
-  const cycle = useCallback(() => {
-    setChoice((c) => (c === 'auto' ? 'night' : c === 'night' ? 'day' : 'auto'))
-  }, [])
-
-  return { choice, cycle }
 }
 
 /**

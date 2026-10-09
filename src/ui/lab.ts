@@ -12,8 +12,8 @@
  * DOM-free and React-free, for the reason `src/core` is (§13.1) and for the
  * reason the tests are `.ts` and run in node: the interesting part of a debug
  * tool is that it is reproducible, and a reproduction you can unit-test is
- * worth more than one you can only look at. `SortieLab.tsx` renders this and
- * adds nothing to the numbers.
+ * worth more than one you can only look at. The Dawn and Sea screens render
+ * this and add nothing to the numbers.
  *
  * **It does not implement any rule.** Every block, every card and every coin
  * comes from `src/core`; the lab's own job is to hold the action list the core

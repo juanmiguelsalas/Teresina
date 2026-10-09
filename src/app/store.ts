@@ -56,7 +56,6 @@ export enum AppTab {
   Settlement = 'settlement',
   Logbook = 'logbook',
   Lab = 'lab',
-  Styleguide = 'styleguide',
 }
 
 export interface SortieConfig {

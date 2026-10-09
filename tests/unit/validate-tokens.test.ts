@@ -27,13 +27,8 @@ describe('the token tier', () => {
     expect(scan(css)).toEqual([])
   })
 
-  it('allows theme and preference overrides to re-point variables wholesale', () => {
+  it('allows preference overrides to re-point variables wholesale', () => {
     const css = `
-[data-theme='night'] {
-  --bg: #040813;
-  --surface: rgba(10, 18, 33, 0.76);
-}
-
 [data-dyslexia] {
   --font-hand: var(--font-body);
 }
@@ -47,8 +42,8 @@ describe('the token tier', () => {
 
   it('treats @media as a transparent container for the token tier', () => {
     const css = `
-@media (prefers-reduced-transparency: reduce) {
-  [data-theme='night'] {
+@media (prefers-reduced-motion: reduce) {
+  [data-density='compact'] {
     --surface: color-mix(in srgb, var(--sail-blue) 14%, var(--pitch-black));
   }
 }

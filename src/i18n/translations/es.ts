@@ -59,9 +59,6 @@ export const es: TranslationDictionary = {
     cashTooltip: 'Fondos familiares en mano',
     notesTooltip: 'Letras de cambio pendientes',
     boatTooltip: 'Estado medio del casco y aparejos',
-    themeAuto: 'guardia — seguir el cielo',
-    themeNight: 'guardia — noche',
-    themeDay: 'guardia — día',
     dyslexiaOn: 'texto accesible activado',
     dyslexiaOff: 'texto accesible desactivado',
     densityCompact: 'densidad — compacta',
@@ -691,15 +688,5 @@ export const es: TranslationDictionary = {
       pelagic: 'pelágico',
       offshore: 'alta mar',
     },
-  },
-  styleguide: {
-    title: 'Guía de Estilo',
-    tagline:
-      'Cada componente del laboratorio en una sola página — superficie de revisión para modernización de interfaz.',
-    milestone: 'fase 0 — superficie de revisión',
-    paletteTitle: 'La paleta',
-    paletteHint:
-      'Los doce colores de content/art/palette.json. La hoja de estilos solo los consume mediante variables.',
-    windsTitle: 'Los vientos',
   },
 }
