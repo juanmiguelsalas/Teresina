@@ -110,7 +110,7 @@ export function SettlementScreen(): JSX.Element {
 
         <div className="stack">
           <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-            <figure className="plate m-0 max-w-[512px] aspect-[512/286] w-full mx-auto rounded-none border-0">
+            <figure className="plate m-0 max-w-4xl aspect-[1376/768] w-full mx-auto rounded-none border-0">
               <img
                 src="/assets/illustrations/mending_nets_1952.webp"
                 alt="Rammendo Reti lungo il Canal Lombardo"

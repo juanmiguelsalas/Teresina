@@ -440,7 +440,7 @@
   }
 
   .canvas-viewport {
-    @apply relative w-full max-w-[512px] aspect-[512/286] mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-1;
+    @apply relative w-full max-w-4xl aspect-[1376/768] mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-1;
   }
 
   .hotspot {

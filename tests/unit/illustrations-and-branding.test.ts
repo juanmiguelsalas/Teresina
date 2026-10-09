@@ -106,6 +106,17 @@ describe('Public illustrations and branding', () => {
     expect(nightHtml).toContain('portocanale_bellaria_1952.webp')
   })
 
+  it('has high-resolution illustration assets larger than 1000px', async () => {
+    const sharp = (await import('sharp')).default
+    for (const filename of EXPECTED_ILLUSTRATIONS) {
+      if (filename.endsWith('.svg')) continue
+      const filePath = join(PUBLIC_ILLUSTRATIONS_DIR, filename)
+      const meta = await sharp(filePath).metadata()
+      expect(meta.width).toBeGreaterThanOrEqual(1000)
+      expect(meta.height).toBeGreaterThanOrEqual(600)
+    }
+  })
+
   it('prevents image degradation and cropping with aspect ratio and object-contain', () => {
     const cssPath = join(process.cwd(), 'src', 'styles.css')
     const css = readFileSync(cssPath, 'utf-8')
@@ -114,9 +125,9 @@ describe('Public illustrations and branding', () => {
     expect(css).toMatch(/\.plate-img\s*\{[^}]*object-contain/)
     expect(css).not.toMatch(/\.plate-img\s*\{[^}]*object-cover/)
 
-    // 2. .canvas-viewport must constrain to native aspect ratio 512/286 and max width
-    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*max-w-\[512px\]/)
-    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-\[512\/286\]/)
+    // 2. .canvas-viewport must allow large display with max-w-4xl and native 1376/768 aspect ratio
+    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*max-w-4xl/)
+    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-\[1376\/768\]/)
 
     // 3. Rendered screens must not override with object-cover
     const nightHtml = renderToString(React.createElement(NightScreen))
