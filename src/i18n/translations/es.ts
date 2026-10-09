@@ -70,6 +70,12 @@ export const es: TranslationDictionary = {
     langTooltip: 'Cambiar idioma',
     labButton: 'Lab',
     returnTitle: 'Volver a la Pantalla de Inicio',
+    seaTable: 'Mesa Náutica',
+    harbor: 'Puerto y Aldea',
+    squero: 'Astillero y Barco',
+    sailEditor: 'Velas Familiares',
+    prologue: 'Prólogo 1948',
+    lab: 'Simulador de Eras',
   },
   title: {
     tagline:

@@ -149,7 +149,9 @@ export function NavalLabScreen(): JSX.Element {
             <div className="space-y-2.5 font-sans text-xs">
               <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
                 <span className="text-on-surface-variant font-medium">Propulsione Principale:</span>
-                <span className="font-heading font-bold text-on-surface">{currentEra.propulsion}</span>
+                <span className="font-heading font-bold text-on-surface">
+                  {currentEra.propulsion}
+                </span>
               </div>
 
               <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
@@ -193,7 +195,9 @@ export function NavalLabScreen(): JSX.Element {
             </div>
 
             <div className="space-y-2">
-              <span className="font-heading text-xs uppercase font-bold text-outline">Condizione Meteo Marina:</span>
+              <span className="font-heading text-xs uppercase font-bold text-outline">
+                Condizione Meteo Marina:
+              </span>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -224,13 +228,23 @@ export function NavalLabScreen(): JSX.Element {
               <div className="flex justify-between items-center">
                 <span className="text-on-surface-variant font-medium">Spinta Idrodinamica:</span>
                 <span className="font-heading font-bold text-primary">
-                  {weatherSim === 'calm' ? (selectedEraIndex === 0 ? '0.5 Nodi (Stallo)' : '7.0 Nodi') : weatherSim === 'scirocco' ? '6.2 Nodi (Ottimale)' : '3.8 Nodi (Rischio Strappi)'}
+                  {weatherSim === 'calm'
+                    ? selectedEraIndex === 0
+                      ? '0.5 Nodi (Stallo)'
+                      : '7.0 Nodi'
+                    : weatherSim === 'scirocco'
+                      ? '6.2 Nodi (Ottimale)'
+                      : '3.8 Nodi (Rischio Strappi)'}
                 </span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-on-surface-variant font-medium">Rischio Scuffia / Rientro:</span>
-                <span className={`font-heading font-bold ${weatherSim === 'bora' ? 'text-red-700' : 'text-emerald-700'}`}>
+                <span className="text-on-surface-variant font-medium">
+                  Rischio Scuffia / Rientro:
+                </span>
+                <span
+                  className={`font-heading font-bold ${weatherSim === 'bora' ? 'text-red-700' : 'text-emerald-700'}`}
+                >
                   {weatherSim === 'bora' ? 'Alto (Chiusura Canale)' : 'Sicuro'}
                 </span>
               </div>

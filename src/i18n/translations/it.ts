@@ -70,6 +70,12 @@ export const it: TranslationDictionary = {
     langTooltip: 'Cambia lingua',
     labButton: 'Lab',
     returnTitle: 'Torna al Titolo',
+    seaTable: 'Tavolo di Mare',
+    harbor: 'Borgo & Porto',
+    squero: 'Cantiere & Squero',
+    sailEditor: 'Vele Familiari',
+    prologue: 'Prologo 1948',
+    lab: 'Simulatore Eras',
   },
   title: {
     tagline: 'Cinque padroni. Cinquantacinque anni. Una barca che ricorda ciascuno di loro.',

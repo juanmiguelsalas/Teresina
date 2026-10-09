@@ -7,12 +7,10 @@
  */
 
 import { AppTab, useGameStore } from '../../app/store.js'
-import { useTranslation } from '../../i18n/index.js'
 
 export function PrologueScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const initGame = useGameStore((s) => s.initGame)
-  const { strings } = useTranslation()
 
   const handleBeginCampaign = (): void => {
     initGame('teresina-1948', 'e1')
@@ -98,7 +96,8 @@ export function PrologueScreen(): JSX.Element {
                   <span>— Maestro d'Ascia a Murano</span>
                 </div>
                 <p className="font-serif text-sm text-on-surface italic leading-relaxed">
-                  «Questa barca ricorderà ogni colpo di mare e ogni mano che la governerà. Trattala con rispetto, Bepi: il rovere asciutto non perdona l'arroganza.»
+                  «Questa barca ricorderà ogni colpo di mare e ogni mano che la governerà. Trattala
+                  con rispetto, Bepi: il rovere asciutto non perdona l'arroganza.»
                 </p>
               </div>
             </div>
@@ -146,7 +145,8 @@ export function PrologueScreen(): JSX.Element {
                   SEGNO DEL COSTRUTTORE
                 </div>
                 <p className="font-sans text-xs text-on-surface-variant leading-relaxed">
-                  Sotto il madiere prodiero, Mastro Anzolo ha martellato una moneta da 10 Lire del 1947 raffigurante l'olivo e il pegaso. Segno propiziatorio di ritorno in porto.
+                  Sotto il madiere prodiero, Mastro Anzolo ha martellato una moneta da 10 Lire del
+                  1947 raffigurante l'olivo e il pegaso. Segno propiziatorio di ritorno in porto.
                 </p>
               </div>
             </div>

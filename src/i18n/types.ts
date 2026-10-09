@@ -73,6 +73,12 @@ export interface TranslationDictionary {
     langTooltip: string
     labButton: string
     returnTitle: string
+    seaTable: string
+    harbor: string
+    squero: string
+    sailEditor: string
+    prologue: string
+    lab: string
   }
   title: {
     tagline: string

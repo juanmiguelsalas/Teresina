@@ -99,7 +99,8 @@ export function TitleScreen(): JSX.Element {
                 Teresina
               </h1>
               <p className="font-sans text-xs md:text-sm text-on-surface-variant mt-1 leading-relaxed">
-                Cinque proprietari. Cinquantacinque anni di mare. Una sola barca di rovere che ricorda ogni onda, ogni tempesta e ogni mano al timone.
+                Cinque proprietari. Cinquantacinque anni di mare. Una sola barca di rovere che
+                ricorda ogni onda, ogni tempesta e ogni mano al timone.
               </p>
             </div>
 
@@ -143,7 +144,9 @@ export function TitleScreen(): JSX.Element {
                 onClick={() => setActiveTab(AppTab.Squero)}
                 className="p-2 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 font-heading font-semibold text-center flex flex-col items-center gap-1"
               >
-                <span className="material-symbols-outlined text-tertiary text-[18px]">carpenter</span>
+                <span className="material-symbols-outlined text-tertiary text-[18px]">
+                  carpenter
+                </span>
                 <span>The Squero</span>
               </button>
 
@@ -152,7 +155,9 @@ export function TitleScreen(): JSX.Element {
                 onClick={() => setActiveTab(AppTab.SailEditor)}
                 className="p-2 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 font-heading font-semibold text-center flex flex-col items-center gap-1"
               >
-                <span className="material-symbols-outlined text-amber-700 text-[18px]">palette</span>
+                <span className="material-symbols-outlined text-amber-700 text-[18px]">
+                  palette
+                </span>
                 <span>Editor Vele</span>
               </button>
             </div>

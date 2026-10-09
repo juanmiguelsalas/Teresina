@@ -162,4 +162,42 @@ describe('GameStore and UI screen orchestrator', () => {
     expect(useGameStore.getState().game.phase).toBe('dawn')
     expect(useGameStore.getState().game.date.day).toBe(2)
   })
+
+  it('handles shipyard repairs, shore resting, and phase transitions cleanly', () => {
+    useGameStore.getState().initGame('test-actions', 'e1')
+
+    // Set initial condition and treasury
+    useGameStore.setState({
+      game: {
+        ...useGameStore.getState().game,
+        cash: 100,
+        boat: {
+          ...useGameStore.getState().game.boat,
+          condition: { hull: 50, sails: 60, rigging: 70, gear: 40 },
+        },
+        family: {
+          ...useGameStore.getState().game.family,
+          morale: 80,
+        },
+      },
+    })
+
+    // Test repairPart
+    const repaired = useGameStore.getState().repairPart('hull' as never, 10)
+    expect(repaired).toBe(true)
+    expect(useGameStore.getState().game.cash).toBe(90)
+    expect(useGameStore.getState().game.boat.condition.hull).toBe(60)
+
+    // Test restFamily
+    useGameStore.getState().restFamily()
+    expect(useGameStore.getState().game.family.morale).toBe(85)
+
+    // Test mendGear
+    useGameStore.getState().mendGear()
+    expect(useGameStore.getState().game.boat.condition.gear).toBe(55)
+
+    // Test proceedToNight
+    useGameStore.getState().proceedToNight()
+    expect(useGameStore.getState().game.phase).toBe('night')
+  })
 })

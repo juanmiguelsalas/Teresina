@@ -46,10 +46,12 @@ export function SettlementScreen(): JSX.Element {
             </span>
           </div>
           <h1 className="font-heading text-xl md:text-2xl font-bold text-on-surface tracking-tight uppercase">
-            Bilancio di Chiusura Stagionale <span className="text-primary">•</span> {seasonName} {year}
+            Bilancio di Chiusura Stagionale <span className="text-primary">•</span> {seasonName}{' '}
+            {year}
           </h1>
           <p className="font-sans text-xs text-on-surface-variant">
-            Rammendo delle reti di canapa, saldo delle cambiali e calafatura dello scafo prima delle bise invernali.
+            Rammendo delle reti di canapa, saldo delle cambiali e calafatura dello scafo prima delle
+            bise invernali.
           </p>
         </div>
 
@@ -89,7 +91,9 @@ export function SettlementScreen(): JSX.Element {
                     Estratto Contabile Trimestrale
                   </h2>
                 </div>
-                <span className="material-symbols-outlined text-outline text-[22px]">history_edu</span>
+                <span className="material-symbols-outlined text-outline text-[22px]">
+                  history_edu
+                </span>
               </div>
 
               {/* Revenue */}
@@ -101,7 +105,9 @@ export function SettlementScreen(): JSX.Element {
                 <div className="space-y-1.5 font-sans text-xs">
                   <div className="flex justify-between py-1 bg-surface-container-lowest px-2.5 rounded border border-outline-variant/30">
                     <span className="font-medium text-on-surface">Pescheria & Aste del Porto</span>
-                    <span className="font-heading font-bold text-on-surface">+{grossRevenue.toFixed(1)} M</span>
+                    <span className="font-heading font-bold text-on-surface">
+                      +{grossRevenue.toFixed(1)} M
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 bg-surface-container-lowest px-2.5 rounded border border-outline-variant/30">
                     <span className="font-medium text-on-surface">Vendita al Molo & Cestaiole</span>
@@ -118,25 +124,39 @@ export function SettlementScreen(): JSX.Element {
                 <div className="bg-surface-container-low p-3 rounded-lg divide-y divide-outline-variant/30 space-y-2 font-sans text-xs">
                   <div className="pt-1 flex justify-between items-center">
                     <div>
-                      <span className="font-medium text-on-surface block">Casa & Focolare Famiglia</span>
-                      <span className="text-[11px] text-on-surface-variant">Legna da faggio, farina, farmacia</span>
+                      <span className="font-medium text-on-surface block">
+                        Casa & Focolare Famiglia
+                      </span>
+                      <span className="text-[11px] text-on-surface-variant">
+                        Legna da faggio, farina, farmacia
+                      </span>
                     </div>
-                    <span className="font-heading font-bold text-primary">-{householdExp.toFixed(1)} M</span>
+                    <span className="font-heading font-bold text-primary">
+                      -{householdExp.toFixed(1)} M
+                    </span>
                   </div>
 
                   <div className="pt-2 flex justify-between items-center">
                     <div>
-                      <span className="font-medium text-on-surface block">Cambiale Chiglia Teresina</span>
-                      <span className="text-[11px] text-on-surface-variant">Creditore: Mastro Anzolo di Murano</span>
+                      <span className="font-medium text-on-surface block">
+                        Cambiale Chiglia Teresina
+                      </span>
+                      <span className="text-[11px] text-on-surface-variant">
+                        Creditore: Mastro Anzolo di Murano
+                      </span>
                     </div>
-                    <span className="font-heading font-bold text-primary">-{cambialiPaid.toFixed(1)} M</span>
+                    <span className="font-heading font-bold text-primary">
+                      -{cambialiPaid.toFixed(1)} M
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Final Balance */}
               <div className="p-3 bg-surface-container rounded-lg flex justify-between items-center font-heading text-xs">
-                <span className="uppercase text-outline font-bold">Riserva Liquida Disponibile:</span>
+                <span className="uppercase text-outline font-bold">
+                  Riserva Liquida Disponibile:
+                </span>
                 <span className="font-bold text-primary text-sm">{game.cash} Monete</span>
               </div>
             </div>
@@ -168,10 +188,13 @@ export function SettlementScreen(): JSX.Element {
                   L'Interludio d'Autunno
                 </h3>
                 <p>
-                  Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli ispezionano ogni maglia di canapa, stendendo pece e sugheri nuovi lungo la banchina di pietra.
+                  Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli
+                  ispezionano ogni maglia di canapa, stendendo pece e sugheri nuovi lungo la
+                  banchina di pietra.
                 </p>
                 <p className="italic font-serif text-on-surface">
-                  «Il mare dell'Adriatico concede le sue ricchezze solo a chi sa custodire la barca nel silenzio dell'inverno.»
+                  «Il mare dell'Adriatico concede le sue ricchezze solo a chi sa custodire la barca
+                  nel silenzio dell'inverno.»
                 </p>
               </div>
             </div>

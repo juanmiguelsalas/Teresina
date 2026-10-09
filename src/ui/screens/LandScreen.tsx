@@ -17,35 +17,18 @@ import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBa
 export function LandScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const finishDay = useGameStore((s) => s.finishDay)
+  const restFamily = useGameStore((s) => s.restFamily)
+  const mendGear = useGameStore((s) => s.mendGear)
   const [log, setLog] = useState<string[]>([])
   const { strings } = useTranslation()
 
   const handleRest = (): void => {
-    useGameStore.setState({
-      game: {
-        ...game,
-        family: {
-          ...game.family,
-          morale: Math.min(100, game.family.morale + 5),
-        },
-      },
-    })
+    restFamily()
     setLog((prev) => [...prev, strings.land.restLog])
   }
 
   const handleMend = (): void => {
-    useGameStore.setState({
-      game: {
-        ...game,
-        boat: {
-          ...game.boat,
-          condition: {
-            ...game.boat.condition,
-            gear: Math.min(100, game.boat.condition.gear + 15),
-          },
-        },
-      },
-    })
+    mendGear()
     setLog((prev) => [...prev, strings.land.mendLog])
   }
 

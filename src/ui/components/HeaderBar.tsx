@@ -60,7 +60,9 @@ export function HeaderBar(): JSX.Element {
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs text-on-surface-variant font-medium mt-0.5">
-                <span className="material-symbols-outlined text-[15px] text-tertiary">water_lux</span>
+                <span className="material-symbols-outlined text-[15px] text-tertiary">
+                  water_lux
+                </span>
                 <span className="capitalize">
                   {seasonName} • {strings.common.day} {day}
                 </span>
@@ -148,7 +150,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              Mesa Náutica
+              {strings.nav.seaTable}
             </button>
 
             <button
@@ -160,7 +162,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              Borgo & Porto
+              {strings.nav.harbor}
             </button>
 
             <button
@@ -172,7 +174,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              The Squero & Boat
+              {strings.nav.squero}
             </button>
 
             <button
@@ -184,7 +186,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              Vele Familiari
+              {strings.nav.sailEditor}
             </button>
 
             <button
@@ -196,7 +198,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              Prólogo 1948
+              {strings.nav.prologue}
             </button>
 
             <button
@@ -208,7 +210,7 @@ export function HeaderBar(): JSX.Element {
                   : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
               }`}
             >
-              Simulador Eras
+              {strings.nav.lab}
             </button>
           </nav>
 

@@ -9,7 +9,6 @@
 
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
-import { useTranslation } from '../../i18n/index.js'
 
 interface Landmark {
   id: string
@@ -24,7 +23,6 @@ interface Landmark {
 export function HarborScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
-  const { strings } = useTranslation()
 
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string>('market')
   const [actionFeedback, setActionFeedback] = useState<string | null>(null)
@@ -61,7 +59,11 @@ export function HarborScreen(): JSX.Element {
       actionLabel: 'Riposo in Famiglia (+10% Morale)',
       action: () => {
         game.reputation.village = Math.min(100, (game.reputation.village ?? 74) + 10)
-        setActionFeedback('Hai trascorso il pomeriggio con la famiglia. Morale villaggio salito al ' + game.reputation.village + '%.')
+        setActionFeedback(
+          'Hai trascorso il pomeriggio con la famiglia. Morale villaggio salito al ' +
+            game.reputation.village +
+            '%.',
+        )
       },
     },
     {
@@ -72,7 +74,9 @@ export function HarborScreen(): JSX.Element {
       desc: 'Davanti a un bicchiere di Sangiovese si scambiano informazioni sulle secche di Cervia e sui banchi di sgombri in arrivo col garbino.',
       actionLabel: 'Ascolta Notizie di Mare',
       action: () => {
-        setActionFeedback('I vecchi pescatori prevedono venti di Scirocco favorevoli per i prossimi due giorni.')
+        setActionFeedback(
+          'I vecchi pescatori prevedono venti di Scirocco favorevoli per i prossimi due giorni.',
+        )
       },
     },
   ]
@@ -204,7 +208,9 @@ export function HarborScreen(): JSX.Element {
             <div className="bg-surface-container-low rounded-xl p-6 border border-outline-variant/50 shadow-sm flex flex-col gap-4">
               <div className="flex items-center gap-3 pb-3 border-b border-outline-variant/40">
                 <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[24px]">{activeLandmark.icon}</span>
+                  <span className="material-symbols-outlined text-[24px]">
+                    {activeLandmark.icon}
+                  </span>
                 </div>
                 <div>
                   <h3 className="font-heading text-sm font-bold text-on-surface leading-tight">

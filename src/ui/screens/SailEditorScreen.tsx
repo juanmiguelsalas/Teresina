@@ -93,7 +93,11 @@ export function SailEditorScreen(): JSX.Element {
 
             {/* SVG Interactive Canvas */}
             <div className="relative w-full flex items-center justify-center py-4 bg-surface-container-low rounded-xl border border-outline-variant/40 shadow-inner">
-              <svg className="w-full max-w-md h-auto drop-shadow-md select-none" viewBox="0 0 400 480" fill="none">
+              <svg
+                className="w-full max-w-md h-auto drop-shadow-md select-none"
+                viewBox="0 0 400 480"
+                fill="none"
+              >
                 <defs>
                   <linearGradient id="wood-spar-editor" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#3b2214" />
@@ -103,13 +107,30 @@ export function SailEditorScreen(): JSX.Element {
                 </defs>
 
                 {/* Yard spar (Antenna) */}
-                <line x1="60" y1="90" x2="350" y2="40" stroke="url(#wood-spar-editor)" strokeWidth="8" strokeLinecap="round" />
+                <line
+                  x1="60"
+                  y1="90"
+                  x2="350"
+                  y2="40"
+                  stroke="url(#wood-spar-editor)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
 
                 {/* Main Lug Sail Canvas */}
-                <path d="M 68 98 L 342 46 L 318 420 L 100 440 Z" fill={topColor} stroke="#452918" strokeWidth="2" />
+                <path
+                  d="M 68 98 L 342 46 L 318 420 L 100 440 Z"
+                  fill={topColor}
+                  stroke="#452918"
+                  strokeWidth="2"
+                />
 
                 {/* Heraldic Stripe Pattern */}
-                <path d="M 78 200 L 332 140 L 324 260 L 88 310 Z" fill={stripeColor} opacity="0.95" />
+                <path
+                  d="M 78 200 L 332 140 L 324 260 L 88 310 Z"
+                  fill={stripeColor}
+                  opacity="0.95"
+                />
 
                 {/* Seams */}
                 <g stroke="#3a1e0f" strokeWidth="0.8" opacity="0.3">
@@ -123,7 +144,15 @@ export function SailEditorScreen(): JSX.Element {
                 {selectedSymbol === 'scarpa-sun' && (
                   <g id="editor-sun" transform="translate(205, 230)">
                     <circle cx="0" cy="0" r="44" fill="#ffe082" stroke="#7e2411" strokeWidth="3" />
-                    <circle cx="0" cy="0" r="30" fill="none" stroke="#7e2411" strokeWidth="1.8" strokeDasharray="5,4" />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="30"
+                      fill="none"
+                      stroke="#7e2411"
+                      strokeWidth="1.8"
+                      strokeDasharray="5,4"
+                    />
                     <circle cx="0" cy="0" r="12" fill="#7e2411" />
                     <circle cx="0" cy="0" r="4" fill="#fff8f4" />
                     <g stroke="#7e2411" strokeWidth="3" strokeLinecap="round">
@@ -141,7 +170,14 @@ export function SailEditorScreen(): JSX.Element {
 
                 {selectedSymbol === 'star' && (
                   <g id="editor-star" transform="translate(205, 230)">
-                    <circle cx="0" cy="0" r="40" fill="#ffe082" stroke="#7e2411" strokeWidth="2.5" />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="40"
+                      fill="#ffe082"
+                      stroke="#7e2411"
+                      strokeWidth="2.5"
+                    />
                     <polygon
                       points="0,-32 9,-10 32,-9 14,7 20,30 0,16 -20,30 -14,7 -32,-9 -9,-10"
                       fill="#7e2411"
@@ -153,11 +189,40 @@ export function SailEditorScreen(): JSX.Element {
 
                 {selectedSymbol === 'anchor' && (
                   <g id="editor-anchor" transform="translate(205, 230)">
-                    <circle cx="0" cy="0" r="42" fill="#ffe082" stroke="#7e2411" strokeWidth="2.5" />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="42"
+                      fill="#ffe082"
+                      stroke="#7e2411"
+                      strokeWidth="2.5"
+                    />
                     <circle cx="0" cy="-18" r="8" fill="none" stroke="#7e2411" strokeWidth="3" />
-                    <line x1="0" y1="-10" x2="0" y2="28" stroke="#7e2411" strokeWidth="4" strokeLinecap="round" />
-                    <line x1="-16" y1="-2" x2="16" y2="-2" stroke="#7e2411" strokeWidth="4" strokeLinecap="round" />
-                    <path d="M -24 16 C -18 32 18 32 24 16" fill="none" stroke="#7e2411" strokeWidth="4" strokeLinecap="round" />
+                    <line
+                      x1="0"
+                      y1="-10"
+                      x2="0"
+                      y2="28"
+                      stroke="#7e2411"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="-16"
+                      y1="-2"
+                      x2="16"
+                      y2="-2"
+                      stroke="#7e2411"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M -24 16 C -18 32 18 32 24 16"
+                      fill="none"
+                      stroke="#7e2411"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
                   </g>
                 )}
               </svg>
@@ -228,7 +293,9 @@ export function SailEditorScreen(): JSX.Element {
                       <div className="font-sans text-[11px] text-outline">{s.origin}</div>
                     </div>
                     {selectedSymbol === s.id && (
-                      <span className="material-symbols-outlined text-[20px] text-primary">check_circle</span>
+                      <span className="material-symbols-outlined text-[20px] text-primary">
+                        check_circle
+                      </span>
                     )}
                   </button>
                 ))}

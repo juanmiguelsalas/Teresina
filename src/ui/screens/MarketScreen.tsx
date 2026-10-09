@@ -16,6 +16,7 @@ import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBa
 export function MarketScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const sellCatch = useGameStore((s) => s.sellCatch)
+  const proceedToNight = useGameStore((s) => s.proceedToNight)
   const saleResult = useGameStore((s) => s.saleResult)
   const { lang, strings } = useTranslation()
 
@@ -27,9 +28,7 @@ export function MarketScreen(): JSX.Element {
   }
 
   const handleProceed = (): void => {
-    useGameStore.setState({
-      game: { ...game, phase: 'night' },
-    })
+    proceedToNight()
   }
 
   return (

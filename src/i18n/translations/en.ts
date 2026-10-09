@@ -67,6 +67,12 @@ export const en: TranslationDictionary = {
     langTooltip: 'Switch language',
     labButton: 'Lab',
     returnTitle: 'Return to Title Screen',
+    seaTable: 'Sea Table',
+    harbor: 'Harbor & Land',
+    squero: 'The Squero & Boat',
+    sailEditor: 'Sail Studio',
+    prologue: 'Prologue 1948',
+    lab: 'Era Simulator',
   },
   title: {
     tagline: 'Five owners. Fifty-five years. One boat that remembers all of them.',

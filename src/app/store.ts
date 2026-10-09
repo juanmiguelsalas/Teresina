@@ -38,6 +38,13 @@ export enum DrawerVisibility {
   Toggle = 'toggle',
 }
 
+export enum ShipPart {
+  Hull = 'hull',
+  Sails = 'sails',
+  Rigging = 'rigging',
+  Gear = 'gear',
+}
+
 export enum AppTab {
   Title = 'title',
   Game = 'game',
@@ -86,6 +93,10 @@ export interface GameStoreState {
   setSaveModal: (visibility: DrawerVisibility) => void
   setActiveTab: (tab: AppTab) => void
   setLanguage: (lang: Language) => void
+  repairPart: (part: ShipPart, costCoins: number) => boolean
+  restFamily: () => void
+  mendGear: () => void
+  proceedToNight: () => void
   saveGame: (slotId: SaveSlotId, name: string) => void
   loadGame: (slotId: SaveSlotId) => boolean
   deleteSave: (slotId: SaveSlotId) => void
@@ -417,6 +428,84 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       set({ saveModalOpen: visibility === DrawerVisibility.Open })
+    },
+
+    repairPart: (part: ShipPart, costCoins: number): boolean => {
+      const { game, actionsSinceDawn } = get()
+
+      if (game.cash < costCoins) {
+        return false
+      }
+
+      const curHull = game.boat.condition.hull ?? 92
+      const curSails = game.boat.condition.sails ?? 90
+      const curRigging = game.boat.condition.rigging ?? 85
+      const curGear = game.boat.condition.gear ?? 88
+
+      const nextBoat = {
+        ...game.boat,
+        condition: {
+          ...game.boat.condition,
+          hull: part === ShipPart.Hull ? Math.min(100, curHull + 10) : curHull,
+          sails: part === ShipPart.Sails ? Math.min(100, curSails + 10) : curSails,
+          rigging: part === ShipPart.Rigging ? Math.min(100, curRigging + 10) : curRigging,
+          gear: part === ShipPart.Gear ? Math.min(100, curGear + 10) : curGear,
+        },
+      }
+
+      const nextGame: GameState = {
+        ...game,
+        cash: game.cash - costCoins,
+        boat: nextBoat,
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+      return true
+    },
+
+    restFamily: (): void => {
+      const { game, actionsSinceDawn } = get()
+      const nextGame: GameState = {
+        ...game,
+        family: {
+          ...game.family,
+          morale: Math.min(100, game.family.morale + 5),
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+    },
+
+    mendGear: (): void => {
+      const { game, actionsSinceDawn } = get()
+      const curGear = game.boat.condition.gear ?? 88
+      const nextGame: GameState = {
+        ...game,
+        boat: {
+          ...game.boat,
+          condition: {
+            ...game.boat.condition,
+            gear: Math.min(100, curGear + 15),
+          },
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+    },
+
+    proceedToNight: (): void => {
+      const { game, actionsSinceDawn } = get()
+      const nextGame: GameState = { ...game, phase: 'night' }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
     },
 
     setActiveTab: (tab: AppTab): void => {

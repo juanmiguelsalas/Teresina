@@ -12,7 +12,7 @@
 
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
-import { blockClock, isNight } from '../lab.js'
+import { blockClock } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
@@ -23,7 +23,7 @@ export function SeaTableScreen(): JSX.Element {
   const concludeSortie = useGameStore((s) => s.concludeSortie)
   const emitted = useGameStore((s) => s.emitted)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
-  const { lang, strings } = useTranslation()
+  const { lang } = useTranslation()
 
   const sortie = game.sortie
   const [selectedKeeps, setSelectedKeeps] = useState<string[]>([])
@@ -39,7 +39,8 @@ export function SeaTableScreen(): JSX.Element {
             Nessuna Uscita in Mare Attiva
           </h2>
           <p className="font-sans text-xs text-on-surface-variant leading-relaxed">
-            Il Bragozzo Teresina è ormeggiato nel porto-canale di Bellaria. Pianifica la prossima uscita all'alba o visita lo Squero per la manutenzione delle vele.
+            Il Bragozzo Teresina è ormeggiato nel porto-canale di Bellaria. Pianifica la prossima
+            uscita all'alba o visita lo Squero per la manutenzione delle vele.
           </p>
           <div className="flex gap-3 justify-center pt-2">
             <button
@@ -205,7 +206,9 @@ export function SeaTableScreen(): JSX.Element {
             <div className="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-3">
               <div className="flex items-center justify-between border-b border-outline-variant/30 pb-2">
                 <div className="flex items-center gap-1.5 font-heading text-xs uppercase font-bold text-on-surface">
-                  <span className="material-symbols-outlined text-[18px] text-primary">explore</span>
+                  <span className="material-symbols-outlined text-[18px] text-primary">
+                    explore
+                  </span>
                   <span>Vento Vigente</span>
                 </div>
                 <span className="font-heading text-[10px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary uppercase">
@@ -218,14 +221,18 @@ export function SeaTableScreen(): JSX.Element {
                   {currentWind.direction.toUpperCase()} ({currentWind.strength}B)
                 </div>
                 <p className="font-sans text-xs text-on-surface-variant">
-                  {currentWind.direction !== 'calm' ? 'Raffiche costiere con rotazione al largo.' : 'Calma piatta.'}
+                  {currentWind.direction !== 'calm'
+                    ? 'Raffiche costiere con rotazione al largo.'
+                    : 'Calma piatta.'}
                 </p>
               </div>
 
               <div className="font-sans text-xs space-y-1.5 pt-1">
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Fase Sortie:</span>
-                  <span className="font-heading font-bold text-primary capitalize">{sortie.phase}</span>
+                  <span className="font-heading font-bold text-primary capitalize">
+                    {sortie.phase}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Paranza Partner:</span>
@@ -384,7 +391,9 @@ export function SeaTableScreen(): JSX.Element {
                       key={c.cardId ?? i}
                       className="p-2 bg-surface rounded border border-outline-variant/30 flex justify-between items-center text-xs font-sans"
                     >
-                      <span className="font-semibold capitalize">{getSpeciesName(lang, c.species)}</span>
+                      <span className="font-semibold capitalize">
+                        {getSpeciesName(lang, c.species)}
+                      </span>
                       <span className="text-outline">Taglia {c.size}</span>
                     </div>
                   ))}
