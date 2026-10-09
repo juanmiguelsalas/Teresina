@@ -130,22 +130,24 @@ export function SortiePrepScreen(): JSX.Element {
                 aria-pressed={isSelected}
                 onClick={() => setSelectedZone(zone.id)}
               >
-                <div className="row">
+                <span className="row">
                   <strong className="font-grotesk text-lg">{zoneName}</strong>
                   <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
                     {zone.distance} {unitLabel}
                   </Chip>
-                </div>
-                <p className="muted mt-space-sm">{zoneDesc}</p>
+                </span>
+                <span className="block muted mt-space-sm">{zoneDesc}</span>
                 {localizedZone?.richness && (
-                  <p className="mt-space-xs text-xs text-outline">{localizedZone.richness}</p>
+                  <span className="block mt-space-xs text-xs text-outline">
+                    {localizedZone.richness}
+                  </span>
                 )}
-                <p className="num mt-space-sm text-xs">
+                <span className="block num mt-space-sm text-xs">
                   {strings.prep.travelCost}{' '}
                   <strong>
                     {worstCaseRoundTripBlocks(zone.id)} {strings.common.blocks}
                   </strong>
-                </p>
+                </span>
               </button>
             )
           })}

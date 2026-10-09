@@ -4,6 +4,7 @@
  * Provides typed translation catalogs and reactive UI hooks.
  */
 
+import { useEffect } from 'react'
 import { en } from './translations/en.js'
 import { it } from './translations/it.js'
 import { es } from './translations/es.js'
@@ -87,6 +88,18 @@ export function useTranslation(): {
   }
 
   return { lang, setLanguage, t, strings }
+}
+
+/**
+ * Keeps <html lang> in step with the active language (screen readers,
+ * hyphenation, translation prompts).
+ */
+export function useDocumentLang(): void {
+  const lang = useGameStore((s) => s.language)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
 }
 
 /**

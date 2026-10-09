@@ -172,13 +172,15 @@ export function TitleScreen(): JSX.Element {
                   setShowNewGame(true)
                 }}
               >
-                <div className="row mb-space-sm">
+                <span className="row mb-space-sm">
                   <span className="kicker">{id.toUpperCase()}</span>
                   <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
                     {isSelected ? strings.common.phase : strings.common.load}
                   </Chip>
-                </div>
-                <p className="font-grotesk text-lg font-bold">{strings.title.eras[id]}</p>
+                </span>
+                <span className="block font-grotesk text-lg font-bold">
+                  {strings.title.eras[id]}
+                </span>
               </button>
             )
           })}

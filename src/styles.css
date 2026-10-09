@@ -459,7 +459,7 @@
    * Illustration frames
    * ---------------------------------------------------------------- */
   .plate {
-    @apply relative overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-plate flex items-center justify-center;
+    @apply relative overflow-hidden flex items-center justify-center rounded-xl border border-outline-variant/60 bg-surface-container-lowest shadow-plate;
   }
 
   .plate-img {

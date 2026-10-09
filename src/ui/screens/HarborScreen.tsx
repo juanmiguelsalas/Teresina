@@ -140,6 +140,7 @@ export function HarborScreen(): JSX.Element {
               style={{ left: `${l.x}%`, top: `${l.y}%` }}
               aria-pressed={selectedLandmarkId === l.id}
               title={l.name}
+              aria-label={l.name}
               onClick={() => setSelectedLandmarkId(l.id)}
             >
               {index + 1}
@@ -157,14 +158,14 @@ export function HarborScreen(): JSX.Element {
               aria-pressed={selectedLandmarkId === l.id}
               onClick={() => setSelectedLandmarkId(l.id)}
             >
-              <div className="row">
+              <span className="row">
                 <span className="kicker flex items-center gap-space-xs">
                   <span className="chip-solid">{index + 1}</span>
                   {l.subtitle}
                 </span>
                 <Icon name={l.icon} className="text-primary" />
-              </div>
-              <p className="mt-space-sm font-grotesk text-lg font-bold">{l.name}</p>
+              </span>
+              <span className="block mt-space-sm font-grotesk text-lg font-bold">{l.name}</span>
             </button>
           ))}
         </div>
@@ -182,12 +183,15 @@ export function HarborScreen(): JSX.Element {
 
           <p className="muted my-space-md">{activeLandmark.desc}</p>
 
-          {actionFeedback && (
-            <div className="mb-space-md rounded-lg bg-tertiary-fixed p-space-sm text-sm text-on-tertiary-fixed">
-              <Icon name="check" className="mr-1 align-middle text-[16px]" />
-              {actionFeedback}
-            </div>
-          )}
+          {/* Live region stays mounted so each new message is announced. */}
+          <div role="status">
+            {actionFeedback && (
+              <div className="mb-space-md rounded-lg bg-tertiary-fixed p-space-sm text-sm text-on-tertiary-fixed">
+                <Icon name="check" className="mr-1 align-middle text-[16px]" />
+                {actionFeedback}
+              </div>
+            )}
+          </div>
 
           <Button width={ButtonWidth.Block} size={ButtonSize.Large} onClick={activeLandmark.action}>
             {activeLandmark.actionLabel}

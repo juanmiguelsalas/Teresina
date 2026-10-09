@@ -9,6 +9,7 @@
  */
 
 import { AppTab, useGameStore } from './app/store.js'
+import { useDocumentLang } from './i18n/index.js'
 import { AppFooter } from './ui/components/AppFooter.js'
 import { EventModal } from './ui/components/EventModal.js'
 import { GameShell } from './ui/components/GameShell.js'
@@ -46,6 +47,7 @@ function renderScreen(tab: AppTab): JSX.Element {
 
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
+  useDocumentLang()
 
   return (
     <div className="app-shell">

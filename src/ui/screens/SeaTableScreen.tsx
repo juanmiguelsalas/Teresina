@@ -237,7 +237,7 @@ export function SeaTableScreen(): JSX.Element {
                     aria-pressed={isSelected}
                     onClick={() => toggleKeep(hauled.cardId)}
                   >
-                    <div className="row">
+                    <span className="row">
                       <strong className="font-grotesk capitalize">{spName}</strong>
                       {isSelected ? (
                         <Icon name="check_circle" className="text-primary" />
@@ -248,7 +248,7 @@ export function SeaTableScreen(): JSX.Element {
                             : strings.sea.specialLabel}
                         </span>
                       )}
-                    </div>
+                    </span>
                   </button>
                 )
               })}
