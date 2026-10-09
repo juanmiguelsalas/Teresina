@@ -118,4 +118,36 @@ describe('CSS cascade and accessibility (audit)', () => {
 
     expect(css).toMatch(/\[data-dyslexia\][^{]*:where\([^)]*\)[^{]*\{[^}]*line-height:\s*1\.7/)
   })
+
+  it('drives spacing from variables so compact density reaches every component', async () => {
+    const css = await compileCss()
+
+    expect(css).toMatch(/:root[^{]*\{[^}]*--space-md:/)
+    expect(css).toMatch(/\[data-density=['"]?compact['"]?\][^{]*\{[^}]*--space-md:/)
+    expect(ruleBody(css, /\.card/)).toContain('var(--space-md)')
+  })
+
+  it('shows the KPI strip at every width', async () => {
+    const css = await compileCss()
+
+    expect(ruleBody(css, /\.topnav-kpis/)).not.toContain('display: none')
+  })
+
+  it('offsets the page by the measured nav height', async () => {
+    const css = await compileCss()
+
+    expect(ruleBody(css, /\.page/)).toContain('var(--topnav-h')
+  })
+
+  it('caps footer content width like the page', async () => {
+    const css = await compileCss()
+
+    expect(ruleBody(css, /\.app-footer-inner/)).toContain('max-width')
+  })
+
+  it('sizes the shell by the dynamic viewport', async () => {
+    const css = await compileCss()
+
+    expect(ruleBody(css, /\.app-shell/)).toContain('100dvh')
+  })
 })

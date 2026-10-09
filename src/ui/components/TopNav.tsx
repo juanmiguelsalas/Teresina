@@ -8,10 +8,12 @@
  *   everything else  full bar, current tab highlighted
  */
 
+import { useRef } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Icon } from './kit.js'
 import { SettingsMenu } from './SettingsMenu.js'
+import { useNavHeight } from '../useNavHeight.js'
 
 const LIRE_PER_COIN = 500
 const DEFAULT_FLEET_SCORE = 74
@@ -95,6 +97,8 @@ export function TopNav(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const { strings } = useTranslation()
+  const headerRef = useRef<HTMLElement>(null)
+  useNavHeight(headerRef)
 
   const mode = modeOf(activeTab)
   const currentTab = TAB_OF_SCREEN[activeTab]
@@ -110,7 +114,7 @@ export function TopNav(): JSX.Element {
   }
 
   return (
-    <header className="topnav">
+    <header ref={headerRef} className="topnav">
       <div className="topnav-inner">
         <div className="topnav-brand">
           <button

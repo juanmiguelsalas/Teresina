@@ -64,13 +64,16 @@ export default {
         full: '9999px',
       },
       spacing: {
-        'space-xs': '0.25rem',
-        'space-sm': '0.5rem',
-        'space-md': '1rem',
-        'space-lg': '1.5rem',
-        'space-xl': '2.5rem',
+        'space-xs': 'var(--space-xs)',
+        'space-sm': 'var(--space-sm)',
+        'space-md': 'var(--space-md)',
+        'space-lg': 'var(--space-lg)',
+        'space-xl': 'var(--space-xl)',
         margin: '2rem',
         'gutter-lg': '2rem',
+      },
+      maxWidth: {
+        page: '1600px',
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", 'sans-serif'],

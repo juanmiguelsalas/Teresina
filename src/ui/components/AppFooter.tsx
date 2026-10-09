@@ -10,13 +10,15 @@ export function AppFooter(): JSX.Element {
 
   return (
     <footer className="app-footer">
-      <span className="uppercase tracking-wider">
-        Chioggia • Laguna Veneta &amp; Mare Adriatico <span className="mx-space-sm">|</span>{' '}
-        Registro Nautico n. 418
-      </span>
-      <span className="uppercase tracking-wider">
-        {strings.common.seasons[season] ?? season} {year} • {strings.common.day} {day}
-      </span>
+      <div className="app-footer-inner">
+        <span className="uppercase tracking-wider">
+          Chioggia • Laguna Veneta &amp; Mare Adriatico <span className="mx-space-sm">|</span>{' '}
+          Registro Nautico n. 418
+        </span>
+        <span className="uppercase tracking-wider">
+          {strings.common.seasons[season] ?? season} {year} • {strings.common.day} {day}
+        </span>
+      </div>
     </footer>
   )
 }
