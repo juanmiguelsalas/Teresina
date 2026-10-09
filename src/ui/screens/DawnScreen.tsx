@@ -157,7 +157,7 @@ export function DawnScreen(): JSX.Element {
               <img
                 src={BOAT_ELEVATION_IMAGE_SRC}
                 alt="Profilo di elevazione Bragozzo Teresina"
-                className="plate-img h-full w-full object-cover rounded"
+                className="plate-img"
               />
             </div>
           </Card>

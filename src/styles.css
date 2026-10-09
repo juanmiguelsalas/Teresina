@@ -428,11 +428,11 @@
    * Illustration frames
    * ---------------------------------------------------------------- */
   .plate {
-    @apply relative overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-plate;
+    @apply relative overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-plate flex items-center justify-center;
   }
 
   .plate-img {
-    @apply block h-full w-full rounded-lg object-cover;
+    @apply block h-full w-full rounded-lg object-contain;
   }
 
   .plate-caption {
@@ -440,7 +440,7 @@
   }
 
   .canvas-viewport {
-    @apply relative h-72 w-full overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-high;
+    @apply relative w-full max-w-[512px] aspect-[512/286] mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-1;
   }
 
   .hotspot {

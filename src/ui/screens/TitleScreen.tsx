@@ -59,7 +59,7 @@ export function TitleScreen(): JSX.Element {
     <div className="stack gap-space-xl">
       {/* Hero */}
       <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <figure className="plate m-0 h-[26rem]">
+        <figure className="plate m-0 max-w-[512px] aspect-[512/286] w-full mx-auto">
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
             alt="Bragozzo Teresina, Chioggia 1952"

@@ -32,7 +32,7 @@ export function NightScreen(): JSX.Element {
         <img
           src={NIGHT_HARBOR_IMAGE_SRC}
           alt="Portocanale di Bellaria di Notte (1952)"
-          className="plate-img h-full w-full object-cover rounded"
+          className="plate-img"
         />
       </div>
 

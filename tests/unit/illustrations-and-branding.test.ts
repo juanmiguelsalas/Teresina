@@ -3,7 +3,7 @@
  * Asserts static assets exist for Vite and components use new design plates.
  */
 
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
@@ -104,5 +104,25 @@ describe('Public illustrations and branding', () => {
     useGameStore.getState().initGame('test-night', 'e1')
     const nightHtml = renderToString(React.createElement(NightScreen))
     expect(nightHtml).toContain('portocanale_bellaria_1952.webp')
+  })
+
+  it('prevents image degradation and cropping with aspect ratio and object-contain', () => {
+    const cssPath = join(process.cwd(), 'src', 'styles.css')
+    const css = readFileSync(cssPath, 'utf-8')
+
+    // 1. .plate-img must use object-contain to avoid cutting off image edges
+    expect(css).toMatch(/\.plate-img\s*\{[^}]*object-contain/)
+    expect(css).not.toMatch(/\.plate-img\s*\{[^}]*object-cover/)
+
+    // 2. .canvas-viewport must constrain to native aspect ratio 512/286 and max width
+    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*max-w-\[512px\]/)
+    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-\[512\/286\]/)
+
+    // 3. Rendered screens must not override with object-cover
+    const nightHtml = renderToString(React.createElement(NightScreen))
+    expect(nightHtml).not.toContain('object-cover')
+
+    const seaHtml = renderToString(React.createElement(SeaTableScreen))
+    expect(seaHtml).not.toContain('object-cover')
   })
 })

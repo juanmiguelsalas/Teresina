@@ -48,7 +48,7 @@ export function PrologueScreen(): JSX.Element {
 
       <div className="page-grid">
         <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-          <figure className="plate m-0 h-96 rounded-none border-0">
+          <figure className="plate m-0 max-w-[512px] aspect-[512/286] w-full mx-auto rounded-none border-0">
             <img
               src="/assets/illustrations/squero_murano_1948.webp"
               alt="Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948"

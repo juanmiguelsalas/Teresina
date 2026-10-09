@@ -177,7 +177,7 @@ export function SortiePrepScreen(): JSX.Element {
           <img
             src={BOAT_SAILING_IMAGE_SRC}
             alt="Bragozzo Teresina a vela (1952)"
-            className="plate-img h-full w-full object-cover rounded"
+            className="plate-img"
           />
         </div>
 

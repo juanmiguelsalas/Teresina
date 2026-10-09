@@ -188,11 +188,11 @@ export function SeaTableScreen(): JSX.Element {
           </div>
         </Card>
 
-        <div className="canvas-viewport h-80">
+        <div className="canvas-viewport">
           <img
             src={BOAT_SAILING_IMAGE_SRC}
             alt="Bragozzo Teresina a vela (1952)"
-            className="plate-img h-full w-full object-cover rounded"
+            className="plate-img"
           />
         </div>
 

@@ -33,11 +33,7 @@ export function MarketScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <img
-            src={MARKET_IMAGE_SRC}
-            alt="Mercato del pesce e reti (1952)"
-            className="plate-img h-full w-full object-cover rounded"
-          />
+          <img src={MARKET_IMAGE_SRC} alt="Mercato del pesce e reti (1952)" className="plate-img" />
         </div>
 
         <Card tone={CardTone.Raised}>

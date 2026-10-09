@@ -126,7 +126,7 @@ export function HarborScreen(): JSX.Element {
           </Button>
         </div>
 
-        <figure className="plate m-0 h-[26rem]">
+        <figure className="plate m-0 max-w-[512px] aspect-[512/286] w-full mx-auto">
           <img
             src="/assets/illustrations/portocanale_bellaria_1952.webp"
             alt="Portocanale di Bellaria 1952"

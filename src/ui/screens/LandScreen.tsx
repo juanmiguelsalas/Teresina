@@ -54,11 +54,7 @@ export function LandScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <img
-            src={HARBOR_IMAGE_SRC}
-            alt="Portocanale di Bellaria (1952)"
-            className="plate-img h-full w-full object-cover rounded"
-          />
+          <img src={HARBOR_IMAGE_SRC} alt="Portocanale di Bellaria (1952)" className="plate-img" />
         </div>
 
         <Card tone={CardTone.Raised}>
