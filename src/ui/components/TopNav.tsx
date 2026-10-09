@@ -61,15 +61,6 @@ function modeOf(tab: AppTab): NavMode {
   return NavMode.Full
 }
 
-const ERA_LABEL: Record<string, string> = {
-  prologue: 'Prologo: 1948',
-  e1: 'Era I: Vela',
-  e2: 'Era II: Motoveliero',
-  e3: 'Era III: Motopeschereccio',
-  e4: 'Era IV: Turbosoffiante',
-  epilogue: 'Epilogo: Il Museo',
-}
-
 function Kpi({
   icon,
   label,
@@ -104,7 +95,7 @@ export function TopNav(): JSX.Element {
   const currentTab = TAB_OF_SCREEN[activeTab]
   const { year, season, day } = game.date
   const seasonName = strings.common.seasons[season] ?? season
-  const eraLabel = ERA_LABEL[game.era] ?? game.era
+  const eraLabel = strings.nav.eras[game.era] ?? game.era
 
   const tabLabels: Record<TopTab, string> = {
     [TopTab.SeaTable]: strings.nav.seaTable,
@@ -150,7 +141,7 @@ export function TopNav(): JSX.Element {
                 </>
               )}
               <span className="hidden font-grotesk text-[11px] font-semibold uppercase tracking-wider text-outline sm:inline">
-                Adriatico Settentrionale
+                {strings.nav.region}
               </span>
             </div>
           </div>

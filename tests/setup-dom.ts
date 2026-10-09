@@ -39,3 +39,12 @@ if (typeof document !== 'undefined' && typeof globalThis.localStorage?.clear !==
     writable: true,
   })
 }
+
+// jsdom has no ResizeObserver; components that measure layout just need it to exist.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+}

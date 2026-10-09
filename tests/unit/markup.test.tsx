@@ -5,6 +5,8 @@ import { act, render, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useGameStore } from '../../src/app/store.js'
 import { Language, useDocumentLang } from '../../src/i18n/index.js'
+import { AppFooter } from '../../src/ui/components/AppFooter.js'
+import { TopNav } from '../../src/ui/components/TopNav.js'
 import { HarborScreen } from '../../src/ui/screens/HarborScreen.js'
 import { SortiePrepScreen } from '../../src/ui/screens/SortiePrepScreen.js'
 import { TitleScreen } from '../../src/ui/screens/TitleScreen.js'
@@ -53,5 +55,28 @@ describe('useDocumentLang', () => {
     act(() => useGameStore.getState().setLanguage(Language.ES))
 
     expect(document.documentElement.lang).toBe('es')
+  })
+})
+
+describe('shared chrome follows the language', () => {
+  const ITALIAN_ONLY = ['Adriatico Settentrionale', 'Registro Nautico', 'Laguna Veneta']
+
+  it('renders no Italian-only text in Spanish', () => {
+    useGameStore.getState().initGame('chrome', 'e1')
+    act(() => useGameStore.getState().setLanguage(Language.ES))
+
+    const { container } = render(
+      <>
+        <TopNav />
+        <AppFooter />
+      </>,
+    )
+
+    for (const phrase of ITALIAN_ONLY) {
+      expect(container.textContent).not.toContain(phrase)
+    }
+    expect(container.textContent).toContain('Adriático')
+
+    act(() => useGameStore.getState().setLanguage(Language.EN))
   })
 })

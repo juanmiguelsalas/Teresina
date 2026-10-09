@@ -79,6 +79,29 @@ export const it: TranslationDictionary = {
     morale: 'Morale',
     fleet: 'Flotta',
     noDebts: 'Senza debiti',
+    eras: {
+      prologue: 'Prologo: 1948',
+      e1: 'Era I: Vela',
+      e2: 'Era II: Motoveliero',
+      e3: 'Era III: Motopeschereccio',
+      e4: 'Era IV: Turbosoffiante',
+      epilogue: 'Epilogo: Il Museo',
+    },
+    region: 'Adriatico Settentrionale',
+  },
+  footer: {
+    colophon: 'Chioggia • Laguna Veneta & Mare Adriatico',
+    registry: 'Registro Nautico n. 418',
+  },
+  art: {
+    alts: {
+      titleHero: 'Bragozzo Teresina, Chioggia 1952',
+      prepSailing: 'Bragozzo Teresina a vela (1952)',
+      prepPaired: 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)',
+      night: 'Portocanale di Bellaria di Notte (1952)',
+      blessing:
+        'Festa della Madonna della Marina e Benedizione delle Barche (Bellaria, Estate 1952)',
+    },
   },
   title: {
     tagline: 'Cinque padroni. Cinquantacinque anni. Una barca che ricorda ciascuno di loro.',
@@ -97,6 +120,11 @@ export const it: TranslationDictionary = {
       e3: 'Era III — Hotel (1972)',
       e4: 'Era IV — Vongolara (1983)',
     },
+    eyebrow: 'Simulatore storico di pesca & vita generazionale',
+    caption: 'Portocanale di Bellaria-Igea Marina • Autunno 1952',
+    erasHeading: 'Dossier delle ere',
+    eraSelected: 'Selezionata',
+    eraAvailable: 'Disponibile',
   },
   save: {
     modalTitle: 'Registri di Bordo — Salva e Carica',

@@ -79,6 +79,29 @@ export const es: TranslationDictionary = {
     morale: 'Moral',
     fleet: 'Flota',
     noDebts: 'Sin deudas',
+    eras: {
+      prologue: 'Prólogo: 1948',
+      e1: 'Era I: Vela',
+      e2: 'Era II: Motovelero',
+      e3: 'Era III: Motopesquero',
+      e4: 'Era IV: Turbosoplante',
+      epilogue: 'Epílogo: El Museo',
+    },
+    region: 'Adriático Septentrional',
+  },
+  footer: {
+    colophon: 'Chioggia • Laguna Véneta y Mar Adriático',
+    registry: 'Registro Náutico n.º 418',
+  },
+  art: {
+    alts: {
+      titleHero: 'Bragozzo Teresina, Chioggia 1952',
+      prepSailing: 'Bragozzo Teresina a vela (1952)',
+      prepPaired: 'Bragozzo Teresina y Assunta en la pesca en pareja (1952)',
+      night: 'Canal portuario de Bellaria de noche (1952)',
+      blessing:
+        'Fiesta de la Madonna della Marina y Bendición de las barcas (Bellaria, verano de 1952)',
+    },
   },
   title: {
     tagline:
@@ -98,6 +121,11 @@ export const es: TranslationDictionary = {
       e3: 'Era III — Hotel (1972)',
       e4: 'Era IV — Draga Vongolara (1983)',
     },
+    eyebrow: 'Simulador histórico de pesca y vida generacional',
+    caption: 'Canal portuario de Bellaria-Igea Marina • Otoño de 1952',
+    erasHeading: 'Dossiers de las eras',
+    eraSelected: 'Seleccionada',
+    eraAvailable: 'Disponible',
   },
   save: {
     modalTitle: 'Registros de Navegación — Guardar y Cargar',

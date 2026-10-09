@@ -29,11 +29,7 @@ export function NightScreen(): JSX.Element {
   return (
     <div className="mx-auto max-w-3xl stack">
       <div className="canvas-viewport">
-        <img
-          src={NIGHT_HARBOR_IMAGE_SRC}
-          alt="Portocanale di Bellaria di Notte (1952)"
-          className="plate-img"
-        />
+        <img src={NIGHT_HARBOR_IMAGE_SRC} alt={strings.art.alts.night} className="plate-img" />
       </div>
 
       <Card tone={CardTone.Raised}>

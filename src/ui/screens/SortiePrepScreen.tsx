@@ -180,11 +180,7 @@ export function SortiePrepScreen(): JSX.Element {
         <div className="canvas-viewport">
           <img
             src={paired ? BOAT_PAIRED_IMAGE_SRC : BOAT_SAILING_IMAGE_SRC}
-            alt={
-              paired
-                ? 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)'
-                : 'Bragozzo Teresina a vela (1952)'
-            }
+            alt={paired ? strings.art.alts.prepPaired : strings.art.alts.prepSailing}
             className="plate-img"
           />
         </div>

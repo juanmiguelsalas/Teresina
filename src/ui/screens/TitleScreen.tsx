@@ -62,18 +62,16 @@ export function TitleScreen(): JSX.Element {
         <figure className="plate m-0 max-w-2xl aspect-[1376/768] w-full mx-auto">
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
-            alt="Bragozzo Teresina, Chioggia 1952"
+            alt={strings.art.alts.titleHero}
             className="plate-img"
           />
-          <figcaption className="plate-caption">
-            Portocanale di Bellaria-Igea Marina • Autunno 1952
-          </figcaption>
+          <figcaption className="plate-caption">{strings.title.caption}</figcaption>
         </figure>
 
         <div className="stack gap-space-lg">
           <p className="kicker flex items-center gap-space-xs">
             <Icon name="sailing" className="text-[16px]" />
-            Simulatore storico di pesca &amp; vita generazionale
+            {strings.title.eyebrow}
           </p>
           <h1 className="display">TERESINA</h1>
           <blockquote className="quote m-0 text-xl">“{strings.title.tagline}”</blockquote>
@@ -154,7 +152,7 @@ export function TitleScreen(): JSX.Element {
       <section className="stack">
         <h2 className="section-heading">
           <Icon name="history_edu" className="text-primary" />
-          {strings.title.configureVoyage}
+          {strings.title.erasHeading}
         </h2>
 
         <div className="grid-cards-3">
@@ -175,7 +173,7 @@ export function TitleScreen(): JSX.Element {
                 <span className="row mb-space-sm">
                   <span className="kicker">{id.toUpperCase()}</span>
                   <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
-                    {isSelected ? strings.common.phase : strings.common.load}
+                    {isSelected ? strings.title.eraSelected : strings.title.eraAvailable}
                   </Chip>
                 </span>
                 <span className="block font-grotesk text-lg font-bold">

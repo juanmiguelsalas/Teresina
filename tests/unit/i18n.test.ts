@@ -188,3 +188,43 @@ describe('i18n catalogs and translation engine', () => {
     }
   })
 })
+
+describe('shared chrome strings (audit #11)', () => {
+  const CHROME_PATHS = [
+    'nav.eras.prologue',
+    'nav.eras.e1',
+    'nav.eras.e2',
+    'nav.eras.e3',
+    'nav.eras.e4',
+    'nav.eras.epilogue',
+    'nav.region',
+    'footer.colophon',
+    'footer.registry',
+    'title.eyebrow',
+    'title.caption',
+    'title.erasHeading',
+    'title.eraSelected',
+    'title.eraAvailable',
+    'art.alts.titleHero',
+    'art.alts.prepSailing',
+    'art.alts.prepPaired',
+    'art.alts.night',
+    'art.alts.blessing',
+  ]
+
+  it.each(CHROME_PATHS)('%s exists in every language', (path) => {
+    for (const lang of [Language.EN, Language.IT, Language.ES]) {
+      const text = translate(lang, path)
+
+      expect(text, `${lang}:${path}`).not.toBe(path)
+      expect(text.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('translates the region instead of reusing the Italian text', () => {
+    const it_ = translate(Language.IT, 'nav.region')
+
+    expect(translate(Language.EN, 'nav.region')).not.toBe(it_)
+    expect(translate(Language.ES, 'nav.region')).not.toBe(it_)
+  })
+})

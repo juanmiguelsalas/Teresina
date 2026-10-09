@@ -82,6 +82,28 @@ export interface TranslationDictionary {
     fleet: string
     noDebts: string
     lab: string
+    eras: {
+      prologue: string
+      e1: string
+      e2: string
+      e3: string
+      e4: string
+      epilogue: string
+    }
+    region: string
+  }
+  footer: {
+    colophon: string
+    registry: string
+  }
+  art: {
+    alts: {
+      titleHero: string
+      prepSailing: string
+      prepPaired: string
+      night: string
+      blessing: string
+    }
   }
   title: {
     tagline: string
@@ -100,6 +122,11 @@ export interface TranslationDictionary {
       e3: string
       e4: string
     }
+    eyebrow: string
+    caption: string
+    erasHeading: string
+    eraSelected: string
+    eraAvailable: string
   }
   save: {
     modalTitle: string

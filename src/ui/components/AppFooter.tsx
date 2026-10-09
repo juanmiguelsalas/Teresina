@@ -12,8 +12,7 @@ export function AppFooter(): JSX.Element {
     <footer className="app-footer">
       <div className="app-footer-inner">
         <span className="uppercase tracking-wider">
-          Chioggia • Laguna Veneta &amp; Mare Adriatico <span className="mx-space-sm">|</span>{' '}
-          Registro Nautico n. 418
+          {strings.footer.colophon} <span className="mx-space-sm">|</span> {strings.footer.registry}
         </span>
         <span className="uppercase tracking-wider">
           {strings.common.seasons[season] ?? season} {year} • {strings.common.day} {day}

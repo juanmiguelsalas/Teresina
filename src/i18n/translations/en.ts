@@ -76,6 +76,29 @@ export const en: TranslationDictionary = {
     morale: 'Morale',
     fleet: 'Fleet',
     noDebts: 'No debts',
+    eras: {
+      prologue: 'Prologue: 1948',
+      e1: 'Era I: Sail',
+      e2: 'Era II: Motor-sailer',
+      e3: 'Era III: Motor trawler',
+      e4: 'Era IV: Turbo-blower',
+      epilogue: 'Epilogue: The Museum',
+    },
+    region: 'Northern Adriatic',
+  },
+  footer: {
+    colophon: 'Chioggia • Venetian Lagoon & Adriatic Sea',
+    registry: 'Nautical Register no. 418',
+  },
+  art: {
+    alts: {
+      titleHero: 'Bragozzo Teresina, Chioggia 1952',
+      prepSailing: 'Bragozzo Teresina under sail (1952)',
+      prepPaired: 'Bragozzo Teresina and Assunta pair-trawling (1952)',
+      night: 'Bellaria port canal at night (1952)',
+      blessing:
+        'Feast of the Madonna della Marina and Blessing of the Boats (Bellaria, Summer 1952)',
+    },
   },
   title: {
     tagline: 'Five owners. Fifty-five years. One boat that remembers all of them.',
@@ -94,6 +117,11 @@ export const en: TranslationDictionary = {
       e3: 'Era III — Hotel (1972)',
       e4: 'Era IV — Vongolara (1983)',
     },
+    eyebrow: 'Historical fishing & generational life simulator',
+    caption: 'Port canal of Bellaria-Igea Marina • Autumn 1952',
+    erasHeading: 'Era dossiers',
+    eraSelected: 'Selected',
+    eraAvailable: 'Available',
   },
   save: {
     modalTitle: 'Ship Records — Save & Load',

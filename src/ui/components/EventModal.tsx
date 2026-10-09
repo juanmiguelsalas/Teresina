@@ -5,14 +5,15 @@
 
 import { useId } from 'react'
 import { useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
 
-const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: string }> = {
+const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: 'blessing' }> = {
   e1_blessing_of_boats: {
     src: '/assets/illustrations/benedizione_barche_bellaria_1952.webp',
-    alt: 'Festa della Madonna della Marina e Benedizione delle Barche (Bellaria, Estate 1952)',
+    alt: 'blessing',
   },
 }
 
@@ -31,6 +32,7 @@ export function EventModal(): JSX.Element | null {
   const resolveEventChoice = useGameStore((s) => s.resolveEventChoice)
   const cash = useGameStore((s) => s.game.cash)
   const titleId = useId()
+  const { strings } = useTranslation()
 
   if (!pendingEvent) {
     return null
@@ -59,7 +61,11 @@ export function EventModal(): JSX.Element | null {
 
         {illustration ? (
           <div className="canvas-viewport mb-space-md">
-            <img src={illustration.src} alt={illustration.alt} className="plate-img" />
+            <img
+              src={illustration.src}
+              alt={strings.art.alts[illustration.alt]}
+              className="plate-img"
+            />
           </div>
         ) : null}
 
