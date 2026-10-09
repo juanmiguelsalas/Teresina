@@ -3,9 +3,11 @@
  * Displays narrative text and player choices on key dates and transitions.
  */
 
-import React from 'react'
+import { useId } from 'react'
 import { useGameStore } from '../../app/store.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
+import { DialogDismiss } from '../useDialog.js'
+import { DialogShell } from './DialogShell.js'
 
 const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: string }> = {
   e1_blessing_of_boats: {
@@ -21,10 +23,14 @@ function formatEventText(key: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+/** A pending event must be answered: nothing dismisses it. */
+const NO_DISMISS = (): void => {}
+
 export function EventModal(): JSX.Element | null {
   const pendingEvent = useGameStore((s) => s.pendingEvent)
   const resolveEventChoice = useGameStore((s) => s.resolveEventChoice)
   const cash = useGameStore((s) => s.game.cash)
+  const titleId = useId()
 
   if (!pendingEvent) {
     return null
@@ -34,10 +40,15 @@ export function EventModal(): JSX.Element | null {
   const illustration = EVENT_ILLUSTRATIONS[event.id]
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
-      <div className="modal flex max-h-[90vh] flex-col max-w-lg">
+    <DialogShell
+      titleId={titleId}
+      onClose={NO_DISMISS}
+      dismiss={DialogDismiss.Blocked}
+      className="flex max-h-[90vh] max-w-lg flex-col"
+    >
+      <div className="flex flex-1 flex-col min-h-0">
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
-          <h2 className="flex items-center gap-space-sm text-xl font-bold">
+          <h2 id={titleId} className="flex items-center gap-space-sm text-xl font-bold">
             <Icon name="history_edu" className="text-primary" />
             {formatEventText(event.id)}
           </h2>
@@ -82,6 +93,6 @@ export function EventModal(): JSX.Element | null {
           })}
         </div>
       </div>
-    </div>
+    </DialogShell>
   )
 }

@@ -6,45 +6,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppTab, DrawerVisibility, useGameStore } from '../../app/store.js'
 import { Language, useTranslation } from '../../i18n/index.js'
-import { useDensity } from '../theme.js'
+import { useDensity, useDyslexia } from '../theme.js'
 import { Icon } from './kit.js'
-
-const DYSLEXIA_STORAGE_KEY = 'teresina-dyslexia'
-const DYSLEXIA_ATTRIBUTE = 'data-dyslexia'
 
 const NEXT_LANGUAGE: Record<Language, Language> = {
   [Language.EN]: Language.IT,
   [Language.IT]: Language.ES,
   [Language.ES]: Language.EN,
-}
-
-function useDyslexia(): { on: boolean; toggle: () => void } {
-  const [on, setOn] = useState<boolean>(() => {
-    if (typeof document === 'undefined') {
-      return false
-    }
-    return document.documentElement.hasAttribute(DYSLEXIA_ATTRIBUTE)
-  })
-
-  useEffect(() => {
-    if (typeof document === 'undefined') {
-      return
-    }
-
-    if (!on) {
-      document.documentElement.removeAttribute(DYSLEXIA_ATTRIBUTE)
-    } else {
-      document.documentElement.setAttribute(DYSLEXIA_ATTRIBUTE, '')
-    }
-
-    try {
-      localStorage.setItem(DYSLEXIA_STORAGE_KEY, on ? '1' : '0')
-    } catch {
-      // Private mode: this visit only.
-    }
-  }, [on])
-
-  return { on, toggle: () => setOn((v) => !v) }
 }
 
 function MenuItem({
@@ -58,11 +26,14 @@ function MenuItem({
   onClick: () => void
   pressed?: boolean
 }): JSX.Element {
+  // Toggles are checkable items; plain actions stay menuitem.
+  const isToggle = pressed !== undefined
+
   return (
     <button
       type="button"
-      role="menuitem"
-      aria-pressed={pressed}
+      role={isToggle ? 'menuitemcheckbox' : 'menuitem'}
+      aria-checked={isToggle ? pressed : undefined}
       onClick={onClick}
       className="flex w-full items-center gap-space-sm rounded px-space-sm py-space-sm text-left text-sm text-on-surface hover:bg-surface-container-high"
     >
@@ -76,13 +47,14 @@ function MenuItem({
 export function SettingsMenu(): JSX.Element {
   const [open, setOpen] = useState<boolean>(false)
   const ref = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const { lang, setLanguage, strings } = useTranslation()
   const { density, toggle: toggleDensity } = useDensity()
   const dyslexia = useDyslexia()
   const setSaveModal = useGameStore((s) => s.setSaveModal)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
 
-  // Close on outside click.
+  // Close on outside click or Escape; Escape hands focus back to the gear.
   useEffect(() => {
     if (!open) {
       return
@@ -94,8 +66,20 @@ export function SettingsMenu(): JSX.Element {
       }
     }
 
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+
     document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
   const run = (action: () => void): void => {
@@ -106,6 +90,7 @@ export function SettingsMenu(): JSX.Element {
   return (
     <div ref={ref} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         className="icon-btn"
         aria-haspopup="menu"

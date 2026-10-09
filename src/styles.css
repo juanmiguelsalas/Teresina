@@ -57,6 +57,11 @@
     line-height: 1.7;
   }
 
+  /* Sized utilities (text-sm...) set their own line-height; match them. */
+  [data-dyslexia] .page :where(p, li, span, strong, label, button):not(.material-symbols-outlined) {
+    line-height: 1.7;
+  }
+
   [data-density='compact'] .card {
     @apply p-space-sm;
   }

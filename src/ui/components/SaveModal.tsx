@@ -3,13 +3,15 @@
  * previous saves, import/export archive files.
  */
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { DrawerVisibility, useGameStore } from '../../app/store.js'
 import { defaultStorageDriver } from '../../app/save/driver.js'
 import { exportSaveJson, importSaveJson } from '../../app/save/manager.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, Chip, ChipTone, Icon } from './kit.js'
+import { DialogDismiss } from '../useDialog.js'
+import { DialogShell } from './DialogShell.js'
 
 const MANUAL_SLOTS: Array<{ id: SaveSlotId; slotNum: number }> = [
   { id: 'slot_1', slotNum: 1 },
@@ -29,6 +31,7 @@ export function SaveModal(): JSX.Element | null {
 
   const [importError, setImportError] = useState<string | null>(null)
   const [, setRefreshKey] = useState<number>(0)
+  const titleId = useId()
 
   if (!isOpen) {
     return null
@@ -91,10 +94,15 @@ export function SaveModal(): JSX.Element | null {
   }
 
   return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && handleClose()}>
-      <div className="modal flex max-h-[90vh] flex-col" role="dialog" aria-modal="true">
+    <DialogShell
+      titleId={titleId}
+      onClose={handleClose}
+      dismiss={DialogDismiss.Allowed}
+      className="flex max-h-[90vh] flex-col"
+    >
+      <div className="flex flex-1 flex-col min-h-0">
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
-          <h2 className="flex items-center gap-space-sm text-xl font-bold">
+          <h2 id={titleId} className="flex items-center gap-space-sm text-xl font-bold">
             <Icon name="hard_drive" className="text-primary" />
             {strings.save.modalTitle}
           </h2>
@@ -109,7 +117,10 @@ export function SaveModal(): JSX.Element | null {
         </div>
 
         {importError && (
-          <div className="mb-space-sm rounded-lg bg-error-container p-space-sm text-sm text-on-error-container">
+          <div
+            role="alert"
+            className="mb-space-sm rounded-lg bg-error-container p-space-sm text-sm text-on-error-container"
+          >
             {importError}
           </div>
         )}
@@ -182,14 +193,14 @@ export function SaveModal(): JSX.Element | null {
                     </>
                   )}
 
-                  <label className="btn-secondary btn-sm cursor-pointer">
+                  <label className="btn-secondary btn-sm cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-container">
                     <Icon name="upload" className="text-[16px]" />
                     {strings.save.importBtn}
                     <input
                       type="file"
                       accept=".json"
                       onChange={(e) => handleImportFile(e, id)}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </label>
                 </div>
@@ -208,6 +219,6 @@ export function SaveModal(): JSX.Element | null {
           </Button>
         </div>
       </div>
-    </div>
+    </DialogShell>
   )
 }

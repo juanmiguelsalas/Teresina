@@ -112,4 +112,10 @@ describe('CSS cascade and accessibility (audit)', () => {
   ])('text %s on %s meets 4.5:1', (fg, bg) => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
   })
+
+  it('applies dyslexia line-height to sized text, not only the body', async () => {
+    const css = await compileCss()
+
+    expect(css).toMatch(/\[data-dyslexia\][^{]*:where\([^)]*\)[^{]*\{[^}]*line-height:\s*1\.7/)
+  })
 })

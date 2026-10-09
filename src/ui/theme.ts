@@ -25,6 +25,39 @@ export function writeSetting(key: string, value: string): void {
   }
 }
 
+/** Stored as '1'/'0', the format earlier versions wrote. */
+export enum DyslexiaChoice {
+  On = '1',
+  Off = '0',
+}
+export const DYSLEXIA_STORAGE_KEY = 'teresina-dyslexia'
+const DYSLEXIA_ATTRIBUTE = 'data-dyslexia'
+
+/**
+ * Reading-aid setting. Applied on <html> as [data-dyslexia]; the stylesheet
+ * adds spacing. Restored from storage on mount, like useDensity.
+ */
+export function useDyslexia(): { on: boolean; toggle: () => void } {
+  const [choice, setChoice] = useState<DyslexiaChoice>(() =>
+    readSetting(DYSLEXIA_STORAGE_KEY, [DyslexiaChoice.On, DyslexiaChoice.Off], DyslexiaChoice.Off),
+  )
+
+  useEffect(() => {
+    writeSetting(DYSLEXIA_STORAGE_KEY, choice)
+    if (choice === DyslexiaChoice.On) {
+      document.documentElement.setAttribute(DYSLEXIA_ATTRIBUTE, '')
+    } else {
+      document.documentElement.removeAttribute(DYSLEXIA_ATTRIBUTE)
+    }
+  }, [choice])
+
+  const toggle = useCallback(() => {
+    setChoice((c) => (c === DyslexiaChoice.On ? DyslexiaChoice.Off : DyslexiaChoice.On))
+  }, [])
+
+  return { on: choice === DyslexiaChoice.On, toggle }
+}
+
 /**
  * §12.4's density setting. Applied on <html> as [data-density], consumed by
  * the spacing tokens; the stylesheet's compact block does the rest.

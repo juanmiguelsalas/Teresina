@@ -16,9 +16,11 @@ export default defineConfig({
     // The art pipeline is pure Node (sharp, fs). The core is deliberately
     // DOM-free (§13.1), so nothing needs a browser environment yet.
     environment: 'node',
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: ['./tests/setup.ts', './tests/setup-dom.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     // UI tests (hooks, dialogs) need a DOM; everything else stays on node.
+    // jsdom only exposes localStorage on a real origin.
+    environmentOptions: { jsdom: { url: 'http://localhost' } },
     environmentMatchGlobs: [['tests/**/*.test.tsx', 'jsdom']],
   },
 })
