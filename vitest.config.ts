@@ -17,6 +17,8 @@ export default defineConfig({
     // DOM-free (§13.1), so nothing needs a browser environment yet.
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.{ts,tsx}'],
+    // UI tests (hooks, dialogs) need a DOM; everything else stays on node.
+    environmentMatchGlobs: [['tests/**/*.test.tsx', 'jsdom']],
   },
 })
