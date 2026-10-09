@@ -78,6 +78,12 @@ export interface TranslationDictionary {
     squero: string
     sailEditor: string
     prologue: string
+    logbook: string
+    settings: string
+    treasury: string
+    morale: string
+    fleet: string
+    noDebts: string
     lab: string
   }
   title: {

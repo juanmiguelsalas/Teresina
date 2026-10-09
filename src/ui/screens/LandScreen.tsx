@@ -1,18 +1,24 @@
 /**
  * Village land day screen (§4.3, §12.1).
  *
- * Navigator's shore journal: ashore locations for mending nets on the quay,
- * resting the family at home, or inspecting hull timbers at the squero shipyard.
+ * Ashore: rest the family at home, mend nets on the quay, inspect the squero.
  */
 
 import { useState } from 'react'
-import { Anchor, Hammer, Home, Sparkles } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
 
 export function LandScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -32,16 +38,11 @@ export function LandScreen(): JSX.Element {
     setLog((prev) => [...prev, strings.land.mendLog])
   }
 
-  const handleComplete = (): void => {
-    finishDay()
-  }
-
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
   return (
-    <div className="cockpit-grid">
-      <div className="cockpit-main">
-        {/* Harbor Landscape Backdrop */}
+    <div className="page-grid">
+      <div className="stack">
         <div className="canvas-viewport">
           <PixiStage
             boat={game.boat}
@@ -53,111 +54,81 @@ export function LandScreen(): JSX.Element {
           />
         </div>
 
-        {/* Shore Activities Notice Board */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <div className="flex flex-between flex-center margin-bottom-md border-bottom-line padding-bottom-xs">
+        <Card tone={CardTone.Raised}>
+          <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
-              <h2 className="margin-none font-serif">{strings.land.title}</h2>
-              <p className="hint margin-none font-serif text-xs">{strings.land.subtitle}</p>
+              <h1 className="text-2xl font-bold">{strings.land.title}</h1>
+              <p className="muted">{strings.land.subtitle}</p>
             </div>
-            <span className="chip-chronometer font-serif text-xs">
-              {strings.land.dayLabel}{' '}
-              <strong>
-                {seasonName} {game.date.day}
-              </strong>
-            </span>
+            <Chip tone={ChipTone.Neutral} icon="calendar_today">
+              {strings.land.dayLabel} {seasonName} {game.date.day}
+            </Chip>
           </div>
 
-          <div className="card-grid-3col">
-            {/* Home Hearth Card */}
-            <ParchmentCard variant={ParchmentVariant.Aged} className="card-lift-hover">
-              <h4 className="margin-none font-serif flex flex-center gap-xs">
-                <Home size={16} aria-hidden="true" />
+          <div className="grid-cards-3">
+            <div className="card stack gap-space-sm">
+              <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
+                <Icon name="home" className="text-primary" />
                 {strings.land.homeTitle}
-              </h4>
-              <p className="hint text-xs margin-top-xs font-cursive text-md">
-                {strings.land.homeDesc}
-              </p>
-              <BrassButton
-                variant={BrassButtonVariant.Primary}
-                size={BrassButtonSize.Small}
-                onClick={handleRest}
-                fullWidth
-                className="margin-top-sm"
-              >
+              </h3>
+              <p className="muted flex-1">{strings.land.homeDesc}</p>
+              <Button size={ButtonSize.Small} width={ButtonWidth.Block} onClick={handleRest}>
                 {strings.land.homeBtn}
-              </BrassButton>
-            </ParchmentCard>
+              </Button>
+            </div>
 
-            {/* Quay Net Mending Card */}
-            <ParchmentCard variant={ParchmentVariant.Aged} className="card-lift-hover">
-              <h4 className="margin-none font-serif flex flex-center gap-xs">
-                <Anchor size={16} aria-hidden="true" />
+            <div className="card stack gap-space-sm">
+              <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
+                <Icon name="anchor" className="text-primary" />
                 {strings.land.quayTitle}
-              </h4>
-              <p className="hint text-xs margin-top-xs font-cursive text-md">
-                {strings.land.quayDesc}
-              </p>
-              <BrassButton
-                variant={BrassButtonVariant.Primary}
-                size={BrassButtonSize.Small}
-                onClick={handleMend}
-                fullWidth
-                className="margin-top-sm"
-              >
+              </h3>
+              <p className="muted flex-1">{strings.land.quayDesc}</p>
+              <Button size={ButtonSize.Small} width={ButtonWidth.Block} onClick={handleMend}>
                 {strings.land.quayBtn}
-              </BrassButton>
-            </ParchmentCard>
+              </Button>
+            </div>
 
-            {/* Squero Shipyard Card */}
-            <ParchmentCard variant={ParchmentVariant.Aged} className="card-lift-hover">
-              <h4 className="margin-none font-serif flex flex-center gap-xs">
-                <Hammer size={16} aria-hidden="true" />
+            <div className="card stack gap-space-sm">
+              <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
+                <Icon name="construction" className="text-primary" />
                 {strings.land.squeroTitle}
-              </h4>
-              <p className="hint text-xs margin-top-xs font-cursive text-md">
-                {strings.land.squeroDesc}
-              </p>
-              <div className="margin-top-sm text-xs font-tabular">
+              </h3>
+              <p className="muted flex-1">{strings.land.squeroDesc}</p>
+              <p className="num text-xs">
                 {strings.land.hullLabel} {game.boat.condition.hull}% · {strings.land.gearLabel}{' '}
                 {game.boat.condition.gear}%
-              </div>
-            </ParchmentCard>
+              </p>
+            </div>
           </div>
-        </ParchmentCard>
+        </Card>
       </div>
 
-      <div className="cockpit-sidebar">
-        {/* Day's Activities Log & Conclusion */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <h3 className="font-serif margin-none">{strings.land.actionsLogTitle}</h3>
-            <WaxSealBadge label="LAND" color={WaxSealColor.Bronze} size={WaxSealSize.Small} />
-          </div>
+      <aside className="stack">
+        <Card tone={CardTone.Raised}>
+          <SectionLabel icon="checklist">{strings.land.actionsLogTitle}</SectionLabel>
 
           {log.length === 0 ? (
-            <p className="hint text-xs font-serif margin-bottom-md">{strings.land.noActivities}</p>
+            <p className="muted mb-space-md">{strings.land.noActivities}</p>
           ) : (
-            <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-bottom-md">
+            <div className="card-inset mb-space-md">
               {log.map((item, idx) => (
-                <div key={idx} className="text-xs font-cursive text-md margin-xs-y">
+                <p key={idx} className="log-row py-1 text-sm">
                   • {item}
-                </div>
+                </p>
               ))}
-            </ParchmentCard>
+            </div>
           )}
 
-          <BrassButton
-            variant={BrassButtonVariant.Primary}
-            size={BrassButtonSize.Large}
-            icon={<Sparkles size={18} aria-hidden="true" />}
-            onClick={handleComplete}
-            fullWidth
+          <Button
+            size={ButtonSize.Large}
+            width={ButtonWidth.Block}
+            icon="bedtime"
+            onClick={finishDay}
           >
             {strings.land.endDayBtn}
-          </BrassButton>
-        </ParchmentCard>
-      </div>
+          </Button>
+        </Card>
+      </aside>
     </div>
   )
 }

@@ -1,7 +1,29 @@
+/**
+ * Prologue — Murano 1948 (Stitch: "Prologo: Murano 1948").
+ *
+ * Launch survey of the Teresina and the hand-over to the 1952 campaign.
+ */
+
 import { AppTab, useGameStore } from '../../app/store.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
+
+const SPECS: Array<[string, string]> = [
+  ['Legname Chiglia', "Rovere dell'Alpago"],
+  ['Fasciame Superiore', 'Larice del Cadore'],
+  ['Pescaggio a Vuoto', '0.42 m (Fondo Piatto)'],
+  ['Superficie Velica', '58 m² (Vele al Terzo)'],
+  ['Stiva Pescato', '32 Casse Sarde'],
+]
 
 export function PrologueScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
@@ -13,146 +35,83 @@ export function PrologueScreen(): JSX.Element {
   }
 
   return (
-    <div className="desk-viewport flex-col padding-md">
-      {/* Top Banner Header */}
-      <section className="flex flex-between flex-center padding-bottom-sm border-bottom-line w-full">
-        <div className="flex flex-center gap-sm">
-          <WaxSealBadge label="1948" color={WaxSealColor.Vermilion} size={WaxSealSize.Medium} />
-          <div>
-            <span className="hint block text-xs font-serif uppercase">
-              PROLOGO STORICO • APRILE 1948
-            </span>
-            <h1 className="font-title text-xl margin-none text-ink">
-              Murano 1948: La Nascita del Bragozzo Teresina
-            </h1>
-          </div>
+    <div className="stack gap-space-lg">
+      <div className="row flex-wrap">
+        <div>
+          <p className="kicker">Prologo storico • Aprile 1948</p>
+          <h1 className="text-3xl font-bold">Murano 1948: La Nascita del Bragozzo Teresina</h1>
         </div>
+        <Button size={ButtonSize.Large} icon="arrow_forward" onClick={handleBeginCampaign}>
+          Prendi il comando (1952)
+        </Button>
+      </div>
 
-        <BrassButton
-          variant={BrassButtonVariant.Primary}
-          size={BrassButtonSize.Medium}
-          onClick={handleBeginCampaign}
-        >
-          PRENDI IL COMANDO (1952) →
-        </BrassButton>
-      </section>
+      <div className="page-grid">
+        <Card tone={CardTone.Raised} className="overflow-hidden p-0">
+          <figure className="plate m-0 h-96 rounded-none border-0">
+            <img
+              src="/assets/illustrations/squero_murano_1948.webp"
+              alt="Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948"
+              className="plate-img rounded-none"
+            />
+            <figcaption className="plate-caption">
+              Scheda scafo n. 14 • Canale degli Angeli (L.F.T 11.20 m)
+            </figcaption>
+          </figure>
 
-      {/* Main Narrative Stage */}
-      <div className="w-full max-w-6xl mx-auto padding-md-y flex flex-col gap-md">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-md items-stretch">
-          {/* Main Visual & Dialogue (8 cols) */}
-          <div className="lg:col-span-8 flex flex-col gap-sm">
-            <ParchmentCard
-              variant={ParchmentVariant.Standard}
-              className="overflow-hidden padding-none"
-            >
-              {/* Visual Viewport with Historical Engraving */}
-              <div className="canvas-viewport relative w-full h-[380px] overflow-hidden">
-                <img
-                  src="/assets/illustrations/squero_murano_1948.webp"
-                  alt="Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948"
-                  className="w-full h-full object-cover block"
-                  onError={(e) => {
-                    e.currentTarget.src =
-                      'https://lh3.googleusercontent.com/aida/AEtjO1XY5RXND0wbCIz2UFB43pGb9vqzD94gPKlazKEoB5gxp0zGY-jwBDkjoC07JqGW8Qu-cxSumjU79eNnXHNKZCPxgxXX7J88hOd5ML3GS_S7FYkvJTpw8h8Ob5RuD0M2xS9pXXD_-4iYJut6fyJdneAKgiSDI94acN3hqvzMHVNxfEgjSLSmzJWrq_Ra4C-AkiVgp6U_6cZB6I8Q8s0Rb76Kd8nK9siCAvDpOqCZ3lj51UmPBpESUtXZFuxb'
-                  }}
-                />
-                <div className="absolute top-2 left-2 chip-pouch font-serif text-xs">
-                  SCHEDA SCAFO NO. 14 • CANALE DEGLI ANGELI (L.F.T: 11.20 M)
-                </div>
-
-                <div className="absolute bottom-2 right-2 chip-captain font-serif text-xs">
-                  OCCHIO DI PRUA (APOTROPAICO)
-                </div>
-              </div>
-
-              {/* Dialogue Vignette */}
-              <div className="padding-md border-top-line flex gap-sm items-center">
-                <WaxSealBadge label="AZ" color={WaxSealColor.Gold} size={WaxSealSize.Large} />
-                <div>
-                  <div className="font-serif text-xs font-bold uppercase text-soft">
-                    Mastro Anzolo — Maestro d'Ascia a Murano
-                  </div>
-                  <p className="font-cursive text-md text-ink margin-top-xs margin-bottom-none leading-relaxed">
-                    «Questa barca ricorderà ogni colpo di mare e ogni mano che la governerà.
-                    Trattala con rispetto, Bepi: il rovere asciutto non perdona l'arroganza.»
-                  </p>
-                </div>
-              </div>
-            </ParchmentCard>
+          <div className="flex items-center gap-space-md p-space-lg">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-container font-grotesk font-bold text-on-primary">
+              AZ
+            </div>
+            <div>
+              <p className="section-label">Mastro Anzolo — Maestro d'Ascia a Murano</p>
+              <blockquote className="quote mt-space-xs">
+                «Questa barca ricorderà ogni colpo di mare e ogni mano che la governerà. Trattala
+                con rispetto, Bepi: il rovere asciutto non perdona l'arroganza.»
+              </blockquote>
+            </div>
           </div>
+        </Card>
 
-          {/* Tactical Sidebar: Technical Launch Inspection (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col justify-between">
-            <ParchmentCard
-              variant={ParchmentVariant.Aged}
-              className="flex-1 flex flex-col justify-between"
+        <aside className="stack">
+          <Card>
+            <SectionLabel icon="fact_check" aside={<Chip tone={ChipTone.Teal}>Conforme</Chip>}>
+              Perizia di varo
+            </SectionLabel>
+
+            <div>
+              {SPECS.map(([label, value]) => (
+                <div key={label} className="row-divided text-sm">
+                  <span className="text-on-surface-variant">{label}</span>
+                  <strong className="text-right">{value}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="card-inset mt-space-md">
+              <p className="section-label mb-space-xs flex items-center gap-space-xs">
+                <Icon name="stars" className="text-[16px] text-primary" />
+                Segno del costruttore
+              </p>
+              <p className="muted">
+                Sotto il madiere prodiero, Mastro Anzolo ha martellato una moneta da 10 Lire del
+                1947 raffigurante l'olivo e il pegaso. Segno propiziatorio di ritorno in porto.
+              </p>
+            </div>
+
+            <Button
+              className="mt-space-lg"
+              size={ButtonSize.Large}
+              width={ButtonWidth.Block}
+              onClick={handleBeginCampaign}
             >
-              <div className="space-y-sm">
-                <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs">
-                  <span className="font-serif text-xs uppercase font-bold text-soft">
-                    PERIZIA DI VARO
-                  </span>
-                  <WaxSealBadge
-                    label="CONFORME"
-                    color={WaxSealColor.Emerald}
-                    size={WaxSealSize.Small}
-                  />
-                </div>
-
-                {/* Technical Specs */}
-                <div className="space-y-xs font-serif text-xs">
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span className="text-soft">Legname Chiglia:</span>
-                    <strong>Rovere dell'Alpago</strong>
-                  </div>
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span className="text-soft">Fasciame Superiore:</span>
-                    <strong>Larice del Cadore</strong>
-                  </div>
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span className="text-soft">Pescaggio a Vuoto:</span>
-                    <strong>0.42 m (Fondo Piatto)</strong>
-                  </div>
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span className="text-soft">Superficie Velica:</span>
-                    <strong>58 m² (Vele al Terzo)</strong>
-                  </div>
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span className="text-soft">Stiva Pescato:</span>
-                    <strong>32 Casse Sarde</strong>
-                  </div>
-                </div>
-
-                {/* Apotropaic Symbolism */}
-                <ParchmentCard variant={ParchmentVariant.Dispatch} className="padding-xs">
-                  <span className="font-serif text-xs font-bold uppercase block margin-bottom-xs">
-                    SEGNO DEL COSTRUTTORE
-                  </span>
-                  <p className="font-serif text-xs text-soft margin-none leading-relaxed">
-                    Sotto il madiere prodiero, Mastro Anzolo ha martellato una moneta da 10 Lire del
-                    1947 raffigurante l'olivo e il pegaso. Segno propiziatorio di ritorno in porto.
-                  </p>
-                </ParchmentCard>
-              </div>
-
-              {/* Ready to Launch Action */}
-              <div className="margin-top-md padding-top-sm border-top-line">
-                <BrassButton
-                  variant={BrassButtonVariant.Primary}
-                  size={BrassButtonSize.Large}
-                  onClick={handleBeginCampaign}
-                  fullWidth
-                >
-                  ENTRA IN CAMPAGNA (1952)
-                </BrassButton>
-                <p className="text-center font-serif text-xs hint margin-top-xs margin-bottom-none">
-                  Inizia l'avventura generazionale della Teresina.
-                </p>
-              </div>
-            </ParchmentCard>
-          </div>
-        </div>
+              Entra in campagna (1952)
+            </Button>
+            <p className="muted mt-space-xs text-center">
+              Inizia l'avventura generazionale della Teresina.
+            </p>
+          </Card>
+        </aside>
       </div>
     </div>
   )

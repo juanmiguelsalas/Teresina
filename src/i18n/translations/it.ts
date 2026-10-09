@@ -76,6 +76,12 @@ export const it: TranslationDictionary = {
     sailEditor: 'Vele Familiari',
     prologue: 'Prologo 1948',
     lab: 'Simulatore Eras',
+    logbook: 'Diario e Ricordi',
+    settings: 'Impostazioni',
+    treasury: 'Tesoreria',
+    morale: 'Morale',
+    fleet: 'Flotta',
+    noDebts: 'Senza debiti',
   },
   title: {
     tagline: 'Cinque padroni. Cinquantacinque anni. Una barca che ricorda ciascuno di loro.',

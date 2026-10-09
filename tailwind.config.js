@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
-  content: ['./index.html', './styleguide.html', './src/**/*.{js,ts,jsx,tsx}'],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -20,6 +20,7 @@ export default {
         outline: '#75625c',
         'outline-variant': '#d4c4be',
         primary: '#7e2411',
+        ochre: '#c8902e',
         'primary-container': '#9e3b26',
         'on-primary': '#ffffff',
         'on-primary-container': '#ffdad3',
@@ -43,12 +44,18 @@ export default {
         'on-error': '#ffffff',
         'on-error-container': '#93000a',
         'on-surface-variant': '#493b37',
-        'nautical-brass': '#f59e0b',
-        'seafoam-teal': '#14b8a6',
-        'parchment-cream': '#ece4d4',
-        'hull-wood': '#6f4733',
-        'abyss-surface': '#070e1a',
-        'ocean-deep': '#0f172a',
+        'tertiary-fixed-dim': '#a6cbe6',
+        'on-primary-fixed': '#3a0900',
+        'inverse-surface': '#34302d',
+        'inverse-on-surface': '#f7efea',
+      },
+      boxShadow: {
+        nav: '0 2px 12px rgb(30 27 24 / 0.06)',
+        card: '0 2px 12px rgb(30 27 24 / 0.06)',
+        plate: '0 2px 12px rgb(30 27 24 / 0.08)',
+        button: '0 2px 6px rgb(126 36 17 / 0.25)',
+        hotspot: '0 2px 8px rgb(30 27 24 / 0.3)',
+        overlay: '0 12px 40px rgb(30 27 24 / 0.25)',
       },
       borderRadius: {
         DEFAULT: '0.375rem',
@@ -67,11 +74,7 @@ export default {
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", 'sans-serif'],
-        display: ["'Space Grotesk'", "'Libre Caslon Text'", 'sans-serif'],
-        heading: ["'Space Grotesk'", "'Libre Caslon Text'", 'sans-serif'],
         grotesk: ["'Space Grotesk'", 'sans-serif'],
-        caslon: ["'Libre Caslon Text'", 'serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
     },
   },

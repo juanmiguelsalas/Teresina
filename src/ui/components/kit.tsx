@@ -1,0 +1,181 @@
+/**
+ * Shared UI kit — thin React wrappers over the component classes in
+ * src/styles.css. Screens compose these; no screen sets its own colours.
+ */
+
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
+
+export enum ButtonVariant {
+  Primary = 'btn-primary',
+  Secondary = 'btn-secondary',
+  Tonal = 'btn-tonal',
+  Ghost = 'btn-ghost',
+  Danger = 'btn-danger',
+}
+
+export enum ButtonSize {
+  Small = 'btn-sm',
+  Medium = '',
+  Large = 'btn-lg',
+}
+
+export enum ButtonWidth {
+  Auto = '',
+  Block = 'btn-block',
+}
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  width?: ButtonWidth
+  icon?: string
+}
+
+export function Button({
+  variant = ButtonVariant.Primary,
+  size = ButtonSize.Medium,
+  width = ButtonWidth.Auto,
+  icon,
+  className = '',
+  children,
+  type = 'button',
+  ...rest
+}: ButtonProps): JSX.Element {
+  return (
+    <button type={type} className={`${variant} ${size} ${width} ${className}`.trim()} {...rest}>
+      {icon && <Icon name={icon} className="text-[16px]" />}
+      {children}
+    </button>
+  )
+}
+
+export function Icon({ name, className = '' }: { name: string; className?: string }): JSX.Element {
+  return (
+    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
+      {name}
+    </span>
+  )
+}
+
+export enum ChipTone {
+  Primary = 'chip-primary',
+  Solid = 'chip-solid',
+  Info = 'chip-info',
+  Teal = 'chip-teal',
+  Neutral = 'chip-neutral',
+  Error = 'chip-error',
+  Outline = 'chip-outline',
+}
+
+export function Chip({
+  tone = ChipTone.Neutral,
+  icon,
+  className = '',
+  children,
+}: {
+  tone?: ChipTone
+  icon?: string
+  className?: string
+  children: ReactNode
+}): JSX.Element {
+  return (
+    <span className={`${tone} ${className}`.trim()}>
+      {icon && <Icon name={icon} className="text-[14px]" />}
+      {children}
+    </span>
+  )
+}
+
+export enum MeterTone {
+  Primary = 'meter-fill',
+  Blue = 'meter-fill-blue',
+  Warn = 'meter-fill-warn',
+}
+
+/** Horizontal bar. `value` is a 0–100 percentage. */
+export function Meter({
+  value,
+  tone = MeterTone.Primary,
+  label,
+}: {
+  value: number
+  tone?: MeterTone
+  label?: string
+}): JSX.Element {
+  const pct = Math.max(0, Math.min(100, value))
+
+  return (
+    <div
+      className="meter"
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      aria-label={label}
+    >
+      <div className={tone} style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+/** Label + percentage line above a Meter. */
+export function MeterRow({
+  label,
+  value,
+  tone = MeterTone.Primary,
+}: {
+  label: string
+  value: number
+  tone?: MeterTone
+}): JSX.Element {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="row text-xs">
+        <span className="font-medium text-on-surface">{label}</span>
+        <span className="num font-bold text-on-surface">{Math.round(value)}%</span>
+      </div>
+      <Meter value={value} tone={tone} label={label} />
+    </div>
+  )
+}
+
+export enum CardTone {
+  Plain = 'card',
+  Raised = 'card-raised',
+  Inset = 'card-inset',
+  Dashed = 'card-dashed',
+}
+
+export function Card({
+  tone = CardTone.Plain,
+  className = '',
+  children,
+  ...rest
+}: { tone?: CardTone } & HTMLAttributes<HTMLElement>): JSX.Element {
+  return (
+    <section className={`${tone} ${className}`.trim()} {...rest}>
+      {children}
+    </section>
+  )
+}
+
+/** Uppercase small title used on side panels, with an optional icon. */
+export function SectionLabel({
+  icon,
+  children,
+  aside,
+}: {
+  icon?: string
+  children: ReactNode
+  aside?: ReactNode
+}): JSX.Element {
+  return (
+    <div className="row mb-space-sm">
+      <h3 className="section-label flex items-center gap-space-xs">
+        {icon && <Icon name={icon} className="text-[16px] text-primary" />}
+        {children}
+      </h3>
+      {aside}
+    </div>
+  )
+}

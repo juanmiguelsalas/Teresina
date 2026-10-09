@@ -76,6 +76,12 @@ export const es: TranslationDictionary = {
     sailEditor: 'Velas Familiares',
     prologue: 'Prólogo 1948',
     lab: 'Simulador de Eras',
+    logbook: 'Diario y Memorias',
+    settings: 'Ajustes',
+    treasury: 'Tesorería',
+    morale: 'Moral',
+    fleet: 'Flota',
+    noDebts: 'Sin deudas',
   },
   title: {
     tagline:

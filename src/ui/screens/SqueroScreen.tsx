@@ -1,16 +1,18 @@
 /**
- * The Squero & Boat - Era I: Vela Technical Blueprint Screen (§12.3).
+ * The Squero & Boat (§12.3).
  *
- * Implements the Stitch Cantiere Navale / Squero interface:
- * interactive naval blueprint of Bragozzo Teresina with diagnostic pins,
- * structural wear gauges, shipyard interventions, and authenticity meter.
+ *   TopNav tab "The Squero & Boat"
+ *     └─ sub-nav:  Boat | Sail Studio | Naval Lab
+ *          Boat        → blueprint / repairs / log (local tabs)
+ *          Sail Studio → SailEditorScreen   (AppTab.SailEditor)
+ *          Naval Lab   → NavalLabScreen     (AppTab.Lab)
  */
 
 import { useState } from 'react'
 import { AppTab, ShipPart, useGameStore } from '../../app/store.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { BrassButton, BrassButtonVariant, BrassButtonSize } from '../components/BrassButton.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import { Button, ButtonSize, ButtonVariant, Card, Chip, ChipTone, Icon } from '../components/kit.js'
+import { NavalLabScreen } from './NavalLabScreen.js'
+import { SailEditorScreen } from './SailEditorScreen.js'
 import { SqueroBlueprint } from './squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from './squero/SqueroDiagnostics.js'
 import { SqueroWorkshopLog } from './squero/SqueroWorkshopLog.js'
@@ -21,8 +23,33 @@ export enum SqueroTab {
   Log = 'log',
 }
 
+const BOAT_TABS: { id: SqueroTab; label: string; icon: string }[] = [
+  { id: SqueroTab.Blueprint, label: 'Piano Costruttivo', icon: 'architecture' },
+  { id: SqueroTab.Repairs, label: 'Diagnostica & Riparazioni', icon: 'build' },
+  { id: SqueroTab.Log, label: 'Registro Storico', icon: 'history_edu' },
+]
+
+const SUB_VIEWS: { tab: AppTab; label: string }[] = [
+  { tab: AppTab.Squero, label: 'Barca' },
+  { tab: AppTab.SailEditor, label: 'Araldica Vele' },
+  { tab: AppTab.Lab, label: 'Laboratorio Navale' },
+]
+
+const PART_TO_SHIP: Record<'hull' | 'sails' | 'rigging' | 'gear', ShipPart> = {
+  hull: ShipPart.Hull,
+  sails: ShipPart.Sails,
+  rigging: ShipPart.Rigging,
+  gear: ShipPart.Gear,
+}
+
+const DEFAULT_HULL = 92
+const DEFAULT_SAILS = 90
+const DEFAULT_RIGGING = 85
+const DEFAULT_GEAR = 88
+
 export function SqueroScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
+  const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const repairPart = useGameStore((s) => s.repairPart)
 
@@ -30,22 +57,13 @@ export function SqueroScreen(): JSX.Element {
   const [activePin, setActivePin] = useState<number | null>(null)
   const [selectedIntervention, setSelectedIntervention] = useState<string | null>(null)
 
-  const hullCond = game.boat.condition.hull ?? 92
-  const sailCond = game.boat.condition.sails ?? 90
-  const riggingCond = game.boat.condition.rigging ?? 85
-  const gearCond = game.boat.condition.gear ?? 88
+  const hullCond = game.boat.condition.hull ?? DEFAULT_HULL
+  const sailCond = game.boat.condition.sails ?? DEFAULT_SAILS
+  const riggingCond = game.boat.condition.rigging ?? DEFAULT_RIGGING
+  const gearCond = game.boat.condition.gear ?? DEFAULT_GEAR
 
-  const handleRepair = (part: 'hull' | 'sails' | 'rigging' | 'gear', costCoins: number): void => {
-    const shipPart =
-      part === 'hull'
-        ? ShipPart.Hull
-        : part === 'sails'
-          ? ShipPart.Sails
-          : part === 'rigging'
-            ? ShipPart.Rigging
-            : ShipPart.Gear
-
-    const success = repairPart(shipPart, costCoins)
+  const handleRepair = (part: keyof typeof PART_TO_SHIP, costCoins: number): void => {
+    const success = repairPart(PART_TO_SHIP[part], costCoins)
     if (!success) {
       setSelectedIntervention('Fondi insufficienti nel forziere per questa lavorazione.')
       return
@@ -59,113 +77,98 @@ export function SqueroScreen(): JSX.Element {
     setCurrentTab(SqueroTab.Repairs)
   }
 
+  const openSailEditor = (): void => {
+    setActiveTab(AppTab.SailEditor)
+  }
+
+  const openLab = (): void => {
+    setActiveTab(AppTab.Lab)
+  }
+
+  const returnHarbor = (): void => {
+    setActiveTab(AppTab.Harbor)
+  }
+
+  const subNav = (
+    <nav className="topnav-tabs w-fit" aria-label="Squero">
+      {SUB_VIEWS.map((v) => (
+        <button
+          key={v.tab}
+          type="button"
+          className="topnav-tab"
+          aria-current={activeTab === v.tab ? 'page' : undefined}
+          onClick={() => {
+            setActiveTab(v.tab)
+          }}
+        >
+          {v.label}
+        </button>
+      ))}
+    </nav>
+  )
+
+  const header = (
+    <div className="row flex-wrap">
+      <div>
+        <p className="kicker">Mastro Gigi • Maestro d&apos;Ascia (Squero di Bellaria)</p>
+        <h1 className="font-grotesk text-3xl font-bold">Bragozzo &quot;Teresina&quot;</h1>
+        <p className="muted">14 Tonnellate • 9.80 m f.t. • Murano 1948</p>
+      </div>
+      {subNav}
+    </div>
+  )
+
+  if (activeTab === AppTab.SailEditor) {
+    return (
+      <div className="stack">
+        {header}
+        <SailEditorScreen />
+      </div>
+    )
+  }
+
+  if (activeTab === AppTab.Lab) {
+    return (
+      <div className="stack">
+        {header}
+        <NavalLabScreen />
+      </div>
+    )
+  }
+
   return (
-    <div className="w-full flex-1 flex flex-col pt-20 pb-12 max-w-7xl mx-auto px-4 sm:px-6">
-      {/* 1. Mastro Gigi Workshop Quote Banner */}
-      <ParchmentCard
-        variant={ParchmentVariant.Aged}
-        className="w-full p-4 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded bg-[var(--parchment)] text-amber-950 border border-[var(--ink-faded)]/30 flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-[22px]">carpenter</span>
-          </div>
-          <div className="flex flex-col">
-            <div className="flex flex-wrap items-center gap-2 font-serif text-[11px] uppercase tracking-wider text-amber-950 font-bold">
-              <span>MASTRO GIGI • MAESTRO D'ASCIA (SQUERO DI BELLARIA)</span>
-              <span>•</span>
-              <span className="text-[var(--ink-faded)] font-medium">REGISTRO N. 104</span>
-            </div>
-            <p className="font-serif text-xs text-[var(--ink-dark)] leading-relaxed mt-0.5">
-              "Il rovere di Murano tiene bene, Bepi. Ma quelle costole dopo il fortunale di Cervia
-              chiedono pece fresca prima che il gelo spacchi i comenti."
-            </p>
-          </div>
+    <div className="stack">
+      {header}
+
+      <Card className="row flex-wrap">
+        <div className="flex items-center gap-space-sm">
+          <Icon name="carpenter" className="text-[28px] text-primary" />
+          <p className="quote">
+            &quot;Il rovere di Murano tiene bene, Bepi. Ma quelle costole dopo il fortunale di
+            Cervia chiedono pece fresca prima che il gelo spacchi i comenti.&quot;
+          </p>
         </div>
+        <Chip tone={ChipTone.Info} icon="ac_unit">
+          Stagione fredda: 3 turni
+        </Chip>
+      </Card>
 
-        <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--parchment)] rounded text-[var(--ink-dark)] font-serif text-xs font-bold border border-[var(--ink-faded)]/30">
-            <span className="material-symbols-outlined text-[15px] text-cyan-800">ac_unit</span>
-            <span>
-              Stagione fredda: <strong>3 turni</strong>
-            </span>
-          </div>
-
-          <BrassButton
-            variant={BrassButtonVariant.Primary}
-            size={BrassButtonSize.Small}
-            icon={<span className="material-symbols-outlined text-[15px]">palette</span>}
+      <div className="flex flex-wrap gap-space-sm">
+        {BOAT_TABS.map((t) => (
+          <Button
+            key={t.id}
+            size={ButtonSize.Small}
+            variant={currentTab === t.id ? ButtonVariant.Primary : ButtonVariant.Secondary}
+            icon={t.icon}
             onClick={() => {
-              setActiveTab(AppTab.SailEditor)
+              setCurrentTab(t.id)
             }}
           >
-            Editor Vele
-          </BrassButton>
-        </div>
-      </ParchmentCard>
-
-      {/* 2. Squero Screen Header & Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-2 border-b border-[var(--ink-faded)]/30">
-        <div className="flex items-center gap-3">
-          <WaxSealBadge size={WaxSealSize.Small} color={WaxSealColor.Vermilion} />
-          <h1 className="font-serif text-lg text-[var(--ink-dark)] font-bold tracking-tight">
-            Bragozzo Tradizionale Chioggiotto "Teresina"
-          </h1>
-          <span className="text-xs font-serif text-[var(--ink-faded)]">
-            (14 Tonnellate • 9.80 m f.t. • Murano 1948)
-          </span>
-        </div>
-
-        {/* Tab Selector */}
-        <div className="flex items-center gap-2">
-          <BrassButton
-            variant={
-              currentTab === SqueroTab.Blueprint
-                ? BrassButtonVariant.Primary
-                : BrassButtonVariant.Secondary
-            }
-            size={BrassButtonSize.Small}
-            icon={<span className="material-symbols-outlined text-[15px]">architecture</span>}
-            onClick={() => {
-              setCurrentTab(SqueroTab.Blueprint)
-            }}
-          >
-            Piano Costruttivo
-          </BrassButton>
-
-          <BrassButton
-            variant={
-              currentTab === SqueroTab.Repairs
-                ? BrassButtonVariant.Primary
-                : BrassButtonVariant.Secondary
-            }
-            size={BrassButtonSize.Small}
-            icon={<span className="material-symbols-outlined text-[15px]">build</span>}
-            onClick={() => {
-              setCurrentTab(SqueroTab.Repairs)
-            }}
-          >
-            Diagnostica & Riparazioni
-          </BrassButton>
-
-          <BrassButton
-            variant={
-              currentTab === SqueroTab.Log
-                ? BrassButtonVariant.Primary
-                : BrassButtonVariant.Secondary
-            }
-            size={BrassButtonSize.Small}
-            icon={<span className="material-symbols-outlined text-[15px]">history_edu</span>}
-            onClick={() => {
-              setCurrentTab(SqueroTab.Log)
-            }}
-          >
-            Registro Storico
-          </BrassButton>
-        </div>
+            {t.label}
+          </Button>
+        ))}
       </div>
 
-      {/* 3. Tab Content View */}
       {currentTab === SqueroTab.Blueprint && (
         <SqueroBlueprint
           activePin={activePin}
@@ -178,50 +181,31 @@ export function SqueroScreen(): JSX.Element {
       )}
 
       {currentTab === SqueroTab.Repairs && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7">
-            <SqueroDiagnostics
-              activePin={activePin}
-              hullCond={hullCond}
-              sailCond={sailCond}
-              riggingCond={riggingCond}
-              onRepair={handleRepair}
-              onOpenSailEditor={() => {
-                setActiveTab(AppTab.SailEditor)
-              }}
-            />
-          </div>
-
-          <div className="lg:col-span-5">
-            <SqueroWorkshopLog
-              selectedIntervention={selectedIntervention}
-              onOpenSailEditor={() => {
-                setActiveTab(AppTab.SailEditor)
-              }}
-              onOpenNavalLab={() => {
-                setActiveTab(AppTab.Lab)
-              }}
-              onReturnHarbor={() => {
-                setActiveTab(AppTab.Harbor)
-              }}
-            />
-          </div>
+        <div className="page-grid">
+          <SqueroDiagnostics
+            activePin={activePin}
+            hullCond={hullCond}
+            sailCond={sailCond}
+            riggingCond={riggingCond}
+            onRepair={handleRepair}
+            onOpenSailEditor={openSailEditor}
+          />
+          <SqueroWorkshopLog
+            selectedIntervention={selectedIntervention}
+            onOpenSailEditor={openSailEditor}
+            onOpenNavalLab={openLab}
+            onReturnHarbor={returnHarbor}
+          />
         </div>
       )}
 
       {currentTab === SqueroTab.Log && (
-        <div className="max-w-3xl mx-auto w-full">
+        <div className="mx-auto w-full max-w-3xl">
           <SqueroWorkshopLog
             selectedIntervention={selectedIntervention}
-            onOpenSailEditor={() => {
-              setActiveTab(AppTab.SailEditor)
-            }}
-            onOpenNavalLab={() => {
-              setActiveTab(AppTab.Lab)
-            }}
-            onReturnHarbor={() => {
-              setActiveTab(AppTab.Harbor)
-            }}
+            onOpenSailEditor={openSailEditor}
+            onOpenNavalLab={openLab}
+            onReturnHarbor={returnHarbor}
           />
         </div>
       )}

@@ -73,6 +73,12 @@ export const en: TranslationDictionary = {
     sailEditor: 'Sail Studio',
     prologue: 'Prologue 1948',
     lab: 'Era Simulator',
+    logbook: 'Logbook & Memories',
+    settings: 'Settings',
+    treasury: 'Treasury',
+    morale: 'Morale',
+    fleet: 'Fleet',
+    noDebts: 'No debts',
   },
   title: {
     tagline: 'Five owners. Fifty-five years. One boat that remembers all of them.',

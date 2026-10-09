@@ -1,19 +1,26 @@
 /**
  * Sortie preparation screen (§4.1, §12.1).
  *
- * Navigator's outfitting desk: baize-lined tackle box for zone assignment,
- * voyage time budget calculator, provisions ledger, and cast-off throttle.
+ * Zone assignment, voyage time budget, provisions and cast-off.
  */
 
 import { useState } from 'react'
-import { AlertTriangle, ArrowLeft, Navigation } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
 import { useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonVariant,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 import { ZONES } from '../../core/sea/catch.js'
@@ -79,87 +86,60 @@ export function SortiePrepScreen(): JSX.Element {
   }
 
   return (
-    <div className="cockpit-grid">
-      <div className="cockpit-main">
-        {/* Visual Outfitting Stage */}
-        <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="dawn"
-            windStrength={1}
-          />
+    <div className="page-grid">
+      <div className="stack">
+        <div className="row">
+          <div>
+            <p className="kicker">{strings.prep.step1Title}</p>
+            <h1 className="text-3xl font-bold">{strings.prep.title}</h1>
+            <p className="muted">{strings.prep.subtitle}</p>
+          </div>
+          <Button
+            variant={ButtonVariant.Secondary}
+            size={ButtonSize.Small}
+            icon="arrow_back"
+            onClick={handleBack}
+          >
+            {strings.prep.backToDawn}
+          </Button>
         </div>
 
-        {/* Baize-Lined Tackle Box for Zone Navigation */}
-        <ParchmentCard variant={ParchmentVariant.Tackle}>
-          <div className="flex flex-between flex-center margin-bottom-md">
-            <div>
-              <h2 className="margin-none font-serif">{strings.prep.title}</h2>
-              <p className="hint margin-none font-serif text-xs">{strings.prep.subtitle}</p>
-            </div>
-            <BrassButton
-              variant={BrassButtonVariant.Secondary}
-              size={BrassButtonSize.Small}
-              icon={<ArrowLeft size={14} aria-hidden="true" />}
-              onClick={handleBack}
-            >
-              {strings.prep.backToDawn}
-            </BrassButton>
-          </div>
+        <div className="grid-cards-3">
+          {ZONES_CONFIG.map((zone) => {
+            const isSelected = zone.id === selectedZone
+            const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
+            const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
 
-          <h3 className="margin-bottom-xs font-serif">{strings.prep.step1Title}</h3>
+            return (
+              <button
+                key={zone.id}
+                type="button"
+                className="card-interactive"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedZone(zone.id)}
+              >
+                <div className="row">
+                  <strong className="font-grotesk text-lg">{localizedZone?.name ?? zone.id}</strong>
+                  <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
+                    {zone.distance} {unitLabel}
+                  </Chip>
+                </div>
+                <p className="muted mt-space-sm">{localizedZone?.desc ?? ''}</p>
+                <p className="mt-space-xs text-xs text-outline">{localizedZone?.richness ?? ''}</p>
+                <p className="num mt-space-sm text-xs">
+                  {strings.prep.travelCost}{' '}
+                  <strong>
+                    {worstCaseRoundTripBlocks(zone.id)} {strings.common.blocks}
+                  </strong>
+                </p>
+              </button>
+            )
+          })}
+        </div>
 
-          <div className="card-grid-3col margin-top-sm">
-            {ZONES_CONFIG.map((zone) => {
-              const isSelected = zone.id === selectedZone
-              const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
-              const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
-
-              return (
-                <ParchmentCard
-                  key={zone.id}
-                  variant={isSelected ? ParchmentVariant.Standard : ParchmentVariant.Aged}
-                  interactive
-                  selected={isSelected}
-                  onClick={() => setSelectedZone(zone.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      setSelectedZone(zone.id)
-                    }
-                  }}
-                  className="card-lift-hover"
-                >
-                  <div className="flex flex-between flex-center">
-                    <strong className="font-serif">{localizedZone?.name ?? zone.id}</strong>
-                    <span className="chip-pouch font-tabular">
-                      {zone.distance} {unitLabel}
-                    </span>
-                  </div>
-                  <p className="text-xs margin-top-xs font-cursive text-md">
-                    {localizedZone?.desc ?? ''}
-                  </p>
-                  <p className="text-2xs text-soft margin-top-xs">
-                    {localizedZone?.richness ?? ''}
-                  </p>
-                  <div className="margin-top-sm text-xs font-tabular">
-                    {strings.prep.travelCost}{' '}
-                    <strong>
-                      {worstCaseRoundTripBlocks(zone.id)} {strings.common.blocks}
-                    </strong>
-                  </div>
-                </ParchmentCard>
-              )
-            })}
-          </div>
-        </ParchmentCard>
-
-        {/* Pinned Voyage Budget Checklist */}
-        <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-top-sm">
-          <h4 className="margin-none margin-bottom-xs font-serif">{strings.prep.timelineTitle}</h4>
-          <p className="margin-none text-sm font-serif">
+        <Card tone={CardTone.Inset}>
+          <SectionLabel icon="schedule">{strings.prep.timelineTitle}</SectionLabel>
+          <p>
             {strings.prep.dayLength}{' '}
             <strong>
               {BLOCKS_PER_DAY} {strings.common.blocks} (04:00 – 20:00)
@@ -172,74 +152,75 @@ export function SortiePrepScreen(): JSX.Element {
             .
           </p>
           {currentZone.distance >= 3 && (
-            <p className="warning-banner font-serif">
-              <AlertTriangle size={15} aria-hidden="true" />
+            <p className="mt-space-sm flex items-center gap-space-xs rounded-lg bg-error-container p-space-sm text-sm text-on-error-container">
+              <Icon name="warning" className="text-[18px]" />
               {strings.prep.largoWarning}
             </p>
           )}
-        </ParchmentCard>
+        </Card>
       </div>
 
-      <div className="cockpit-sidebar">
-        {/* Outfitting Provisions & Crew Ledger */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <h3 className="font-serif margin-none">{strings.prep.step2Title}</h3>
-            <WaxSealBadge label="PREP" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
-          </div>
+      <aside className="stack">
+        <div className="canvas-viewport">
+          <PixiStage
+            boat={game.boat}
+            sails={game.sail}
+            scars={game.scars}
+            era={game.era}
+            sceneType="dawn"
+            windStrength={1}
+          />
+        </div>
 
-          <div className="action-stack">
-            <label className="checkbox-label font-serif">
+        <Card tone={CardTone.Raised}>
+          <SectionLabel icon="inventory_2">{strings.prep.step2Title}</SectionLabel>
+
+          <div className="stack">
+            <label className="card-inset flex cursor-pointer items-center gap-space-sm">
               <input
                 type="checkbox"
+                className="h-4 w-4 accent-primary"
                 checked={paired}
                 onChange={(e) => setPaired(e.target.checked)}
               />
-              <span>
-                <strong>{strings.prep.pairFishingTitle}</strong>
-              </span>
+              <strong>{strings.prep.pairFishingTitle}</strong>
             </label>
 
-            <div>
-              <span className="form-label font-serif margin-bottom-xs">
-                {strings.prep.provisionsTitle}
-              </span>
-              <div className="action-stack gap-xs">
-                <label className="radio-label font-serif">
-                  <input
-                    type="radio"
-                    name="provisions"
-                    checked={provisions === 'standard'}
-                    onChange={() => setProvisions('standard')}
-                  />{' '}
-                  {strings.prep.provisionsStandard}
-                </label>
-                <label className="radio-label font-serif">
-                  <input
-                    type="radio"
-                    name="provisions"
-                    checked={provisions === 'short'}
-                    onChange={() => setProvisions('short')}
-                  />{' '}
-                  {strings.prep.provisionsShort}
-                </label>
-              </div>
-            </div>
+            <fieldset className="stack gap-space-xs border-0 p-0">
+              <legend className="field-label">{strings.prep.provisionsTitle}</legend>
+              <label className="flex cursor-pointer items-center gap-space-sm text-sm">
+                <input
+                  type="radio"
+                  name="provisions"
+                  className="accent-primary"
+                  checked={provisions === 'standard'}
+                  onChange={() => setProvisions('standard')}
+                />
+                {strings.prep.provisionsStandard}
+              </label>
+              <label className="flex cursor-pointer items-center gap-space-sm text-sm">
+                <input
+                  type="radio"
+                  name="provisions"
+                  className="accent-primary"
+                  checked={provisions === 'short'}
+                  onChange={() => setProvisions('short')}
+                />
+                {strings.prep.provisionsShort}
+              </label>
+            </fieldset>
 
-            <div className="divider-top">
-              <BrassButton
-                variant={BrassButtonVariant.Primary}
-                size={BrassButtonSize.Large}
-                icon={<Navigation size={18} aria-hidden="true" />}
-                onClick={handleCastOff}
-                fullWidth
-              >
-                {strings.prep.castOff}
-              </BrassButton>
-            </div>
+            <Button
+              size={ButtonSize.Large}
+              width={ButtonWidth.Block}
+              icon="navigation"
+              onClick={handleCastOff}
+            >
+              {strings.prep.castOff}
+            </Button>
           </div>
-        </ParchmentCard>
-      </div>
+        </Card>
+      </aside>
     </div>
   )
 }

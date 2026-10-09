@@ -1,8 +1,28 @@
+/**
+ * Season settlement (Stitch: "Season Settlement & Interlude").
+ *
+ * Quarterly ledger, deductions, and the interlude narrative.
+ */
+
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
+
+const PLACEHOLDER_NET = 14.2
+const PLACEHOLDER_GROSS = 68.0
+const PLACEHOLDER_HOUSEHOLD = 30.0
+const PLACEHOLDER_NOTES = 24.0
+const QUAY_SALES = 18.0
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -14,10 +34,12 @@ export function SettlementScreen(): JSX.Element {
   const { season, year } = game.date
   const seasonName = strings.common.seasons[season] ?? season
 
-  const netIncome = report ? report.net : 14.2
-  const grossRevenue = report ? report.net + report.livingPaid + report.notesPaid : 68.0
-  const householdExp = report ? report.livingPaid : 30.0
-  const cambialiPaid = report ? report.notesPaid : 24.0
+  const netIncome = report ? report.net : PLACEHOLDER_NET
+  const grossRevenue = report
+    ? report.net + report.livingPaid + report.notesPaid
+    : PLACEHOLDER_GROSS
+  const householdExp = report ? report.livingPaid : PLACEHOLDER_HOUSEHOLD
+  const cambialiPaid = report ? report.notesPaid : PLACEHOLDER_NOTES
 
   const handleAdvanceSeason = (): void => {
     finishSettlement()
@@ -25,153 +47,106 @@ export function SettlementScreen(): JSX.Element {
   }
 
   return (
-    <div className="desk-viewport flex-col padding-md">
-      {/* Top Banner: Seasonal Closure */}
-      <section className="flex flex-between flex-center padding-bottom-sm border-bottom-line w-full flex-wrap gap-sm">
-        <div className="flex flex-col">
-          <div className="flex flex-center gap-xs">
-            <span className="hint text-xs font-serif uppercase">
-              REG. NAUTICO ADRIATICO SETTENTRIONALE // CHIUSURA STAGIONALE
-            </span>
-            <span className="text-soft">•</span>
-            <span className="font-serif text-xs font-bold text-ink">CANAL LOMBARDO • BELLARIA</span>
-          </div>
-          <h1 className="font-title text-xl margin-none text-ink uppercase">
+    <div className="stack gap-space-lg">
+      <div className="row flex-wrap">
+        <div>
+          <p className="kicker">Reg. Nautico Adriatico Settentrionale // Chiusura stagionale</p>
+          <h1 className="text-3xl font-bold">
             Bilancio di Chiusura Stagionale • {seasonName} {year}
           </h1>
-          <p className="hint text-xs font-serif margin-none margin-top-xs">
+          <p className="muted mt-space-xs">
             Rammendo delle reti di canapa, saldo delle cambiali e calafatura dello scafo prima delle
             bise invernali.
           </p>
         </div>
+        <Chip tone={ChipTone.Teal} icon="account_balance_wallet">
+          Esito Trimestre: +{netIncome.toFixed(1)} Monete
+        </Chip>
+      </div>
 
-        <div className="chip-pouch font-tabular text-sm">
-          <span className="material-symbols-outlined text-[18px]">account_balance_wallet</span>
-          <span>
-            Esito Trimestre: <strong>+{netIncome.toFixed(1)} Monete</strong>
-          </span>
-          <WaxSealBadge label="SALDO" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
-        </div>
-      </section>
+      <div className="grid gap-space-lg xl:grid-cols-[5fr_7fr]">
+        <Card tone={CardTone.Raised} className="stack">
+          <SectionLabel icon="menu_book">Estratto Contabile Trimestrale</SectionLabel>
 
-      {/* Main Container Grid */}
-      <div className="w-full max-w-6xl mx-auto padding-md-y flex flex-col gap-md">
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-md items-start">
-          {/* Left Panel: Financial Ledger (5 cols) */}
-          <div className="xl:col-span-5 flex flex-col gap-sm">
-            <ParchmentCard variant={ParchmentVariant.Standard} className="flex flex-col gap-sm">
-              <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs">
+          <div className="card-inset">
+            <div className="row section-label mb-space-sm">
+              <span>Voce Entrata Pescato</span>
+              <span>Provento Lordo</span>
+            </div>
+            <div className="row-divided text-sm">
+              <span>Pescheria &amp; Aste del Porto</span>
+              <strong className="num">+{grossRevenue.toFixed(1)} M</strong>
+            </div>
+            <div className="row-divided text-sm">
+              <span>Vendita al Molo &amp; Cestaiole</span>
+              <strong className="num">+{QUAY_SALES.toFixed(1)} M</strong>
+            </div>
+          </div>
+
+          <div>
+            <p className="section-label mb-space-sm">Deduzioni &amp; Oneri Vincolati</p>
+            <div className="card">
+              <div className="row-divided">
                 <div>
-                  <span className="hint text-xs font-serif uppercase block">
-                    LIBRO DEI CONTI // CAPITOLO III
-                  </span>
-                  <h2 className="font-serif text-sm font-bold margin-none uppercase">
-                    Estratto Contabile Trimestrale
-                  </h2>
+                  <p className="font-bold">Casa &amp; Focolare Famiglia</p>
+                  <p className="muted">Legna da faggio, farina, farmacia</p>
                 </div>
-                <WaxSealBadge label="DOC" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
+                <strong className="num text-error">-{householdExp.toFixed(1)} M</strong>
               </div>
-
-              {/* Revenue */}
-              <ParchmentCard variant={ParchmentVariant.Aged} className="space-y-xs padding-xs">
-                <div className="flex flex-between font-serif text-xs text-soft font-bold uppercase">
-                  <span>Voce Entrata Pescato</span>
-                  <span>Provento Lordo</span>
+              <div className="row-divided">
+                <div>
+                  <p className="font-bold">Cambiale Chiglia Teresina</p>
+                  <p className="muted">Creditore: Mastro Anzolo di Murano</p>
                 </div>
-                <div className="space-y-xs font-serif text-xs">
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span>Pescheria & Aste del Porto</span>
-                    <strong className="font-tabular text-ink">+{grossRevenue.toFixed(1)} M</strong>
-                  </div>
-                  <div className="flex flex-between padding-xs border-line rounded-sm">
-                    <span>Vendita al Molo & Cestaiole</span>
-                    <strong className="font-tabular text-ink">+18.0 M</strong>
-                  </div>
-                </div>
-              </ParchmentCard>
-
-              {/* Deductions and Expenses */}
-              <div className="space-y-xs">
-                <span className="hint text-xs font-serif uppercase font-bold block">
-                  Deduzioni & Oneri Vincolati
-                </span>
-                <ParchmentCard
-                  variant={ParchmentVariant.Dispatch}
-                  className="space-y-xs padding-xs font-serif text-xs"
-                >
-                  <div className="flex flex-between items-center padding-xs border-bottom-line">
-                    <div>
-                      <span className="font-bold block">Casa & Focolare Famiglia</span>
-                      <span className="hint text-xs">Legna da faggio, farina, farmacia</span>
-                    </div>
-                    <strong className="font-tabular text-warn">-{householdExp.toFixed(1)} M</strong>
-                  </div>
-
-                  <div className="flex flex-between items-center padding-xs">
-                    <div>
-                      <span className="font-bold block">Cambiale Chiglia Teresina</span>
-                      <span className="hint text-xs">Creditore: Mastro Anzolo di Murano</span>
-                    </div>
-                    <strong className="font-tabular text-warn">-{cambialiPaid.toFixed(1)} M</strong>
-                  </div>
-                </ParchmentCard>
+                <strong className="num text-error">-{cambialiPaid.toFixed(1)} M</strong>
               </div>
-
-              {/* Final Balance */}
-              <div className="chip-pouch font-tabular flex flex-between flex-center text-xs">
-                <span className="uppercase font-bold">Riserva Liquida Disponibile:</span>
-                <span className="font-bold text-ink text-sm">{game.cash} Monete</span>
-              </div>
-            </ParchmentCard>
+            </div>
           </div>
 
-          {/* Right Panel: Net Mending Illustration & Interlude Narrative (7 cols) */}
-          <div className="xl:col-span-7 flex flex-col gap-sm">
-            <ParchmentCard
-              variant={ParchmentVariant.Standard}
-              className="overflow-hidden padding-none flex flex-col"
-            >
-              {/* Illustration Viewport */}
-              <div className="canvas-viewport relative w-full h-[300px] overflow-hidden">
-                <img
-                  src="/assets/illustrations/mending_nets_1952.webp"
-                  alt="Rammendo Reti lungo il Canal Lombardo"
-                  className="w-full h-full object-cover block"
-                  onError={(e) => {
-                    e.currentTarget.src =
-                      'https://lh3.googleusercontent.com/aida/AEtjO1Xkx817n_JcmMaK4f3qi4nyVgWm7_1rf7QHVmSwr2bXAh4M4kXR3vopSIKFfx84By1lg8Wnml_eikpcOcOzAjU7GvrkN0JDMvRp9bQ0OrIkOqpX-iyvuE9afpw-fUz5FrwE5Fd38Nl84Y8tJpxTk4gBA_7ZP0e6_XkrD2JOyUleTdX45xK4P1hG5Pu38O1sny8otd9zyDNrrbQg91vzUl6MapeUMUyMYLNBAu3KmjPMxBEDBuShP3d8Sm-g'
-                  }}
-                />
-                <div className="absolute bottom-2 left-2 chip-pouch font-serif text-xs">
-                  Canal Lombardo • Rammendo e asciugatura delle grandi reti di canapa
-                </div>
-              </div>
-
-              {/* Interlude Narrative */}
-              <div className="padding-md space-y-xs font-serif text-xs text-soft leading-relaxed border-top-line">
-                <h3 className="font-title text-sm margin-none text-ink">L'Interludio d'Autunno</h3>
-                <p className="margin-none">
-                  Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli
-                  ispezionano ogni maglia di canapa, stendendo pece e sugheri nuovi lungo la
-                  banchina di pietra.
-                </p>
-                <p className="font-cursive text-md text-ink margin-top-xs margin-bottom-none">
-                  «Il mare dell'Adriatico concede le sue ricchezze solo a chi sa custodire la barca
-                  nel silenzio dell'inverno.»
-                </p>
-              </div>
-            </ParchmentCard>
-
-            {/* Advance Button */}
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Large}
-              onClick={handleAdvanceSeason}
-              fullWidth
-            >
-              CONCLUDI IL TRIMESTRE & AVANZA ALLA PROSSIMA STAGIONE →
-            </BrassButton>
+          <div className="row rounded-lg bg-surface-container p-space-md">
+            <span className="section-label">Riserva Liquida Disponibile</span>
+            <span className="num text-lg font-bold">{game.cash} Monete</span>
           </div>
+        </Card>
+
+        <div className="stack">
+          <Card tone={CardTone.Raised} className="overflow-hidden p-0">
+            <figure className="plate m-0 h-72 rounded-none border-0">
+              <img
+                src="/assets/illustrations/mending_nets_1952.webp"
+                alt="Rammendo Reti lungo il Canal Lombardo"
+                className="plate-img rounded-none"
+              />
+              <figcaption className="plate-caption">
+                Canal Lombardo • Rammendo e asciugatura delle grandi reti di canapa
+              </figcaption>
+            </figure>
+
+            <div className="stack gap-space-sm p-space-lg">
+              <h2 className="flex items-center gap-space-xs text-xl font-bold">
+                <Icon name="ac_unit" className="text-tertiary" />
+                L'Interludio d'Autunno
+              </h2>
+              <p className="lead">
+                Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli
+                ispezionano ogni maglia di canapa, stendendo pece e sugheri nuovi lungo la banchina
+                di pietra.
+              </p>
+              <blockquote className="quote m-0">
+                «Il mare dell'Adriatico concede le sue ricchezze solo a chi sa custodire la barca
+                nel silenzio dell'inverno.»
+              </blockquote>
+            </div>
+          </Card>
+
+          <Button
+            size={ButtonSize.Large}
+            width={ButtonWidth.Block}
+            icon="arrow_forward"
+            onClick={handleAdvanceSeason}
+          >
+            CONCLUDI IL TRIMESTRE &amp; AVANZA ALLA PROSSIMA STAGIONE
+          </Button>
         </div>
       </div>
     </div>

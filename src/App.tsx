@@ -1,66 +1,56 @@
 /**
- * Teresina Main Application Shell & Screen Router.
+ * Teresina main application shell and screen router.
  *
- * Provides unified Modern Maritime routing across:
- * - Title Screen (Lineage selector, new game)
- * - Prologue Screen (Murano 1948)
- * - The Squero & Boat (Shipyard, boat ribs, repairs)
- * - Harbor & Land (Borgo e Canale)
- * - Sail Heraldry Editor (Vele al Terzo)
- * - Naval Lab (Era comparator & weather simulator)
- * - Game Desk (Dawn, Prep, Sea Table, Market, Night, Settlement).
+ * One layout for every screen:
+ *
+ *   ┌──────────── TopNav (shared) ────────────┐
+ *   │ <main> active screen                    │
+ *   └──────────── AppFooter ──────────────────┘
  */
 
 import { AppTab, useGameStore } from './app/store.js'
-import { HeaderBar } from './ui/components/HeaderBar.js'
-import { LogbookDrawer } from './ui/components/LogbookDrawer.js'
-import { SaveModal } from './ui/components/SaveModal.js'
+import { AppFooter } from './ui/components/AppFooter.js'
 import { GameShell } from './ui/components/GameShell.js'
-import { TitleScreen } from './ui/screens/TitleScreen.js'
-import { PrologueScreen } from './ui/screens/PrologueScreen.js'
-import { SqueroScreen } from './ui/screens/SqueroScreen.js'
+import { SaveModal } from './ui/components/SaveModal.js'
+import { TopNav } from './ui/components/TopNav.js'
 import { HarborScreen } from './ui/screens/HarborScreen.js'
-import { SailEditorScreen } from './ui/screens/SailEditorScreen.js'
-import { NavalLabScreen } from './ui/screens/NavalLabScreen.js'
+import { LogbookScreen } from './ui/screens/LogbookScreen.js'
+import { PrologueScreen } from './ui/screens/PrologueScreen.js'
 import { SettlementScreen } from './ui/screens/SettlementScreen.js'
+import { SqueroScreen } from './ui/screens/SqueroScreen.js'
+import { TitleScreen } from './ui/screens/TitleScreen.js'
+
+function renderScreen(tab: AppTab): JSX.Element {
+  switch (tab) {
+    case AppTab.Title:
+      return <TitleScreen />
+    case AppTab.Prologue:
+      return <PrologueScreen />
+    case AppTab.Squero:
+    case AppTab.SailEditor:
+    case AppTab.Lab:
+      return <SqueroScreen />
+    case AppTab.Harbor:
+      return <HarborScreen />
+    case AppTab.Logbook:
+      return <LogbookScreen />
+    case AppTab.Settlement:
+      return <SettlementScreen />
+    case AppTab.SeaTable:
+    case AppTab.Game:
+    default:
+      return <GameShell />
+  }
+}
 
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
 
-  if (activeTab === AppTab.Title) {
-    return (
-      <div className="desk-viewport">
-        <TitleScreen />
-      </div>
-    )
-  }
-
-  const renderTabContent = (): JSX.Element => {
-    switch (activeTab) {
-      case AppTab.Prologue:
-        return <PrologueScreen />
-      case AppTab.Squero:
-        return <SqueroScreen />
-      case AppTab.Harbor:
-        return <HarborScreen />
-      case AppTab.SailEditor:
-        return <SailEditorScreen />
-      case AppTab.Lab:
-        return <NavalLabScreen />
-      case AppTab.Settlement:
-        return <SettlementScreen />
-      case AppTab.SeaTable:
-      case AppTab.Game:
-      default:
-        return <GameShell />
-    }
-  }
-
   return (
-    <div className="desk-viewport">
-      <HeaderBar />
-      <main className="flex-1 flex flex-col">{renderTabContent()}</main>
-      <LogbookDrawer />
+    <div className="app-shell">
+      <TopNav />
+      <main className="page">{renderScreen(activeTab)}</main>
+      <AppFooter />
       <SaveModal />
     </div>
   )

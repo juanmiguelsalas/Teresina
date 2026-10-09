@@ -1,67 +1,36 @@
 /**
- * Self-hosted §10.6 fonts — phase 3 of docs/UI_MODERNIZATION_PLAN.md.
+ * Self-hosted UI fonts of the Modern Maritime system (Stitch redesign).
  *
- * The same families the Google Fonts link served, now from assets/fonts/
- * (fetched and licence-audited by tools/art/fetch-fonts.ts, recorded in
- * assets/fonts/LICENSES.json). Self-hosting removes the render-blocking
- * third-party request, makes the lab work offline, and — the reason the
- * variable files matter — gives every weight the stylesheet asks for a real
- * face: 600 on EB Garamond and 700 on Kalam used to be browser-synthesized
- * faux bold.
+ * Variable files, so every weight has a real face. Files live in
+ * assets/fonts/ui/ with their OFL licences.
  *
- * Only the three families the UI consumes are declared here. Reenie Beanie,
- * Caveat and Patrick Hand belong to the logbooks and to
- * tools/art/text-composite.ts, which embeds them directly; loading them into
- * the browser would be weight the interface never sets.
+ * Material Symbols (icons) stays on the Google Fonts link in index.html:
+ * the variable file is several MB.
  *
- * EB Garamond ships as the upstream variable file, so one file covers the
- * whole 400–800 range, roman and italic.
+ * The handwriting fonts in assets/fonts/ belong to the art pipeline
+ * (tools/art/text-composite.ts), not to the interface.
  */
 
 @font-face {
-  font-family: 'IM Fell English';
-  src: url('../assets/fonts/IMFellEnglish-Regular.ttf') format('truetype');
-  font-weight: 400;
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/ui/PlusJakartaSans.ttf') format('truetype');
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'IM Fell English';
-  src: url('../assets/fonts/IMFellEnglish-Italic.ttf') format('truetype');
-  font-weight: 400;
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/ui/PlusJakartaSans-Italic.ttf') format('truetype');
+  font-weight: 200 800;
   font-style: italic;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'EB Garamond';
-  src: url('../assets/fonts/EBGaramond-Regular.ttf') format('truetype');
-  font-weight: 400 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'EB Garamond';
-  src: url('../assets/fonts/EBGaramond-Italic.ttf') format('truetype');
-  font-weight: 400 800;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Kalam';
-  src: url('../assets/fonts/Kalam-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Kalam';
-  src: url('../assets/fonts/Kalam-Bold.ttf') format('truetype');
-  font-weight: 700;
+  font-family: 'Space Grotesk';
+  src: url('../assets/fonts/ui/SpaceGrotesk.ttf') format('truetype');
+  font-weight: 300 700;
   font-style: normal;
   font-display: swap;
 }

@@ -1,12 +1,24 @@
+/**
+ * Naval Lab — compare the three eras and simulate sea conditions.
+ * Rendered as a Squero sub-view (shared TopNav + sub-nav above).
+ */
+
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
-import { AnalogDial, DialType } from '../components/AnalogDial.js'
+import {
+  Button,
+  ButtonVariant,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  MeterRow,
+  MeterTone,
+} from '../components/kit.js'
 
 interface EraData {
-  id: string
+  id: 'e1' | 'e2' | 'e3'
   title: string
   period: string
   propulsion: string
@@ -57,230 +69,162 @@ const ERAS: EraData[] = [
   },
 ]
 
+enum Weather {
+  Calm = 'calm',
+  Scirocco = 'scirocco',
+  Bora = 'bora',
+}
+
+const WEATHER_LABEL: Record<Weather, string> = {
+  [Weather.Calm]: 'Bonaccia',
+  [Weather.Scirocco]: 'Scirocco',
+  [Weather.Bora]: 'Bora 6B',
+}
+
+const WIND_KNOTS: Record<Weather, number> = {
+  [Weather.Calm]: 2,
+  [Weather.Scirocco]: 16,
+  [Weather.Bora]: 32,
+}
+
+const MAX_WIND_KNOTS = 40
+const BORA_WIND_KNOTS = 32
+const NET_YIELD: Record<Weather, string> = {
+  [Weather.Calm]: '28%',
+  [Weather.Scirocco]: '92%',
+  [Weather.Bora]: '40%',
+}
+
+/** Thrust text for the weather; calm depends on whether the boat is sail-only. */
+function thrustText(weather: Weather, eraIndex: number): string {
+  if (weather === Weather.Scirocco) {
+    return '6.2 Nodi (Ottimale)'
+  }
+
+  if (weather === Weather.Bora) {
+    return '3.8 Nodi (Rischio Strappi)'
+  }
+
+  return eraIndex === 0 ? '0.5 Nodi (Stallo)' : '7.0 Nodi'
+}
+
 export function NavalLabScreen(): JSX.Element {
   const initGame = useGameStore((s) => s.initGame)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
 
-  const [selectedEraIndex, setSelectedEraIndex] = useState<number>(0)
-  const [weatherSim, setWeatherSim] = useState<'calm' | 'bora' | 'scirocco'>('scirocco')
+  const [eraIndex, setEraIndex] = useState<number>(0)
+  const [weather, setWeather] = useState<Weather>(Weather.Scirocco)
 
-  const currentEra = ERAS[selectedEraIndex] ?? ERAS[0]!
+  const era = ERAS[eraIndex] ?? ERAS[0]!
+  const windKnots = WIND_KNOTS[weather]
+  const isBora = windKnots >= BORA_WIND_KNOTS
 
-  const handleLaunchEra = (eraId: string): void => {
-    initGame(`teresina-${eraId}`, eraId as 'e1' | 'e2' | 'e3')
+  const handleLaunchEra = (): void => {
+    initGame(`teresina-${era.id}`, era.id)
     setActiveTab(AppTab.Game)
   }
 
-  const windKnots = weatherSim === 'calm' ? 2 : weatherSim === 'scirocco' ? 16 : 32
+  const specs: [string, string][] = [
+    ['Propulsione Principale', era.propulsion],
+    ['Velocità di Crociera', era.speed],
+    ['Capacità Stiva Pescato', era.hold],
+    ['Equipaggio a Bordo', era.crew],
+    ['Consumo Carburante', era.fuel],
+    ["Raggio d'Azione Utile", era.autonomy],
+  ]
 
   return (
-    <div className="desk-viewport flex-col padding-md">
-      {/* Top Banner Header */}
-      <section className="flex flex-between flex-center padding-bottom-sm border-bottom-line w-full">
-        <div className="flex flex-center gap-sm">
-          <WaxSealBadge label="LAB" color={WaxSealColor.Prussian} size={WaxSealSize.Medium} />
+    <div className="stack">
+      <div className="grid-cards-3">
+        {ERAS.map((e, idx) => (
+          <Card
+            key={e.id}
+            tone={CardTone.Plain}
+            className={`stack !gap-space-xs cursor-pointer ${
+              idx === eraIndex ? 'ring-2 ring-primary-container' : ''
+            }`}
+            onClick={() => {
+              setEraIndex(idx)
+            }}
+          >
+            <div className="row">
+              <span className="kicker">{e.period}</span>
+              {idx === eraIndex && <Chip tone={ChipTone.Primary}>Attiva</Chip>}
+            </div>
+            <h3 className="font-grotesk text-base font-bold">{e.title}</h3>
+            <p className="muted">{e.desc}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="page-grid">
+        <Card className="stack">
+          <h2 className="section-heading">
+            {era.title} ({era.period})
+          </h2>
+
           <div>
-            <span className="hint block text-xs font-serif uppercase">
-              ANALISI NAVALE STORICA • 1948 – 2003
-            </span>
-            <h1 className="font-title text-xl margin-none text-ink">
-              Laboratorio Navale & Simulatore delle Tre Ere della Teresina
-            </h1>
-          </div>
-        </div>
-
-        <BrassButton
-          variant={BrassButtonVariant.Primary}
-          size={BrassButtonSize.Medium}
-          onClick={() => handleLaunchEra(currentEra.id)}
-        >
-          GIOCA IN QUESTA ERA →
-        </BrassButton>
-      </section>
-
-      {/* Main Container */}
-      <div className="w-full max-w-6xl mx-auto padding-md-y flex flex-col gap-md">
-        {/* 1. Era Selector Tabs */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-sm">
-          {ERAS.map((era, idx) => (
-            <ParchmentCard
-              key={era.id}
-              variant={selectedEraIndex === idx ? ParchmentVariant.Standard : ParchmentVariant.Aged}
-              className={`pointer flex flex-col gap-xs ${selectedEraIndex === idx ? 'parchment-selected' : ''}`}
-              onClick={() => setSelectedEraIndex(idx)}
-            >
-              <div className="flex flex-between flex-center">
-                <span className="font-serif text-xs uppercase font-bold text-ink">
-                  {era.period}
-                </span>
-                {selectedEraIndex === idx && (
-                  <WaxSealBadge label="ATTIVA" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
-                )}
+            {specs.map(([label, value]) => (
+              <div key={label} className="row-divided text-sm">
+                <span className="text-on-surface-variant">{label}</span>
+                <strong className="text-right">{value}</strong>
               </div>
-              <h3 className="font-serif text-sm font-bold margin-none text-ink">{era.title}</h3>
-              <p className="hint text-xs font-serif margin-none leading-relaxed">{era.desc}</p>
-            </ParchmentCard>
-          ))}
-        </div>
-
-        {/* 2. Technical Comparison Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
-          {/* Main Specs Card (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col gap-sm">
-            <ParchmentCard variant={ParchmentVariant.Standard} className="space-y-sm">
-              <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs">
-                <h2 className="font-serif text-base font-bold margin-none text-ink">
-                  {currentEra.title} ({currentEra.period})
-                </h2>
-                <WaxSealBadge label="SPEC" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
-              </div>
-
-              <div className="space-y-xs font-serif text-xs">
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Propulsione Principale:</span>
-                  <strong className="text-ink">{currentEra.propulsion}</strong>
-                </div>
-
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Velocità di Crociera:</span>
-                  <strong className="text-ink">{currentEra.speed}</strong>
-                </div>
-
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Capacità Stiva Pescato:</span>
-                  <strong className="text-ink">{currentEra.hold}</strong>
-                </div>
-
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Equipaggio a Bordo:</span>
-                  <strong className="text-ink">{currentEra.crew}</strong>
-                </div>
-
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Consumo Carburante:</span>
-                  <strong className="text-ink">{currentEra.fuel}</strong>
-                </div>
-
-                <div className="flex flex-between padding-xs border-line rounded-sm">
-                  <span className="text-soft">Raggio d'Azione Utile:</span>
-                  <strong className="text-ink">{currentEra.autonomy}</strong>
-                </div>
-              </div>
-
-              <ParchmentCard variant={ParchmentVariant.Dispatch} className="padding-xs">
-                <strong className="font-serif text-xs uppercase block margin-bottom-xs">
-                  Nota Storica del Cantiere:
-                </strong>
-                <p className="font-serif text-xs text-soft margin-none leading-relaxed">
-                  {currentEra.desc}
-                </p>
-              </ParchmentCard>
-            </ParchmentCard>
+            ))}
           </div>
 
-          {/* Sea Condition Simulation Card (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-sm">
-            <ParchmentCard variant={ParchmentVariant.Chalkboard} className="space-y-sm">
-              <div className="flex items-center gap-xs border-bottom-line padding-bottom-xs">
-                <span className="material-symbols-outlined text-[20px]">air</span>
-                <h3 className="font-serif text-sm font-bold margin-none uppercase">
-                  Simulatore Idrodinamico Venti
-                </h3>
-              </div>
+          <Card tone={CardTone.Inset} className="stack !gap-space-xs">
+            <span className="section-label">Nota Storica del Cantiere</span>
+            <p className="text-sm">{era.desc}</p>
+          </Card>
+        </Card>
 
-              <div className="flex flex-center margin-xs-y">
-                <AnalogDial
-                  value={windKnots}
-                  min={0}
-                  max={40}
-                  unit="Nodi"
-                  label="Intensità Vento"
-                  dialType={DialType.Gauge}
-                />
-              </div>
+        <Card className="stack">
+          <h3 className="section-heading">Simulatore Idrodinamico Venti</h3>
 
-              <div className="space-y-xs">
-                <span className="hint text-xs font-serif uppercase font-bold block">
-                  Regime Meteo Marino:
-                </span>
-                <div className="grid grid-cols-3 gap-xs">
-                  <BrassButton
-                    variant={
-                      weatherSim === 'calm'
-                        ? BrassButtonVariant.Primary
-                        : BrassButtonVariant.Secondary
-                    }
-                    size={BrassButtonSize.Small}
-                    onClick={() => setWeatherSim('calm')}
-                  >
-                    Bonaccia
-                  </BrassButton>
-                  <BrassButton
-                    variant={
-                      weatherSim === 'scirocco'
-                        ? BrassButtonVariant.Primary
-                        : BrassButtonVariant.Secondary
-                    }
-                    size={BrassButtonSize.Small}
-                    onClick={() => setWeatherSim('scirocco')}
-                  >
-                    Scirocco
-                  </BrassButton>
-                  <BrassButton
-                    variant={
-                      weatherSim === 'bora'
-                        ? BrassButtonVariant.Primary
-                        : BrassButtonVariant.Secondary
-                    }
-                    size={BrassButtonSize.Small}
-                    onClick={() => setWeatherSim('bora')}
-                  >
-                    Bora 6B
-                  </BrassButton>
-                </div>
-              </div>
+          <MeterRow
+            label={`Intensità Vento (${windKnots} Nodi)`}
+            value={(windKnots / MAX_WIND_KNOTS) * 100}
+            tone={isBora ? MeterTone.Warn : MeterTone.Blue}
+          />
 
-              {/* Simulation Results */}
-              <div className="space-y-xs font-serif text-xs padding-top-xs border-top-line">
-                <div className="flex flex-between">
-                  <span className="text-soft">Spinta Idrodinamica:</span>
-                  <strong>
-                    {weatherSim === 'calm'
-                      ? selectedEraIndex === 0
-                        ? '0.5 Nodi (Stallo)'
-                        : '7.0 Nodi'
-                      : weatherSim === 'scirocco'
-                        ? '6.2 Nodi (Ottimale)'
-                        : '3.8 Nodi (Rischio Strappi)'}
-                  </strong>
-                </div>
-
-                <div className="flex flex-between">
-                  <span className="text-soft">Rischio Scuffia / Rientro:</span>
-                  <strong className={weatherSim === 'bora' ? 'text-warn' : 'text-sea-green'}>
-                    {weatherSim === 'bora' ? 'Alto (Chiusura Canale)' : 'Sicuro'}
-                  </strong>
-                </div>
-
-                <div className="flex flex-between">
-                  <span className="text-soft">Resa Reti da Posta:</span>
-                  <strong className="font-tabular">
-                    {weatherSim === 'calm' ? '28%' : weatherSim === 'scirocco' ? '92%' : '40%'}
-                  </strong>
-                </div>
-              </div>
-
-              <BrassButton
-                variant={BrassButtonVariant.Primary}
-                size={BrassButtonSize.Medium}
-                onClick={() => handleLaunchEra(currentEra.id)}
-                fullWidth
-              >
-                CARICA PARTITA IN {currentEra.title.toUpperCase()}
-              </BrassButton>
-            </ParchmentCard>
+          <div>
+            <span className="field-label">Regime Meteo Marino</span>
+            <div className="grid grid-cols-3 gap-space-xs">
+              {Object.values(Weather).map((w) => (
+                <Button
+                  key={w}
+                  variant={w === weather ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                  onClick={() => {
+                    setWeather(w)
+                  }}
+                >
+                  {WEATHER_LABEL[w]}
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
+
+          <div>
+            <div className="row-divided text-sm">
+              <span className="text-on-surface-variant">Spinta Idrodinamica</span>
+              <strong>{thrustText(weather, eraIndex)}</strong>
+            </div>
+            <div className="row-divided text-sm">
+              <span className="text-on-surface-variant">Rischio Scuffia / Rientro</span>
+              <strong className={isBora ? 'text-error' : 'text-tertiary'}>
+                {isBora ? 'Alto (Chiusura Canale)' : 'Sicuro'}
+              </strong>
+            </div>
+            <div className="row-divided text-sm">
+              <span className="text-on-surface-variant">Resa Reti da Posta</span>
+              <strong className="num">{NET_YIELD[weather]}</strong>
+            </div>
+          </div>
+
+          <Button width={ButtonWidth.Block} icon="play_arrow" onClick={handleLaunchEra}>
+            Gioca in questa era
+          </Button>
+        </Card>
       </div>
     </div>
   )

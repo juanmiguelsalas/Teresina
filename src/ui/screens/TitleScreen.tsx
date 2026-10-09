@@ -1,12 +1,28 @@
+/**
+ * Title screen (Stitch: "Title Screen — TERESINA 1952").
+ *
+ * Hero engraving, campaign actions, era dossiers, saved registers.
+ */
+
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
-import { SettingsToggles } from '../ThemeToggle.js'
 import type { EraId } from '../../core/types.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonVariant,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+} from '../components/kit.js'
+
+const DEFAULT_SEED = 'teresina-1948'
+
+const ERA_IDS: Exclude<EraId, 'prologue' | 'epilogue'>[] = ['e1', 'e2', 'e3', 'e4']
 
 export function TitleScreen(): JSX.Element {
   const initGame = useGameStore((s) => s.initGame)
@@ -15,7 +31,7 @@ export function TitleScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const { strings } = useTranslation()
 
-  const [seedInput, setSeedInput] = useState<string>('teresina-1948')
+  const [seedInput, setSeedInput] = useState<string>(DEFAULT_SEED)
   const [selectedEra, setSelectedEra] = useState<EraId>('e1')
   const [showNewGame, setShowNewGame] = useState<boolean>(false)
 
@@ -28,11 +44,11 @@ export function TitleScreen(): JSX.Element {
       return
     }
 
-    initGame('teresina-1948', 'e1')
+    initGame(DEFAULT_SEED, 'e1')
   }
 
   const handleStartNew = (): void => {
-    initGame(seedInput.trim() || 'teresina-1948', selectedEra)
+    initGame(seedInput.trim() || DEFAULT_SEED, selectedEra)
   }
 
   const handleLoadSlot = (slotId: SaveSlotId): void => {
@@ -40,209 +56,179 @@ export function TitleScreen(): JSX.Element {
   }
 
   return (
-    <div className="desk-viewport flex-col flex-between padding-md">
-      {/* Top Header Controls */}
-      <header className="flex flex-between flex-center w-full z-10 padding-bottom-sm border-bottom-line">
-        <div className="flex flex-center gap-sm">
+    <div className="stack gap-space-xl">
+      {/* Hero */}
+      <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <figure className="plate m-0 h-[26rem]">
           <img
-            src="/assets/illustrations/logo_emblem.svg"
-            alt="Teresina Crest"
-            className="w-10 h-10 object-contain"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
+            src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
+            alt="Bragozzo Teresina, Chioggia 1952"
+            className="plate-img"
           />
-          <div>
-            <span className="header-title text-xl">TERESINA</span>
-            <span className="hint block text-xs font-serif">1948 – 2003 • Chioggia & Bellaria</span>
+          <figcaption className="plate-caption">
+            Portocanale di Bellaria-Igea Marina • Autunno 1952
+          </figcaption>
+        </figure>
+
+        <div className="stack gap-space-lg">
+          <p className="kicker flex items-center gap-space-xs">
+            <Icon name="sailing" className="text-[16px]" />
+            Simulatore storico di pesca &amp; vita generazionale
+          </p>
+          <h1 className="display">TERESINA</h1>
+          <blockquote className="quote m-0 text-xl">“{strings.title.tagline}”</blockquote>
+
+          <div className="flex flex-wrap gap-space-md">
+            <Button size={ButtonSize.Large} icon="play_arrow" onClick={handleContinue}>
+              {latestSave
+                ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
+                : strings.title.startGame}
+            </Button>
+
+            <Button
+              variant={ButtonVariant.Secondary}
+              size={ButtonSize.Large}
+              icon="add"
+              aria-expanded={showNewGame}
+              onClick={() => setShowNewGame(!showNewGame)}
+            >
+              {strings.title.newLineage}
+            </Button>
+
+            <Button
+              variant={ButtonVariant.Ghost}
+              size={ButtonSize.Large}
+              icon="history_edu"
+              onClick={() => setActiveTab(AppTab.Prologue)}
+            >
+              {strings.nav.prologue}
+            </Button>
           </div>
         </div>
+      </section>
 
-        <SettingsToggles />
-      </header>
-
-      {/* Main Hero Card Container */}
-      <main className="w-full max-w-5xl mx-auto padding-md-y flex flex-col gap-md flex-center">
-        {/* Visual Hero Panel */}
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className="w-full flex flex-col lg:flex-row flex-center gap-md"
-        >
-          {/* Historical Engraving Viewport */}
-          <div className="canvas-viewport w-full lg:w-1/2 rounded-md overflow-hidden relative border-line">
-            <img
-              src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
-              alt="Bragozzo Teresina Chioggia 1952"
-              className="w-full h-full object-cover block"
-              onError={(e) => {
-                e.currentTarget.src =
-                  'https://lh3.googleusercontent.com/aida/AEtjO1WUsDhYdCwFIXQIyG2PxIdpj1atRIG7to7DiYgP8noebulIG1iGENQpNRAa6RYoAgf44fQXcphJ7tOeQCQAZPEGBB7XwVk5z_QJTM4kM1yzATSEMPy88Y17NdtB7f4SzjkCmGwggP3MRuvGCr-SEdDrEV3iR8sYHxTaeFb2BslCK3toVD5rbUgk8CY8h5N9iiKvZJP8ldVKAz95v7xz-o2aFVEfl4u9ULNwdkC2oTBw9U7KjRCDOXSqOrfG'
-              }}
-            />
-            <div className="absolute bottom-2 left-2 chip-pouch font-serif text-xs">
-              Bragozzo Tradizionale Chioggiotto • 1948
-            </div>
-          </div>
-
-          {/* Hero Actions & Title */}
-          <div className="w-full lg:w-1/2 flex flex-col gap-sm text-center lg:text-left">
+      {/* New lineage */}
+      {showNewGame && (
+        <Card tone={CardTone.Raised}>
+          <h2 className="section-label mb-space-md">{strings.title.configureVoyage}</h2>
+          <div className="grid-cards-2">
             <div>
-              <WaxSealBadge label="ADRIATICO" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
-              <h1 className="font-title text-2xl margin-top-xs margin-bottom-none text-ink">
-                Teresina
-              </h1>
-              <p className="font-serif text-xs text-soft margin-top-xs line-height-relaxed">
-                Cinque proprietari. Cinquantacinque anni di mare. Una sola barca di rovere che
-                ricorda ogni onda, ogni tempesta e ogni mano al timone.
-              </p>
+              <label className="field-label" htmlFor="seed">
+                {strings.title.worldSeed}
+              </label>
+              <input
+                id="seed"
+                type="text"
+                className="field"
+                value={seedInput}
+                onChange={(e) => setSeedInput(e.target.value)}
+              />
             </div>
 
-            {/* Main Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-xs margin-top-xs">
-              <BrassButton
-                variant={BrassButtonVariant.Primary}
-                size={BrassButtonSize.Large}
-                onClick={handleContinue}
-                className="flex-1"
+            <div>
+              <label className="field-label" htmlFor="era">
+                {strings.title.openingEra}
+              </label>
+              <select
+                id="era"
+                className="field"
+                value={selectedEra}
+                onChange={(e) => setSelectedEra(e.target.value as EraId)}
               >
-                {latestSave
-                  ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
-                  : 'INIZIA LA CAMPAGNA'}
-              </BrassButton>
-
-              <BrassButton
-                variant={BrassButtonVariant.Secondary}
-                size={BrassButtonSize.Large}
-                onClick={() => setShowNewGame(!showNewGame)}
-              >
-                {strings.title.newLineage}
-              </BrassButton>
-            </div>
-
-            {/* Quick Explore Links */}
-            <div className="grid grid-cols-3 gap-xs margin-top-xs padding-top-xs border-top-line">
-              <BrassButton
-                variant={BrassButtonVariant.Wood}
-                size={BrassButtonSize.Small}
-                onClick={() => setActiveTab(AppTab.Prologue)}
-              >
-                Prólogo 1948
-              </BrassButton>
-
-              <BrassButton
-                variant={BrassButtonVariant.Wood}
-                size={BrassButtonSize.Small}
-                onClick={() => setActiveTab(AppTab.Squero)}
-              >
-                Lo Squero
-              </BrassButton>
-
-              <BrassButton
-                variant={BrassButtonVariant.Wood}
-                size={BrassButtonSize.Small}
-                onClick={() => setActiveTab(AppTab.SailEditor)}
-              >
-                Editor Vele
-              </BrassButton>
+                {ERA_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {strings.title.eras[id]}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
-        </ParchmentCard>
 
-        {/* New Lineage Configuration Drawer */}
-        {showNewGame && (
-          <ParchmentCard variant={ParchmentVariant.Aged} className="w-full">
-            <h3 className="font-serif text-sm margin-none margin-bottom-xs uppercase">
-              {strings.title.configureVoyage}
-            </h3>
-            <div className="card-grid-2col gap-sm font-serif text-xs">
-              <div>
-                <label className="font-serif font-bold text-soft block margin-bottom-xs">
-                  {strings.title.worldSeed}
-                </label>
-                <input
-                  type="text"
-                  className="w-full padding-xs rounded-sm font-tabular text-xs"
-                  value={seedInput}
-                  onChange={(e) => setSeedInput(e.target.value)}
-                />
-              </div>
+          <Button className="mt-space-md" onClick={handleStartNew}>
+            {strings.title.launchLineage}
+          </Button>
+        </Card>
+      )}
 
-              <div>
-                <label className="font-serif font-bold text-soft block margin-bottom-xs">
-                  {strings.title.openingEra}
-                </label>
-                <select
-                  className="w-full padding-xs rounded-sm font-serif text-xs"
-                  value={selectedEra}
-                  onChange={(e) => setSelectedEra(e.target.value as EraId)}
+      {/* Era dossiers */}
+      <section className="stack">
+        <h2 className="section-heading">
+          <Icon name="history_edu" className="text-primary" />
+          {strings.title.configureVoyage}
+        </h2>
+
+        <div className="grid-cards-3">
+          {ERA_IDS.map((id) => {
+            const isSelected = selectedEra === id
+
+            return (
+              <button
+                key={id}
+                type="button"
+                className="card-interactive"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  setSelectedEra(id)
+                  setShowNewGame(true)
+                }}
+              >
+                <div className="row mb-space-sm">
+                  <span className="kicker">{id.toUpperCase()}</span>
+                  <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
+                    {isSelected ? strings.common.phase : strings.common.load}
+                  </Chip>
+                </div>
+                <p className="font-grotesk text-lg font-bold">{strings.title.eras[id]}</p>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Saved registers */}
+      {metas.length > 0 && (
+        <section className="stack">
+          <div className="row border-b border-outline-variant/60 pb-space-sm">
+            <h2 className="flex items-center gap-space-sm font-grotesk text-xl font-bold">
+              <Icon name="menu_book" className="text-primary" />
+              {strings.title.savedLineages}
+            </h2>
+            <span className="section-label">{metas.length}</span>
+          </div>
+
+          {metas.map((meta) => {
+            const seasonName = strings.common.seasons[meta.season] ?? meta.season
+
+            return (
+              <div key={meta.slotId} className="card row">
+                <div className="flex items-center gap-space-md">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                    <Icon name="anchor" />
+                  </div>
+                  <div>
+                    <p className="font-grotesk font-bold">{meta.name}</p>
+                    <p className="muted">
+                      {meta.era.toUpperCase()} · {strings.common.year} {meta.year} · {seasonName}{' '}
+                      {strings.common.day} {meta.day}
+                    </p>
+                    <p className="muted num">
+                      {meta.cash} {strings.common.coins} • {meta.boatHealth}%
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  size={ButtonSize.Small}
+                  icon="arrow_forward"
+                  onClick={() => handleLoadSlot(meta.slotId)}
                 >
-                  <option value="e1">{strings.title.eras.e1}</option>
-                  <option value="e2">{strings.title.eras.e2}</option>
-                  <option value="e3">{strings.title.eras.e3}</option>
-                  <option value="e4">{strings.title.eras.e4}</option>
-                </select>
+                  {strings.common.load}
+                </Button>
               </div>
-            </div>
-
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Medium}
-              onClick={handleStartNew}
-              fullWidth
-              className="margin-top-sm"
-            >
-              {strings.title.launchLineage}
-            </BrassButton>
-          </ParchmentCard>
-        )}
-
-        {/* Saved Lineages Dossiers */}
-        {metas.length > 0 && (
-          <ParchmentCard variant={ParchmentVariant.Aged} className="w-full">
-            <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
-              <h3 className="font-serif text-sm margin-none uppercase">
-                {strings.title.savedLineages}
-              </h3>
-              <span className="chip-pouch font-tabular text-xs">{metas.length} Salvataggi</span>
-            </div>
-
-            <div className="card-grid-2col gap-xs">
-              {metas.map((meta) => {
-                const seasonName = strings.common.seasons[meta.season] ?? meta.season
-                return (
-                  <ParchmentCard key={meta.slotId} variant={ParchmentVariant.Dispatch}>
-                    <div className="flex flex-between flex-center">
-                      <div>
-                        <strong className="font-serif block">{meta.name}</strong>
-                        <span className="hint text-xs font-serif block">
-                          {meta.era.toUpperCase()} · {strings.common.year} {meta.year} ·{' '}
-                          {seasonName} {strings.common.day} {meta.day}
-                        </span>
-                        <span className="chip-pouch font-tabular text-xs margin-top-xs">
-                          🪙 {meta.cash} {strings.common.coins} • {meta.boatHealth}% Barca
-                        </span>
-                      </div>
-
-                      <BrassButton
-                        variant={BrassButtonVariant.Secondary}
-                        size={BrassButtonSize.Small}
-                        onClick={() => handleLoadSlot(meta.slotId)}
-                      >
-                        {strings.common.load}
-                      </BrassButton>
-                    </div>
-                  </ParchmentCard>
-                )
-              })}
-            </div>
-          </ParchmentCard>
-        )}
-      </main>
-
-      {/* Footer */}
-      <footer className="w-full padding-sm-y text-center font-serif text-xs text-soft border-top-line">
-        Teresina © 1948 – 2003 • Bellaria-Igea Marina & Chioggia • Adriatic Life-Sim
-      </footer>
+            )
+          })}
+        </section>
+      )}
     </div>
   )
 }

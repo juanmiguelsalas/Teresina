@@ -1,19 +1,63 @@
 /**
  * Squero Diagnostics subcomponent.
- * Displays structural wear diagnostic cards and intervention buttons.
+ * Structural wear cards with intervention buttons.
  */
 
-import React from 'react'
-import { ParchmentCard, ParchmentVariant } from '../../components/ParchmentCard.js'
-import { BrassButton, BrassButtonVariant, BrassButtonSize } from '../../components/BrassButton.js'
+import { Button, ButtonSize, ButtonVariant, Card, Meter, MeterTone } from '../../components/kit.js'
+
+type RepairPart = 'hull' | 'sails' | 'rigging' | 'gear'
 
 export interface SqueroDiagnosticsProps {
   activePin: number | null
   hullCond: number
   sailCond: number
   riggingCond: number
-  onRepair: (part: 'hull' | 'sails' | 'rigging' | 'gear', costCoins: number) => void
+  onRepair: (part: RepairPart, costCoins: number) => void
   onOpenSailEditor: () => void
+}
+
+interface PartCardProps {
+  pin: number
+  active: boolean
+  title: string
+  subtitle: string
+  value: number
+  note: string
+  tone: MeterTone
+  children: React.ReactNode
+}
+
+function PartCard({
+  pin,
+  active,
+  title,
+  subtitle,
+  value,
+  note,
+  tone,
+  children,
+}: PartCardProps): JSX.Element {
+  return (
+    <Card className={`stack ${active ? 'ring-2 ring-primary-container' : ''}`}>
+      <div className="row items-start">
+        <div className="flex items-center gap-space-sm">
+          <span className="hotspot !static !translate-x-0 !translate-y-0">{pin}</span>
+          <div>
+            <h3 className="font-grotesk text-sm font-bold">{title}</h3>
+            <p className="muted">{subtitle}</p>
+          </div>
+        </div>
+        <div className="flex flex-col items-end">
+          <span className="num text-lg font-bold">{value}%</span>
+          <span className="text-xs text-on-surface-variant">{note}</span>
+        </div>
+      </div>
+
+      <Meter value={value} tone={tone} label={title} />
+
+      <div className="flex flex-wrap items-center justify-between gap-space-sm">{children}</div>
+    </Card>
+  )
 }
 
 export function SqueroDiagnostics({
@@ -25,189 +69,80 @@ export function SqueroDiagnostics({
   onOpenSailEditor,
 }: SqueroDiagnosticsProps): JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between border-b border-[var(--ink-faded)]/30 pb-2">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[20px] text-[var(--brass-edge)]">
-            build
-          </span>
-          <h2 className="font-serif text-sm font-bold text-[var(--ink-dark)] tracking-wide uppercase">
-            Diagnostica & Servizi di Bottega
-          </h2>
-        </div>
-        <span className="font-serif text-xs text-[var(--ink-faded)] uppercase">
-          3 Punti Meccanici
+    <div className="stack">
+      <h2 className="section-heading">Diagnostica & Servizi di Bottega</h2>
+
+      <PartCard
+        pin={1}
+        active={activePin === 1}
+        title="Scafo in Rovere & Fasciame"
+        subtitle="Legname di Murano con chiodatura in rame battuto"
+        value={hullCond}
+        note="Usura: +1.2%/uscita"
+        tone={MeterTone.Warn}
+      >
+        <Button
+          size={ButtonSize.Small}
+          onClick={() => {
+            onRepair('hull', 2)
+          }}
+        >
+          Riparazione (2 Monete)
+        </Button>
+        <Button
+          variant={ButtonVariant.Secondary}
+          size={ButtonSize.Small}
+          onClick={() => {
+            onRepair('hull', 1)
+          }}
+        >
+          Rattoppo (1 Moneta)
+        </Button>
+      </PartCard>
+
+      <PartCard
+        pin={2}
+        active={activePin === 2}
+        title="Vele al Terzo (Olona di Canapa)"
+        subtitle="Trattamento terra rossa e scorza di pino"
+        value={sailCond}
+        note="Nessuno strappo"
+        tone={MeterTone.Primary}
+      >
+        <span className="muted">
+          Segno: <strong className="text-on-surface">Ruota Solare Scarpa</strong>
         </span>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {/* Item 1: Scafo */}
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className={`p-4 flex flex-col gap-3 transition-all ${
-            activePin === 1 ? 'ring-2 ring-amber-600' : ''
-          }`}
+        <Button
+          variant={ButtonVariant.Secondary}
+          size={ButtonSize.Small}
+          icon="palette"
+          onClick={onOpenSailEditor}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded bg-[var(--parchment-aged)] text-[var(--ink-dark)] font-serif font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--ink-faded)]/40 shadow-sm">
-                1
-              </div>
-              <div>
-                <h3 className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                  Scafo in Rovere & Fasciame
-                </h3>
-                <p className="font-serif text-xs text-[var(--ink-faded)]">
-                  Legname di Murano con chiodatura in rame battuto
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                {hullCond}%
-              </span>
-              <span className="font-serif text-[11px] font-semibold text-amber-800">
-                Usura: +1.2%/uscita
-              </span>
-            </div>
-          </div>
+          Araldica Vele
+        </Button>
+      </PartCard>
 
-          <div className="w-full bg-[var(--parchment-aged)] h-2 rounded-full overflow-hidden border border-[var(--ink-faded)]/30">
-            <div
-              className="bg-amber-800 h-full rounded-full transition-all"
-              style={{ width: `${hullCond}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Small}
-              onClick={() => {
-                onRepair('hull', 2)
-              }}
-              className="flex justify-between items-center"
-            >
-              <span>Riparazione (2 Monete)</span>
-            </BrassButton>
-            <BrassButton
-              variant={BrassButtonVariant.Secondary}
-              size={BrassButtonSize.Small}
-              onClick={() => {
-                onRepair('hull', 1)
-              }}
-              className="flex justify-between items-center"
-            >
-              <span>Rattoppo (1 Moneta)</span>
-            </BrassButton>
-          </div>
-        </ParchmentCard>
-
-        {/* Item 2: Vele */}
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className={`p-4 flex flex-col gap-3 transition-all ${
-            activePin === 2 ? 'ring-2 ring-amber-600' : ''
-          }`}
+      <PartCard
+        pin={3}
+        active={activePin === 3}
+        title="Manovre, Timone & Sartie"
+        subtitle="Timone mobile da laguna, canapa ritorta e bozzelli"
+        value={riggingCond}
+        note="Tensione salda"
+        tone={MeterTone.Blue}
+      >
+        <span className="muted">
+          Perno timone: <strong className="text-on-surface">Saldo</strong>
+        </span>
+        <Button
+          size={ButtonSize.Small}
+          onClick={() => {
+            onRepair('rigging', 1)
+          }}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded bg-[var(--parchment-aged)] text-[var(--ink-dark)] font-serif font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--ink-faded)]/40 shadow-sm">
-                2
-              </div>
-              <div>
-                <h3 className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                  Vele al Terzo (Olona di Canapa)
-                </h3>
-                <p className="font-serif text-xs text-[var(--ink-faded)]">
-                  Trattamento terra rossa e scorza di pino
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                {sailCond}%
-              </span>
-              <span className="font-serif text-[11px] text-[var(--ink-faded)]">
-                Nessuno strappo
-              </span>
-            </div>
-          </div>
-
-          <div className="w-full bg-[var(--parchment-aged)] h-2 rounded-full overflow-hidden border border-[var(--ink-faded)]/30">
-            <div
-              className="bg-orange-700 h-full rounded-full transition-all"
-              style={{ width: `${sailCond}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--ink-faded)]/20 text-xs font-serif">
-            <span className="text-[var(--ink-faded)]">
-              Segno: <strong className="text-[var(--ink-dark)]">Ruota Solare Scarpa</strong>
-            </span>
-            <BrassButton
-              variant={BrassButtonVariant.Secondary}
-              size={BrassButtonSize.Small}
-              icon={<span className="material-symbols-outlined text-[14px]">palette</span>}
-              onClick={onOpenSailEditor}
-            >
-              Araldica Vele
-            </BrassButton>
-          </div>
-        </ParchmentCard>
-
-        {/* Item 3: Manovre e Timone */}
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className={`p-4 flex flex-col gap-3 transition-all ${
-            activePin === 3 ? 'ring-2 ring-amber-600' : ''
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded bg-[var(--parchment-aged)] text-[var(--ink-dark)] font-serif font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--ink-faded)]/40 shadow-sm">
-                3
-              </div>
-              <div>
-                <h3 className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                  Manovre, Timone & Sartie
-                </h3>
-                <p className="font-serif text-xs text-[var(--ink-faded)]">
-                  Timone mobile da laguna, canapa ritorta e bozzelli
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="font-serif text-sm font-bold text-[var(--ink-dark)]">
-                {riggingCond}%
-              </span>
-              <span className="font-serif text-[11px] text-[var(--ink-faded)]">Tensione salda</span>
-            </div>
-          </div>
-
-          <div className="w-full bg-[var(--parchment-aged)] h-2 rounded-full overflow-hidden border border-[var(--ink-faded)]/30">
-            <div
-              className="bg-amber-700 h-full rounded-full transition-all"
-              style={{ width: `${riggingCond}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--ink-faded)]/20 text-xs font-serif">
-            <span className="text-[var(--ink-faded)]">
-              Perno timone: <strong className="text-[var(--ink-dark)]">Saldo</strong>
-            </span>
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Small}
-              onClick={() => {
-                onRepair('rigging', 1)
-              }}
-            >
-              Trincatura (1 Moneta)
-            </BrassButton>
-          </div>
-        </ParchmentCard>
-      </div>
+          Trincatura (1 Moneta)
+        </Button>
+      </PartCard>
     </div>
   )
 }

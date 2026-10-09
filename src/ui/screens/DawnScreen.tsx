@@ -1,19 +1,27 @@
 /**
  * Dawn and forecast screen (§4.2, §12.1).
  *
- * Daily navigator's hub: cartographic forecast map, brass barometers & wind dial,
- * pinned fleet dispatches, and morning decision stamps (Sea Sortie vs Harbor Day).
+ * Stitch: "Giornale di bordo e terra" — the day's three weather cards, the
+ * fleet signal, and the morning decision (sea sortie vs day ashore).
  */
 
-import { CloudSun, EyeOff, Home, Ship } from 'lucide-react'
 import { DayChoice, useGameStore } from '../../app/store.js'
 import { cardView } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import { getFleetSignal, getWeatherText, useTranslation } from '../../i18n/index.js'
-import { AnalogDial, DialType } from '../components/AnalogDial.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonVariant,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
+
+const DEFAULT_WIND_STRENGTH = 1
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -22,154 +30,144 @@ export function DawnScreen(): JSX.Element {
   const decideDay = useGameStore((s) => s.decideDay)
   const { lang, strings } = useTranslation()
 
-  const handleSea = (): void => {
-    decideDay(DayChoice.Sea)
-  }
-
-  const handleLand = (): void => {
-    decideDay(DayChoice.Land)
-  }
-
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
   const topWindCard = forecast?.top3[0] ? cardView(forecast.top3[0]) : null
-  const windStrength = topWindCard?.strength ?? 1
+  const windStrength = topWindCard?.strength ?? DEFAULT_WIND_STRENGTH
 
   return (
-    <div className="cockpit-grid">
-      <div className="cockpit-main">
-        {/* Cartographic Navigation Backdrop */}
-        <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="dawn"
-            windStrength={windStrength}
-          />
+    <div className="stack gap-space-lg">
+      <div className="page-grid">
+        <div className="stack">
+          {/* Day header + forecast */}
+          <Card tone={CardTone.Raised}>
+            <div className="row mb-space-md">
+              <div className="flex items-center gap-space-md">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary">
+                  <Icon name="wb_twilight" className="text-[28px]" />
+                </div>
+                <div>
+                  <p className="kicker">{strings.dawn.weatherForecast}</p>
+                  <h1 className="text-3xl font-bold">{strings.dawn.title}</h1>
+                </div>
+              </div>
+              <Chip tone={ChipTone.Neutral} icon="calendar_today">
+                {seasonName} • {strings.common.day} {game.date.day}
+              </Chip>
+            </div>
+
+            <p className="muted mb-space-md">{strings.dawn.subtitle}</p>
+
+            <div className="grid-cards-3">
+              {forecast?.top3.map((cardId) => {
+                if (!forecast.revealed.includes(cardId)) {
+                  return (
+                    <div
+                      key={cardId}
+                      className="card-dashed flex flex-col items-center justify-center text-center"
+                    >
+                      <Icon name="visibility_off" className="text-[28px] text-outline" />
+                      <span className="muted mt-space-xs">{strings.dawn.unrevealed}</span>
+                    </div>
+                  )
+                }
+
+                const info = cardView(cardId)
+                const weatherText = getWeatherText(lang, cardId, info.text)
+                const tension = info.tension >= 0 ? `+${info.tension}` : String(info.tension)
+
+                return (
+                  <div key={cardId} className="card-raised card-up">
+                    <div className="row">
+                      <strong className="font-grotesk text-lg capitalize">{info.wind}</strong>
+                      <Chip tone={ChipTone.Info}>
+                        {strings.dawn.str} {info.strength}
+                      </Chip>
+                    </div>
+                    <p className="muted mt-space-sm">{weatherText}</p>
+                    <div className="mt-space-sm">
+                      <Chip tone={info.tension > 0 ? ChipTone.Error : ChipTone.Teal}>
+                        {strings.dawn.tension} {tension}
+                      </Chip>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {context?.fleet && (
+              <div className="card-inset mt-space-md flex items-start gap-space-sm">
+                <Icon name="flag" className="text-primary" />
+                <div>
+                  <p className="section-label">{strings.dawn.fleetSignal}</p>
+                  <p className="mt-space-xs italic">
+                    “{getFleetSignal(lang, context.fleet.signal.ratio)}”
+                  </p>
+                </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Morning decision */}
+          <section className="stack">
+            <h2 className="flex flex-wrap items-baseline gap-space-sm">
+              <span className="kicker">{strings.dawn.todaysOrder}</span>
+              <span className="text-lg font-semibold">{strings.dawn.orderHint}</span>
+            </h2>
+
+            <div className="grid-cards-2">
+              <Card className="stack">
+                <div className="flex items-center gap-space-md">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary">
+                    <Icon name="sailing" className="text-[26px]" />
+                  </div>
+                  <h3 className="text-xl font-bold uppercase">{strings.dawn.goToSea}</h3>
+                </div>
+                <Button
+                  size={ButtonSize.Large}
+                  icon="arrow_forward"
+                  onClick={() => decideDay(DayChoice.Sea)}
+                >
+                  {strings.dawn.goToSea}
+                </Button>
+              </Card>
+
+              <Card className="stack">
+                <div className="flex items-center gap-space-md">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-tertiary text-on-tertiary">
+                    <Icon name="home" className="text-[26px]" />
+                  </div>
+                  <h3 className="text-xl font-bold uppercase">{strings.dawn.stayAshore}</h3>
+                </div>
+                <Button
+                  variant={ButtonVariant.Secondary}
+                  size={ButtonSize.Large}
+                  icon="arrow_forward"
+                  onClick={() => decideDay(DayChoice.Land)}
+                >
+                  {strings.dawn.stayAshore}
+                </Button>
+              </Card>
+            </div>
+          </section>
         </div>
 
-        {/* Cartographic Weather Forecast Parchment */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <h3 className="font-serif margin-none flex flex-center gap-xs">
-              <CloudSun size={18} aria-hidden="true" />
-              {strings.dawn.weatherForecast}
-            </h3>
-            <span className="hint margin-none font-serif text-xs">{strings.dawn.forecastHint}</span>
-          </div>
-
-          <div className="card-grid-3col margin-top-sm">
-            {forecast?.top3.map((cardId) => {
-              const isRevealed = forecast.revealed.includes(cardId)
-
-              if (!isRevealed) {
-                return (
-                  <ParchmentCard
-                    key={cardId}
-                    variant={ParchmentVariant.Aged}
-                    className="weather-card-unrevealed flex"
-                  >
-                    <EyeOff size={24} aria-hidden="true" />
-                    <span className="margin-top-xs text-xs font-serif">
-                      {strings.dawn.unrevealed}
-                    </span>
-                  </ParchmentCard>
-                )
-              }
-
-              const info = cardView(cardId)
-              const weatherText = getWeatherText(lang, cardId, info.text)
-
-              return (
-                <ParchmentCard
-                  key={cardId}
-                  variant={ParchmentVariant.Standard}
-                  className="weather-card-revealed card-lift-hover"
-                >
-                  <div>
-                    <div className="flex flex-between flex-center">
-                      <strong className="text-capitalize font-serif">{info.wind}</strong>
-                      <span className="chip-pouch font-tabular">
-                        {strings.dawn.str} {info.strength}
-                      </span>
-                    </div>
-                    <p className="text-xs margin-top-xs font-cursive text-md">{weatherText}</p>
-                  </div>
-                  <div className="text-2xs font-tabular">
-                    {strings.dawn.tension} {info.tension >= 0 ? `+${info.tension}` : info.tension}
-                  </div>
-                </ParchmentCard>
-              )
-            })}
-          </div>
-        </ParchmentCard>
-      </div>
-
-      <div className="cockpit-sidebar">
-        {/* Morning Chronometer & Instruments */}
-        <ParchmentCard variant={ParchmentVariant.Aged}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <h2 className="font-serif margin-none">{strings.dawn.title}</h2>
-            <WaxSealBadge
-              label={`${game.date.day}`}
-              sublabel={seasonName}
-              color={WaxSealColor.Gold}
-              size={WaxSealSize.Small}
-            />
-          </div>
-          <p className="hint margin-none font-serif text-xs">{strings.dawn.subtitle}</p>
-
-          <div className="flex flex-center gap-md margin-top-md">
-            <AnalogDial
-              value={windStrength}
-              min={0}
-              max={5}
-              label={topWindCard?.wind ?? 'Wind'}
-              unit=" Bft"
-              dialType={DialType.Compass}
-              size={110}
-            />
-          </div>
-        </ParchmentCard>
-
-        {/* Pinned Fleet Signal Dispatch Note */}
-        {context?.fleet && (
-          <ParchmentCard variant={ParchmentVariant.Dispatch}>
-            <h4 className="margin-bottom-xs font-serif">{strings.dawn.fleetSignal}</h4>
-            <p className="fleet-signal-text font-cursive text-md">
-              "{getFleetSignal(lang, context.fleet.signal.ratio)}"
-            </p>
-          </ParchmentCard>
-        )}
-
-        {/* Strategic Decision Stamps */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <h3 className="font-serif margin-bottom-xs">{strings.dawn.todaysOrder}</h3>
-          <p className="hint margin-bottom-md font-serif text-xs">{strings.dawn.orderHint}</p>
-
-          <div className="action-stack">
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Large}
-              icon={<Ship size={18} aria-hidden="true" />}
-              onClick={handleSea}
-              fullWidth
-            >
-              {strings.dawn.goToSea}
-            </BrassButton>
-
-            <BrassButton
-              variant={BrassButtonVariant.Secondary}
-              size={BrassButtonSize.Large}
-              icon={<Home size={18} aria-hidden="true" />}
-              onClick={handleLand}
-              fullWidth
-            >
-              {strings.dawn.stayAshore}
-            </BrassButton>
-          </div>
-        </ParchmentCard>
+        <aside className="stack">
+          <Card>
+            <SectionLabel icon="directions_boat">
+              {strings.logbook.boat.conditionTitle}
+            </SectionLabel>
+            <div className="canvas-viewport">
+              <PixiStage
+                boat={game.boat}
+                sails={game.sail}
+                scars={game.scars}
+                era={game.era}
+                sceneType="dawn"
+                windStrength={windStrength}
+              />
+            </div>
+          </Card>
+        </aside>
       </div>
     </div>
   )

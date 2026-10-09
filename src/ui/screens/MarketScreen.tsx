@@ -1,17 +1,23 @@
 /**
  * Market screen (§5.6, §12.1).
  *
- * Pescheria selling floor: chalkboard price matrix, brass weighing scale receipts,
- * buyer quota ledgers, and coin purse settlement.
+ * Pescheria: crates awaiting sale, sale breakdown per buyer, treasury.
  */
 
-import { CheckCircle, Coins, Scale } from 'lucide-react'
 import { useGameStore } from '../../app/store.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonWidth,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  Icon,
+  SectionLabel,
+} from '../components/kit.js'
 
 export function MarketScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -20,21 +26,11 @@ export function MarketScreen(): JSX.Element {
   const saleResult = useGameStore((s) => s.saleResult)
   const { lang, strings } = useTranslation()
 
-  const catchStore = game.catchStore
-  const cratesToSell = catchStore.filter((c) => !c.sold)
-
-  const handleSell = (): void => {
-    sellCatch()
-  }
-
-  const handleProceed = (): void => {
-    proceedToNight()
-  }
+  const cratesToSell = game.catchStore.filter((c) => !c.sold)
 
   return (
-    <div className="cockpit-grid">
-      <div className="cockpit-main">
-        {/* Harbor Selling Floor Backdrop */}
+    <div className="page-grid">
+      <div className="stack">
         <div className="canvas-viewport">
           <PixiStage
             boat={game.boat}
@@ -46,124 +42,105 @@ export function MarketScreen(): JSX.Element {
           />
         </div>
 
-        {/* Chalkboard Price Board & Fish Crates */}
-        <ParchmentCard variant={ParchmentVariant.Chalkboard}>
-          <div className="flex flex-between flex-center margin-bottom-md border-bottom-line padding-bottom-xs">
+        <Card tone={CardTone.Raised}>
+          <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
-              <h2 className="margin-none font-serif">{strings.market.title}</h2>
-              <p className="hint margin-none text-xs">{strings.market.subtitle}</p>
+              <h1 className="text-2xl font-bold">{strings.market.title}</h1>
+              <p className="muted">{strings.market.subtitle}</p>
             </div>
-            <span className="chip-pouch font-tabular">
-              {strings.market.unsoldHold}{' '}
-              <strong>
-                {cratesToSell.length} {strings.common.crates}
-              </strong>
-            </span>
+            <Chip tone={ChipTone.Info}>
+              {strings.market.unsoldHold} {cratesToSell.length} {strings.common.crates}
+            </Chip>
           </div>
 
           {!saleResult ? (
-            <div>
-              <h3 className="margin-bottom-xs font-serif flex flex-center gap-xs">
-                <Scale size={18} aria-hidden="true" />
-                {strings.market.cratesAwaiting}
-              </h3>
+            <>
+              <SectionLabel icon="scale">{strings.market.cratesAwaiting}</SectionLabel>
+
               {cratesToSell.length === 0 ? (
-                <p className="hint font-cursive text-md">{strings.market.emptyHold}</p>
+                <p className="muted">{strings.market.emptyHold}</p>
               ) : (
-                <div className="card-grid-3col margin-top-sm">
+                <div className="grid-cards-3">
                   {cratesToSell.map((crate, idx) => (
-                    <ParchmentCard key={crate.cardId || idx} variant={ParchmentVariant.Aged}>
-                      <strong className="font-serif">{getSpeciesName(lang, crate.species)}</strong>
-                      <div className="text-xs font-tabular margin-top-xs">
+                    <div key={crate.cardId || idx} className="card">
+                      <strong className="font-grotesk">
+                        {getSpeciesName(lang, crate.species)}
+                      </strong>
+                      <p className="num mt-space-xs text-xs text-on-surface-variant">
                         {strings.sea.sizeLabel} {crate.size} · {strings.market.valueFactor}{' '}
                         {crate.value}
-                      </div>
-                    </ParchmentCard>
+                      </p>
+                    </div>
                   ))}
                 </div>
               )}
-            </div>
+            </>
           ) : (
-            <div>
-              <ParchmentCard variant={ParchmentVariant.Standard} className="margin-bottom-md">
-                <h3 className="margin-none flex flex-center gap-xs font-serif text-sea-green">
-                  <CheckCircle size={20} color="var(--sea-green)" aria-hidden="true" />
+            <>
+              <div className="card-inset mb-space-md">
+                <h3 className="flex items-center gap-space-xs text-lg font-bold text-tertiary">
+                  <Icon name="check_circle" />
                   {strings.market.saleCompleted} +{saleResult.coins} {strings.common.coins}
                 </h3>
-                <p className="hint margin-top-xs font-cursive text-md">
+                <p className="muted mt-space-xs">
                   {strings.market.grossProceeds}{' '}
                   <strong>
                     {game.cash} {strings.common.coins}
                   </strong>
                   .
                 </p>
-              </ParchmentCard>
+              </div>
 
-              <h4 className="font-serif">{strings.market.breakdownTitle}</h4>
-              <div className="action-stack gap-xs">
+              <SectionLabel icon="receipt_long">{strings.market.breakdownTitle}</SectionLabel>
+              <div>
                 {saleResult.lines.map((line, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-between padding-xs border-bottom-line text-sm font-cursive text-md"
-                  >
+                  <div key={idx} className="row-divided text-sm">
                     <span>
                       {strings.market.buyerLabel}{' '}
-                      <strong className="text-capitalize font-serif">
+                      <strong className="capitalize">
                         {strings.market.buyers[line.buyer as keyof typeof strings.market.buyers] ??
                           line.buyer}
                       </strong>{' '}
                       ({strings.market.crateLabel} #{line.crateId})
                     </span>
-                    <span className="font-tabular">
+                    <span className="num">
                       <strong>+{line.coins}</strong> {strings.common.coins}
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
+            </>
           )}
-        </ParchmentCard>
+        </Card>
       </div>
 
-      <div className="cockpit-sidebar">
-        {/* Treasury Coin Pouch & Settlement Seal */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <h3 className="margin-none font-serif">{strings.market.sidebarTitle}</h3>
-            <WaxSealBadge label="COIN" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
+      <aside className="stack">
+        <Card tone={CardTone.Raised}>
+          <SectionLabel icon="payments">{strings.market.sidebarTitle}</SectionLabel>
+
+          <div className="stat mb-space-md">
+            <span className="stat-label">{strings.settlement.treasury}</span>
+            <span className="stat-value text-lg">
+              {game.cash} {strings.common.coins}
+            </span>
           </div>
 
-          <ParchmentCard variant={ParchmentVariant.Aged} className="margin-bottom-md">
-            <div className="flex flex-between flex-center">
-              <span className="hint font-serif text-xs">{strings.settlement.treasury}</span>
-              <strong className="font-tabular text-md">
-                🪙 {game.cash} {strings.common.coins}
-              </strong>
-            </div>
-          </ParchmentCard>
-
           {!saleResult ? (
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Large}
-              icon={<Coins size={18} aria-hidden="true" />}
-              onClick={handleSell}
-              fullWidth
+            <Button
+              size={ButtonSize.Large}
+              width={ButtonWidth.Block}
+              icon="paid"
+              onClick={sellCatch}
             >
               {cratesToSell.length === 0 ? strings.market.proceedNight : strings.market.sellCatch}
-            </BrassButton>
+            </Button>
           ) : (
-            <BrassButton
-              variant={BrassButtonVariant.Primary}
-              size={BrassButtonSize.Large}
-              onClick={handleProceed}
-              fullWidth
-            >
+            <Button size={ButtonSize.Large} width={ButtonWidth.Block} onClick={proceedToNight}>
               {strings.market.proceedNight}
-            </BrassButton>
+            </Button>
           )}
-        </ParchmentCard>
-      </div>
+        </Card>
+      </aside>
     </div>
   )
 }
