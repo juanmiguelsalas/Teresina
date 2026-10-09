@@ -6,7 +6,6 @@
 
 import { useGameStore } from '../../app/store.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import {
   Button,
   ButtonSize,
@@ -18,6 +17,8 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+
+const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
 
 export function MarketScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -32,13 +33,10 @@ export function MarketScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="harbor"
-            windStrength={1}
+          <img
+            src={MARKET_IMAGE_SRC}
+            alt="Mercato del pesce e reti (1952)"
+            className="plate-img h-full w-full object-cover rounded"
           />
         </div>
 

@@ -7,7 +7,6 @@
 
 import { DayChoice, useGameStore } from '../../app/store.js'
 import { cardView } from '../lab.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import { getFleetSignal, getWeatherText, useTranslation } from '../../i18n/index.js'
 import {
   Button,
@@ -21,7 +20,7 @@ import {
   SectionLabel,
 } from '../components/kit.js'
 
-const DEFAULT_WIND_STRENGTH = 1
+const BOAT_ELEVATION_IMAGE_SRC = '/assets/illustrations/teresina_elevation_profile.webp'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -31,8 +30,6 @@ export function DawnScreen(): JSX.Element {
   const { lang, strings } = useTranslation()
 
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
-  const topWindCard = forecast?.top3[0] ? cardView(forecast.top3[0]) : null
-  const windStrength = topWindCard?.strength ?? DEFAULT_WIND_STRENGTH
 
   return (
     <div className="stack gap-space-lg">
@@ -157,13 +154,10 @@ export function DawnScreen(): JSX.Element {
               {strings.logbook.boat.conditionTitle}
             </SectionLabel>
             <div className="canvas-viewport">
-              <PixiStage
-                boat={game.boat}
-                sails={game.sail}
-                scars={game.scars}
-                era={game.era}
-                sceneType="dawn"
-                windStrength={windStrength}
+              <img
+                src={BOAT_ELEVATION_IMAGE_SRC}
+                alt="Profilo di elevazione Bragozzo Teresina"
+                className="plate-img h-full w-full object-cover rounded"
               />
             </div>
           </Card>

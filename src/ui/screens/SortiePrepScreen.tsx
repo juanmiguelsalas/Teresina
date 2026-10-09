@@ -8,7 +8,6 @@ import { useState } from 'react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
 import { useTranslation } from '../../i18n/index.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import {
   Button,
   ButtonSize,
@@ -23,6 +22,8 @@ import {
 } from '../components/kit.js'
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
+
+const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
 import { ZONES } from '../../core/sea/catch.js'
 
 /** Worst-case round-trip block cost for a zone, sail-only.
@@ -173,13 +174,10 @@ export function SortiePrepScreen(): JSX.Element {
 
       <aside className="stack">
         <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="dawn"
-            windStrength={1}
+          <img
+            src={BOAT_SAILING_IMAGE_SRC}
+            alt="Bragozzo Teresina a vela (1952)"
+            className="plate-img h-full w-full object-cover rounded"
           />
         </div>
 

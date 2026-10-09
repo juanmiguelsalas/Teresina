@@ -8,7 +8,6 @@
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { blockClock } from '../lab.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind as WindType } from '../../core/types.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 import {
@@ -29,6 +28,7 @@ const SUNSET_BLOCK = 6
 const LAST_HAUL_BLOCK = 7
 const TENSION_MAX = 10
 const TENSION_DANGER = 7
+const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -189,14 +189,10 @@ export function SeaTableScreen(): JSX.Element {
         </Card>
 
         <div className="canvas-viewport h-80">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="sea"
-            tension={sortie.tension}
-            windStrength={currentWind.strength}
+          <img
+            src={BOAT_SAILING_IMAGE_SRC}
+            alt="Bragozzo Teresina a vela (1952)"
+            className="plate-img h-full w-full object-cover rounded"
           />
         </div>
 

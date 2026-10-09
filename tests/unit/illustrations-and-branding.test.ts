@@ -8,8 +8,14 @@ import { join } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { AppTab, useGameStore } from '../../src/app/store.js'
+import { AppTab, DayChoice, useGameStore } from '../../src/app/store.js'
 import { TopNav } from '../../src/ui/components/TopNav.js'
+import { DawnScreen } from '../../src/ui/screens/DawnScreen.js'
+import { LandScreen } from '../../src/ui/screens/LandScreen.js'
+import { MarketScreen } from '../../src/ui/screens/MarketScreen.js'
+import { NightScreen } from '../../src/ui/screens/NightScreen.js'
+import { SeaTableScreen } from '../../src/ui/screens/SeaTableScreen.js'
+import { SortiePrepScreen } from '../../src/ui/screens/SortiePrepScreen.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
 
 const PUBLIC_ILLUSTRATIONS_DIR = join(process.cwd(), 'public', 'assets', 'illustrations')
@@ -57,5 +63,46 @@ describe('Public illustrations and branding', () => {
 
     // Must not contain the old hardcoded SVG boat line drawing viewBox
     expect(html).not.toContain('80 40 760 460')
+  })
+
+  it('renders elevation plate in dawn screen boat condition', () => {
+    useGameStore.getState().initGame('test-dawn', 'e1')
+    const html = renderToString(React.createElement(DawnScreen))
+    expect(html).toContain('teresina_elevation_profile.webp')
+  })
+
+  it('renders sailing plate in sortie prep screen when casting off', () => {
+    useGameStore.getState().initGame('test-prep', 'e1')
+    const html = renderToString(React.createElement(SortiePrepScreen))
+    expect(html).toContain('bragozzo_teresina_chioggia_1952.webp')
+  })
+
+  it('renders sailing plate in sea table screen', () => {
+    useGameStore.getState().initGame('test-sea', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+    const html = renderToString(React.createElement(SeaTableScreen))
+    expect(html).toContain('bragozzo_teresina_chioggia_1952.webp')
+  })
+
+  it('renders harbor plate in land and market screens when returning to port', () => {
+    useGameStore.getState().initGame('test-land', 'e1')
+    const landHtml = renderToString(React.createElement(LandScreen))
+    expect(landHtml).toContain('portocanale_bellaria_1952.webp')
+
+    const marketHtml = renderToString(React.createElement(MarketScreen))
+    expect(marketHtml).toContain('mending_nets_1952.webp')
+  })
+
+  it('renders harbor plate in night screen when spending the night', () => {
+    useGameStore.getState().initGame('test-night', 'e1')
+    const nightHtml = renderToString(React.createElement(NightScreen))
+    expect(nightHtml).toContain('portocanale_bellaria_1952.webp')
   })
 })

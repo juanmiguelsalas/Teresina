@@ -163,7 +163,9 @@ function getInitialLanguage(): Language {
   return Language.EN
 }
 
-export const useGameStore = create<GameStoreState>((set, get) => {
+export const useGameStore = create<GameStoreState>((set, get, api) => {
+  api.getInitialState = () => get()
+
   const initialGame = createCampaignState({
     seed: DEFAULT_SEED,
     eras: [DEFAULT_ERA],

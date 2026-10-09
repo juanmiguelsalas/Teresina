@@ -6,7 +6,6 @@
 
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import {
   Button,
   ButtonSize,
@@ -18,6 +17,8 @@ import {
   MeterRow,
 } from '../components/kit.js'
 
+const NIGHT_HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_1952.webp'
+
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const finishDay = useGameStore((s) => s.finishDay)
@@ -28,13 +29,10 @@ export function NightScreen(): JSX.Element {
   return (
     <div className="mx-auto max-w-3xl stack">
       <div className="canvas-viewport">
-        <PixiStage
-          boat={game.boat}
-          sails={game.sail}
-          scars={game.scars}
-          era={game.era}
-          sceneType="harbor"
-          windStrength={0}
+        <img
+          src={NIGHT_HARBOR_IMAGE_SRC}
+          alt="Portocanale di Bellaria di Notte (1952)"
+          className="plate-img h-full w-full object-cover rounded"
         />
       </div>
 

@@ -7,7 +7,6 @@
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
-import { PixiStage } from '../../render/pixi/PixiStage.js'
 import {
   Button,
   ButtonSize,
@@ -20,6 +19,8 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+
+const HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_1952.webp'
 
 export function LandScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -53,13 +54,10 @@ export function LandScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="harbor"
-            windStrength={1}
+          <img
+            src={HARBOR_IMAGE_SRC}
+            alt="Portocanale di Bellaria (1952)"
+            className="plate-img h-full w-full object-cover rounded"
           />
         </div>
 
