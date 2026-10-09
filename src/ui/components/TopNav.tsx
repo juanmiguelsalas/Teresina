@@ -60,9 +60,12 @@ function modeOf(tab: AppTab): NavMode {
 }
 
 const ERA_LABEL: Record<string, string> = {
+  prologue: 'Prologo: 1948',
   e1: 'Era I: Vela',
   e2: 'Era II: Motoveliero',
   e3: 'Era III: Motopeschereccio',
+  e4: 'Era IV: Turbosoffiante',
+  epilogue: 'Epilogo: Il Museo',
 }
 
 function Kpi({

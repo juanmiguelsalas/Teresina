@@ -220,6 +220,10 @@ export interface TranslationDictionary {
     haulNets: string
     returnToPort: string
     lightenHold: string
+    holdStorm: string
+    sieveTitle: string
+    sieveStrict: string
+    sieveLoose: string
     logbookTicker: string
     strandedTitle: string
     strandedHint: string

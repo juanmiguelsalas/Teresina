@@ -18,7 +18,7 @@ import {
 } from '../components/kit.js'
 
 interface EraData {
-  id: 'e1' | 'e2' | 'e3'
+  id: 'e1' | 'e2' | 'e3' | 'e4'
   title: string
   period: string
   propulsion: string
@@ -66,6 +66,18 @@ const ERAS: EraData[] = [
     fuel: '18 L / ora',
     autonomy: '120 Miglia (Alto Adriatico / Fosse di Pomo)',
     desc: 'Strumentazione ecoscandaglio a carta e cella frigorifera. Trasformazione definitiva della pesca costiera.',
+  },
+  {
+    id: 'e4',
+    title: 'Era IV: Draga Idraulica (Turbosoffiante)',
+    period: '1975 – 2003',
+    propulsion: 'Turbo Diesel 220 CV + Turbosoffiante e vaglio vibrante',
+    speed: '10.5 Nodi',
+    hold: '160 Sacchi Vongole',
+    crew: '3 Marinai (Pilota, Vaglio, Coperta)',
+    fuel: '24 L / ora',
+    autonomy: '150 Miglia Nautiche',
+    desc: 'Pesca intensiva di molluschi bivalvi su banchi sabbiosi costieri. Pressione ecologica e gestione delle quote.',
   },
 ]
 

@@ -9,6 +9,7 @@ import { PALETTE } from './palette.js'
 export interface HarborSceneOptions {
   era: EraId
   time?: number
+  sceneType?: 'harbor' | 'sea' | 'dawn' | 'title'
 }
 
 export class HarborScene {
@@ -33,40 +34,40 @@ export class HarborScene {
     seaGfx.fill({ color: PALETTE.adriatic_blue })
     root.addChild(seaGfx)
 
-    // Distant breakwater / molo jetty silhouette (left side)
-    const jettyGfx = new Graphics()
-    jettyGfx.poly([0, 520, 480, 515, 520, 535, 0, 560])
-    jettyGfx.fill({ color: PALETTE.filler_grey })
-    jettyGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
+    if (options.sceneType !== 'sea') {
+      // Distant breakwater / molo jetty silhouette (left side)
+      const jettyGfx = new Graphics()
+      jettyGfx.poly([0, 520, 480, 515, 520, 535, 0, 560])
+      jettyGfx.fill({ color: PALETTE.filler_grey })
+      jettyGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
 
-    // Harbor beacon tower (faro verde del molo)
-    jettyGfx.rect(460, 465, 18, 52)
-    jettyGfx.fill({ color: PALETTE.salt_white })
-    jettyGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
-    // Beacon lamp
-    jettyGfx.circle(469, 460, 7)
-    jettyGfx.fill({ color: PALETTE.brick_red })
-    root.addChild(jettyGfx)
+      // Harbor beacon tower (faro verde del molo)
+      jettyGfx.rect(460, 465, 18, 52)
+      jettyGfx.fill({ color: PALETTE.salt_white })
+      jettyGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
+      // Beacon lamp
+      jettyGfx.circle(469, 460, 7)
+      jettyGfx.fill({ color: PALETTE.brick_red })
+      root.addChild(jettyGfx)
 
-    // --- Foreground Canal Wall (Portocanale) ---
-    const wallGfx = new Graphics()
-    // Stone quay wall on bottom right
-    wallGfx.poly([1550, 720, 2048, 660, 2048, 1024, 1420, 1024])
-    wallGfx.fill({ color: PALETTE.warm_wood })
-    wallGfx.stroke({ color: PALETTE.pitch_black, width: 3 })
+      // Foreground Canal Wall (Portocanale)
+      const wallGfx = new Graphics()
+      wallGfx.poly([1550, 720, 2048, 660, 2048, 1024, 1420, 1024])
+      wallGfx.fill({ color: PALETTE.warm_wood })
+      wallGfx.stroke({ color: PALETTE.pitch_black, width: 3 })
 
-    // Cast iron mooring bollard (bitta) on the quay
-    wallGfx.rect(1620, 690, 22, 38)
-    wallGfx.fill({ color: PALETTE.pitch_black })
-    wallGfx.circle(1631, 688, 14)
-    wallGfx.fill({ color: PALETTE.pitch_black })
+      // Cast iron mooring bollards (bitte) on the quay
+      wallGfx.rect(1620, 690, 22, 38)
+      wallGfx.fill({ color: PALETTE.pitch_black })
+      wallGfx.circle(1631, 688, 14)
+      wallGfx.fill({ color: PALETTE.pitch_black })
 
-    // Second mooring bollard
-    wallGfx.rect(1840, 645, 20, 36)
-    wallGfx.fill({ color: PALETTE.pitch_black })
-    wallGfx.circle(1850, 643, 13)
-    wallGfx.fill({ color: PALETTE.pitch_black })
-    root.addChild(wallGfx)
+      wallGfx.rect(1840, 645, 20, 36)
+      wallGfx.fill({ color: PALETTE.pitch_black })
+      wallGfx.circle(1850, 643, 13)
+      wallGfx.fill({ color: PALETTE.pitch_black })
+      root.addChild(wallGfx)
+    }
 
     // --- Water Ripples & Wake ---
     const waveGfx = new Graphics()

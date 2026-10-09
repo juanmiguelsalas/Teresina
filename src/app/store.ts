@@ -19,10 +19,17 @@ import type {
   EmittedEvent,
   EraId,
   GameState,
+  SailDesign,
   Season,
   ZoneId,
 } from '../core/types.js'
 import { Language } from '../i18n/types.js'
+import {
+  applyChoice,
+  eligibleConditionalEvents,
+  eligibleEvents,
+  type GameEvent,
+} from '../core/events/engine.js'
 import { defaultStorageDriver } from './save/driver.js'
 import { deleteSlot, listAllSlots, loadFromSlot, saveToSlot } from './save/manager.js'
 import type { SaveMetadata, SaveSlotId } from './save/types.js'
@@ -79,6 +86,8 @@ export interface GameStoreState {
   activeTab: AppTab
   actionsSinceDawn: Action[]
   language: Language
+  landActionsLeft: number
+  pendingEvent: { event: GameEvent } | null
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -94,8 +103,14 @@ export interface GameStoreState {
   setLanguage: (lang: Language) => void
   repairPart: (part: ShipPart, costCoins: number) => boolean
   restFamily: () => void
+  shoreRest: () => void
   mendGear: () => void
+  docksideRepair: (part?: string) => void
+  visitFamily: () => void
+  updateSailDesign: (design: SailDesign) => void
+  resolveEventChoice: (choiceId: string) => void
   proceedToNight: () => void
+  backToDawn: () => void
   saveGame: (slotId: SaveSlotId, name: string) => void
   loadGame: (slotId: SaveSlotId) => boolean
   deleteSave: (slotId: SaveSlotId) => void
@@ -103,6 +118,7 @@ export interface GameStoreState {
   returnToTitle: () => void
 }
 
+export const LAND_ACTIONS_MAX = 3
 const DEFAULT_SEED = 'teresina-1948'
 const DEFAULT_ERA: EraId = 'e1'
 
@@ -169,6 +185,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     activeTab: AppTab.Title,
     actionsSinceDawn: [],
     language: getInitialLanguage(),
+    landActionsLeft: LAND_ACTIONS_MAX,
+    pendingEvent: null,
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
@@ -192,6 +210,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         settlementReport: null,
         actionsSinceDawn: [],
         activeTab: AppTab.Game,
+        landActionsLeft: LAND_ACTIONS_MAX,
+        pendingEvent: null,
       })
     },
 
@@ -208,6 +228,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         game: nextGame,
         actionsSinceDawn: nextActions,
+        landActionsLeft: LAND_ACTIONS_MAX,
       })
     },
 
@@ -321,11 +342,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       tallyPescheriaSales(game, result)
 
-      const nextGame = { ...game, phase: 'night' as const }
+      // Keep market phase to let player review receipts (§12.1).
+      const nextGame = { ...game, phase: 'market' as const }
       const sellAction: Action = { type: 'END_PHASE' }
       const nextActions = [...actionsSinceDawn, sellAction]
 
-      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, nextActions)
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Market)', nextGame, nextActions)
 
       set({
         game: nextGame,
@@ -353,6 +375,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, [])
 
+        const events = [
+          ...eligibleEvents(nextGame, 'land'),
+          ...eligibleConditionalEvents(nextGame, 'land'),
+        ]
+        const pendingEvent = events.length > 0 ? { event: events[0]! } : null
+
         set({
           game: nextGame,
           context: dawn.context,
@@ -361,6 +389,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           emitted: dawn.emitted,
           saleResult: null,
           actionsSinceDawn: [],
+          landActionsLeft: LAND_ACTIONS_MAX,
+          pendingEvent,
         })
         return
       }
@@ -376,6 +406,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         settlementReport: settlement,
         saleResult: null,
         actionsSinceDawn: [],
+        landActionsLeft: LAND_ACTIONS_MAX,
+        pendingEvent: null,
       })
     },
 
@@ -465,7 +497,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     restFamily: (): void => {
-      const { game, actionsSinceDawn } = get()
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+
       const nextGame: GameState = {
         ...game,
         family: {
@@ -476,11 +512,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
 
-      set({ game: nextGame })
+      set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    shoreRest: (): void => {
+      get().restFamily()
     },
 
     mendGear: (): void => {
-      const { game, actionsSinceDawn } = get()
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+
       const curGear = game.boat.condition.gear ?? 88
       const nextGame: GameState = {
         ...game,
@@ -495,7 +539,63 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
 
+      set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    docksideRepair: (): void => {
+      get().mendGear()
+    },
+
+    visitFamily: (): void => {
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+
+      const currentRep = game.reputation.village ?? 50
+      const nextGame: GameState = {
+        ...game,
+        reputation: {
+          ...game.reputation,
+          village: Math.min(100, currentRep + 1),
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Harbor)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    updateSailDesign: (design: SailDesign): void => {
+      const { game, actionsSinceDawn } = get()
+      const nextGame: GameState = {
+        ...game,
+        sail: design,
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)
+
       set({ game: nextGame })
+    },
+
+    resolveEventChoice: (choiceId: string): void => {
+      const { pendingEvent, game, actionsSinceDawn } = get()
+      if (!pendingEvent) {
+        return
+      }
+
+      const event = pendingEvent.event
+      const choice = event.choices.find((c) => c.id === choiceId) ?? event.choices[0]
+      if (!choice) {
+        set({ pendingEvent: null })
+        return
+      }
+
+      const nextGame = { ...game }
+      applyChoice(nextGame, event, choice, [])
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Event)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame, pendingEvent: null })
     },
 
     proceedToNight: (): void => {
@@ -503,6 +603,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nextGame: GameState = { ...game, phase: 'night' }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+    },
+
+    backToDawn: (): void => {
+      const { game, actionsSinceDawn } = get()
+      const nextGame: GameState = { ...game, phase: 'dawn' }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
     },
@@ -544,6 +653,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         actionsSinceDawn: envelope.actionsSinceDawn,
         activeTab: AppTab.Game,
         saveModalOpen: false,
+        landActionsLeft: LAND_ACTIONS_MAX,
+        pendingEvent: null,
       })
       return true
     },

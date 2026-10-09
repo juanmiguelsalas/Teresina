@@ -23,10 +23,6 @@ import {
   SectionLabel,
 } from '../components/kit.js'
 
-const MAX_REPUTATION = 100
-const DEFAULT_VILLAGE_REPUTATION = 74
-const REST_REPUTATION_BONUS = 10
-
 interface Landmark {
   id: string
   name: string
@@ -43,6 +39,8 @@ interface Landmark {
 export function HarborScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const visitFamily = useGameStore((s) => s.visitFamily)
+  const landActionsLeft = useGameStore((s) => s.landActionsLeft)
   const { strings } = useTranslation()
 
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string>('market')
@@ -81,18 +79,17 @@ export function HarborScreen(): JSX.Element {
       subtitle: 'Borgo Marina',
       icon: 'cottage',
       desc: 'Teresina e i figli preparano il desinare e stendono le reti di canapa sul muretto dell’orto per asciugarle.',
-      actionLabel: 'Riposo in Famiglia (+10% Morale)',
+      actionLabel: 'Riposo in Famiglia (+1 Borgo)',
       x: 78,
       y: 48,
       action: () => {
-        game.reputation.village = Math.min(
-          MAX_REPUTATION,
-          (game.reputation.village ?? DEFAULT_VILLAGE_REPUTATION) + REST_REPUTATION_BONUS,
-        )
+        if (landActionsLeft <= 0) {
+          setActionFeedback('Nessuna azione terrestre rimasta per oggi.')
+          return
+        }
+        visitFamily()
         setActionFeedback(
-          'Hai trascorso il pomeriggio con la famiglia. Morale villaggio salito al ' +
-            game.reputation.village +
-            '%.',
+          'Hai trascorso il pomeriggio con la famiglia. Reputazione Borgo aumentata.',
         )
       },
     },

@@ -4,14 +4,20 @@
  */
 
 import { Button, ButtonSize, ButtonVariant, Card, Meter, MeterTone } from '../../components/kit.js'
+import { quoteRepair } from '../../../core/squero.js'
+import type { EraId } from '../../../core/types.js'
 
 type RepairPart = 'hull' | 'sails' | 'rigging' | 'gear'
+
+const REPAIR_POINTS = 10
 
 export interface SqueroDiagnosticsProps {
   activePin: number | null
   hullCond: number
   sailCond: number
   riggingCond: number
+  era?: EraId
+  squeroRep?: number
   onRepair: (part: RepairPart, costCoins: number) => void
   onOpenSailEditor: () => void
 }
@@ -65,9 +71,15 @@ export function SqueroDiagnostics({
   hullCond,
   sailCond,
   riggingCond,
+  era = 'e1',
+  squeroRep = 50,
   onRepair,
   onOpenSailEditor,
 }: SqueroDiagnosticsProps): JSX.Element {
+  const hullTradCost = quoteRepair(era, 'traditional', 'hull', REPAIR_POINTS, squeroRep).coins
+  const hullQuickCost = quoteRepair(era, 'quick', 'hull', REPAIR_POINTS, squeroRep).coins
+  const riggingCost = quoteRepair(era, 'quick', 'rigging', REPAIR_POINTS, squeroRep).coins
+
   return (
     <div className="stack">
       <h2 className="section-heading">Diagnostica & Servizi di Bottega</h2>
@@ -84,19 +96,19 @@ export function SqueroDiagnostics({
         <Button
           size={ButtonSize.Small}
           onClick={() => {
-            onRepair('hull', 2)
+            onRepair('hull', hullTradCost)
           }}
         >
-          Riparazione (2 Monete)
+          Riparazione ({hullTradCost} Monete)
         </Button>
         <Button
           variant={ButtonVariant.Secondary}
           size={ButtonSize.Small}
           onClick={() => {
-            onRepair('hull', 1)
+            onRepair('hull', hullQuickCost)
           }}
         >
-          Rattoppo (1 Moneta)
+          Rattoppo ({hullQuickCost} Monete)
         </Button>
       </PartCard>
 
@@ -137,10 +149,10 @@ export function SqueroDiagnostics({
         <Button
           size={ButtonSize.Small}
           onClick={() => {
-            onRepair('rigging', 1)
+            onRepair('rigging', riggingCost)
           }}
         >
-          Trincatura (1 Moneta)
+          Trincatura ({riggingCost} Monete)
         </Button>
       </PartCard>
     </div>

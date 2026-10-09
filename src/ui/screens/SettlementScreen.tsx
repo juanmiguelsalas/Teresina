@@ -52,21 +52,18 @@ export function SettlementScreen(): JSX.Element {
         <div>
           <p className="kicker">Reg. Nautico Adriatico Settentrionale // Chiusura stagionale</p>
           <h1 className="text-3xl font-bold">
-            Bilancio di Chiusura Stagionale • {seasonName} {year}
+            {strings.settlement.title} • {seasonName} {year}
           </h1>
-          <p className="muted mt-space-xs">
-            Rammendo delle reti di canapa, saldo delle cambiali e calafatura dello scafo prima delle
-            bise invernali.
-          </p>
+          <p className="muted mt-space-xs">{strings.settlement.subtitle}</p>
         </div>
         <Chip tone={ChipTone.Teal} icon="account_balance_wallet">
-          Esito Trimestre: +{netIncome.toFixed(1)} Monete
+          {strings.settlement.netBalance}: +{netIncome.toFixed(1)} {strings.common.coins}
         </Chip>
       </div>
 
       <div className="grid gap-space-lg xl:grid-cols-[5fr_7fr]">
         <Card tone={CardTone.Raised} className="stack">
-          <SectionLabel icon="menu_book">Estratto Contabile Trimestrale</SectionLabel>
+          <SectionLabel icon="menu_book">{strings.settlement.ledgerSteps}</SectionLabel>
 
           <div className="card-inset">
             <div className="row section-label mb-space-sm">
@@ -88,14 +85,14 @@ export function SettlementScreen(): JSX.Element {
             <div className="card">
               <div className="row-divided">
                 <div>
-                  <p className="font-bold">Casa &amp; Focolare Famiglia</p>
+                  <p className="font-bold">{strings.settlement.livingPaid}</p>
                   <p className="muted">Legna da faggio, farina, farmacia</p>
                 </div>
                 <strong className="num text-error">-{householdExp.toFixed(1)} M</strong>
               </div>
               <div className="row-divided">
                 <div>
-                  <p className="font-bold">Cambiale Chiglia Teresina</p>
+                  <p className="font-bold">{strings.settlement.notesSettled}</p>
                   <p className="muted">Creditore: Mastro Anzolo di Murano</p>
                 </div>
                 <strong className="num text-error">-{cambialiPaid.toFixed(1)} M</strong>
@@ -104,8 +101,10 @@ export function SettlementScreen(): JSX.Element {
           </div>
 
           <div className="row rounded-lg bg-surface-container p-space-md">
-            <span className="section-label">Riserva Liquida Disponibile</span>
-            <span className="num text-lg font-bold">{game.cash} Monete</span>
+            <span className="section-label">{strings.settlement.treasury}</span>
+            <span className="num text-lg font-bold">
+              {game.cash} {strings.common.coins}
+            </span>
           </div>
         </Card>
 
@@ -145,7 +144,7 @@ export function SettlementScreen(): JSX.Element {
             icon="arrow_forward"
             onClick={handleAdvanceSeason}
           >
-            CONCLUDI IL TRIMESTRE &amp; AVANZA ALLA PROSSIMA STAGIONE
+            {strings.settlement.nextSeasonBtn}
           </Button>
         </div>
       </div>

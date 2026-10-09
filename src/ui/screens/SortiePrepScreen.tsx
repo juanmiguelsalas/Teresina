@@ -48,22 +48,31 @@ function worstCaseRoundTripBlocks(zone: ZoneId): number {
   return distance * out + distance * back
 }
 
-const ZONES_CONFIG: Array<{ id: ZoneId; distance: number }> = [
+const BASE_ZONES: Array<{ id: ZoneId; distance: number }> = [
   { id: 'sotto_costa', distance: 1 },
   { id: 'mezzo', distance: 2 },
   { id: 'largo', distance: 3 },
 ]
 
+const CLAM_BED_ZONES: Array<{ id: ZoneId; distance: number }> = [
+  { id: 'bed_uso', distance: 1 },
+  { id: 'bed_cagnona', distance: 1 },
+  { id: 'bed_torre', distance: 2 },
+  { id: 'bed_fondo', distance: 3 },
+]
+
 export function SortiePrepScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const prepSortie = useGameStore((s) => s.prepSortie)
+  const backToDawn = useGameStore((s) => s.backToDawn)
   const { strings } = useTranslation()
 
+  const availableZones = game.era === 'e4' ? [...BASE_ZONES, ...CLAM_BED_ZONES] : BASE_ZONES
   const [selectedZone, setSelectedZone] = useState<ZoneId>('sotto_costa')
   const [paired, setPaired] = useState<boolean>(false)
   const [provisions, setProvisions] = useState<'standard' | 'short'>('standard')
 
-  const currentZone = ZONES_CONFIG.find((z) => z.id === selectedZone) ?? ZONES_CONFIG[0]!
+  const currentZone = availableZones.find((z) => z.id === selectedZone) ?? availableZones[0]!
   const availableBlocks = BLOCKS_PER_DAY
   const roundTripBlocks = worstCaseRoundTripBlocks(currentZone.id)
   const fishingBlocks = Math.max(0, availableBlocks - roundTripBlocks)
@@ -80,9 +89,7 @@ export function SortiePrepScreen(): JSX.Element {
   }
 
   const handleBack = (): void => {
-    useGameStore.setState({
-      game: { ...game, phase: 'dawn' },
-    })
+    backToDawn()
   }
 
   return (
@@ -105,10 +112,12 @@ export function SortiePrepScreen(): JSX.Element {
         </div>
 
         <div className="grid-cards-3">
-          {ZONES_CONFIG.map((zone) => {
+          {availableZones.map((zone) => {
             const isSelected = zone.id === selectedZone
             const localizedZone = strings.prep.zones[zone.id as keyof typeof strings.prep.zones]
             const unitLabel = zone.distance > 1 ? strings.common.units : strings.common.unit
+            const zoneName = localizedZone?.name ?? ZONES[zone.id]?.name ?? zone.id
+            const zoneDesc = localizedZone?.desc ?? ZONES[zone.id]?.text ?? ''
 
             return (
               <button
@@ -119,13 +128,15 @@ export function SortiePrepScreen(): JSX.Element {
                 onClick={() => setSelectedZone(zone.id)}
               >
                 <div className="row">
-                  <strong className="font-grotesk text-lg">{localizedZone?.name ?? zone.id}</strong>
+                  <strong className="font-grotesk text-lg">{zoneName}</strong>
                   <Chip tone={isSelected ? ChipTone.Solid : ChipTone.Neutral}>
                     {zone.distance} {unitLabel}
                   </Chip>
                 </div>
-                <p className="muted mt-space-sm">{localizedZone?.desc ?? ''}</p>
-                <p className="mt-space-xs text-xs text-outline">{localizedZone?.richness ?? ''}</p>
+                <p className="muted mt-space-sm">{zoneDesc}</p>
+                {localizedZone?.richness && (
+                  <p className="mt-space-xs text-xs text-outline">{localizedZone.richness}</p>
+                )}
                 <p className="num mt-space-sm text-xs">
                   {strings.prep.travelCost}{' '}
                   <strong>

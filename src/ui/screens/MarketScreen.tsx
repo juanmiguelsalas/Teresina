@@ -126,14 +126,20 @@ export function MarketScreen(): JSX.Element {
           </div>
 
           {!saleResult ? (
-            <Button
-              size={ButtonSize.Large}
-              width={ButtonWidth.Block}
-              icon="paid"
-              onClick={sellCatch}
-            >
-              {cratesToSell.length === 0 ? strings.market.proceedNight : strings.market.sellCatch}
-            </Button>
+            cratesToSell.length === 0 ? (
+              <Button size={ButtonSize.Large} width={ButtonWidth.Block} onClick={proceedToNight}>
+                {strings.market.proceedNight}
+              </Button>
+            ) : (
+              <Button
+                size={ButtonSize.Large}
+                width={ButtonWidth.Block}
+                icon="paid"
+                onClick={sellCatch}
+              >
+                {strings.market.sellCatch}
+              </Button>
+            )
           ) : (
             <Button size={ButtonSize.Large} width={ButtonWidth.Block} onClick={proceedToNight}>
               {strings.market.proceedNight}

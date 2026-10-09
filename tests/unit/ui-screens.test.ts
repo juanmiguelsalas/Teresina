@@ -67,16 +67,20 @@ describe('GameStore and UI screen orchestrator', () => {
     const marketState = useGameStore.getState()
     expect(marketState.game.phase).toBe('market')
 
-    // 5. Sell catch
+    // 5. Sell catch keeps phase at market for review
     const cashBefore = marketState.game.cash
     useGameStore.getState().sellCatch()
-    const nightState = useGameStore.getState()
+    const soldState = useGameStore.getState()
 
-    expect(nightState.game.phase).toBe('night')
-    expect(nightState.saleResult).not.toBeNull()
-    expect(nightState.game.cash).toBeGreaterThanOrEqual(cashBefore)
+    expect(soldState.game.phase).toBe('market')
+    expect(soldState.saleResult).not.toBeNull()
+    expect(soldState.game.cash).toBeGreaterThanOrEqual(cashBefore)
 
-    // 6. Finish day
+    // 6. Explicitly proceed to night
+    useGameStore.getState().proceedToNight()
+    expect(useGameStore.getState().game.phase).toBe('night')
+
+    // 7. Finish day
     useGameStore.getState().finishDay()
     expect(useGameStore.getState().game.date.day).toBe(2)
     expect(useGameStore.getState().game.phase).toBe('dawn')
@@ -205,5 +209,150 @@ describe('GameStore and UI screen orchestrator', () => {
     // Test proceedToNight
     useGameStore.getState().proceedToNight()
     expect(useGameStore.getState().game.phase).toBe('night')
+  })
+
+  it('handles storm choice with lighten and hold alternatives', () => {
+    useGameStore.getState().initGame('test-storm-choice', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    const state = useGameStore.getState().game
+    expect(state.sortie).toBeDefined()
+
+    // Inject pending storm onto active sortie
+    useGameStore.setState({
+      game: {
+        ...state,
+        sortie: {
+          ...state.sortie!,
+          pendingStorm: {
+            damage: 25,
+            wind: { direction: 'bora', strength: 3 },
+            duringHaul: false,
+            stormIndex: 1,
+          },
+        },
+      },
+    })
+
+    // Resolve storm by holding (lighten = false)
+    useGameStore.getState().stepSea({ type: 'STORM_CHOICE', lighten: false })
+    const afterStorm = useGameStore.getState().game.sortie
+    expect(afterStorm?.pendingStorm).toBeUndefined()
+    expect(afterStorm?.noMoreHauls).toBe(true)
+  })
+
+  it('resolves pending sieve choice on bed dredge', () => {
+    useGameStore.getState().initGame('test-sieve-choice', 'e2')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    const state = useGameStore.getState().game
+    expect(state.sortie).toBeDefined()
+
+    // Setup bed and pending sieve on sortie state
+    useGameStore.setState({
+      game: {
+        ...state,
+        beds: {
+          bed_uso: { biomass: 100, capacity: 100, closed: false },
+        },
+        sortie: {
+          ...state.sortie!,
+          zone: 'bed_uso',
+          pendingSieve: {
+            bedId: 'bed_uso',
+            species: 'striped_venus',
+            full: 10,
+          },
+        },
+      },
+    })
+
+    // Resolve sieve with strict choice
+    useGameStore.getState().stepSea({ type: 'SIEVE', choice: 'strict' })
+    const afterSieve = useGameStore.getState().game.sortie
+    expect(afterSieve?.pendingSieve).toBeUndefined()
+    expect(afterSieve?.bedTake?.bed_uso).toBeGreaterThan(0)
+  })
+
+  it('limits land activities to 3 per day and prevents exploits', () => {
+    useGameStore.getState().initGame('test-land-limits', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Land)
+
+    expect(useGameStore.getState().landActionsLeft).toBe(3)
+
+    useGameStore.getState().shoreRest()
+    expect(useGameStore.getState().landActionsLeft).toBe(2)
+
+    const initialVillageRep = useGameStore.getState().game.reputation.village ?? 0
+    useGameStore.getState().visitFamily()
+    expect(useGameStore.getState().landActionsLeft).toBe(1)
+    expect(useGameStore.getState().game.reputation.village).toBe(initialVillageRep + 1)
+
+    useGameStore.getState().docksideRepair('hull')
+    expect(useGameStore.getState().landActionsLeft).toBe(0)
+
+    // Fourth action should be rejected/ignored
+    const repBeforeFourth = useGameStore.getState().game.reputation.village
+    useGameStore.getState().visitFamily()
+    expect(useGameStore.getState().landActionsLeft).toBe(0)
+    expect(useGameStore.getState().game.reputation.village).toBe(repBeforeFourth)
+  })
+
+  it('updates sail design through store action', () => {
+    useGameStore.getState().initGame('test-sail-design', 'e1')
+
+    useGameStore.getState().updateSailDesign({
+      baseColor: 'ochre',
+      pattern: 'diagonal',
+      patternColor: 'salt_white',
+      symbol: 'star',
+      symbolColor: 'pitch_black',
+      symbolPosition: 'center',
+    })
+
+    expect(useGameStore.getState().game.sail.baseColor).toBe('ochre')
+    expect(useGameStore.getState().game.sail.pattern).toBe('diagonal')
+  })
+
+  it('triggers historical event modal and resolves player choice', () => {
+    useGameStore.getState().initGame('test-events', 'e1')
+
+    const mockEvent = {
+      id: 'e1_test_event',
+      kind: 'story' as const,
+      trigger: {},
+      once: false,
+      textKey: 'e1_test_text',
+      choices: [
+        {
+          id: 'choice_a',
+          textKey: 'e1_choice_a',
+          effects: [{ kind: 'cash' as const, delta: 15 }],
+        },
+      ],
+    }
+
+    useGameStore.setState({ pendingEvent: { event: mockEvent } })
+    expect(useGameStore.getState().pendingEvent).not.toBeNull()
+
+    const initialCash = useGameStore.getState().game.cash
+    useGameStore.getState().resolveEventChoice('choice_a')
+
+    expect(useGameStore.getState().pendingEvent).toBeNull()
+    expect(useGameStore.getState().game.cash).toBe(initialCash + 15)
   })
 })

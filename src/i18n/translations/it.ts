@@ -222,6 +222,10 @@ export const it: TranslationDictionary = {
     haulNets: 'Salpa le Reti (1 blocco)',
     returnToPort: 'Rientra in Porto',
     lightenHold: 'Alleggerisci Stiva (Emergenza)',
+    holdStorm: 'Fronteggia la Tempesta (Conserva Pescato)',
+    sieveTitle: 'Crivellatura Vongole',
+    sieveStrict: 'Crivello Stretto (Tieni 75%, proteggi fondale)',
+    sieveLoose: 'Crivello Largo (Tieni 100%, usura fondale 1.5x)',
     logbookTicker: 'Eventi di Bordo',
     strandedTitle: 'Imbarcazione Arenata in Mare',
     strandedHint:

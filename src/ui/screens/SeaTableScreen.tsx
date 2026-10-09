@@ -66,10 +66,27 @@ export function SeaTableScreen(): JSX.Element {
   const holdMax = game.boat.hold
   const currentHaul = sortie.currentHaul ?? []
   const hasPendingHaul = currentHaul.length > 0
-  const isStorm = sortie.tension >= 10 || sortie.pendingStorm !== undefined
+  const hasPendingStorm = sortie.pendingStorm !== undefined
+  const hasPendingSieve = sortie.pendingSieve !== undefined
+  const isStorm = sortie.tension >= TENSION_DANGER || hasPendingStorm
   const isStranded = sortie.phase === 'stranded'
   const isSunk = sortie.phase === 'sunk'
   const isTerminated = isStranded || isSunk
+
+  const canHaul =
+    sortie.phase === 'fishing' &&
+    !sortie.noMoreHauls &&
+    !hasPendingStorm &&
+    !hasPendingSieve &&
+    (game.boat.condition.gear ?? 0) > 0 &&
+    currentBlock < LAST_HAUL_BLOCK
+
+  const canReturn =
+    !hasPendingStorm &&
+    !hasPendingSieve &&
+    !isTerminated &&
+    sortie.phase !== 'return' &&
+    sortie.phase !== 'arrived'
 
   const handleHaul = (): void => {
     stepSea({ type: 'HAUL' })
@@ -81,6 +98,18 @@ export function SeaTableScreen(): JSX.Element {
 
   const handleLighten = (): void => {
     stepSea({ type: 'STORM_CHOICE', lighten: true })
+  }
+
+  const handleHoldStorm = (): void => {
+    stepSea({ type: 'STORM_CHOICE', lighten: false })
+  }
+
+  const handleSieveStrict = (): void => {
+    stepSea({ type: 'SIEVE', choice: 'strict' })
+  }
+
+  const handleSieveLoose = (): void => {
+    stepSea({ type: 'SIEVE', choice: 'loose' })
   }
 
   const handleConclude = (): void => {
@@ -275,12 +304,59 @@ export function SeaTableScreen(): JSX.Element {
           <SectionLabel icon="navigation">{strings.sea.vesselActions}</SectionLabel>
 
           <div className="stack gap-space-sm">
-            {!isTerminated && !hasPendingHaul && (
+            {hasPendingStorm && (
+              <>
+                <Button
+                  variant={ButtonVariant.Danger}
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  icon="warning"
+                  onClick={handleLighten}
+                >
+                  {strings.sea.lightenHold}
+                </Button>
+
+                <Button
+                  variant={ButtonVariant.Secondary}
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  icon="shield"
+                  onClick={handleHoldStorm}
+                >
+                  {strings.sea.holdStorm}
+                </Button>
+              </>
+            )}
+
+            {hasPendingSieve && (
               <>
                 <Button
                   size={ButtonSize.Large}
                   width={ButtonWidth.Block}
-                  disabled={currentBlock >= LAST_HAUL_BLOCK}
+                  icon="filter_alt"
+                  onClick={handleSieveStrict}
+                >
+                  {strings.sea.sieveStrict}
+                </Button>
+
+                <Button
+                  variant={ButtonVariant.Secondary}
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  icon="waves"
+                  onClick={handleSieveLoose}
+                >
+                  {strings.sea.sieveLoose}
+                </Button>
+              </>
+            )}
+
+            {!isTerminated && !hasPendingHaul && !hasPendingStorm && !hasPendingSieve && (
+              <>
+                <Button
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  disabled={!canHaul}
                   icon="set_meal"
                   onClick={handleHaul}
                 >
@@ -291,24 +367,13 @@ export function SeaTableScreen(): JSX.Element {
                   variant={ButtonVariant.Secondary}
                   size={ButtonSize.Large}
                   width={ButtonWidth.Block}
+                  disabled={!canReturn}
                   icon="anchor"
                   onClick={handleReturn}
                 >
                   {strings.sea.returnToPort}
                 </Button>
               </>
-            )}
-
-            {isStorm && (
-              <Button
-                variant={ButtonVariant.Danger}
-                size={ButtonSize.Large}
-                width={ButtonWidth.Block}
-                icon="warning"
-                onClick={handleLighten}
-              >
-                {strings.sea.lightenHold}
-              </Button>
             )}
 
             {isTerminated && (

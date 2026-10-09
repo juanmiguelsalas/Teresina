@@ -5,12 +5,13 @@
  */
 
 import { useState } from 'react'
-import { useGameStore } from '../../app/store.js'
+import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import {
   Button,
   ButtonSize,
+  ButtonVariant,
   ButtonWidth,
   Card,
   CardTone,
@@ -25,15 +26,23 @@ export function LandScreen(): JSX.Element {
   const finishDay = useGameStore((s) => s.finishDay)
   const restFamily = useGameStore((s) => s.restFamily)
   const mendGear = useGameStore((s) => s.mendGear)
+  const landActionsLeft = useGameStore((s) => s.landActionsLeft)
+  const setActiveTab = useGameStore((s) => s.setActiveTab)
   const [log, setLog] = useState<string[]>([])
   const { strings } = useTranslation()
 
   const handleRest = (): void => {
+    if (landActionsLeft <= 0) {
+      return
+    }
     restFamily()
     setLog((prev) => [...prev, strings.land.restLog])
   }
 
   const handleMend = (): void => {
+    if (landActionsLeft <= 0) {
+      return
+    }
     mendGear()
     setLog((prev) => [...prev, strings.land.mendLog])
   }
@@ -60,9 +69,14 @@ export function LandScreen(): JSX.Element {
               <h1 className="text-2xl font-bold">{strings.land.title}</h1>
               <p className="muted">{strings.land.subtitle}</p>
             </div>
-            <Chip tone={ChipTone.Neutral} icon="calendar_today">
-              {strings.land.dayLabel} {seasonName} {game.date.day}
-            </Chip>
+            <div className="flex gap-space-xs">
+              <Chip tone={landActionsLeft > 0 ? ChipTone.Teal : ChipTone.Neutral} icon="schedule">
+                {landActionsLeft} / 3 {strings.land.actionsLogTitle}
+              </Chip>
+              <Chip tone={ChipTone.Neutral} icon="calendar_today">
+                {strings.land.dayLabel} {seasonName} {game.date.day}
+              </Chip>
+            </div>
           </div>
 
           <div className="grid-cards-3">
@@ -72,7 +86,12 @@ export function LandScreen(): JSX.Element {
                 {strings.land.homeTitle}
               </h3>
               <p className="muted flex-1">{strings.land.homeDesc}</p>
-              <Button size={ButtonSize.Small} width={ButtonWidth.Block} onClick={handleRest}>
+              <Button
+                size={ButtonSize.Small}
+                width={ButtonWidth.Block}
+                disabled={landActionsLeft <= 0}
+                onClick={handleRest}
+              >
                 {strings.land.homeBtn}
               </Button>
             </div>
@@ -83,7 +102,12 @@ export function LandScreen(): JSX.Element {
                 {strings.land.quayTitle}
               </h3>
               <p className="muted flex-1">{strings.land.quayDesc}</p>
-              <Button size={ButtonSize.Small} width={ButtonWidth.Block} onClick={handleMend}>
+              <Button
+                size={ButtonSize.Small}
+                width={ButtonWidth.Block}
+                disabled={landActionsLeft <= 0}
+                onClick={handleMend}
+              >
                 {strings.land.quayBtn}
               </Button>
             </div>
@@ -94,10 +118,18 @@ export function LandScreen(): JSX.Element {
                 {strings.land.squeroTitle}
               </h3>
               <p className="muted flex-1">{strings.land.squeroDesc}</p>
-              <p className="num text-xs">
+              <p className="num text-xs mb-space-xs">
                 {strings.land.hullLabel} {game.boat.condition.hull}% · {strings.land.gearLabel}{' '}
                 {game.boat.condition.gear}%
               </p>
+              <Button
+                size={ButtonSize.Small}
+                width={ButtonWidth.Block}
+                variant={ButtonVariant.Secondary}
+                onClick={() => setActiveTab(AppTab.Squero)}
+              >
+                {strings.nav.squero}
+              </Button>
             </div>
           </div>
         </Card>

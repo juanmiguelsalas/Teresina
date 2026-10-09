@@ -222,6 +222,10 @@ export const es: TranslationDictionary = {
     haulNets: 'Calar y Virar Redes (1 bloque)',
     returnToPort: 'Regresar a Puerto',
     lightenHold: 'Aligerar Bodega (Emergencia)',
+    holdStorm: 'Capear el Temporal (Conservar Captura)',
+    sieveTitle: 'Criba de Almejas',
+    sieveStrict: 'Criba Estricta (Conserva 75%, protege fondo)',
+    sieveLoose: 'Criba Suelta (Conserva 100%, drena fondo 1.5x)',
     logbookTicker: 'Diario de Maniobras',
     strandedTitle: 'Embarcación Varada en el Mar',
     strandedHint:

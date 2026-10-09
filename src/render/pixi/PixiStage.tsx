@@ -48,6 +48,7 @@ export const PixiStage: React.FC<PixiStageProps> = ({
   sails = DEFAULT_SAILS,
   scars = [],
   era = 'e1',
+  sceneType = 'harbor',
   tension = 0,
   windStrength = 1,
   isFog = false,
@@ -55,11 +56,33 @@ export const PixiStage: React.FC<PixiStageProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
+  const propsRef = useRef({
+    boat,
+    sails,
+    scars,
+    era,
+    sceneType,
+    tension,
+    windStrength,
+    isFog,
+  })
+
+  propsRef.current = {
+    boat,
+    sails,
+    scars,
+    era,
+    sceneType,
+    tension,
+    windStrength,
+    isFog,
+  }
 
   useEffect(() => {
     let isMounted = true
     let animationFrameId: number | null = null
     const startTime = performance.now()
+    let currentEra = propsRef.current.era
 
     const initPixi = async () => {
       const app = new Application()
@@ -85,8 +108,7 @@ export const PixiStage: React.FC<PixiStageProps> = ({
 
       // World container that receives era grading
       const worldContainer = new Container()
-      const eraFilter = createEraFilter(era)
-      worldContainer.filters = [eraFilter]
+      worldContainer.filters = [createEraFilter(currentEra)]
       app.stage.addChild(worldContainer)
 
       // Scene layers
@@ -101,31 +123,53 @@ export const PixiStage: React.FC<PixiStageProps> = ({
         if (!isMounted) {
           return
         }
+
+        const current = propsRef.current
         const now = performance.now()
         const elapsed = (now - startTime) / 1000
 
-        // Redraw layers
-        sceneLayer.removeChildren()
-        sceneLayer.addChild(HarborScene.renderScene({ era, time: elapsed }))
+        if (current.era !== currentEra) {
+          currentEra = current.era
+          worldContainer.filters = [createEraFilter(currentEra)]
+        }
 
-        boatLayer.removeChildren()
-        boatLayer.addChild(
-          BoatRenderer.renderBoat({
-            boat,
-            sails,
-            scars,
-            era,
+        // Redraw layers with explicit destruction to prevent WebGL leaks
+        const oldScene = sceneLayer.removeChildren()
+        for (const child of oldScene) {
+          child.destroy({ children: true })
+        }
+        sceneLayer.addChild(
+          HarborScene.renderScene({
+            era: current.era,
+            sceneType: current.sceneType,
             time: elapsed,
-            windStrength,
           }),
         )
 
-        weatherLayer.removeChildren()
+        const oldBoat = boatLayer.removeChildren()
+        for (const child of oldBoat) {
+          child.destroy({ children: true })
+        }
+        boatLayer.addChild(
+          BoatRenderer.renderBoat({
+            boat: current.boat,
+            sails: current.sails,
+            scars: current.scars,
+            era: current.era,
+            time: elapsed,
+            windStrength: current.windStrength,
+          }),
+        )
+
+        const oldWeather = weatherLayer.removeChildren()
+        for (const child of oldWeather) {
+          child.destroy({ children: true })
+        }
         weatherLayer.addChild(
           WeatherFx.renderWeather({
-            tension,
-            windStrength,
-            isFog,
+            tension: current.tension,
+            windStrength: current.windStrength,
+            isFog: current.isFog,
             time: elapsed,
           }),
         )
@@ -143,6 +187,7 @@ export const PixiStage: React.FC<PixiStageProps> = ({
       if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId)
       }
+
       if (appRef.current) {
         const app = appRef.current
         appRef.current = null
@@ -154,7 +199,7 @@ export const PixiStage: React.FC<PixiStageProps> = ({
         app.destroy(true, { children: true })
       }
     }
-  }, [era, tension, windStrength, isFog, boat, sails, scars])
+  }, [])
 
   return (
     <div

@@ -1,0 +1,73 @@
+/**
+ * Historical event decision modal (§5.15, §12.1).
+ * Displays narrative text and player choices on key dates and transitions.
+ */
+
+import React from 'react'
+import { useGameStore } from '../../app/store.js'
+import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
+
+function formatEventText(key: string): string {
+  return key
+    .replace(/^e[1-4]_/, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+}
+
+export function EventModal(): JSX.Element | null {
+  const pendingEvent = useGameStore((s) => s.pendingEvent)
+  const resolveEventChoice = useGameStore((s) => s.resolveEventChoice)
+  const cash = useGameStore((s) => s.game.cash)
+
+  if (!pendingEvent) {
+    return null
+  }
+
+  const { event } = pendingEvent
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true">
+      <div className="modal flex max-h-[90vh] flex-col max-w-lg">
+        <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
+          <h2 className="flex items-center gap-space-sm text-xl font-bold">
+            <Icon name="history_edu" className="text-primary" />
+            {formatEventText(event.id)}
+          </h2>
+          <Chip tone={ChipTone.Neutral} icon="calendar_today">
+            {event.kind}
+          </Chip>
+        </div>
+
+        <div className="stack flex-1 overflow-y-auto mb-space-md">
+          <p className="text-base leading-relaxed text-on-surface">
+            {formatEventText(event.textKey)}
+          </p>
+        </div>
+
+        <div className="stack gap-space-sm border-t border-outline-variant/60 pt-space-md">
+          {event.choices.map((choice, index) => {
+            const cost = choice.cost?.cash ?? 0
+            const canAfford = cash >= cost
+
+            return (
+              <Button
+                key={choice.id}
+                variant={index === 0 ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                size={ButtonSize.Medium}
+                width={ButtonWidth.Block}
+                disabled={!canAfford}
+                className="justify-between text-left"
+                onClick={() => {
+                  resolveEventChoice(choice.id)
+                }}
+              >
+                <span>{formatEventText(choice.textKey)}</span>
+                {cost > 0 && <span className="num font-bold text-xs opacity-90">-{cost} L.</span>}
+              </Button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}

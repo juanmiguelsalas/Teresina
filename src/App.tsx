@@ -10,6 +10,7 @@
 
 import { AppTab, useGameStore } from './app/store.js'
 import { AppFooter } from './ui/components/AppFooter.js'
+import { EventModal } from './ui/components/EventModal.js'
 import { GameShell } from './ui/components/GameShell.js'
 import { SaveModal } from './ui/components/SaveModal.js'
 import { TopNav } from './ui/components/TopNav.js'
@@ -52,6 +53,7 @@ export function App(): JSX.Element {
       <main className="page">{renderScreen(activeTab)}</main>
       <AppFooter />
       <SaveModal />
+      <EventModal />
     </div>
   )
 }

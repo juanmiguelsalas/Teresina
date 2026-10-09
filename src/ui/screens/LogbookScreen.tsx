@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
+import { BLOCKS_PER_DAY } from '../../core/balance.js'
 import {
   Card,
   CardTone,
@@ -122,7 +123,7 @@ export function LogbookScreen(): JSX.Element {
                       {strings.prep.zones[game.sortie.zone as keyof typeof strings.prep.zones]
                         ?.name ?? game.sortie.zone}
                     </strong>{' '}
-                    ({strings.common.block} {game.sortie.block}/8)
+                    ({strings.common.block} {game.sortie.block}/{BLOCKS_PER_DAY})
                   </p>
                   <p className="muted mt-space-xs">
                     {strings.common.stamina}: {game.sortie.stamina} · {strings.common.hold}:{' '}

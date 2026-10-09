@@ -149,8 +149,24 @@ function fillOf(id: string): string {
   return COLOR_PALETTE.find((c) => c.id === id)?.fill ?? ''
 }
 
+import type { SailColorName, SailSymbol } from '../../core/types.js'
+
+function toSailColor(id: string): SailColorName {
+  if (id === 'terracotta') {
+    return 'brick_red'
+  }
+  if (id === 'pitch') {
+    return 'pitch_black'
+  }
+  if (id === 'lime') {
+    return 'salt_white'
+  }
+  return 'ochre'
+}
+
 export function SailEditorScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const updateSailDesign = useGameStore((s) => s.updateSailDesign)
 
   const [baseId, setBaseId] = useState<string>('ochre')
   const [stripeId, setStripeId] = useState<string>('terracotta')
@@ -158,6 +174,24 @@ export function SailEditorScreen(): JSX.Element {
   const [saved, setSaved] = useState<boolean>(false)
 
   const handleApply = (): void => {
+    let symbol: SailSymbol = 'sun_wheel'
+    if (emblem === Emblem.Star) {
+      symbol = 'star'
+    } else if (emblem === Emblem.Anchor) {
+      symbol = 'anchor'
+    } else if (emblem === Emblem.Stripes) {
+      symbol = 'cross'
+    }
+
+    updateSailDesign({
+      baseColor: toSailColor(baseId),
+      pattern: 'bands_2',
+      patternColor: toSailColor(stripeId),
+      symbol,
+      symbolColor: 'pitch_black',
+      symbolPosition: 'center',
+    })
+
     setSaved(true)
     setTimeout(() => {
       setSaved(false)

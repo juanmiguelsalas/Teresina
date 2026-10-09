@@ -187,6 +187,8 @@ export function SqueroScreen(): JSX.Element {
             hullCond={hullCond}
             sailCond={sailCond}
             riggingCond={riggingCond}
+            era={game.era}
+            squeroRep={game.reputation.squero ?? 50}
             onRepair={handleRepair}
             onOpenSailEditor={openSailEditor}
           />
