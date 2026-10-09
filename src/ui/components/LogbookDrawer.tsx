@@ -75,16 +75,18 @@ export function LogbookDrawer(): JSX.Element | null {
         </div>
 
         {/* Brass Folio Index Tabs */}
-        <nav className="logbook-tabs margin-bottom-sm border-bottom-line padding-bottom-xs">
+        <nav className="logbook-tabs margin-bottom-sm border-bottom-line padding-bottom-xs flex gap-xs flex-wrap">
           {(['today', 'accounts', 'boat', 'family', 'reputation'] as LogbookTab[]).map((tab) => (
-            <button
+            <BrassButton
               key={tab}
-              type="button"
-              className={activeTab === tab ? 'chip chip-pouch font-serif' : 'btn btn-sm'}
+              variant={
+                activeTab === tab ? BrassButtonVariant.Primary : BrassButtonVariant.Secondary
+              }
+              size={BrassButtonSize.Small}
               onClick={() => setActiveTab(tab)}
             >
               {tabLabels[tab]}
-            </button>
+            </BrassButton>
           ))}
         </nav>
 
@@ -177,29 +179,29 @@ export function LogbookDrawer(): JSX.Element | null {
             <div>
               <h3 className="font-serif">{strings.logbook.boat.conditionTitle}</h3>
               <div className="card-grid-2col gap-xs">
-                <div className="panel-surface padding-xs radius-panel border-line">
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.hull} <strong>{game.boat.condition.hull}%</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.rigging} <strong>{game.boat.condition.rigging}%</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.sails} <strong>{game.boat.condition.sails}%</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.gear} <strong>{game.boat.condition.gear}%</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.paint} <strong>{game.boat.condition.paint}%</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.boat.engine}{' '}
                   <strong>
                     {game.boat.hasEngine
                       ? `${game.boat.condition.engine}%`
                       : strings.logbook.boat.engineNone}
                   </strong>
-                </div>
+                </ParchmentCard>
               </div>
 
               <h4 className="margin-top-md font-serif">{strings.logbook.boat.hiTitle}</h4>
@@ -271,27 +273,27 @@ export function LogbookDrawer(): JSX.Element | null {
             <div>
               <h3 className="font-serif">{strings.logbook.reputation.title}</h3>
               <div className="card-grid-2col gap-xs">
-                <div className="panel-surface padding-xs radius-panel border-line">
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.fleet} <strong>{game.reputation.fleet}</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.squero} <strong>{game.reputation.squero}</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.pescheria}{' '}
                   <strong>{game.reputation.pescheria}</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.village} <strong>{game.reputation.village}</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.capitaneria}{' '}
                   <strong>{game.reputation.capitaneria}</strong>
-                </div>
-                <div className="panel-surface padding-xs radius-panel border-line">
+                </ParchmentCard>
+                <ParchmentCard variant={ParchmentVariant.Aged} className="padding-xs">
                   {strings.logbook.reputation.hoteliers}{' '}
                   <strong>{game.reputation.hoteliers}</strong>
-                </div>
+                </ParchmentCard>
               </div>
             </div>
           )}

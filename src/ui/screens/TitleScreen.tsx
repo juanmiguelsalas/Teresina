@@ -1,16 +1,12 @@
-/**
- * Title Screen - Teresina Modern Maritime System (§12.1).
- *
- * Implements the Stitch Title screen with naval crest,
- * campaign launcher, prologue access, sail heraldry studio, and saved lineages.
- */
-
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { SettingsToggles } from '../ThemeToggle.js'
 import type { EraId } from '../../core/types.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 export function TitleScreen(): JSX.Element {
   const initGame = useGameStore((s) => s.initGame)
@@ -31,6 +27,7 @@ export function TitleScreen(): JSX.Element {
       loadGame(latestSave.slotId)
       return
     }
+
     initGame('teresina-1948', 'e1')
   }
 
@@ -43,25 +40,21 @@ export function TitleScreen(): JSX.Element {
   }
 
   return (
-    <div className="w-full min-h-screen bg-background text-on-surface flex flex-col justify-between selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+    <div className="desk-viewport flex-col flex-between padding-md">
       {/* Top Header Controls */}
-      <header className="w-full px-6 py-4 flex items-center justify-between z-10">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-between flex-center w-full z-10 padding-bottom-sm border-bottom-line">
+        <div className="flex flex-center gap-sm">
           <img
             src="/assets/illustrations/logo_emblem.svg"
             alt="Teresina Crest"
-            className="w-10 h-10 object-contain drop-shadow-sm"
+            className="w-10 h-10 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none'
             }}
           />
-          <div className="flex flex-col">
-            <span className="font-heading font-bold text-lg tracking-tight text-on-surface">
-              TERESINA
-            </span>
-            <span className="font-heading text-[10px] uppercase tracking-wider text-primary font-bold">
-              1948 – 2003 • Chioggia & Bellaria
-            </span>
+          <div>
+            <span className="header-title text-xl">TERESINA</span>
+            <span className="hint block text-xs font-serif">1948 – 2003 • Chioggia & Bellaria</span>
           </div>
         </div>
 
@@ -69,126 +62,117 @@ export function TitleScreen(): JSX.Element {
       </header>
 
       {/* Main Hero Card Container */}
-      <main className="w-full max-w-5xl mx-auto px-4 py-8 flex flex-col gap-8 items-center">
+      <main className="w-full max-w-5xl mx-auto padding-md-y flex flex-col gap-md flex-center">
         {/* Visual Hero Panel */}
-        <div className="w-full bg-surface-container-lowest rounded-2xl p-6 md:p-8 border border-outline-variant/60 shadow-lg flex flex-col lg:flex-row items-center gap-8 overflow-hidden">
+        <ParchmentCard
+          variant={ParchmentVariant.Standard}
+          className="w-full flex flex-col lg:flex-row flex-center gap-md"
+        >
           {/* Historical Engraving Viewport */}
-          <div className="relative w-full lg:w-1/2 h-72 rounded-xl overflow-hidden bg-surface-container-high border border-outline-variant/40 shadow-inner">
+          <div className="canvas-viewport w-full lg:w-1/2 rounded-md overflow-hidden relative border-line">
             <img
               src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
               alt="Bragozzo Teresina Chioggia 1952"
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover block"
               onError={(e) => {
                 e.currentTarget.src =
                   'https://lh3.googleusercontent.com/aida/AEtjO1WUsDhYdCwFIXQIyG2PxIdpj1atRIG7to7DiYgP8noebulIG1iGENQpNRAa6RYoAgf44fQXcphJ7tOeQCQAZPEGBB7XwVk5z_QJTM4kM1yzATSEMPy88Y17NdtB7f4SzjkCmGwggP3MRuvGCr-SEdDrEV3iR8sYHxTaeFb2BslCK3toVD5rbUgk8CY8h5N9iiKvZJP8ldVKAz95v7xz-o2aFVEfl4u9ULNwdkC2oTBw9U7KjRCDOXSqOrfG'
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-            <div className="absolute bottom-3 left-3 text-white font-heading text-xs font-bold drop-shadow">
+            <div className="absolute bottom-2 left-2 chip-pouch font-serif text-xs">
               Bragozzo Tradizionale Chioggiotto • 1948
             </div>
           </div>
 
           {/* Hero Actions & Title */}
-          <div className="w-full lg:w-1/2 flex flex-col gap-4 text-center lg:text-left">
+          <div className="w-full lg:w-1/2 flex flex-col gap-sm text-center lg:text-left">
             <div>
-              <span className="font-heading text-xs uppercase tracking-widest text-primary font-bold bg-primary/10 px-2.5 py-1 rounded">
-                SIMULATORE GENERAZIONALE ADRIATICO
-              </span>
-              <h1 className="font-heading text-3xl md:text-4xl font-bold text-on-surface tracking-tight mt-2">
+              <WaxSealBadge label="ADRIATICO" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
+              <h1 className="font-title text-2xl margin-top-xs margin-bottom-none text-ink">
                 Teresina
               </h1>
-              <p className="font-sans text-xs md:text-sm text-on-surface-variant mt-1 leading-relaxed">
+              <p className="font-serif text-xs text-soft margin-top-xs line-height-relaxed">
                 Cinque proprietari. Cinquantacinque anni di mare. Una sola barca di rovere che
                 ricorda ogni onda, ogni tempesta e ogni mano al timone.
               </p>
             </div>
 
             {/* Main Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <button
-                type="button"
+            <div className="flex flex-col sm:flex-row gap-xs margin-top-xs">
+              <BrassButton
+                variant={BrassButtonVariant.Primary}
+                size={BrassButtonSize.Large}
                 onClick={handleContinue}
-                className="flex-1 py-3.5 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2"
+                className="flex-1"
               >
-                <span className="material-symbols-outlined text-[18px]">play_arrow</span>
-                <span>
-                  {latestSave
-                    ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
-                    : 'INIZIA LA CAMPAGNA'}
-                </span>
-              </button>
+                {latestSave
+                  ? `${strings.title.continueGame} (${latestSave.era.toUpperCase()} ${latestSave.year})`
+                  : 'INIZIA LA CAMPAGNA'}
+              </BrassButton>
 
-              <button
-                type="button"
+              <BrassButton
+                variant={BrassButtonVariant.Secondary}
+                size={BrassButtonSize.Large}
                 onClick={() => setShowNewGame(!showNewGame)}
-                className="px-4 py-3.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all border border-outline-variant/60"
               >
                 {strings.title.newLineage}
-              </button>
+              </BrassButton>
             </div>
 
             {/* Quick Explore Links */}
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant/30 text-xs">
-              <button
-                type="button"
+            <div className="grid grid-cols-3 gap-xs margin-top-xs padding-top-xs border-top-line">
+              <BrassButton
+                variant={BrassButtonVariant.Wood}
+                size={BrassButtonSize.Small}
                 onClick={() => setActiveTab(AppTab.Prologue)}
-                className="p-2 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 font-heading font-semibold text-center flex flex-col items-center gap-1"
               >
-                <span className="material-symbols-outlined text-primary text-[18px]">history</span>
-                <span>Prólogo 1948</span>
-              </button>
+                Prólogo 1948
+              </BrassButton>
 
-              <button
-                type="button"
+              <BrassButton
+                variant={BrassButtonVariant.Wood}
+                size={BrassButtonSize.Small}
                 onClick={() => setActiveTab(AppTab.Squero)}
-                className="p-2 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 font-heading font-semibold text-center flex flex-col items-center gap-1"
               >
-                <span className="material-symbols-outlined text-tertiary text-[18px]">
-                  carpenter
-                </span>
-                <span>The Squero</span>
-              </button>
+                Lo Squero
+              </BrassButton>
 
-              <button
-                type="button"
+              <BrassButton
+                variant={BrassButtonVariant.Wood}
+                size={BrassButtonSize.Small}
                 onClick={() => setActiveTab(AppTab.SailEditor)}
-                className="p-2 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 font-heading font-semibold text-center flex flex-col items-center gap-1"
               >
-                <span className="material-symbols-outlined text-amber-700 text-[18px]">
-                  palette
-                </span>
-                <span>Editor Vele</span>
-              </button>
+                Editor Vele
+              </BrassButton>
             </div>
           </div>
-        </div>
+        </ParchmentCard>
 
         {/* New Lineage Configuration Drawer */}
         {showNewGame && (
-          <div className="w-full bg-surface-container-low rounded-2xl p-6 border border-outline-variant/60 shadow-md space-y-4">
-            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-primary">
+          <ParchmentCard variant={ParchmentVariant.Aged} className="w-full">
+            <h3 className="font-serif text-sm margin-none margin-bottom-xs uppercase">
               {strings.title.configureVoyage}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-sans text-xs">
+            <div className="card-grid-2col gap-sm font-serif text-xs">
               <div>
-                <label className="font-heading font-bold text-outline block mb-1">
+                <label className="font-serif font-bold text-soft block margin-bottom-xs">
                   {strings.title.worldSeed}
                 </label>
                 <input
                   type="text"
-                  className="w-full p-2.5 rounded-lg bg-surface border border-outline-variant/60 font-mono text-xs"
+                  className="w-full padding-xs rounded-sm font-tabular text-xs"
                   value={seedInput}
                   onChange={(e) => setSeedInput(e.target.value)}
                 />
               </div>
 
               <div>
-                <label className="font-heading font-bold text-outline block mb-1">
+                <label className="font-serif font-bold text-soft block margin-bottom-xs">
                   {strings.title.openingEra}
                 </label>
                 <select
-                  className="w-full p-2.5 rounded-lg bg-surface border border-outline-variant/60 font-heading text-xs font-semibold"
+                  className="w-full padding-xs rounded-sm font-serif text-xs"
                   value={selectedEra}
                   onChange={(e) => setSelectedEra(e.target.value as EraId)}
                 >
@@ -200,66 +184,63 @@ export function TitleScreen(): JSX.Element {
               </div>
             </div>
 
-            <button
-              type="button"
+            <BrassButton
+              variant={BrassButtonVariant.Primary}
+              size={BrassButtonSize.Medium}
               onClick={handleStartNew}
-              className="w-full py-3 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-md"
+              fullWidth
+              className="margin-top-sm"
             >
               {strings.title.launchLineage}
-            </button>
-          </div>
+            </BrassButton>
+          </ParchmentCard>
         )}
 
         {/* Saved Lineages Dossiers */}
         {metas.length > 0 && (
-          <div className="w-full bg-surface-container-low rounded-2xl p-6 border border-outline-variant/60 shadow-md space-y-3">
-            <div className="flex justify-between items-center pb-2 border-b border-outline-variant/30">
-              <h3 className="font-heading text-sm font-bold uppercase text-on-surface">
+          <ParchmentCard variant={ParchmentVariant.Aged} className="w-full">
+            <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs margin-bottom-sm">
+              <h3 className="font-serif text-sm margin-none uppercase">
                 {strings.title.savedLineages}
               </h3>
-              <span className="font-heading text-xs font-bold text-primary">
-                {metas.length} Salvataggi
-              </span>
+              <span className="chip-pouch font-tabular text-xs">{metas.length} Salvataggi</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="card-grid-2col gap-xs">
               {metas.map((meta) => {
                 const seasonName = strings.common.seasons[meta.season] ?? meta.season
                 return (
-                  <div
-                    key={meta.slotId}
-                    className="p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex items-center justify-between"
-                  >
-                    <div className="space-y-0.5">
-                      <strong className="font-heading text-xs font-bold text-on-surface block">
-                        {meta.name}
-                      </strong>
-                      <span className="font-sans text-[11px] text-outline block">
-                        {meta.era.toUpperCase()} · {strings.common.year} {meta.year} · {seasonName}{' '}
-                        {strings.common.day} {meta.day}
-                      </span>
-                      <span className="font-sans text-[11px] text-primary font-semibold block">
-                        🪙 {meta.cash} {strings.common.coins} • {meta.boatHealth}% Barca
-                      </span>
-                    </div>
+                  <ParchmentCard key={meta.slotId} variant={ParchmentVariant.Dispatch}>
+                    <div className="flex flex-between flex-center">
+                      <div>
+                        <strong className="font-serif block">{meta.name}</strong>
+                        <span className="hint text-xs font-serif block">
+                          {meta.era.toUpperCase()} · {strings.common.year} {meta.year} ·{' '}
+                          {seasonName} {strings.common.day} {meta.day}
+                        </span>
+                        <span className="chip-pouch font-tabular text-xs margin-top-xs">
+                          🪙 {meta.cash} {strings.common.coins} • {meta.boatHealth}% Barca
+                        </span>
+                      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleLoadSlot(meta.slotId)}
-                      className="px-3 py-1.5 bg-surface-container hover:bg-surface-container-high rounded-md font-heading text-xs font-bold text-on-surface border border-outline-variant/50"
-                    >
-                      {strings.common.load}
-                    </button>
-                  </div>
+                      <BrassButton
+                        variant={BrassButtonVariant.Secondary}
+                        size={BrassButtonSize.Small}
+                        onClick={() => handleLoadSlot(meta.slotId)}
+                      >
+                        {strings.common.load}
+                      </BrassButton>
+                    </div>
+                  </ParchmentCard>
                 )
               })}
             </div>
-          </div>
+          </ParchmentCard>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="w-full px-6 py-4 text-center font-sans text-xs text-outline border-t border-outline-variant/30">
+      <footer className="w-full padding-sm-y text-center font-serif text-xs text-soft border-top-line">
         Teresina © 1948 – 2003 • Bellaria-Igea Marina & Chioggia • Adriatic Life-Sim
       </footer>
     </div>

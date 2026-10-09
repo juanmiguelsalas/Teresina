@@ -1,26 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useDensity, useTheme } from './theme.js'
+import { useDensity } from './theme.js'
 import { Language, useTranslation } from '../i18n/index.js'
-
-/**
- * The night-watch toggle: one button, three states, cycled.
- */
-export function ThemeToggle(): JSX.Element {
-  const { choice, cycle } = useTheme()
-  const { strings } = useTranslation()
-
-  const labels: Record<'auto' | 'night' | 'day', string> = {
-    auto: strings.nav.themeAuto,
-    night: strings.nav.themeNight,
-    day: strings.nav.themeDay,
-  }
-
-  return (
-    <button type="button" className="theme-toggle" onClick={cycle}>
-      {labels[choice]}
-    </button>
-  )
-}
 
 /**
  * Language switch button cycling English -> Italiano -> Español.
@@ -33,10 +13,12 @@ export function LanguageToggle(): JSX.Element {
       setLanguage(Language.IT)
       return
     }
+
     if (lang === Language.IT) {
       setLanguage(Language.ES)
       return
     }
+
     setLanguage(Language.EN)
   }
 
@@ -71,6 +53,7 @@ export function DyslexiaToggle(): JSX.Element {
     } else {
       document.documentElement.removeAttribute('data-dyslexia')
     }
+
     try {
       localStorage.setItem('teresina-dyslexia', on ? '1' : '0')
     } catch {
@@ -112,7 +95,6 @@ export function SettingsToggles(): JSX.Element {
   return (
     <div className="toggles">
       <LanguageToggle />
-      <ThemeToggle />
       <DyslexiaToggle />
       <DensityToggle />
     </div>

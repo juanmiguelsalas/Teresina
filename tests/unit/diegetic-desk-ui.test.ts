@@ -65,4 +65,18 @@ describe('Diegetic Nautical Desk CSS Contract', () => {
     expect(css).toContain('.bottom-brass-rail')
     expect(css).toContain('.drawer-pull-tab')
   })
+
+  it('verifies game screens have migrated away from legacy surface tokens', () => {
+    const screensDir = path.resolve(__dirname, '../../src/ui/screens')
+    const files = fs.readdirSync(screensDir, { recursive: true }) as string[]
+
+    for (const file of files) {
+      if (!file.endsWith('.tsx')) {
+        continue
+      }
+      const content = fs.readFileSync(path.join(screensDir, file), 'utf-8')
+      expect(content).not.toContain('bg-surface-container')
+      expect(content).not.toContain('border-outline-variant')
+    }
+  })
 })

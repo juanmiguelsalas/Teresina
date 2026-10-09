@@ -29,7 +29,7 @@ export function App(): JSX.Element {
 
   if (activeTab === AppTab.Title) {
     return (
-      <div className="min-h-screen bg-background text-on-surface">
+      <div className="desk-viewport">
         <TitleScreen />
       </div>
     )
@@ -57,7 +57,7 @@ export function App(): JSX.Element {
   }
 
   return (
-    <div className="min-h-screen bg-background text-on-surface flex flex-col">
+    <div className="desk-viewport">
       <HeaderBar />
       <main className="flex-1 flex flex-col">{renderTabContent()}</main>
       <LogbookDrawer />

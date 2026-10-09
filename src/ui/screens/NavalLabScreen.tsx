@@ -1,14 +1,9 @@
-/**
- * Historical Naval Laboratory & Multi-Era Simulator (§12.6).
- *
- * Implements the Stitch Naval Lab screen:
- * technical telemetry comparator across the 3 historical eras of the Bragozzo Teresina
- * (Vela 1948–1954, Motoveliero 1955–1965, Motopeschereccio 1966+),
- * with live sea weather simulations (Bora, Scirocco, Garbino, Calma).
- */
-
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
+import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
+import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
+import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import { AnalogDial, DialType } from '../components/AnalogDial.js'
 
 interface EraData {
   id: string
@@ -76,194 +71,214 @@ export function NavalLabScreen(): JSX.Element {
     setActiveTab(AppTab.Game)
   }
 
+  const windKnots = weatherSim === 'calm' ? 2 : weatherSim === 'scirocco' ? 16 : 32
+
   return (
-    <div className="w-full flex-1 flex flex-col pt-20 bg-background text-on-surface">
+    <div className="desk-viewport flex-col padding-md">
       {/* Top Banner Header */}
-      <section className="w-full bg-surface-container border-b border-outline-variant/50 px-4 sm:px-8 py-3 flex items-center justify-between shadow-inner">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-[24px]">biotech</span>
-          </div>
+      <section className="flex flex-between flex-center padding-bottom-sm border-bottom-line w-full">
+        <div className="flex flex-center gap-sm">
+          <WaxSealBadge label="LAB" color={WaxSealColor.Prussian} size={WaxSealSize.Medium} />
           <div>
-            <div className="font-heading text-[11px] uppercase tracking-wider text-primary font-bold">
+            <span className="hint block text-xs font-serif uppercase">
               ANALISI NAVALE STORICA • 1948 – 2003
-            </div>
-            <h1 className="font-heading text-lg font-bold text-on-surface tracking-tight">
+            </span>
+            <h1 className="font-title text-xl margin-none text-ink">
               Laboratorio Navale & Simulatore delle Tre Ere della Teresina
             </h1>
           </div>
         </div>
 
-        <button
-          type="button"
+        <BrassButton
+          variant={BrassButtonVariant.Primary}
+          size={BrassButtonSize.Medium}
           onClick={() => handleLaunchEra(currentEra.id)}
-          className="px-5 py-2 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-heading text-xs font-bold tracking-wider uppercase transition-all shadow-md flex items-center gap-2"
         >
-          <span>GIOCA IN QUESTA ERA</span>
-          <span className="material-symbols-outlined text-[18px]">play_arrow</span>
-        </button>
+          GIOCA IN QUESTA ERA →
+        </BrassButton>
       </section>
 
       {/* Main Container */}
-      <div className="w-full px-4 sm:px-8 py-6 flex flex-col gap-6 max-w-7xl mx-auto">
+      <div className="w-full max-w-6xl mx-auto padding-md-y flex flex-col gap-md">
         {/* 1. Era Selector Tabs */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-sm">
           {ERAS.map((era, idx) => (
-            <button
+            <ParchmentCard
               key={era.id}
-              type="button"
+              variant={selectedEraIndex === idx ? ParchmentVariant.Standard : ParchmentVariant.Aged}
+              className={`pointer flex flex-col gap-xs ${selectedEraIndex === idx ? 'parchment-selected' : ''}`}
               onClick={() => setSelectedEraIndex(idx)}
-              className={`p-4 rounded-xl border text-left flex flex-col gap-1.5 transition-all ${
-                selectedEraIndex === idx
-                  ? 'bg-surface-container-lowest border-primary shadow-md ring-2 ring-primary/20'
-                  : 'bg-surface-container-low hover:bg-surface-container border-outline-variant/40'
-              }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-heading text-xs uppercase font-bold text-primary tracking-wider">
+              <div className="flex flex-between flex-center">
+                <span className="font-serif text-xs uppercase font-bold text-ink">
                   {era.period}
                 </span>
                 {selectedEraIndex === idx && (
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                  <WaxSealBadge label="ATTIVA" color={WaxSealColor.Gold} size={WaxSealSize.Small} />
                 )}
               </div>
-              <h3 className="font-heading text-sm font-bold text-on-surface">{era.title}</h3>
-              <p className="font-sans text-xs text-on-surface-variant line-clamp-2">{era.desc}</p>
-            </button>
+              <h3 className="font-serif text-sm font-bold margin-none text-ink">{era.title}</h3>
+              <p className="hint text-xs font-serif margin-none leading-relaxed">{era.desc}</p>
+            </ParchmentCard>
           ))}
         </div>
 
         {/* 2. Technical Comparison Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
           {/* Main Specs Card (7 cols) */}
-          <div className="lg:col-span-7 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/50 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
-              <h2 className="font-heading text-base font-bold text-on-surface">
-                {currentEra.title} ({currentEra.period})
-              </h2>
-              <span className="font-heading text-xs font-bold text-tertiary bg-tertiary/10 px-2.5 py-1 rounded">
-                Specifiche Ufficiali
-              </span>
-            </div>
-
-            <div className="space-y-2.5 font-sans text-xs">
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Propulsione Principale:</span>
-                <span className="font-heading font-bold text-on-surface">
-                  {currentEra.propulsion}
-                </span>
+          <div className="lg:col-span-7 flex flex-col gap-sm">
+            <ParchmentCard variant={ParchmentVariant.Standard} className="space-y-sm">
+              <div className="flex flex-between flex-center border-bottom-line padding-bottom-xs">
+                <h2 className="font-serif text-base font-bold margin-none text-ink">
+                  {currentEra.title} ({currentEra.period})
+                </h2>
+                <WaxSealBadge label="SPEC" color={WaxSealColor.Emerald} size={WaxSealSize.Small} />
               </div>
 
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Velocità di Crociera:</span>
-                <span className="font-heading font-bold text-primary">{currentEra.speed}</span>
+              <div className="space-y-xs font-serif text-xs">
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Propulsione Principale:</span>
+                  <strong className="text-ink">{currentEra.propulsion}</strong>
+                </div>
+
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Velocità di Crociera:</span>
+                  <strong className="text-ink">{currentEra.speed}</strong>
+                </div>
+
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Capacità Stiva Pescato:</span>
+                  <strong className="text-ink">{currentEra.hold}</strong>
+                </div>
+
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Equipaggio a Bordo:</span>
+                  <strong className="text-ink">{currentEra.crew}</strong>
+                </div>
+
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Consumo Carburante:</span>
+                  <strong className="text-ink">{currentEra.fuel}</strong>
+                </div>
+
+                <div className="flex flex-between padding-xs border-line rounded-sm">
+                  <span className="text-soft">Raggio d'Azione Utile:</span>
+                  <strong className="text-ink">{currentEra.autonomy}</strong>
+                </div>
               </div>
 
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Capacità Stiva Pescato:</span>
-                <span className="font-heading font-bold text-on-surface">{currentEra.hold}</span>
-              </div>
-
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Equipaggio a Bordo:</span>
-                <span className="font-heading font-bold text-on-surface">{currentEra.crew}</span>
-              </div>
-
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Consumo Carburante:</span>
-                <span className="font-heading font-bold text-on-surface">{currentEra.fuel}</span>
-              </div>
-
-              <div className="p-3 bg-surface rounded-lg border border-outline-variant/30 flex justify-between">
-                <span className="text-on-surface-variant font-medium">Raggio d'Azione Utile:</span>
-                <span className="font-heading font-bold text-tertiary">{currentEra.autonomy}</span>
-              </div>
-            </div>
-
-            <div className="p-4 bg-surface-container-low rounded-lg border border-outline-variant/40 text-xs font-sans leading-relaxed text-on-surface-variant">
-              <strong>Nota Storica del Cantiere:</strong> {currentEra.desc}
-            </div>
+              <ParchmentCard variant={ParchmentVariant.Dispatch} className="padding-xs">
+                <strong className="font-serif text-xs uppercase block margin-bottom-xs">
+                  Nota Storica del Cantiere:
+                </strong>
+                <p className="font-serif text-xs text-soft margin-none leading-relaxed">
+                  {currentEra.desc}
+                </p>
+              </ParchmentCard>
+            </ParchmentCard>
           </div>
 
           {/* Sea Condition Simulation Card (5 cols) */}
-          <div className="lg:col-span-5 bg-surface-container-low rounded-xl p-6 border border-outline-variant/50 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-outline-variant/40">
-              <span className="material-symbols-outlined text-primary text-[20px]">air</span>
-              <h3 className="font-heading text-sm font-bold text-on-surface uppercase tracking-wider">
-                Simulatore Idrodinamico Venti
-              </h3>
-            </div>
-
-            <div className="space-y-2">
-              <span className="font-heading text-xs uppercase font-bold text-outline">
-                Condizione Meteo Marina:
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setWeatherSim('calm')}
-                  className={`py-2 px-3 rounded-lg border text-xs font-heading font-bold transition-colors ${weatherSim === 'calm' ? 'bg-primary text-on-primary border-primary' : 'bg-surface hover:bg-surface-container border-outline-variant/40'}`}
-                >
-                  Bonaccia
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWeatherSim('scirocco')}
-                  className={`py-2 px-3 rounded-lg border text-xs font-heading font-bold transition-colors ${weatherSim === 'scirocco' ? 'bg-primary text-on-primary border-primary' : 'bg-surface hover:bg-surface-container border-outline-variant/40'}`}
-                >
-                  Scirocco 4B
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWeatherSim('bora')}
-                  className={`py-2 px-3 rounded-lg border text-xs font-heading font-bold transition-colors ${weatherSim === 'bora' ? 'bg-primary text-on-primary border-primary' : 'bg-surface hover:bg-surface-container border-outline-variant/40'}`}
-                >
-                  Bora Scura 6B
-                </button>
-              </div>
-            </div>
-
-            {/* Simulation Results */}
-            <div className="p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/40 space-y-3 font-sans text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-on-surface-variant font-medium">Spinta Idrodinamica:</span>
-                <span className="font-heading font-bold text-primary">
-                  {weatherSim === 'calm'
-                    ? selectedEraIndex === 0
-                      ? '0.5 Nodi (Stallo)'
-                      : '7.0 Nodi'
-                    : weatherSim === 'scirocco'
-                      ? '6.2 Nodi (Ottimale)'
-                      : '3.8 Nodi (Rischio Strappi)'}
-                </span>
+          <div className="lg:col-span-5 flex flex-col gap-sm">
+            <ParchmentCard variant={ParchmentVariant.Chalkboard} className="space-y-sm">
+              <div className="flex items-center gap-xs border-bottom-line padding-bottom-xs">
+                <span className="material-symbols-outlined text-[20px]">air</span>
+                <h3 className="font-serif text-sm font-bold margin-none uppercase">
+                  Simulatore Idrodinamico Venti
+                </h3>
               </div>
 
-              <div className="flex justify-between items-center">
-                <span className="text-on-surface-variant font-medium">
-                  Rischio Scuffia / Rientro:
-                </span>
-                <span
-                  className={`font-heading font-bold ${weatherSim === 'bora' ? 'text-red-700' : 'text-emerald-700'}`}
-                >
-                  {weatherSim === 'bora' ? 'Alto (Chiusura Canale)' : 'Sicuro'}
-                </span>
+              <div className="flex flex-center margin-xs-y">
+                <AnalogDial
+                  value={windKnots}
+                  min={0}
+                  max={40}
+                  unit="Nodi"
+                  label="Intensità Vento"
+                  dialType={DialType.Gauge}
+                />
               </div>
 
-              <div className="flex justify-between items-center">
-                <span className="text-on-surface-variant font-medium">Resa Reti da Posta:</span>
-                <span className="font-heading font-bold text-on-surface">
-                  {weatherSim === 'calm' ? '28%' : weatherSim === 'scirocco' ? '92%' : '40%'}
+              <div className="space-y-xs">
+                <span className="hint text-xs font-serif uppercase font-bold block">
+                  Regime Meteo Marino:
                 </span>
+                <div className="grid grid-cols-3 gap-xs">
+                  <BrassButton
+                    variant={
+                      weatherSim === 'calm'
+                        ? BrassButtonVariant.Primary
+                        : BrassButtonVariant.Secondary
+                    }
+                    size={BrassButtonSize.Small}
+                    onClick={() => setWeatherSim('calm')}
+                  >
+                    Bonaccia
+                  </BrassButton>
+                  <BrassButton
+                    variant={
+                      weatherSim === 'scirocco'
+                        ? BrassButtonVariant.Primary
+                        : BrassButtonVariant.Secondary
+                    }
+                    size={BrassButtonSize.Small}
+                    onClick={() => setWeatherSim('scirocco')}
+                  >
+                    Scirocco
+                  </BrassButton>
+                  <BrassButton
+                    variant={
+                      weatherSim === 'bora'
+                        ? BrassButtonVariant.Primary
+                        : BrassButtonVariant.Secondary
+                    }
+                    size={BrassButtonSize.Small}
+                    onClick={() => setWeatherSim('bora')}
+                  >
+                    Bora 6B
+                  </BrassButton>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => handleLaunchEra(currentEra.id)}
-              className="w-full py-3 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-md text-center"
-            >
-              CARICA PARTITA IN {currentEra.title.toUpperCase()}
-            </button>
+              {/* Simulation Results */}
+              <div className="space-y-xs font-serif text-xs padding-top-xs border-top-line">
+                <div className="flex flex-between">
+                  <span className="text-soft">Spinta Idrodinamica:</span>
+                  <strong>
+                    {weatherSim === 'calm'
+                      ? selectedEraIndex === 0
+                        ? '0.5 Nodi (Stallo)'
+                        : '7.0 Nodi'
+                      : weatherSim === 'scirocco'
+                        ? '6.2 Nodi (Ottimale)'
+                        : '3.8 Nodi (Rischio Strappi)'}
+                  </strong>
+                </div>
+
+                <div className="flex flex-between">
+                  <span className="text-soft">Rischio Scuffia / Rientro:</span>
+                  <strong className={weatherSim === 'bora' ? 'text-warn' : 'text-sea-green'}>
+                    {weatherSim === 'bora' ? 'Alto (Chiusura Canale)' : 'Sicuro'}
+                  </strong>
+                </div>
+
+                <div className="flex flex-between">
+                  <span className="text-soft">Resa Reti da Posta:</span>
+                  <strong className="font-tabular">
+                    {weatherSim === 'calm' ? '28%' : weatherSim === 'scirocco' ? '92%' : '40%'}
+                  </strong>
+                </div>
+              </div>
+
+              <BrassButton
+                variant={BrassButtonVariant.Primary}
+                size={BrassButtonSize.Medium}
+                onClick={() => handleLaunchEra(currentEra.id)}
+                fullWidth
+              >
+                CARICA PARTITA IN {currentEra.title.toUpperCase()}
+              </BrassButton>
+            </ParchmentCard>
           </div>
         </div>
       </div>

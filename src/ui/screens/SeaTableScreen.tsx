@@ -49,7 +49,10 @@ export function SeaTableScreen(): JSX.Element {
   if (!sortie) {
     return (
       <div className="container-centered padding-lg">
-        <ParchmentCard variant={ParchmentVariant.Standard} className="text-center padding-lg max-w-lg">
+        <ParchmentCard
+          variant={ParchmentVariant.Standard}
+          className="text-center padding-lg max-w-lg"
+        >
           <div className="flex flex-center margin-bottom-md">
             <WaxSealBadge
               icon={<Ship size={24} />}
@@ -59,7 +62,8 @@ export function SeaTableScreen(): JSX.Element {
           </div>
           <h2 className="font-serif margin-none">{strings.sea.noActiveSortie}</h2>
           <p className="hint font-serif text-sm margin-md-y leading-relaxed">
-            {strings.sea.sortieTitle} — Il Bragozzo Teresina è ormeggiato nel porto-canale di Bellaria.
+            {strings.sea.sortieTitle} — Il Bragozzo Teresina è ormeggiato nel porto-canale di
+            Bellaria.
           </p>
           <div className="flex flex-center gap-sm margin-top-md">
             <BrassButton
@@ -244,7 +248,9 @@ export function SeaTableScreen(): JSX.Element {
                         />
                       ) : (
                         <span className="text-2xs font-tabular">
-                          {isFish ? `${strings.sea.sizeLabel} ${card.size}` : strings.sea.specialLabel}
+                          {isFish
+                            ? `${strings.sea.sizeLabel} ${card.size}`
+                            : strings.sea.specialLabel}
                         </span>
                       )}
                     </div>
@@ -407,14 +413,10 @@ export function SeaTableScreen(): JSX.Element {
           <div className="flex flex-col gap-2xs text-xs font-serif max-h-32 overflow-y-auto">
             {emitted.slice(-4).map((e, idx) => (
               <div key={idx} className="padding-2xs border-bottom-line text-2xs">
-                {e.type === 'STORM'
-                  ? `${strings.sea.stormWarning}: ${e.damage}`
-                  : `${e.type}`}
+                {e.type === 'STORM' ? `${strings.sea.stormWarning}: ${e.damage}` : `${e.type}`}
               </div>
             ))}
-            {emitted.length === 0 && (
-              <span className="hint text-2xs">...</span>
-            )}
+            {emitted.length === 0 && <span className="hint text-2xs">...</span>}
           </div>
         </ParchmentCard>
       </aside>

@@ -217,9 +217,13 @@ export function SaveModal(): JSX.Element | null {
         </div>
 
         <div className="flex flex-between flex-center border-top-line padding-top-sm margin-top-sm">
-          <button type="button" className="btn btn-sm text-soft" onClick={returnToTitle}>
+          <BrassButton
+            variant={BrassButtonVariant.Secondary}
+            size={BrassButtonSize.Small}
+            onClick={returnToTitle}
+          >
             {strings.save.returnTitle}
-          </button>
+          </BrassButton>
 
           <BrassButton
             variant={BrassButtonVariant.Secondary}
