@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { AppTab, DayChoice, DrawerVisibility, useGameStore } from '../../src/app/store.js'
+import { AppTab, DayChoice, DrawerVisibility, ShipPart, useGameStore } from '../../src/app/store.js'
 
 describe('GameStore and UI screen orchestrator', () => {
   it('opens in Era I Spring 1948 at Dawn with forecast', () => {
@@ -173,7 +173,13 @@ describe('GameStore and UI screen orchestrator', () => {
         cash: 100,
         boat: {
           ...useGameStore.getState().game.boat,
-          condition: { hull: 50, sails: 60, rigging: 70, gear: 40 },
+          condition: {
+            ...useGameStore.getState().game.boat.condition,
+            hull: 50,
+            sails: 60,
+            rigging: 70,
+            gear: 40,
+          },
         },
         family: {
           ...useGameStore.getState().game.family,
@@ -183,7 +189,7 @@ describe('GameStore and UI screen orchestrator', () => {
     })
 
     // Test repairPart
-    const repaired = useGameStore.getState().repairPart('hull' as never, 10)
+    const repaired = useGameStore.getState().repairPart(ShipPart.Hull, 10)
     expect(repaired).toBe(true)
     expect(useGameStore.getState().game.cash).toBe(90)
     expect(useGameStore.getState().game.boat.condition.hull).toBe(60)
