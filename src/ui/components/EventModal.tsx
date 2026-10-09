@@ -48,11 +48,7 @@ export function EventModal(): JSX.Element | null {
 
         {illustration ? (
           <div className="canvas-viewport mb-space-md">
-            <img
-              src={illustration.src}
-              alt={illustration.alt}
-              className="plate-img"
-            />
+            <img src={illustration.src} alt={illustration.alt} className="plate-img" />
           </div>
         ) : null}
 

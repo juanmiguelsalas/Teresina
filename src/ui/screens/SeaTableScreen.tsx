@@ -203,11 +203,7 @@ export function SeaTableScreen(): JSX.Element {
         </Card>
 
         <div className="canvas-viewport">
-          <img
-            src={seaPlateSrc}
-            alt={seaPlateAlt}
-            className="plate-img"
-          />
+          <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" />
         </div>
 
         {/* Haul triage */}
