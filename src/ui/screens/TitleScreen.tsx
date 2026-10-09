@@ -20,6 +20,7 @@ import {
   Icon,
   Select,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const DEFAULT_SEED = 'teresina-1948'
 
@@ -64,7 +65,9 @@ export function TitleScreen(): JSX.Element {
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
             alt={strings.art.alts.titleHero}
+            fetchPriority="high"
             className="plate-img"
+            {...PLATE_IMG_PROPS}
           />
           <figcaption className="plate-caption">{strings.title.caption}</figcaption>
         </figure>

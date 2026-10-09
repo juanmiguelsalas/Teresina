@@ -9,6 +9,7 @@ import { useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: 'blessing' }> = {
   e1_blessing_of_boats: {
@@ -65,6 +66,7 @@ export function EventModal(): JSX.Element | null {
               src={illustration.src}
               alt={strings.art.alts[illustration.alt]}
               className="plate-img"
+              {...PLATE_IMG_PROPS}
             />
           </div>
         ) : null}

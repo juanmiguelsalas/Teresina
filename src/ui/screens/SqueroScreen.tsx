@@ -16,6 +16,7 @@ import { SailEditorScreen } from './SailEditorScreen.js'
 import { SqueroBlueprint } from './squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from './squero/SqueroDiagnostics.js'
 import { SqueroWorkshopLog } from './squero/SqueroWorkshopLog.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 export enum SqueroTab {
   Blueprint = 'blueprint',
@@ -193,6 +194,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
               src={SQUERO_CALAFATO_IMAGE_SRC}
               alt="Il bragozzo Teresina al calafato nel piccolo squero di Bellaria"
               className="plate-img"
+              {...PLATE_IMG_PROPS}
             />
           </div>
 

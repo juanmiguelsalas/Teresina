@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: 'Plus Jakarta Sans';
-  src: url('../assets/fonts/ui/PlusJakartaSans.ttf') format('truetype');
+  src: url('../assets/fonts/ui/PlusJakartaSans.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: 'Plus Jakarta Sans';
-  src: url('../assets/fonts/ui/PlusJakartaSans-Italic.ttf') format('truetype');
+  src: url('../assets/fonts/ui/PlusJakartaSans-Italic.woff2') format('woff2');
   font-weight: 200 800;
   font-style: italic;
   font-display: swap;
@@ -29,7 +29,7 @@
 
 @font-face {
   font-family: 'Space Grotesk';
-  src: url('../assets/fonts/ui/SpaceGrotesk.ttf') format('truetype');
+  src: url('../assets/fonts/ui/SpaceGrotesk.woff2') format('woff2');
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;

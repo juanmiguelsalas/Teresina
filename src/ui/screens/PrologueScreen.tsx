@@ -16,6 +16,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const SPECS: Array<[string, string]> = [
   ['Legname Chiglia', "Rovere dell'Alpago"],
@@ -53,6 +54,7 @@ export function PrologueScreen(): JSX.Element {
               src="/assets/illustrations/squero_murano_1948.webp"
               alt="Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948"
               className="plate-img rounded-none"
+              {...PLATE_IMG_PROPS}
             />
             <figcaption className="plate-caption">
               Scheda scafo n. 14 • Canale degli Angeli (L.F.T 11.20 m)

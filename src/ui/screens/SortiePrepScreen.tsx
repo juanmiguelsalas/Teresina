@@ -27,6 +27,7 @@ const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia
 const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
 
 import { ZONES } from '../../core/sea/catch.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 /** Worst-case round-trip block cost for a zone, sail-only.
  *
@@ -182,6 +183,7 @@ export function SortiePrepScreen(): JSX.Element {
             src={paired ? BOAT_PAIRED_IMAGE_SRC : BOAT_SAILING_IMAGE_SRC}
             alt={paired ? strings.art.alts.prepPaired : strings.art.alts.prepSailing}
             className="plate-img"
+            {...PLATE_IMG_PROPS}
           />
         </div>
 

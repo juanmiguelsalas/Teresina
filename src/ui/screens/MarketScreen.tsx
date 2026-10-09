@@ -17,6 +17,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
 
@@ -33,7 +34,12 @@ export function MarketScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <img src={MARKET_IMAGE_SRC} alt="Mercato del pesce e reti (1952)" className="plate-img" />
+          <img
+            src={MARKET_IMAGE_SRC}
+            alt="Mercato del pesce e reti (1952)"
+            className="plate-img"
+            {...PLATE_IMG_PROPS}
+          />
         </div>
 
         <Card tone={CardTone.Raised}>

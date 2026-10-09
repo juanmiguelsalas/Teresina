@@ -4,6 +4,7 @@
  */
 
 import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
+import { PLATE_IMG_PROPS } from '../../plateProps.js'
 
 export interface SqueroBlueprintProps {
   activePin: number | null
@@ -58,6 +59,7 @@ export function SqueroBlueprint({
               src={BOAT_ELEVATION_IMAGE_SRC}
               alt="Profilo di elevazione Bragozzo Teresina"
               className="plate-img"
+              {...PLATE_IMG_PROPS}
             />
 
             {PINS.map((pin) => (

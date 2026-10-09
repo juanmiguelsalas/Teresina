@@ -17,6 +17,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const PLACEHOLDER_NET = 14.2
 const PLACEHOLDER_GROSS = 68.0
@@ -115,6 +116,7 @@ export function SettlementScreen(): JSX.Element {
                 src="/assets/illustrations/mending_nets_1952.webp"
                 alt="Rammendo Reti lungo il Canal Lombardo"
                 className="plate-img rounded-none"
+                {...PLATE_IMG_PROPS}
               />
               <figcaption className="plate-caption">
                 Canal Lombardo • Rammendo e asciugatura delle grandi reti di canapa

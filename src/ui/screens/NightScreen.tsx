@@ -16,6 +16,7 @@ import {
   Icon,
   MeterRow,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const NIGHT_HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_notte_1952.webp'
 
@@ -29,7 +30,12 @@ export function NightScreen(): JSX.Element {
   return (
     <div className="mx-auto max-w-3xl stack">
       <div className="canvas-viewport">
-        <img src={NIGHT_HARBOR_IMAGE_SRC} alt={strings.art.alts.night} className="plate-img" />
+        <img
+          src={NIGHT_HARBOR_IMAGE_SRC}
+          alt={strings.art.alts.night}
+          className="plate-img"
+          {...PLATE_IMG_PROPS}
+        />
       </div>
 
       <Card tone={CardTone.Raised}>

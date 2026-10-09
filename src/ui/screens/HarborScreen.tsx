@@ -22,6 +22,7 @@ import {
   MeterTone,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 interface Landmark {
   id: string
@@ -131,6 +132,7 @@ export function HarborScreen(): JSX.Element {
             src="/assets/illustrations/portocanale_bellaria_1952.webp"
             alt="Portocanale di Bellaria 1952"
             className="plate-img"
+            {...PLATE_IMG_PROPS}
           />
           {landmarks.map((l, index) => (
             <button
@@ -159,9 +161,9 @@ export function HarborScreen(): JSX.Element {
               onClick={() => setSelectedLandmarkId(l.id)}
             >
               <span className="row">
-                <span className="kicker flex items-center gap-space-xs">
+                <span className="flex items-center gap-space-xs">
                   <span className="chip-solid">{index + 1}</span>
-                  {l.subtitle}
+                  <span className="kicker">{l.subtitle}</span>
                 </span>
                 <Icon name={l.icon} className="text-primary" />
               </span>

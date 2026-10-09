@@ -19,6 +19,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const BOAT_ELEVATION_IMAGE_SRC = '/assets/illustrations/teresina_elevation_profile.webp'
 
@@ -158,6 +159,7 @@ export function DawnScreen(): JSX.Element {
                 src={BOAT_ELEVATION_IMAGE_SRC}
                 alt="Profilo di elevazione Bragozzo Teresina"
                 className="plate-img"
+                {...PLATE_IMG_PROPS}
               />
             </div>
           </Card>

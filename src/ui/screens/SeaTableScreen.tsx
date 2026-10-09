@@ -22,6 +22,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const SUNSET_BLOCK = 6
@@ -203,7 +204,7 @@ export function SeaTableScreen(): JSX.Element {
         </Card>
 
         <div className="canvas-viewport">
-          <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" />
+          <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" {...PLATE_IMG_PROPS} />
         </div>
 
         {/* Haul triage */}

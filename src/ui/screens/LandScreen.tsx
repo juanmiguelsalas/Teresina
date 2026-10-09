@@ -19,6 +19,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
+import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_1952.webp'
 
@@ -54,7 +55,12 @@ export function LandScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         <div className="canvas-viewport">
-          <img src={HARBOR_IMAGE_SRC} alt="Portocanale di Bellaria (1952)" className="plate-img" />
+          <img
+            src={HARBOR_IMAGE_SRC}
+            alt="Portocanale di Bellaria (1952)"
+            className="plate-img"
+            {...PLATE_IMG_PROPS}
+          />
         </div>
 
         <Card tone={CardTone.Raised}>
