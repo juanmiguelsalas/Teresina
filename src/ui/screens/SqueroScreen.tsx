@@ -23,6 +23,8 @@ export enum SqueroTab {
   Log = 'log',
 }
 
+const SQUERO_CALAFATO_IMAGE_SRC = '/assets/illustrations/squero_bellaria_calafato_1952.webp'
+
 const BOAT_TABS: { id: SqueroTab; label: string; icon: string }[] = [
   { id: SqueroTab.Blueprint, label: 'Piano Costruttivo', icon: 'architecture' },
   { id: SqueroTab.Repairs, label: 'Diagnostica & Riparazioni', icon: 'build' },
@@ -47,13 +49,17 @@ const DEFAULT_SAILS = 90
 const DEFAULT_RIGGING = 85
 const DEFAULT_GEAR = 88
 
-export function SqueroScreen(): JSX.Element {
+export function SqueroScreen({
+  initialTab = SqueroTab.Blueprint,
+}: {
+  initialTab?: SqueroTab
+} = {}): JSX.Element {
   const game = useGameStore((s) => s.game)
   const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const repairPart = useGameStore((s) => s.repairPart)
 
-  const [currentTab, setCurrentTab] = useState<SqueroTab>(SqueroTab.Blueprint)
+  const [currentTab, setCurrentTab] = useState<SqueroTab>(initialTab)
   const [activePin, setActivePin] = useState<number | null>(null)
   const [selectedIntervention, setSelectedIntervention] = useState<string | null>(null)
 
@@ -181,23 +187,33 @@ export function SqueroScreen(): JSX.Element {
       )}
 
       {currentTab === SqueroTab.Repairs && (
-        <div className="page-grid">
-          <SqueroDiagnostics
-            activePin={activePin}
-            hullCond={hullCond}
-            sailCond={sailCond}
-            riggingCond={riggingCond}
-            era={game.era}
-            squeroRep={game.reputation.squero ?? 50}
-            onRepair={handleRepair}
-            onOpenSailEditor={openSailEditor}
-          />
-          <SqueroWorkshopLog
-            selectedIntervention={selectedIntervention}
-            onOpenSailEditor={openSailEditor}
-            onOpenNavalLab={openLab}
-            onReturnHarbor={returnHarbor}
-          />
+        <div className="stack">
+          <div className="canvas-viewport">
+            <img
+              src={SQUERO_CALAFATO_IMAGE_SRC}
+              alt="Il bragozzo Teresina al calafato nel piccolo squero di Bellaria"
+              className="plate-img"
+            />
+          </div>
+
+          <div className="page-grid">
+            <SqueroDiagnostics
+              activePin={activePin}
+              hullCond={hullCond}
+              sailCond={sailCond}
+              riggingCond={riggingCond}
+              era={game.era}
+              squeroRep={game.reputation.squero ?? 50}
+              onRepair={handleRepair}
+              onOpenSailEditor={openSailEditor}
+            />
+            <SqueroWorkshopLog
+              selectedIntervention={selectedIntervention}
+              onOpenSailEditor={openSailEditor}
+              onOpenNavalLab={openLab}
+              onReturnHarbor={returnHarbor}
+            />
+          </div>
         </div>
       )}
 

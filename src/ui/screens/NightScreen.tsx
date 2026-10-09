@@ -17,7 +17,7 @@ import {
   MeterRow,
 } from '../components/kit.js'
 
-const NIGHT_HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_1952.webp'
+const NIGHT_HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_notte_1952.webp'
 
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)

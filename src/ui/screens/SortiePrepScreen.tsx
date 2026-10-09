@@ -24,6 +24,8 @@ import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 
 const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
+const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
+
 import { ZONES } from '../../core/sea/catch.js'
 
 /** Worst-case round-trip block cost for a zone, sail-only.
@@ -175,8 +177,12 @@ export function SortiePrepScreen(): JSX.Element {
       <aside className="stack">
         <div className="canvas-viewport">
           <img
-            src={BOAT_SAILING_IMAGE_SRC}
-            alt="Bragozzo Teresina a vela (1952)"
+            src={paired ? BOAT_PAIRED_IMAGE_SRC : BOAT_SAILING_IMAGE_SRC}
+            alt={
+              paired
+                ? 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)'
+                : 'Bragozzo Teresina a vela (1952)'
+            }
             className="plate-img"
           />
         </div>

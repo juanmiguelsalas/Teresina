@@ -29,6 +29,8 @@ const LAST_HAUL_BLOCK = 7
 const TENSION_MAX = 10
 const TENSION_DANGER = 7
 const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
+const BOAT_STORM_IMAGE_SRC = '/assets/illustrations/burrasca_di_bora_1952.webp'
+const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -134,6 +136,18 @@ export function SeaTableScreen(): JSX.Element {
 
   const tensionSegments = Array.from({ length: TENSION_MAX }, (_, i) => i + 1)
 
+  /* Select illustration matching sea conditions */
+  let seaPlateSrc = BOAT_SAILING_IMAGE_SRC
+  let seaPlateAlt = 'Bragozzo Teresina a vela (1952)'
+
+  if (isStorm) {
+    seaPlateSrc = BOAT_STORM_IMAGE_SRC
+    seaPlateAlt = 'Bragozzo Teresina nella Burrasca di Bora'
+  } else if (sortie.paired) {
+    seaPlateSrc = BOAT_PAIRED_IMAGE_SRC
+    seaPlateAlt = 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)'
+  }
+
   return (
     <div className="page-grid">
       <div className="stack">
@@ -190,8 +204,8 @@ export function SeaTableScreen(): JSX.Element {
 
         <div className="canvas-viewport">
           <img
-            src={BOAT_SAILING_IMAGE_SRC}
-            alt="Bragozzo Teresina a vela (1952)"
+            src={seaPlateSrc}
+            alt={seaPlateAlt}
             className="plate-img"
           />
         </div>

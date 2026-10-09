@@ -7,6 +7,13 @@ import React from 'react'
 import { useGameStore } from '../../app/store.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
 
+const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: string }> = {
+  e1_blessing_of_boats: {
+    src: '/assets/illustrations/benedizione_barche_bellaria_1952.webp',
+    alt: 'Festa della Madonna della Marina e Benedizione delle Barche (Bellaria, Estate 1952)',
+  },
+}
+
 function formatEventText(key: string): string {
   return key
     .replace(/^e[1-4]_/, '')
@@ -24,6 +31,7 @@ export function EventModal(): JSX.Element | null {
   }
 
   const { event } = pendingEvent
+  const illustration = EVENT_ILLUSTRATIONS[event.id]
 
   return (
     <div className="overlay" role="dialog" aria-modal="true">
@@ -37,6 +45,16 @@ export function EventModal(): JSX.Element | null {
             {event.kind}
           </Chip>
         </div>
+
+        {illustration ? (
+          <div className="canvas-viewport mb-space-md">
+            <img
+              src={illustration.src}
+              alt={illustration.alt}
+              className="plate-img"
+            />
+          </div>
+        ) : null}
 
         <div className="stack flex-1 overflow-y-auto mb-space-md">
           <p className="text-base leading-relaxed text-on-surface">

@@ -16,6 +16,8 @@ import { MarketScreen } from '../../src/ui/screens/MarketScreen.js'
 import { NightScreen } from '../../src/ui/screens/NightScreen.js'
 import { SeaTableScreen } from '../../src/ui/screens/SeaTableScreen.js'
 import { SortiePrepScreen } from '../../src/ui/screens/SortiePrepScreen.js'
+import { EventModal } from '../../src/ui/components/EventModal.js'
+import { SqueroScreen, SqueroTab } from '../../src/ui/screens/SqueroScreen.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
 
 const PUBLIC_ILLUSTRATIONS_DIR = join(process.cwd(), 'public', 'assets', 'illustrations')
@@ -24,9 +26,14 @@ const EXPECTED_ILLUSTRATIONS = [
   'logo_emblem.svg',
   'bragozzo_teresina_chioggia_1952.webp',
   'portocanale_bellaria_1952.webp',
+  'portocanale_bellaria_notte_1952.webp',
   'squero_murano_1948.webp',
+  'squero_bellaria_calafato_1952.webp',
   'mending_nets_1952.webp',
   'teresina_elevation_profile.webp',
+  'burrasca_di_bora_1952.webp',
+  'pesca_a_coccia_assunta_1952.webp',
+  'benedizione_barche_bellaria_1952.webp',
 ] as const
 
 describe('Public illustrations and branding', () => {
@@ -100,10 +107,74 @@ describe('Public illustrations and branding', () => {
     expect(marketHtml).toContain('mending_nets_1952.webp')
   })
 
-  it('renders harbor plate in night screen when spending the night', () => {
+  it('renders night harbor plate in night screen when spending the night', () => {
     useGameStore.getState().initGame('test-night', 'e1')
     const nightHtml = renderToString(React.createElement(NightScreen))
-    expect(nightHtml).toContain('portocanale_bellaria_1952.webp')
+    expect(nightHtml).toContain('portocanale_bellaria_notte_1952.webp')
+  })
+
+  it('renders squero calafato plate in squero repairs tab', () => {
+    useGameStore.getState().initGame('test-squero', 'e1')
+    const html = renderToString(
+      React.createElement(SqueroScreen, { initialTab: SqueroTab.Repairs }),
+    )
+    expect(html).toContain('squero_bellaria_calafato_1952.webp')
+  })
+
+  it('renders burrasca di bora plate in sea table during high tension storm', () => {
+    useGameStore.getState().initGame('test-sea-storm', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+    const store = useGameStore.getState()
+    if (store.game.sortie) {
+      store.game.sortie.tension = 8
+    }
+    const html = renderToString(React.createElement(SeaTableScreen))
+    expect(html).toContain('burrasca_di_bora_1952.webp')
+  })
+
+  it('renders pesca a coccia plate in sea table during paired sortie', () => {
+    useGameStore.getState().initGame('test-sea-paired', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'mezzo',
+      crew: ['bepi', 'nina', 'tonino'],
+      paired: true,
+      provisions: 'standard',
+      fuel: 0,
+    })
+    const html = renderToString(React.createElement(SeaTableScreen))
+    expect(html).toContain('pesca_a_coccia_assunta_1952.webp')
+  })
+
+  it('renders benedizione barche plate in event modal for blessing event', () => {
+    useGameStore.getState().initGame('test-event', 'e1')
+    useGameStore.setState({
+      pendingEvent: {
+        event: {
+          id: 'e1_blessing_of_boats',
+          kind: 'calendar',
+          trigger: { phase: 'land' },
+          once: false,
+          textKey: 'event.e1_blessing_of_boats',
+          choices: [
+            {
+              id: 'decorate',
+              textKey: 'choice.e1_blessing_of_boats.decorate_the_boat',
+              effects: [],
+            },
+          ],
+        },
+      },
+    })
+    const html = renderToString(React.createElement(EventModal))
+    expect(html).toContain('benedizione_barche_bellaria_1952.webp')
   })
 
   it('has high-resolution illustration assets larger than 1000px', async () => {
