@@ -44,7 +44,7 @@ export function DawnScreen(): JSX.Element {
                 </div>
                 <div>
                   <p className="kicker">{strings.dawn.weatherForecast}</p>
-                  <h1 className="text-3xl font-bold">{strings.dawn.title}</h1>
+                  <h1 className="heading-1">{strings.dawn.title}</h1>
                 </div>
               </div>
               <Chip tone={ChipTone.Neutral} icon="calendar_today">
@@ -115,9 +115,9 @@ export function DawnScreen(): JSX.Element {
               <Card className="stack">
                 <div className="flex items-center gap-space-md">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary">
-                    <Icon name="sailing" className="text-[26px]" />
+                    <Icon name="sailing" className="text-[28px]" />
                   </div>
-                  <h3 className="text-xl font-bold uppercase">{strings.dawn.goToSea}</h3>
+                  <h3 className="heading-3 uppercase">{strings.dawn.goToSea}</h3>
                 </div>
                 <Button
                   size={ButtonSize.Large}
@@ -131,9 +131,9 @@ export function DawnScreen(): JSX.Element {
               <Card className="stack">
                 <div className="flex items-center gap-space-md">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-tertiary text-on-tertiary">
-                    <Icon name="home" className="text-[26px]" />
+                    <Icon name="home" className="text-[28px]" />
                   </div>
-                  <h3 className="text-xl font-bold uppercase">{strings.dawn.stayAshore}</h3>
+                  <h3 className="heading-3 uppercase">{strings.dawn.stayAshore}</h3>
                 </div>
                 <Button
                   variant={ButtonVariant.Secondary}

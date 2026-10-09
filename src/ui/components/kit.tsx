@@ -3,7 +3,7 @@
  * src/styles.css. Screens compose these; no screen sets its own colours.
  */
 
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 
 export enum ButtonVariant {
   Primary = 'btn-primary',
@@ -129,7 +129,7 @@ export function MeterRow({
   tone?: MeterTone
 }): JSX.Element {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-space-xs">
       <div className="row text-xs">
         <span className="font-medium text-on-surface">{label}</span>
         <span className="num font-bold text-on-surface">{Math.round(value)}%</span>
@@ -177,5 +177,21 @@ export function SectionLabel({
       </h3>
       {aside}
     </div>
+  )
+}
+
+/** Native select with the theme's own arrow instead of the OS one. */
+export function Select({
+  className = '',
+  children,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement>): JSX.Element {
+  return (
+    <span className="field-select">
+      <select className={`field ${className}`.trim()} {...rest}>
+        {children}
+      </select>
+      <Icon name="expand_more" />
+    </span>
   )
 }

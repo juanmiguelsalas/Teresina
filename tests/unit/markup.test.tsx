@@ -2,6 +2,7 @@
  * Valid, accessible markup in the shared components (audit #7, #8, lang).
  */
 import { act, render, renderHook } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useGameStore } from '../../src/app/store.js'
 import { Language, useDocumentLang } from '../../src/i18n/index.js'
@@ -78,5 +79,16 @@ describe('shared chrome follows the language', () => {
     expect(container.textContent).toContain('Adriático')
 
     act(() => useGameStore.getState().setLanguage(Language.EN))
+  })
+})
+
+describe('Select', () => {
+  it('draws its own arrow around a native select', async () => {
+    useGameStore.getState().initGame('select', 'e1')
+    const { container } = render(<TitleScreen />)
+
+    await userEvent.click(container.querySelector('button.card-interactive')!)
+
+    expect(container.querySelector('.field-select select.field')).not.toBeNull()
   })
 })

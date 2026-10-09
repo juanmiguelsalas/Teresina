@@ -63,7 +63,7 @@ export function LogbookScreen(): JSX.Element {
   return (
     <div className="stack">
       <div className="row flex-wrap">
-        <h1 className="flex items-center gap-space-sm text-2xl font-bold uppercase tracking-wide text-primary">
+        <h1 className="heading-2 flex items-center gap-space-sm uppercase tracking-wide text-primary">
           <Icon name="menu_book" className="text-[28px]" />
           {t.title}
         </h1>
@@ -93,7 +93,7 @@ export function LogbookScreen(): JSX.Element {
                   <p className="kicker">
                     {seasonName.toUpperCase()} {game.date.year}
                   </p>
-                  <h2 className="text-2xl font-bold">{t.today.journeyTitle}</h2>
+                  <h2 className="heading-2">{t.today.journeyTitle}</h2>
                 </div>
                 <Chip tone={ChipTone.Teal}>{game.era}</Chip>
               </div>

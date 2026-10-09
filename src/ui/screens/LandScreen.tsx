@@ -60,7 +60,7 @@ export function LandScreen(): JSX.Element {
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
-              <h1 className="text-2xl font-bold">{strings.land.title}</h1>
+              <h1 className="heading-2">{strings.land.title}</h1>
               <p className="muted">{strings.land.subtitle}</p>
             </div>
             <div className="flex gap-space-xs">
@@ -138,7 +138,7 @@ export function LandScreen(): JSX.Element {
           ) : (
             <div className="card-inset mb-space-md">
               {log.map((item, idx) => (
-                <p key={idx} className="log-row py-1 text-sm">
+                <p key={idx} className="log-row py-space-xs text-sm">
                   • {item}
                 </p>
               ))}

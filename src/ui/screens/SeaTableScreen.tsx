@@ -47,7 +47,7 @@ export function SeaTableScreen(): JSX.Element {
     return (
       <Card tone={CardTone.Raised} className="mx-auto max-w-lg text-center">
         <Icon name="directions_boat" className="text-[40px] text-primary" />
-        <h2 className="mt-space-sm text-xl font-bold">{strings.sea.noActiveSortie}</h2>
+        <h2 className="heading-3 mt-space-sm">{strings.sea.noActiveSortie}</h2>
         <p className="muted my-space-md">
           {strings.sea.sortieTitle} — Il Bragozzo Teresina è ormeggiato nel porto-canale di
           Bellaria.
@@ -183,7 +183,7 @@ export function SeaTableScreen(): JSX.Element {
                   className={`flex flex-col items-center rounded-lg p-space-sm text-center ${tone}`}
                 >
                   <span className="font-grotesk text-sm font-bold">B{b}</span>
-                  <span className="num text-[11px] opacity-80">{blockClock(b)}</span>
+                  <span className="num text-xs opacity-80">{blockClock(b)}</span>
                   <Icon
                     name={
                       isPast
@@ -194,7 +194,7 @@ export function SeaTableScreen(): JSX.Element {
                             ? 'wb_twilight'
                             : 'radio_button_unchecked'
                     }
-                    className="mt-1 text-[16px]"
+                    className="mt-space-xs text-[16px]"
                   />
                 </div>
               )
@@ -211,7 +211,7 @@ export function SeaTableScreen(): JSX.Element {
           <Card tone={CardTone.Raised}>
             <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
               <div>
-                <h3 className="flex items-center gap-space-xs text-lg font-bold">
+                <h3 className="heading-4 flex items-center gap-space-xs">
                   <Icon name="set_meal" className="text-primary" />
                   {strings.sea.triageTitle}
                 </h3>

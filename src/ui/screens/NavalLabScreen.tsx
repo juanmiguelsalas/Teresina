@@ -163,7 +163,7 @@ export function NavalLabScreen(): JSX.Element {
               <span className="kicker">{e.period}</span>
               {idx === eraIndex && <Chip tone={ChipTone.Primary}>Attiva</Chip>}
             </div>
-            <h3 className="font-grotesk text-base font-bold">{e.title}</h3>
+            <h3 className="heading-4">{e.title}</h3>
             <p className="muted">{e.desc}</p>
           </Card>
         ))}

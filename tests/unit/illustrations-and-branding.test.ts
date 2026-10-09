@@ -198,7 +198,7 @@ describe('Public illustrations and branding', () => {
 
     // 2. .canvas-viewport must allow large display with max-w-4xl and native 1376/768 aspect ratio
     expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*max-w-4xl/)
-    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-\[1376\/768\]/)
+    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-plate/)
 
     // 3. Rendered screens must not override with object-cover
     const nightHtml = renderToString(React.createElement(NightScreen))

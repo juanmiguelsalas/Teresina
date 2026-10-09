@@ -111,7 +111,7 @@
   }
 
   .topnav {
-    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low/95 shadow-nav backdrop-blur-md;
+    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low/95 shadow-card backdrop-blur-md;
   }
 
   .topnav-inner {
@@ -135,7 +135,7 @@
   }
 
   .kpi-label {
-    @apply font-grotesk text-[10px] font-bold uppercase tracking-wider text-outline;
+    @apply font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
   }
 
   .kpi-value {
@@ -143,7 +143,7 @@
   }
 
   .topnav-tabs {
-    @apply order-last flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-outline-variant/50 bg-surface-container-high/70 p-1 lg:order-none lg:w-auto;
+    @apply order-last flex w-full items-center gap-space-xs overflow-x-auto rounded-lg border border-outline-variant/50 bg-surface-container-high/70 p-space-xs lg:order-none lg:w-auto;
   }
 
   .topnav-tab {
@@ -172,11 +172,7 @@
   }
 
   .page-grid {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-space-lg lg:grid-cols-[minmax(0,1fr)_22rem];
-  }
-
-  .page-grid-3 {
-    @apply grid grid-cols-[minmax(0,1fr)] gap-space-lg lg:grid-cols-[20rem_minmax(0,1fr)_22rem];
+    @apply grid grid-cols-[minmax(0,1fr)] gap-space-lg lg:grid-cols-page-aside;
   }
 
   .stack {
@@ -223,10 +219,6 @@
     @apply cursor-not-allowed opacity-60;
   }
 
-  .card-locked {
-    @apply card opacity-70;
-  }
-
   .card-dashed {
     @apply rounded-xl border border-dashed border-outline-variant bg-surface-container-low/60 p-space-md;
   }
@@ -236,6 +228,22 @@
    * ---------------------------------------------------------------- */
   .kicker {
     @apply font-grotesk text-xs font-bold uppercase tracking-widest text-primary;
+  }
+
+  .heading-1 {
+    @apply font-grotesk text-3xl font-bold;
+  }
+
+  .heading-2 {
+    @apply font-grotesk text-2xl font-bold;
+  }
+
+  .heading-3 {
+    @apply font-grotesk text-xl font-bold;
+  }
+
+  .heading-4 {
+    @apply font-grotesk text-lg font-bold;
   }
 
   .section-label {
@@ -322,7 +330,7 @@
   }
 
   .btn-sm {
-    @apply px-space-sm py-1 text-[11px];
+    @apply px-space-sm py-space-xs text-xs;
   }
 
   .btn-lg {
@@ -337,7 +345,7 @@
    * Chips
    * ---------------------------------------------------------------- */
   .chip {
-    @apply inline-flex items-center gap-1 rounded px-2 py-0.5 font-grotesk text-[11px] font-bold uppercase tracking-wider;
+    @apply inline-flex items-center gap-space-xs rounded px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider;
   }
 
   .chip-primary {
@@ -390,7 +398,7 @@
   }
 
   .segments {
-    @apply flex gap-1;
+    @apply flex gap-space-xs;
   }
 
   .segment {
@@ -416,8 +424,21 @@
     @apply border-primary-container outline-none ring-1 ring-primary-container;
   }
 
+  /* Native <select> with a themed arrow (see kit.tsx Select). */
+  .field-select {
+    @apply relative block;
+  }
+
+  .field-select select {
+    @apply appearance-none pr-space-lg;
+  }
+
+  .field-select .material-symbols-outlined {
+    @apply pointer-events-none absolute right-space-sm top-1/2 -translate-y-1/2 text-outline;
+  }
+
   .field-label {
-    @apply mb-1 block font-grotesk text-[11px] font-bold uppercase tracking-wider text-outline;
+    @apply mb-space-xs block font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
   }
 
   /* ---------------------------------------------------------------- *
@@ -440,7 +461,7 @@
   }
 
   .stat-label {
-    @apply block font-grotesk text-[10px] font-bold uppercase tracking-wider text-outline;
+    @apply block font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
   }
 
   .stat-value {
@@ -467,11 +488,11 @@
   }
 
   .plate-caption {
-    @apply absolute bottom-space-sm left-space-sm rounded bg-on-surface/70 px-space-sm py-1 font-grotesk text-xs text-surface;
+    @apply absolute bottom-space-sm left-space-sm rounded bg-on-surface/70 px-space-sm py-space-xs font-grotesk text-xs text-surface;
   }
 
   .canvas-viewport {
-    @apply relative w-full max-w-4xl aspect-[1376/768] mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-1;
+    @apply relative w-full max-w-4xl aspect-plate mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-space-xs;
   }
 
   .hotspot {

@@ -101,7 +101,7 @@ export function SortiePrepScreen(): JSX.Element {
         <div className="row">
           <div>
             <p className="kicker">{strings.prep.step1Title}</p>
-            <h1 className="text-3xl font-bold">{strings.prep.title}</h1>
+            <h1 className="heading-1">{strings.prep.title}</h1>
             <p className="muted">{strings.prep.subtitle}</p>
           </div>
           <Button

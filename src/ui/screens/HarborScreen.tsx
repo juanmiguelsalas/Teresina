@@ -119,14 +119,14 @@ export function HarborScreen(): JSX.Element {
         <div className="row flex-wrap">
           <div>
             <p className="kicker">Vita di terra • Era I: Vela</p>
-            <h1 className="text-3xl font-bold">Il Portocanale &amp; il Borgo di Bellaria</h1>
+            <h1 className="heading-1">Il Portocanale &amp; il Borgo di Bellaria</h1>
           </div>
           <Button icon="arrow_forward" onClick={() => setActiveTab(AppTab.SeaTable)}>
             {strings.nav.seaTable}
           </Button>
         </div>
 
-        <figure className="plate m-0 max-w-4xl aspect-[1376/768] w-full mx-auto">
+        <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto">
           <img
             src="/assets/illustrations/portocanale_bellaria_1952.webp"
             alt="Portocanale di Bellaria 1952"
@@ -176,7 +176,7 @@ export function HarborScreen(): JSX.Element {
           <div className="flex items-start gap-space-sm border-b border-outline-variant/60 pb-space-sm">
             <Icon name={activeLandmark.icon} className="text-[28px] text-primary" />
             <div>
-              <h2 className="font-grotesk text-base font-bold">{activeLandmark.name}</h2>
+              <h2 className="heading-4">{activeLandmark.name}</h2>
               <span className="muted">{activeLandmark.subtitle}</span>
             </div>
           </div>

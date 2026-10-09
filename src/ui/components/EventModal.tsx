@@ -46,7 +46,7 @@ export function EventModal(): JSX.Element | null {
       titleId={titleId}
       onClose={NO_DISMISS}
       dismiss={DialogDismiss.Blocked}
-      className="flex max-h-[90vh] max-w-lg flex-col"
+      className="flex max-h-modal max-w-lg flex-col"
     >
       <div className="flex flex-1 flex-col min-h-0">
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">

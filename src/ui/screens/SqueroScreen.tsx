@@ -117,7 +117,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
     <div className="row flex-wrap">
       <div>
         <p className="kicker">Mastro Gigi • Maestro d&apos;Ascia (Squero di Bellaria)</p>
-        <h1 className="font-grotesk text-3xl font-bold">Bragozzo &quot;Teresina&quot;</h1>
+        <h1 className="heading-1">Bragozzo &quot;Teresina&quot;</h1>
         <p className="muted">14 Tonnellate • 9.80 m f.t. • Murano 1948</p>
       </div>
       {subNav}

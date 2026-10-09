@@ -98,7 +98,7 @@ export function SaveModal(): JSX.Element | null {
       titleId={titleId}
       onClose={handleClose}
       dismiss={DialogDismiss.Allowed}
-      className="flex max-h-[90vh] flex-col"
+      className="flex max-h-modal flex-col"
     >
       <div className="flex flex-1 flex-col min-h-0">
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">

@@ -37,7 +37,7 @@ export function NightScreen(): JSX.Element {
           <div className="flex items-center gap-space-md">
             <Icon name="bedtime" className="text-[32px] text-primary" />
             <div>
-              <h1 className="text-2xl font-bold">{strings.night.title}</h1>
+              <h1 className="heading-2">{strings.night.title}</h1>
               <p className="muted">{strings.night.subtitle}</p>
             </div>
           </div>

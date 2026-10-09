@@ -39,7 +39,7 @@ export function MarketScreen(): JSX.Element {
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
-              <h1 className="text-2xl font-bold">{strings.market.title}</h1>
+              <h1 className="heading-2">{strings.market.title}</h1>
               <p className="muted">{strings.market.subtitle}</p>
             </div>
             <Chip tone={ChipTone.Info}>
@@ -72,7 +72,7 @@ export function MarketScreen(): JSX.Element {
           ) : (
             <>
               <div className="card-inset mb-space-md">
-                <h3 className="flex items-center gap-space-xs text-lg font-bold text-tertiary">
+                <h3 className="heading-4 flex items-center gap-space-xs text-tertiary">
                   <Icon name="check_circle" />
                   {strings.market.saleCompleted} +{saleResult.coins} {strings.common.coins}
                 </h3>

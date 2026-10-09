@@ -39,7 +39,7 @@ export function PrologueScreen(): JSX.Element {
       <div className="row flex-wrap">
         <div>
           <p className="kicker">Prologo storico • Aprile 1948</p>
-          <h1 className="text-3xl font-bold">Murano 1948: La Nascita del Bragozzo Teresina</h1>
+          <h1 className="heading-1">Murano 1948: La Nascita del Bragozzo Teresina</h1>
         </div>
         <Button size={ButtonSize.Large} icon="arrow_forward" onClick={handleBeginCampaign}>
           Prendi il comando (1952)
@@ -48,7 +48,7 @@ export function PrologueScreen(): JSX.Element {
 
       <div className="page-grid">
         <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-          <figure className="plate m-0 max-w-4xl aspect-[1376/768] w-full mx-auto rounded-none border-0">
+          <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto rounded-none border-0">
             <img
               src="/assets/illustrations/squero_murano_1948.webp"
               alt="Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948"

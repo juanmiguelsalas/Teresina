@@ -1,34 +1,26 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
         'on-surface': '#1e1b18',
-        'on-background': '#1e1b18',
         background: '#fff8f4',
         surface: '#fff8f4',
-        'surface-dim': '#e0d9d4',
-        'surface-bright': '#fff8f4',
         'surface-container-lowest': '#ffffff',
         'surface-container-low': '#faf2ed',
         'surface-container': '#f4ece7',
         'surface-container-high': '#eee7e2',
         'surface-container-highest': '#e9e1dc',
-        'surface-variant': '#e9e1dc',
         outline: '#75625c',
         'outline-variant': '#d4c4be',
         primary: '#7e2411',
         ochre: '#c8902e',
         'primary-container': '#9e3b26',
         'on-primary': '#ffffff',
-        'on-primary-container': '#ffdad3',
         'primary-fixed': '#ffdad3',
         'primary-fixed-dim': '#ffb4a6',
-        secondary: '#4d6079',
         'secondary-container': '#cde1ff',
-        'on-secondary': '#ffffff',
         'on-secondary-container': '#182c44',
         'secondary-fixed': '#d2e4ff',
         'secondary-fixed-dim': '#b4c8e5',
@@ -36,7 +28,6 @@ export default {
         tertiary: '#124960',
         'tertiary-container': '#205872',
         'on-tertiary': '#ffffff',
-        'on-tertiary-container': '#d0ecfd',
         'tertiary-fixed': '#c1e8ff',
         'on-tertiary-fixed': '#001e2b',
         error: '#ba1a1a',
@@ -44,13 +35,8 @@ export default {
         'on-error': '#ffffff',
         'on-error-container': '#93000a',
         'on-surface-variant': '#493b37',
-        'tertiary-fixed-dim': '#a6cbe6',
-        'on-primary-fixed': '#3a0900',
-        'inverse-surface': '#34302d',
-        'inverse-on-surface': '#f7efea',
       },
       boxShadow: {
-        nav: '0 2px 12px rgb(30 27 24 / 0.06)',
         card: '0 2px 12px rgb(30 27 24 / 0.06)',
         plate: '0 2px 12px rgb(30 27 24 / 0.08)',
         button: '0 2px 6px rgb(126 36 17 / 0.25)',
@@ -70,10 +56,18 @@ export default {
         'space-lg': 'var(--space-lg)',
         'space-xl': 'var(--space-xl)',
         margin: '2rem',
-        'gutter-lg': '2rem',
       },
       maxWidth: {
         page: '1600px',
+      },
+      maxHeight: {
+        modal: '90dvh',
+      },
+      aspectRatio: {
+        plate: '1376 / 768',
+      },
+      gridTemplateColumns: {
+        'page-aside': 'minmax(0, 1fr) 22rem',
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", 'sans-serif'],

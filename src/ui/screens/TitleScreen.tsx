@@ -18,6 +18,7 @@ import {
   Chip,
   ChipTone,
   Icon,
+  Select,
 } from '../components/kit.js'
 
 const DEFAULT_SEED = 'teresina-1948'
@@ -59,7 +60,7 @@ export function TitleScreen(): JSX.Element {
     <div className="stack gap-space-xl">
       {/* Hero */}
       <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <figure className="plate m-0 max-w-2xl aspect-[1376/768] w-full mx-auto">
+        <figure className="plate m-0 max-w-2xl aspect-plate w-full mx-auto">
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
             alt={strings.art.alts.titleHero}
@@ -127,9 +128,8 @@ export function TitleScreen(): JSX.Element {
               <label className="field-label" htmlFor="era">
                 {strings.title.openingEra}
               </label>
-              <select
+              <Select
                 id="era"
-                className="field"
                 value={selectedEra}
                 onChange={(e) => setSelectedEra(e.target.value as EraId)}
               >
@@ -138,7 +138,7 @@ export function TitleScreen(): JSX.Element {
                     {strings.title.eras[id]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -189,7 +189,7 @@ export function TitleScreen(): JSX.Element {
       {metas.length > 0 && (
         <section className="stack">
           <div className="row border-b border-outline-variant/60 pb-space-sm">
-            <h2 className="flex items-center gap-space-sm font-grotesk text-xl font-bold">
+            <h2 className="heading-3 flex items-center gap-space-sm">
               <Icon name="menu_book" className="text-primary" />
               {strings.title.savedLineages}
             </h2>

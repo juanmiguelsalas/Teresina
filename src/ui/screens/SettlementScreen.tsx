@@ -51,7 +51,7 @@ export function SettlementScreen(): JSX.Element {
       <div className="row flex-wrap">
         <div>
           <p className="kicker">Reg. Nautico Adriatico Settentrionale // Chiusura stagionale</p>
-          <h1 className="text-3xl font-bold">
+          <h1 className="heading-1">
             {strings.settlement.title} • {seasonName} {year}
           </h1>
           <p className="muted mt-space-xs">{strings.settlement.subtitle}</p>
@@ -110,7 +110,7 @@ export function SettlementScreen(): JSX.Element {
 
         <div className="stack">
           <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-            <figure className="plate m-0 max-w-4xl aspect-[1376/768] w-full mx-auto rounded-none border-0">
+            <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto rounded-none border-0">
               <img
                 src="/assets/illustrations/mending_nets_1952.webp"
                 alt="Rammendo Reti lungo il Canal Lombardo"
@@ -122,7 +122,7 @@ export function SettlementScreen(): JSX.Element {
             </figure>
 
             <div className="stack gap-space-sm p-space-lg">
-              <h2 className="flex items-center gap-space-xs text-xl font-bold">
+              <h2 className="heading-3 flex items-center gap-space-xs">
                 <Icon name="ac_unit" className="text-tertiary" />
                 L'Interludio d'Autunno
               </h2>

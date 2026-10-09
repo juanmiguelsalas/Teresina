@@ -74,7 +74,7 @@ function Kpi({
 }): JSX.Element {
   return (
     <div className="kpi" title={title}>
-      <Icon name={icon} className="text-[17px] text-primary" />
+      <Icon name={icon} className="text-[18px] text-primary" />
       <div className="flex flex-col">
         <span className="kpi-label">{label}</span>
         <span className="kpi-value">{value}</span>
@@ -140,7 +140,7 @@ export function TopNav(): JSX.Element {
                   <span className="hidden text-outline-variant sm:inline">•</span>
                 </>
               )}
-              <span className="hidden font-grotesk text-[11px] font-semibold uppercase tracking-wider text-outline sm:inline">
+              <span className="hidden font-grotesk text-xs font-semibold uppercase tracking-wider text-outline sm:inline">
                 {strings.nav.region}
               </span>
             </div>

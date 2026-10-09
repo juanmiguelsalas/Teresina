@@ -53,7 +53,7 @@ export function SqueroBlueprint({
 
         <div className="canvas-viewport !h-auto flex justify-center p-space-md">
           {/* Elevation profile illustration with interactive diagnostic hotspots */}
-          <div className="relative w-full max-w-4xl aspect-[1376/768]">
+          <div className="relative w-full max-w-4xl aspect-plate">
             <img
               src={BOAT_ELEVATION_IMAGE_SRC}
               alt="Profilo di elevazione Bragozzo Teresina"
