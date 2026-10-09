@@ -422,11 +422,16 @@ function markDeck(
 
 /** Set up the lab: dawn for one day, with the deck, the forecast and the fleet. */
 export function createLab(config: LabConfig): LabState {
-  // The lab jumps straight to the era it was asked for rather than playing the
-  // handover: §15 wants the sea table, and the sea table does not care how the
-  // boat got here. The *year* does matter, though — the day's weather is drawn
-  // from `dayIndex(year, …)`, so an e2 lab left on 1948 would show Era I weather
-  // under an Era II label, and the deck is most of what you come here to read.
+  // The lab is a cold start, not a handover. §15 wants the sea table, and the
+  // sea table does not care how the boat got here — it only cares what year and
+  // season it is, because that is what `dayIndex` draws the weather from. So the
+  // lab builds an Era I state (`createCampaignState` seeds the §6.1 note schedule
+  // and the opening debt only for `era === 'e1'`) and then mutates the era and
+  // date onto the one the config asked for. This means a lab for Era II or later
+  // does NOT carry the six §6.1 cambiali: it is a boat on the requested calendar
+  // with no opening debt, which is what a debug surface of one day wants. Do not
+  // read this as a faithful Era II opening position — that is a handover, and the
+  // campaign loop is where handovers happen.
   const game = createCampaignState({ seed: config.seed, bot: 'cautious', years: 3 })
   game.era = config.era
   game.date = { year: eraStartYear(config.era), season: config.season, day: 1 }

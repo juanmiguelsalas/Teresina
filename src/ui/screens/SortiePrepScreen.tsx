@@ -14,17 +14,37 @@ import { PixiStage } from '../../render/pixi/PixiStage.js'
 import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
 import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
 import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
+import { travelCost } from '../../core/sea/weather.js'
+import { BLOCKS_PER_DAY } from '../../core/balance.js'
+import { ZONES } from '../../core/sea/catch.js'
 
-interface ZoneMetaConfig {
-  id: ZoneId
-  distance: number
-  roundTripBlocks: number
+/** Worst-case round-trip block cost for a zone, sail-only.
+ *
+ * This is the dearest return the day can spring (garbino back at strength 3 =
+ * 3 blocks a unit home), plus the cheap outbound (1 a unit, §5.3.3 median).
+ * It is the same pessimism the bot's zone filter uses in `dayHoldsRoundTrip`,
+ * so the prep screen shows the crossing as the rules may actually charge it,
+ * not the cheapest direction.
+ *
+ * Under power this is cheaper (1 a unit both ways); the screen is sail-only
+ * because `fuel` is set by the caller and the trip budget is the thing the
+ * player is deciding before they know the wind.
+ */
+function worstCaseRoundTripBlocks(zone: ZoneId): number {
+  const distance = ZONES[zone]?.distance ?? 1
+  const out = 1 // cheapest outbound, §5.3.3 median
+  const back = travelCost({ direction: 'garbino' as const, strength: 3 } as never, 'back', {
+    engine: false,
+    sailing: true,
+    sailPenaltyBlocks: 0,
+  }).blocks // dearest return, sail-only
+  return distance * out + distance * back
 }
 
-const ZONES_CONFIG: ZoneMetaConfig[] = [
-  { id: 'sotto_costa', distance: 1, roundTripBlocks: 2 },
-  { id: 'mezzo', distance: 2, roundTripBlocks: 4 },
-  { id: 'largo', distance: 3, roundTripBlocks: 6 },
+const ZONES_CONFIG: Array<{ id: ZoneId; distance: number }> = [
+  { id: 'sotto_costa', distance: 1 },
+  { id: 'mezzo', distance: 2 },
+  { id: 'largo', distance: 3 },
 ]
 
 export function SortiePrepScreen(): JSX.Element {
@@ -36,9 +56,10 @@ export function SortiePrepScreen(): JSX.Element {
   const [paired, setPaired] = useState<boolean>(false)
   const [provisions, setProvisions] = useState<'standard' | 'short'>('standard')
 
-  const currentZoneConfig = ZONES_CONFIG.find((z) => z.id === selectedZone) ?? ZONES_CONFIG[0]!
-  const availableBlocks = 8
-  const fishingBlocks = Math.max(0, availableBlocks - currentZoneConfig.roundTripBlocks)
+  const currentZone = ZONES_CONFIG.find((z) => z.id === selectedZone) ?? ZONES_CONFIG[0]!
+  const availableBlocks = BLOCKS_PER_DAY
+  const roundTripBlocks = worstCaseRoundTripBlocks(currentZone.id)
+  const fishingBlocks = Math.max(0, availableBlocks - roundTripBlocks)
 
   const handleCastOff = (): void => {
     const crew: CharacterId[] = paired ? ['bepi', 'nina', 'tonino'] : ['bepi', 'nina']
@@ -126,7 +147,7 @@ export function SortiePrepScreen(): JSX.Element {
                   <div className="margin-top-sm text-xs font-tabular">
                     {strings.prep.travelCost}{' '}
                     <strong>
-                      {zone.roundTripBlocks} {strings.common.blocks}
+                      {worstCaseRoundTripBlocks(zone.id)} {strings.common.blocks}
                     </strong>
                   </div>
                 </ParchmentCard>
@@ -139,15 +160,18 @@ export function SortiePrepScreen(): JSX.Element {
         <ParchmentCard variant={ParchmentVariant.Dispatch} className="margin-top-sm">
           <h4 className="margin-none margin-bottom-xs font-serif">{strings.prep.timelineTitle}</h4>
           <p className="margin-none text-sm font-serif">
-            {strings.prep.dayLength} <strong>8 {strings.common.blocks} (04:00 – 20:00)</strong>.{' '}
-            {strings.prep.travelUses} {currentZoneConfig.roundTripBlocks} {strings.common.blocks},{' '}
+            {strings.prep.dayLength}{' '}
+            <strong>
+              {BLOCKS_PER_DAY} {strings.common.blocks} (04:00 – 20:00)
+            </strong>
+            . {strings.prep.travelUses} {roundTripBlocks} {strings.common.blocks},{' '}
             {strings.prep.leavingFishing}{' '}
             <strong>
               {fishingBlocks} {strings.common.blocks}
             </strong>
             .
           </p>
-          {selectedZone === 'largo' && (
+          {currentZone.distance >= 3 && (
             <p className="warning-banner font-serif">
               <AlertTriangle size={15} aria-hidden="true" />
               {strings.prep.largoWarning}

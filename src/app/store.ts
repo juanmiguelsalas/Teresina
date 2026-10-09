@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand'
-import { DAYS_PER_SEASON, WINTER_DAYS } from '../core/balance.js'
+import { BLOCKS_PER_DAY, balanceSeasonDays } from '../core/balance.js'
 import { createCampaignState, tallyPescheriaSales } from '../core/campaign/campaign.js'
 import { settleSeason, type SettlementReport } from '../core/economy.js'
 import { sellAll, type SaleResult } from '../core/market.js'
@@ -41,6 +41,13 @@ export enum DrawerVisibility {
 export enum AppTab {
   Title = 'title',
   Game = 'game',
+  Prologue = 'prologue',
+  Squero = 'squero',
+  Harbor = 'harbor',
+  SeaTable = 'seatable',
+  SailEditor = 'saileditor',
+  Settlement = 'settlement',
+  Logbook = 'logbook',
   Lab = 'lab',
   Styleguide = 'styleguide',
 }
@@ -116,10 +123,6 @@ function setupDawn(state: GameState): {
     forecast: setup.forecast,
     emitted: setup.emitted,
   }
-}
-
-function daysInSeason(season: Season): number {
-  return season === 'winter' ? WINTER_DAYS : DAYS_PER_SEASON
 }
 
 function getInitialLanguage(): Language {
@@ -293,7 +296,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const supply = context.fleet.supply
-      const beforeMarket = (game.sortie?.block ?? 0) <= 8
+      const beforeMarket = (game.sortie?.block ?? 0) < BLOCKS_PER_DAY
 
       const result = sellAll(game, {
         era: game.era,
@@ -303,7 +306,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         beforeMarket,
         villageRep: game.reputation.village,
         pescheriaRep: game.reputation.pescheria,
-        rng: streams.events,
+        rng: streams.market,
       })
 
       tallyPescheriaSales(game, result)
@@ -326,7 +329,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const currentSeason = game.date.season
       const currentYear = game.date.year
       const currentDay = game.date.day
-      const seasonLength = daysInSeason(currentSeason)
+      const seasonLength = balanceSeasonDays(currentSeason)
 
       // Within season: advance to next day.
       if (currentDay < seasonLength) {

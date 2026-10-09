@@ -1,55 +1,67 @@
-import { ArrowLeft } from 'lucide-react'
+/**
+ * Teresina Main Application Shell & Screen Router.
+ *
+ * Provides unified Modern Maritime routing across:
+ * - Title Screen (Lineage selector, new game)
+ * - Prologue Screen (Murano 1948)
+ * - The Squero & Boat (Shipyard, boat ribs, repairs)
+ * - Harbor & Land (Borgo e Canale)
+ * - Sail Heraldry Editor (Vele al Terzo)
+ * - Naval Lab (Era comparator & weather simulator)
+ * - Game Desk (Dawn, Prep, Sea Table, Market, Night, Settlement).
+ */
+
 import { AppTab, useGameStore } from './app/store.js'
+import { HeaderBar } from './ui/components/HeaderBar.js'
+import { LogbookDrawer } from './ui/components/LogbookDrawer.js'
+import { SaveModal } from './ui/components/SaveModal.js'
 import { GameShell } from './ui/components/GameShell.js'
-import { SortieLab } from './ui/SortieLab.js'
 import { TitleScreen } from './ui/screens/TitleScreen.js'
-import { SettingsToggles } from './ui/ThemeToggle.js'
-import { useTranslation } from './i18n/index.js'
+import { PrologueScreen } from './ui/screens/PrologueScreen.js'
+import { SqueroScreen } from './ui/screens/SqueroScreen.js'
+import { HarborScreen } from './ui/screens/HarborScreen.js'
+import { SailEditorScreen } from './ui/screens/SailEditorScreen.js'
+import { NavalLabScreen } from './ui/screens/NavalLabScreen.js'
+import { SettlementScreen } from './ui/screens/SettlementScreen.js'
 
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
-  const setActiveTab = useGameStore((s) => s.setActiveTab)
-  const { strings } = useTranslation()
 
   if (activeTab === AppTab.Title) {
     return (
-      <div className="app">
+      <div className="min-h-screen bg-background text-on-surface">
         <TitleScreen />
       </div>
     )
   }
 
-  if (activeTab === AppTab.Lab) {
-    return (
-      <div className="app">
-        <header
-          className="flex"
-          style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}
-        >
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setActiveTab(AppTab.Title)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            {strings.nav.returnTitle}
-          </button>
-          <SettingsToggles />
-        </header>
-
-        <main className="title">
-          <h1>{strings.lab.title}</h1>
-          <p className="tagline">{strings.lab.tagline}</p>
-        </main>
-        <SortieLab />
-      </div>
-    )
+  const renderTabContent = (): JSX.Element => {
+    switch (activeTab) {
+      case AppTab.Prologue:
+        return <PrologueScreen />
+      case AppTab.Squero:
+        return <SqueroScreen />
+      case AppTab.Harbor:
+        return <HarborScreen />
+      case AppTab.SailEditor:
+        return <SailEditorScreen />
+      case AppTab.Lab:
+        return <NavalLabScreen />
+      case AppTab.Settlement:
+        return <SettlementScreen />
+      case AppTab.SeaTable:
+      case AppTab.Game:
+      default:
+        return <GameShell />
+    }
   }
 
   return (
-    <div className="app">
-      <GameShell />
+    <div className="min-h-screen bg-background text-on-surface flex flex-col">
+      <HeaderBar />
+      <main className="flex-1 flex flex-col">{renderTabContent()}</main>
+      <LogbookDrawer />
+      <SaveModal />
     </div>
   )
 }

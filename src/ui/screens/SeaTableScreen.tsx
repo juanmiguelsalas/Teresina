@@ -1,30 +1,28 @@
 /**
- * Sea table screen (§5.3, §12.2).
+ * Sea Table Screen - Sortie Navigation (§5.3, §12.2).
  *
- * Production navigator's sea table:
- * 8-block daylight track, brass analog tension gauge & wind rose,
- * interactive net hauls in a slatted fish-well tray, keep/release triage,
- * and emergency return throttle.
+ * Implements the Stitch Sea Table layout:
+ * - 8-block daylight track (04:00 to 20:00) with current hour badge
+ * - Tension Barometer with danger thresholds (0 Bonaccia to 10 Fortunale)
+ * - Tactical Wind & Weather Card with compass vector
+ * - Pixi navigation canvas with brass bezel framing
+ * - Fish-well cargo hold with live fish catch triage
+ * - Interactive helm controls (Tirare la Rete, Rientro in Porto, Alleggerire Carico).
  */
 
 import { useState } from 'react'
-import { AlertOctagon, ArrowDownCircle, Fish, Navigation } from 'lucide-react'
-import { useGameStore } from '../../app/store.js'
-import { WindRose } from '../Instruments.js'
+import { AppTab, useGameStore } from '../../app/store.js'
 import { blockClock, isNight } from '../lab.js'
 import { PixiStage } from '../../render/pixi/PixiStage.js'
 import type { Wind } from '../../core/types.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
-import { AnalogDial, DialType } from '../components/AnalogDial.js'
-import { BrassButton, BrassButtonSize, BrassButtonVariant } from '../components/BrassButton.js'
-import { ParchmentCard, ParchmentVariant } from '../components/ParchmentCard.js'
-import { WaxSealBadge, WaxSealColor, WaxSealSize } from '../components/WaxSealBadge.js'
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const stepSea = useGameStore((s) => s.stepSea)
   const concludeSortie = useGameStore((s) => s.concludeSortie)
   const emitted = useGameStore((s) => s.emitted)
+  const setActiveTab = useGameStore((s) => s.setActiveTab)
   const { lang, strings } = useTranslation()
 
   const sortie = game.sortie
@@ -32,18 +30,42 @@ export function SeaTableScreen(): JSX.Element {
 
   if (!sortie) {
     return (
-      <ParchmentCard variant={ParchmentVariant.Aged}>
-        <p className="font-serif">{strings.sea.noActiveSortie}</p>
-      </ParchmentCard>
+      <div className="w-full flex-1 flex flex-col pt-24 items-center justify-center p-8 text-center bg-background text-on-surface">
+        <div className="p-8 bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-md max-w-lg space-y-4">
+          <div className="w-14 h-14 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
+            <span className="material-symbols-outlined text-[32px]">sailing</span>
+          </div>
+          <h2 className="font-heading text-xl font-bold text-on-surface">
+            Nessuna Uscita in Mare Attiva
+          </h2>
+          <p className="font-sans text-xs text-on-surface-variant leading-relaxed">
+            Il Bragozzo Teresina è ormeggiato nel porto-canale di Bellaria. Pianifica la prossima uscita all'alba o visita lo Squero per la manutenzione delle vele.
+          </p>
+          <div className="flex gap-3 justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab(AppTab.Squero)}
+              className="px-4 py-2 bg-surface-container hover:bg-surface-container-high rounded-lg font-heading text-xs font-bold text-on-surface border border-outline-variant/50"
+            >
+              Visita lo Squero
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab(AppTab.Harbor)}
+              className="px-4 py-2 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-heading text-xs font-bold"
+            >
+              Borgo & Porto
+            </button>
+          </div>
+        </div>
+      </div>
     )
   }
 
   const currentBlock = sortie.block
   const currentWind: Wind = sortie.prevailingWind
-
   const holdCount = sortie.hold.length
   const holdMax = game.boat.hold
-
   const currentHaul = sortie.currentHaul ?? []
   const hasPendingHaul = currentHaul.length > 0
   const isStorm = sortie.tension >= 10 || sortie.pendingStorm !== undefined
@@ -84,272 +106,310 @@ export function SeaTableScreen(): JSX.Element {
   }
 
   return (
-    <div className="cockpit-grid">
-      <div className="cockpit-main">
-        {/* Brass Bezel Navigation Canvas */}
-        <div className="canvas-viewport">
-          <PixiStage
-            boat={game.boat}
-            sails={game.sail}
-            scars={game.scars}
-            era={game.era}
-            sceneType="sea"
-            tension={sortie.tension}
-            windStrength={currentWind.strength}
-          />
-        </div>
-
-        {/* Slatted Fish-Well / Action Controls */}
-        <ParchmentCard variant={ParchmentVariant.Standard}>
-          {hasPendingHaul ? (
-            <div>
-              <div className="flex flex-between flex-center margin-bottom-sm">
-                <div>
-                  <h3 className="margin-none font-serif">{strings.sea.triageTitle}</h3>
-                  <p className="hint margin-none font-serif text-xs">{strings.sea.triageHint}</p>
-                </div>
-                <BrassButton
-                  variant={BrassButtonVariant.Primary}
-                  size={BrassButtonSize.Small}
-                  icon={<ArrowDownCircle size={16} aria-hidden="true" />}
-                  onClick={handleConfirmCatch}
-                >
-                  {strings.sea.stowSelected}
-                </BrassButton>
-              </div>
-
-              <div className="card-grid-3col">
-                {currentHaul.map(({ cardId, card }) => {
-                  if (card.kind !== 'fish') {
-                    return (
-                      <ParchmentCard key={cardId} variant={ParchmentVariant.Aged}>
-                        <strong className="font-serif">
-                          {strings.sea.specialLabel}: {card.id}
-                        </strong>
-                        <p className="hint margin-none margin-top-xs text-xs font-serif">
-                          {strings.sea.specialCardDebris}
-                        </p>
-                      </ParchmentCard>
-                    )
-                  }
-
-                  const isSelected = selectedKeeps.includes(cardId)
-                  const speciesDisplayName = getSpeciesName(lang, card.id)
-
-                  return (
-                    <ParchmentCard
-                      key={cardId}
-                      variant={isSelected ? ParchmentVariant.Standard : ParchmentVariant.Aged}
-                      interactive
-                      selected={isSelected}
-                      onClick={() => toggleKeep(cardId)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          toggleKeep(cardId)
-                        }
-                      }}
-                      className="card-lift-hover"
-                    >
-                      <div className="flex flex-between flex-center">
-                        <strong className="font-serif">{speciesDisplayName}</strong>
-                        <span className="chip-pouch font-tabular">
-                          {strings.sea.sizeLabel} {card.size}
-                        </span>
-                      </div>
-                      <p className="margin-xs-y text-xs text-soft font-serif">
-                        {strings.sea.groundLabel} {card.bank}
-                      </p>
-                      <div className="flex flex-between flex-center margin-top-xs">
-                        <span className="text-xs font-bold font-serif">
-                          {isSelected
-                            ? `✓ ${strings.sea.keepLabel}`
-                            : `✕ ${strings.sea.releaseLabel}`}
-                        </span>
-                      </div>
-                    </ParchmentCard>
-                  )
-                })}
-              </div>
+    <div className="w-full flex-1 flex flex-col pt-20 bg-background text-on-surface">
+      <div className="relative w-full px-4 sm:px-8 py-4 flex flex-col gap-5 max-w-7xl mx-auto">
+        {/* 1. Daylight Timeline & Tension Header HUD Banner */}
+        <section className="relative z-10 w-full bg-surface-container-high rounded-xl p-4 border border-outline-variant/60 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-5">
+          {/* Timeline 8 Blocks */}
+          <div className="flex flex-col gap-1 min-w-max">
+            <div className="flex items-center justify-between">
+              <span className="font-heading text-[11px] uppercase tracking-wider text-on-surface font-bold flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-primary">schedule</span>
+                Daylight Timeline • 04:00 to 20:00
+              </span>
+              <span className="font-heading text-[11px] text-primary font-bold bg-primary-fixed/40 px-2 py-0.5 rounded">
+                Blocco {currentBlock}: {blockClock(currentBlock)}
+              </span>
             </div>
-          ) : isTerminated ? (
-            <div className="terminated-banner">
-              <h3 className="margin-bottom-xs flex flex-center gap-xs text-warn font-serif">
-                <AlertOctagon size={20} aria-hidden="true" />
-                {isStranded ? strings.sea.strandedTitle : strings.sea.sunkTitle}
-              </h3>
-              <p className="hint margin-bottom-md font-serif text-xs">
-                {isStranded ? strings.sea.strandedHint : strings.sea.sunkHint}
-              </p>
-
-              <BrassButton
-                variant={BrassButtonVariant.Danger}
-                size={BrassButtonSize.Medium}
-                onClick={handleConclude}
-              >
-                {strings.sea.concludeSortie}
-              </BrassButton>
-            </div>
-          ) : (
-            <div>
-              <h3 className="margin-bottom-xs font-serif">{strings.sea.vesselActions}</h3>
-              <p className="hint margin-bottom-md font-serif text-xs">
-                {strings.sea.vesselActionsHint}
-              </p>
-
-              <div className="flex gap-sm flex-wrap">
-                <BrassButton
-                  variant={BrassButtonVariant.Primary}
-                  size={BrassButtonSize.Medium}
-                  icon={<Fish size={18} aria-hidden="true" />}
-                  onClick={handleHaul}
-                  disabled={sortie.stamina <= 0 || holdCount >= holdMax}
-                >
-                  {strings.sea.haulNets}
-                </BrassButton>
-
-                <BrassButton
-                  variant={BrassButtonVariant.Secondary}
-                  size={BrassButtonSize.Medium}
-                  icon={<Navigation size={18} aria-hidden="true" />}
-                  onClick={handleReturn}
-                >
-                  {strings.sea.returnToPort} ({sortie.distanceLeft}{' '}
-                  {sortie.distanceLeft > 1 ? strings.common.blocks : strings.common.block})
-                </BrassButton>
-
-                {isStorm && (
-                  <BrassButton
-                    variant={BrassButtonVariant.Danger}
-                    size={BrassButtonSize.Medium}
-                    icon={<AlertOctagon size={18} aria-hidden="true" />}
-                    onClick={handleLighten}
+            <div className="flex items-center gap-1.5 pt-1 overflow-x-auto">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((b) => {
+                const isPast = b < currentBlock
+                const isCurrent = b === currentBlock
+                const isLate = b >= 6
+                return (
+                  <div
+                    key={b}
+                    className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg border transition-all ${
+                      isCurrent
+                        ? 'bg-primary text-on-primary shadow font-bold border-primary'
+                        : isPast
+                          ? 'bg-surface-container text-on-surface border-outline-variant/60'
+                          : 'bg-surface-container-lowest text-on-surface border-outline-variant/50'
+                    }`}
                   >
-                    {strings.sea.lightenHold}
-                  </BrassButton>
+                    <span className="font-heading text-xs font-bold">
+                      {isCurrent ? `B${b} • Ora` : `B${b}`}
+                    </span>
+                    <span className="font-heading text-[10px] opacity-80">{blockClock(b)}</span>
+                    {isPast && (
+                      <span className="material-symbols-outlined text-[13px] text-tertiary font-bold">
+                        check
+                      </span>
+                    )}
+                    {isCurrent && (
+                      <span className="material-symbols-outlined text-[13px] text-white font-bold">
+                        navigation
+                      </span>
+                    )}
+                    {isLate && !isPast && !isCurrent && (
+                      <span className="material-symbols-outlined text-[13px] text-red-600 font-bold">
+                        dark_mode
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Tension Barometer */}
+          <div className="flex-1 max-w-xl flex flex-col gap-1.5 bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/50 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[17px] text-tertiary">air</span>
+                <span className="font-heading text-xs uppercase tracking-widest text-on-surface font-bold">
+                  Barometro Tensione Adriatica
+                </span>
+              </div>
+              <span className="font-heading text-xs text-on-surface font-bold bg-surface-container px-2 py-0.5 rounded border border-outline-variant/40">
+                Tensione: <span className="text-primary font-bold">{sortie.tension} / 10</span>
+              </span>
+            </div>
+
+            <div className="w-full bg-surface-container-high h-4 rounded overflow-hidden flex border border-outline-variant/40">
+              <div
+                className={`h-full transition-all rounded ${
+                  sortie.tension >= 7
+                    ? 'bg-red-600'
+                    : sortie.tension >= 4
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-600'
+                }`}
+                style={{ width: `${Math.min(100, sortie.tension * 10)}%` }}
+              />
+            </div>
+            <div className="w-full flex justify-between font-heading text-[10px] font-bold text-outline">
+              <span>0 Bonaccia</span>
+              <span>5 Brezza Tesa</span>
+              <span>7 Limite Tonino</span>
+              <span className="text-red-700 uppercase">10 Fortunale</span>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Main Three-Column Board */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Column: Wind & Telemetry (3 cols) */}
+          <aside className="lg:col-span-3 flex flex-col gap-4">
+            {/* Wind Card */}
+            <div className="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-outline-variant/30 pb-2">
+                <div className="flex items-center gap-1.5 font-heading text-xs uppercase font-bold text-on-surface">
+                  <span className="material-symbols-outlined text-[18px] text-primary">explore</span>
+                  <span>Vento Vigente</span>
+                </div>
+                <span className="font-heading text-[10px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary uppercase">
+                  Forza {currentWind.strength}
+                </span>
+              </div>
+
+              <div className="p-3 bg-surface-container-low rounded-lg border border-outline-variant/30 space-y-2">
+                <div className="font-heading text-lg font-bold text-on-surface">
+                  {currentWind.direction.toUpperCase()} ({currentWind.strength}B)
+                </div>
+                <p className="font-sans text-xs text-on-surface-variant">
+                  {currentWind.direction !== 'calm' ? 'Raffiche costiere con rotazione al largo.' : 'Calma piatta.'}
+                </p>
+              </div>
+
+              <div className="font-sans text-xs space-y-1.5 pt-1">
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Fase Sortie:</span>
+                  <span className="font-heading font-bold text-primary capitalize">{sortie.phase}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Paranza Partner:</span>
+                  <span className="font-heading font-bold text-on-surface">L'Assunta (Tonino)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tactical Action Commands */}
+            <div className="bg-surface-container-low rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-2.5">
+              <div className="font-heading text-xs uppercase font-bold text-primary tracking-wider">
+                Ordini di Manovra
+              </div>
+
+              {!isTerminated && !hasPendingHaul && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleHaul}
+                    disabled={currentBlock >= 7}
+                    className="w-full py-2.5 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-heading text-xs font-bold tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">catching_pokemon</span>
+                    <span>TIRA LA RETE (PESCA)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleReturn}
+                    className="w-full py-2.5 bg-secondary hover:bg-secondary-container text-on-secondary rounded-lg font-heading text-xs font-bold tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">anchor</span>
+                    <span>ROTTA DI RIENTRO IN PORTO</span>
+                  </button>
+                </>
+              )}
+
+              {isStorm && (
+                <button
+                  type="button"
+                  onClick={handleLighten}
+                  className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-heading text-xs font-bold uppercase transition-all shadow-sm"
+                >
+                  ALLEGGIRISCI IL CARICO
+                </button>
+              )}
+
+              {isTerminated && (
+                <button
+                  type="button"
+                  onClick={handleConclude}
+                  className="w-full py-3 bg-red-700 hover:bg-red-800 text-white rounded-lg font-heading text-xs font-bold uppercase transition-all shadow-md"
+                >
+                  CONCLUDI SORTIE
+                </button>
+              )}
+            </div>
+          </aside>
+
+          {/* Center Column: Pixi Navigation Stage & Chart (6 cols) */}
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm flex flex-col gap-3">
+              <div className="flex items-center justify-between pb-1.5 border-b border-outline-variant/30">
+                <span className="font-heading text-xs uppercase font-bold text-on-surface">
+                  Carta Nautica & Visore di Rotta
+                </span>
+                <span className="font-heading text-[11px] text-tertiary font-bold">
+                  Acque di Bellaria • Prof. 14 - 32 m
+                </span>
+              </div>
+
+              {/* Pixi Stage Viewport */}
+              <div className="relative w-full h-[360px] rounded-lg overflow-hidden border border-outline-variant/60 shadow-inner bg-black">
+                <PixiStage
+                  boat={game.boat}
+                  sails={game.sail}
+                  scars={game.scars}
+                  era={game.era}
+                  sceneType="sea"
+                  tension={sortie.tension}
+                  windStrength={currentWind.strength}
+                />
+              </div>
+
+              {/* Haul Triage Modal Panel */}
+              {hasPendingHaul && (
+                <div className="p-4 bg-surface-container-high rounded-xl border border-primary/40 shadow-md space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-heading text-xs uppercase font-bold text-primary">
+                      Salpata Rete: Seleziona Pescato da Conservare
+                    </span>
+                    <span className="font-heading text-xs text-on-surface">
+                      Stiva: {holdCount + selectedKeeps.length}/{holdMax}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {currentHaul.map((hauled) => {
+                      const isSelected = selectedKeeps.includes(hauled.cardId)
+                      const card = hauled.card
+                      const isFish = card.kind === 'fish'
+                      const spName = isFish ? getSpeciesName(lang, card.id) : card.id
+                      return (
+                        <button
+                          key={hauled.cardId}
+                          type="button"
+                          onClick={() => toggleKeep(hauled.cardId)}
+                          className={`p-2.5 rounded-lg border text-left flex flex-col gap-1 transition-all ${
+                            isSelected
+                              ? 'bg-primary text-on-primary border-primary shadow'
+                              : 'bg-surface hover:bg-surface-container border-outline-variant/40'
+                          }`}
+                        >
+                          <div className="font-heading text-xs font-bold capitalize">{spName}</div>
+                          <div className="font-sans text-[11px] opacity-80">
+                            {isFish ? `Taglia ${card.size}` : 'Speciale'}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmCatch}
+                    className="w-full py-2.5 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-heading text-xs font-bold uppercase tracking-wider"
+                  >
+                    STIVA IL PESCATO SELEZIONATO
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Fish Well & Log (3 cols) */}
+          <aside className="lg:col-span-3 flex flex-col gap-4">
+            {/* Cargo Hold */}
+            <div className="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-outline-variant/30 pb-2">
+                <span className="font-heading text-xs uppercase font-bold text-on-surface">
+                  Stiva Pescato
+                </span>
+                <span className="font-heading text-xs font-bold text-primary">
+                  {holdCount} / {holdMax} Casse
+                </span>
+              </div>
+
+              {sortie.hold.length === 0 ? (
+                <div className="p-4 bg-surface-container-low rounded-lg text-center font-sans text-xs text-outline">
+                  Stiva vuota. Cala le reti per iniziare a pescare.
+                </div>
+              ) : (
+                <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                  {sortie.hold.map((c, i) => (
+                    <div
+                      key={c.cardId ?? i}
+                      className="p-2 bg-surface rounded border border-outline-variant/30 flex justify-between items-center text-xs font-sans"
+                    >
+                      <span className="font-semibold capitalize">{getSpeciesName(lang, c.species)}</span>
+                      <span className="text-outline">Taglia {c.size}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Live Navigation Event Ticker */}
+            <div className="bg-surface-container-low rounded-xl p-4 border border-outline-variant/50 shadow-sm space-y-2">
+              <span className="font-heading text-xs uppercase font-bold text-outline">
+                Registro di Navigazione
+              </span>
+              <div className="space-y-1.5 text-xs font-sans max-h-40 overflow-y-auto">
+                {emitted.slice(-4).map((e, idx) => (
+                  <div key={idx} className="p-1.5 bg-surface rounded text-on-surface-variant">
+                    {e.type === 'STORM' ? `Tempesta: ${e.damage} danni` : `Evento: ${e.type}`}
+                  </div>
+                ))}
+                {emitted.length === 0 && (
+                  <div className="text-outline">Rotte tracciate regolarmente.</div>
                 )}
               </div>
             </div>
-          )}
-        </ParchmentCard>
-
-        {/* Emitted Event Ticker */}
-        {emitted.length > 0 && (
-          <ParchmentCard
-            variant={ParchmentVariant.Dispatch}
-            className="margin-top-sm logbook-ticker-box"
-          >
-            <h4 className="margin-none margin-bottom-xs text-xs font-serif">
-              {strings.sea.logbookTicker}
-            </h4>
-            <div className="action-stack gap-xs">
-              {emitted.slice(-6).map((e, idx) => (
-                <div key={idx} className="text-xs font-cursive text-md">
-                  • {e.type}
-                </div>
-              ))}
-            </div>
-          </ParchmentCard>
-        )}
-      </div>
-
-      <div className="cockpit-sidebar">
-        {/* 1. Timeline & Voyage Status */}
-        <ParchmentCard variant={ParchmentVariant.Aged}>
-          <div className="flex flex-between flex-center margin-bottom-sm">
-            <div>
-              <h3 className="margin-none font-serif">
-                {strings.sea.sortieTitle}{' '}
-                <strong>
-                  {strings.prep.zones[sortie.zone as keyof typeof strings.prep.zones]?.name ??
-                    sortie.zone.replace('_', ' ')}
-                </strong>
-              </h3>
-              <span className="hint text-2xs font-serif">
-                {strings.sea.distanceToPort} {sortie.distanceLeft}{' '}
-                {sortie.distanceLeft > 1 ? strings.common.units : strings.common.unit} ·{' '}
-                {(
-                  strings.common.phases[sortie.phase as keyof typeof strings.common.phases] ??
-                  sortie.phase
-                ).toUpperCase()}
-              </span>
-            </div>
-
-            <div className="flex flex-center gap-xs text-xs">
-              <span className="chip-pouch font-tabular" title={strings.sea.staminaTooltip}>
-                ⚡ {sortie.stamina}
-              </span>
-              <span className="chip-chronometer font-tabular" title={strings.sea.holdTooltip}>
-                🐟 {holdCount}/{holdMax}
-              </span>
-            </div>
-          </div>
-
-          {/* Chronometer Daylight Block Strip */}
-          <div className="blocks sea-blocks-strip">
-            {Array.from({ length: 8 }, (_, i) => i + 1).map((b) => {
-              const isPast = b < currentBlock
-              const isNow = b === currentBlock
-              const night = isNight(b)
-              return (
-                <div
-                  key={b}
-                  className={[
-                    'block',
-                    night ? 'block-night' : '',
-                    isNow ? 'block-now' : '',
-                    isPast ? 'block-past' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  <div className="block-id font-tabular">B{b - 1}</div>
-                  <div className="block-clock font-tabular">{blockClock(b)}</div>
-                </div>
-              )
-            })}
-          </div>
-        </ParchmentCard>
-
-        {/* 2. Analog Wind Rose & Tension Barometer */}
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className="flex flex-center"
-          style={{ flexDirection: 'column' }}
-        >
-          <h4 className="margin-none margin-bottom-xs font-serif">{strings.sea.windAndWeather}</h4>
-          <WindRose wind={currentWind} />
-          <p className="margin-none margin-top-xs text-xs font-serif">
-            <strong className="font-serif">{currentWind.direction.toUpperCase()}</strong>{' '}
-            {strings.sea.strengthLabel} <span className="font-tabular">{currentWind.strength}</span>
-          </p>
-        </ParchmentCard>
-
-        <ParchmentCard
-          variant={ParchmentVariant.Standard}
-          className="flex"
-          style={{ flexDirection: 'column', justifyContent: 'center' }}
-        >
-          <div className="flex flex-between flex-center margin-bottom-xs">
-            <h4 className="margin-none font-serif">{strings.sea.seaTension}</h4>
-            <WaxSealBadge
-              label={`${sortie.tension}/10`}
-              color={sortie.tension >= 7 ? WaxSealColor.Vermilion : WaxSealColor.Prussian}
-              size={WaxSealSize.Small}
-            />
-          </div>
-          <AnalogDial
-            value={sortie.tension}
-            min={0}
-            max={10}
-            label={sortie.tension >= 10 ? strings.sea.stormWarning : strings.sea.seaTension}
-            dialType={DialType.Tension}
-            dangerThreshold={7}
-            size={110}
-          />
-          <p className="hint margin-none margin-top-xs text-xs font-serif">
-            {strings.sea.tensionHint}
-          </p>
-        </ParchmentCard>
+          </aside>
+        </div>
       </div>
     </div>
   )

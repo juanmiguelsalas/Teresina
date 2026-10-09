@@ -1,12 +1,24 @@
-/* Base shell. Colours come from the closed 12-colour palette in §10.2 of the
-   design guide, mirrored by content/art/palette.json — the single source of
-   truth. Nothing below the token block may hard-code a hex, a raw palette
-   variable, or a color-mix(): components consume semantic tokens only, and
-   every tint is derived here, once. The UI layer stays neutral: era grading
-   (§10.3) is applied to the world layer in Pixi, never to the interface.
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-   Phase 1 of docs/UI_MODERNIZATION_PLAN.md. A future theme (phase 2's night
-   watch) overrides the semantic tier only; the raw palette never moves. */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined' !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Base shell & Semantic Tokens */
 :root {
   /* ---- Tier 1: The closed 12-colour palette (§10.2, content/art/palette.json) */
   --ochre: #c8902e;
