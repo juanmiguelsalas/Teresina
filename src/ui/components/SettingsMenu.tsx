@@ -19,11 +19,18 @@ const NEXT_LANGUAGE: Record<Language, Language> = {
 }
 
 function useDyslexia(): { on: boolean; toggle: () => void } {
-  const [on, setOn] = useState<boolean>(() =>
-    document.documentElement.hasAttribute(DYSLEXIA_ATTRIBUTE),
-  )
+  const [on, setOn] = useState<boolean>(() => {
+    if (typeof document === 'undefined') {
+      return false
+    }
+    return document.documentElement.hasAttribute(DYSLEXIA_ATTRIBUTE)
+  })
 
   useEffect(() => {
+    if (typeof document === 'undefined') {
+      return
+    }
+
     if (!on) {
       document.documentElement.removeAttribute(DYSLEXIA_ATTRIBUTE)
     } else {

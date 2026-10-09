@@ -4,7 +4,6 @@
  */
 
 import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
-import { BoatDrawing } from './BoatDrawing.js'
 
 export interface SqueroBlueprintProps {
   activePin: number | null
@@ -22,10 +21,12 @@ interface Pin {
   title: string
 }
 
+const BOAT_ELEVATION_IMAGE_SRC = '/assets/illustrations/teresina_elevation_profile.webp'
+
 const PINS: Pin[] = [
-  { id: 1, left: '52.6%', top: '88%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
-  { id: 2, left: '34.9%', top: '41.3%', title: 'Punto 2: Vele al Terzo' },
-  { id: 3, left: '6.6%', top: '84.8%', title: 'Punto 3: Manovre, Timone & Sartie' },
+  { id: 1, left: '52%', top: '80%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
+  { id: 2, left: '35%', top: '38%', title: 'Punto 2: Vele al Terzo' },
+  { id: 3, left: '10%', top: '75%', title: 'Punto 3: Manovre, Timone & Sartie' },
 ]
 
 const ORIGINALITY_PCT = 94
@@ -51,9 +52,13 @@ export function SqueroBlueprint({
         </div>
 
         <div className="canvas-viewport !h-auto flex justify-center p-space-md">
-          {/* Wrapper matches the SVG viewBox so pin percentages track the drawing */}
-          <div className="relative w-full max-w-4xl aspect-[760/460]">
-            <BoatDrawing />
+          {/* Elevation profile illustration with interactive diagnostic hotspots */}
+          <div className="relative w-full max-w-4xl aspect-[512/286]">
+            <img
+              src={BOAT_ELEVATION_IMAGE_SRC}
+              alt="Profilo di elevazione Bragozzo Teresina"
+              className="plate-img h-full w-full object-cover rounded"
+            />
 
             {PINS.map((pin) => (
               <button
