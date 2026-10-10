@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { blockClock } from '../lab.js'
 import type { Wind as WindType } from '../../core/types.js'
-import { getSpeciesName, useTranslation } from '../../i18n/index.js'
+import { formatLogEvent, getSpeciesName, useTranslation } from '../../i18n/index.js'
 import {
   Button,
   ButtonSize,
@@ -211,11 +211,7 @@ export function SeaTableScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         {/* Daylight timeline */}
-        <RegisterCard
-          regTitle="Piano di Rotta Solare"
-          regCode="REG. MARE // 1952"
-          icon="explore"
-        >
+        <RegisterCard regTitle="Piano di Rotta Solare" regCode="REG. MARE // 1952" icon="explore">
           <SectionLabel
             icon="schedule"
             aside={
@@ -472,11 +468,15 @@ export function SeaTableScreen(): JSX.Element {
                     <div className="mt-space-xs rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs text-on-surface-variant">
                       <div className="flex justify-between font-mono">
                         <span>Obiettivo:</span>
-                        <strong className="text-on-surface">{depthTargetSummary(trawlDepth)}</strong>
+                        <strong className="text-on-surface">
+                          {depthTargetSummary(trawlDepth)}
+                        </strong>
                       </div>
                       <div className="mt-space-xs flex justify-between font-mono">
                         <span>Tensione:</span>
-                        <strong className="text-on-surface">{headingStressSummary(trawlHeading)}</strong>
+                        <strong className="text-on-surface">
+                          {headingStressSummary(trawlHeading)}
+                        </strong>
                       </div>
                     </div>
                   </div>
@@ -554,7 +554,7 @@ export function SeaTableScreen(): JSX.Element {
           <div className="max-h-32 overflow-y-auto text-xs">
             {emitted.slice(-4).map((e, idx) => (
               <div key={idx} className="row-divided log-row">
-                {e.type === 'STORM' ? `${strings.sea.stormWarning}: ${e.damage}` : `${e.type}`}
+                {formatLogEvent(lang, e)}
               </div>
             ))}
             {emitted.length === 0 && <span className="text-outline">...</span>}

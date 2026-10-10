@@ -252,6 +252,33 @@ export interface TranslationDictionary {
     sieveStrict: string
     sieveLoose: string
     logbookTicker: string
+    events: {
+      travelOut: string
+      travelBack: string
+      cardRevealed: string
+      haulDrawn: string
+      tensionChanged: string
+      storm: string
+      componentDamaged: string
+      gearWorn: string
+      leak: string
+      scarCreated: string
+      arrived: string
+      holdFull: string
+      nightAtSea: string
+      forcedReturn: string
+      boatSunk: string
+      bankShift: string
+      sieveChosen: string
+      haulAborted: string
+      cardDiscarded: string
+      cardKept: string
+      cardReleased: string
+      engineFailed: string
+      fuelSpent: string
+      escortSailing: string
+      eventFired: string
+    }
     strandedTitle: string
     strandedHint: string
     sunkTitle: string

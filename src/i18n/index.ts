@@ -10,6 +10,7 @@ import { it } from './translations/it.js'
 import { es } from './translations/es.js'
 import { Language, type TranslationDictionary } from './types.js'
 import { useGameStore } from '../app/store.js'
+import type { EmittedEvent } from '../core/types.js'
 
 export { Language, type TranslationDictionary }
 
@@ -176,4 +177,120 @@ export function formatDate(lang: Language, season: string, day: number, year: nu
   }
 
   return `${sName} ${cat.common.day} ${day}, ${year}`
+}
+
+/**
+ * Formats an emitted sortie event into localized ticker text.
+ * e.g. TRAVEL ('out', 1) -> "Navegación rumbo a caladero (1 bloque)"
+ */
+export function formatLogEvent(lang: Language, event: EmittedEvent): string {
+  const cat = getCatalog(lang)
+  const ev = cat.sea.events
+
+  switch (event.type) {
+    case 'TRAVEL': {
+      const label = event.direction === 'out' ? ev.travelOut : ev.travelBack
+      return `${label} (${event.blocks} ${cat.common.block})`
+    }
+
+    case 'CARD_REVEALED': {
+      const cardName = getWeatherText(lang, event.cardId, event.cardId)
+      return `${ev.cardRevealed}: ${cardName}`
+    }
+
+    case 'HAUL_DRAWN': {
+      return `${ev.haulDrawn} (${event.cards.length} ${cat.common.crates})`
+    }
+
+    case 'TENSION_CHANGED': {
+      const sign = event.delta >= 0 ? '+' : ''
+      return `${ev.tensionChanged}: ${event.tension} (${sign}${event.delta})`
+    }
+
+    case 'STORM': {
+      return `${ev.storm}: -${event.damage}`
+    }
+
+    case 'COMPONENT_DAMAGED': {
+      const part = cat.logbook.boat[event.component] ?? event.component
+      return `${ev.componentDamaged}: ${part} -${event.amount}`
+    }
+
+    case 'GEAR_WORN': {
+      return `${ev.gearWorn}: ${event.gear}`
+    }
+
+    case 'LEAK': {
+      return `${ev.leak} (-${event.stamina} ${cat.common.stamina})`
+    }
+
+    case 'SCAR_CREATED': {
+      return ev.scarCreated
+    }
+
+    case 'ARRIVED': {
+      return `${ev.arrived} (${event.crates} ${cat.common.crates})`
+    }
+
+    case 'HOLD_FULL': {
+      return `${ev.holdFull} (${event.capacity} ${cat.common.crates})`
+    }
+
+    case 'NIGHT_AT_SEA': {
+      return ev.nightAtSea
+    }
+
+    case 'FORCED_RETURN': {
+      return ev.forcedReturn
+    }
+
+    case 'BOAT_SUNK': {
+      return ev.boatSunk
+    }
+
+    case 'BANK_SHIFT': {
+      const sign = event.delta > 0 ? '+' : ''
+      return `${ev.bankShift}: ${event.group} (${sign}${event.delta})`
+    }
+
+    case 'SIEVE_CHOSEN': {
+      return `${ev.sieveChosen}: ${event.choice} (${event.sacks} ${cat.common.crates})`
+    }
+
+    case 'HAUL_ABORTED': {
+      return ev.haulAborted
+    }
+
+    case 'CARD_DISCARDED': {
+      return ev.cardDiscarded
+    }
+
+    case 'CARD_KEPT': {
+      return ev.cardKept
+    }
+
+    case 'CARD_RELEASED': {
+      return ev.cardReleased
+    }
+
+    case 'ENGINE_FAILED': {
+      return ev.engineFailed
+    }
+
+    case 'FUEL_SPENT': {
+      return `${ev.fuelSpent} (${event.fuel} L)`
+    }
+
+    case 'ESCORT_SAILING': {
+      return ev.escortSailing
+    }
+
+    case 'EVENT_FIRED': {
+      return ev.eventFired
+    }
+
+    default: {
+      return (event as { type: string }).type
+    }
+  }
 }
