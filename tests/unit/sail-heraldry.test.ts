@@ -155,9 +155,9 @@ describe('Store updateSailDesign integration with yard fees', () => {
 
     const latestLog = useGameStore.getState().workshopLog[0]
     expect(latestLog).toBeDefined()
-    expect(latestLog.place).toBe('Bottega Vele Chioggia')
-    expect(latestLog.text).toContain('anchor')
-    expect(latestLog.text).toContain('diagonal')
-    expect(latestLog.text).toContain('Costo: 8 monete.')
+    expect(latestLog?.place).toBe('Bottega Vele Chioggia')
+    expect(latestLog?.text).toContain('anchor')
+    expect(latestLog?.text).toContain('diagonal')
+    expect(latestLog?.text).toContain('Costo: 8 monete.')
   })
 })
