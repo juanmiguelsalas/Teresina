@@ -31,6 +31,7 @@ interface PartCardProps {
   value: number
   note: string
   tone: MeterTone
+  pinColorClass: string
   children: React.ReactNode
 }
 
@@ -42,13 +43,14 @@ function PartCard({
   value,
   note,
   tone,
+  pinColorClass,
   children,
 }: PartCardProps): JSX.Element {
   return (
     <Card className={`stack ${active ? 'ring-2 ring-primary-container' : ''}`}>
       <div className="row items-start">
         <div className="flex items-center gap-space-sm">
-          <span className="hotspot !static !translate-x-0 !translate-y-0">{pin}</span>
+          <span className={`hotspot !static !translate-x-0 !translate-y-0 ${pinColorClass}`}>{pin}</span>
           <div>
             <h3 className="font-grotesk text-sm font-bold">{title}</h3>
             <p className="muted">{subtitle}</p>
@@ -96,6 +98,7 @@ export function SqueroDiagnostics({
         value={hullCond}
         note="Usura: +1.2%/uscita"
         tone={MeterTone.Warn}
+        pinColorClass="bg-primary-container text-white"
       >
         <Button
           size={ButtonSize.Small}
@@ -123,7 +126,8 @@ export function SqueroDiagnostics({
         subtitle="Trattamento terra rossa e scorza di pino"
         value={sailCond}
         note="Nessuno strappo"
-        tone={MeterTone.Primary}
+        tone={MeterTone.Warn}
+        pinColorClass="bg-ochre text-surface"
       >
         <span className="muted">
           Segno: <strong className="text-on-surface">Ruota Solare Scarpa</strong>
@@ -146,6 +150,7 @@ export function SqueroDiagnostics({
         value={riggingCond}
         note="Tensione salda"
         tone={MeterTone.Blue}
+        pinColorClass="bg-tertiary-container text-white"
       >
         <span className="muted">
           Perno timone: <strong className="text-on-surface">Saldo</strong>
@@ -168,6 +173,7 @@ export function SqueroDiagnostics({
         value={gearCond}
         note={gearCond < 20 ? 'Compromessa: richiede sostituzione' : 'Usura: 3 pt/calata'}
         tone={gearCond < 20 ? MeterTone.Warn : MeterTone.Primary}
+        pinColorClass="bg-tertiary text-white"
       >
         <Button
           size={ButtonSize.Small}

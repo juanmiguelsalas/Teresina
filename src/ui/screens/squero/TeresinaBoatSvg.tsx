@@ -91,6 +91,42 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
         </text>
       </g>
 
+      {/* Nautical Compass Rose (Rosa dei Venti del Cantiere) */}
+      <g data-testid="compass-rose" transform="translate(1260, 95)" className="stroke-outline fill-none" opacity="0.65">
+        <circle cx="0" cy="0" r="38" strokeWidth="1" strokeDasharray="3 3" />
+        <circle cx="0" cy="0" r="34" strokeWidth="0.8" />
+        <circle cx="0" cy="0" r="28" strokeWidth="0.5" />
+        <circle cx="0" cy="0" r="4" className="fill-on-surface-variant stroke-none" />
+        {/* Cardinal North Star Arrow */}
+        <polygon points="0,-34 4,-6 0,0" className="fill-primary stroke-primary" strokeWidth="0.8" />
+        <polygon points="0,-34 -4,-6 0,0" className="fill-primary-container stroke-primary" strokeWidth="0.8" />
+        {/* South Arrow */}
+        <polygon points="0,34 4,6 0,0" className="fill-outline stroke-outline" strokeWidth="0.8" />
+        <polygon points="0,34 -4,6 0,0" className="fill-surface-container-high stroke-outline" strokeWidth="0.8" />
+        {/* East Arrow */}
+        <polygon points="34,0 6,4 0,0" className="fill-outline stroke-outline" strokeWidth="0.8" />
+        <polygon points="34,0 6,-4 0,0" className="fill-surface-container-high stroke-outline" strokeWidth="0.8" />
+        {/* West Arrow */}
+        <polygon points="-34,0 -6,4 0,0" className="fill-outline stroke-outline" strokeWidth="0.8" />
+        <polygon points="-34,0 -6,-4 0,0" className="fill-surface-container-high stroke-outline" strokeWidth="0.8" />
+        {/* Intercardinal points */}
+        <line x1="-20" y1="-20" x2="20" y2="20" strokeWidth="0.8" />
+        <line x1="-20" y1="20" x2="20" y2="-20" strokeWidth="0.8" />
+        {/* Wind names */}
+        <text x="0" y="-38" textAnchor="middle" className="fill-primary font-grotesk font-bold" fontSize="8">
+          N (Tramontana)
+        </text>
+        <text x="44" y="3" textAnchor="start" className="fill-on-surface-variant font-grotesk" fontSize="7">
+          E
+        </text>
+        <text x="0" y="47" textAnchor="middle" className="fill-on-surface-variant font-grotesk" fontSize="7">
+          S
+        </text>
+        <text x="-44" y="3" textAnchor="end" className="fill-on-surface-variant font-grotesk" fontSize="7">
+          W
+        </text>
+      </g>
+
       {/* Naval construction stations (Ordinate di costruzione) */}
       <g data-testid="construction-frames" className="stroke-outline-variant" strokeOpacity="0.35">
         {STATIONS.map((station) => (
@@ -176,6 +212,47 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
           <text x="100" y="14" textAnchor="middle">5m</text>
           <text x="200" y="14" textAnchor="middle">10m</text>
         </g>
+      </g>
+
+      {/* Atmospheric Lagoon Water & Surface Ripples (Laguna Veneta & Riflesso) */}
+      <g data-testid="lagoon-water-ripples" className="stroke-primary-fixed opacity-40" strokeLinecap="round">
+        {/* Gentle surface waves around CWL */}
+        <path
+          d="M 60 622 Q 160 618 260 622 T 460 622 T 660 622 T 860 622 T 1060 622 T 1260 622"
+          fill="none"
+          strokeWidth="1.2"
+          strokeDasharray="16 8"
+        />
+        <path
+          d="M 120 632 Q 220 628 320 632 T 520 632 T 720 632 T 920 632 T 1120 632 T 1320 632"
+          fill="none"
+          strokeWidth="0.8"
+          strokeDasharray="12 12"
+        />
+        {/* Submerged water movement / ripples under keel */}
+        <path
+          d="M 180 682 Q 300 686 420 682 T 660 682 T 900 682 T 1140 682"
+          fill="none"
+          strokeWidth="1"
+          strokeDasharray="24 16"
+          opacity="0.6"
+        />
+        <path
+          d="M 220 705 Q 360 709 500 705 T 740 705 T 980 705 T 1180 705"
+          fill="none"
+          strokeWidth="0.7"
+          strokeDasharray="30 20"
+          opacity="0.35"
+        />
+        {/* Subtle reflection below the flat bottom */}
+        <path
+          d="M 240 686 C 360 694 560 696 1020 694 C 1120 692 1180 688 1220 684"
+          fill="none"
+          className="stroke-outline-variant"
+          strokeWidth="1.5"
+          strokeDasharray="4 6"
+          opacity="0.3"
+        />
       </g>
 
       {/* Standing Rigging & Stays (Manovre e Sartie con bigotte e arridatoi) */}
@@ -438,6 +515,24 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
           className="fill-primary-container stroke-primary"
           strokeWidth="2.5"
         />
+
+        {/* Traditional Chioggia Geometric Frieze (Fregio a denti di lupo chioggiotto) */}
+        <g data-testid="decorative-frieze" className="fill-primary stroke-outline-variant" strokeWidth="0.5" opacity="0.85">
+          {[
+            260, 290, 320, 350, 380, 410, 440, 470, 500, 530, 560, 590, 620,
+            650, 680, 710, 740, 770, 800, 830, 860, 890, 920, 950, 980, 1010,
+            1040, 1070, 1100, 1130, 1160, 1190,
+          ].map((fx) => {
+            const fy = 563 + ((fx - 200) / (1256 - 200)) * (550 - 563) + Math.sin((fx - 200) / 300) * 12
+            return (
+              <polygon
+                key={`frieze-${fx}`}
+                points={`${fx},${fy} ${fx + 10},${fy - 7} ${fx + 20},${fy}`}
+                className="fill-primary-container stroke-primary"
+              />
+            )
+          })}
+        </g>
 
         {/* Detailed oak planking lines (Fasciame in rovere calafatato) */}
         <g className="stroke-outline-variant" strokeWidth="1.2" strokeOpacity="0.55">

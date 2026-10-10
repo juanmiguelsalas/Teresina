@@ -22,13 +22,43 @@ interface Pin {
   left: string
   top: string
   title: string
+  colorClass: string
+  label: string
 }
 
 const PINS: readonly Pin[] = [
-  { id: 1, left: '50%', top: '82%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
-  { id: 2, left: '31%', top: '25%', title: 'Punto 2: Vele al Terzo' },
-  { id: 3, left: '14%', top: '76%', title: 'Punto 3: Manovre, Timone & Sartie' },
-  { id: 4, left: '58%', top: '71%', title: 'Punto 4: Attrezzi & Rete da Pesca' },
+  {
+    id: 1,
+    left: '50%',
+    top: '82%',
+    title: 'Punto 1: Scafo in Rovere & Fasciame',
+    colorClass: 'bg-primary-container text-white',
+    label: 'Scafo Legno',
+  },
+  {
+    id: 2,
+    left: '31%',
+    top: '25%',
+    title: 'Punto 2: Vele al Terzo',
+    colorClass: 'bg-ochre text-surface',
+    label: 'Armo Vele',
+  },
+  {
+    id: 3,
+    left: '14%',
+    top: '76%',
+    title: 'Punto 3: Manovre, Timone & Sartie',
+    colorClass: 'bg-tertiary-container text-white',
+    label: 'Timone & Cavi',
+  },
+  {
+    id: 4,
+    left: '58%',
+    top: '71%',
+    title: 'Punto 4: Attrezzi & Rete da Pesca',
+    colorClass: 'bg-tertiary text-white',
+    label: 'Attrezzatura',
+  },
 ]
 
 const ORIGINALITY_PCT = 94
@@ -69,7 +99,7 @@ export function SqueroBlueprint({
               <button
                 key={pin.id}
                 type="button"
-                className={`hotspot ${activePin === pin.id ? 'ring-4 ring-primary-fixed-dim' : ''}`}
+                className={`hotspot ${pin.colorClass} ${activePin === pin.id ? 'ring-4 ring-primary-fixed-dim scale-110' : ''}`}
                 style={{ left: pin.left, top: pin.top }}
                 title={pin.title}
                 aria-label={pin.title}
@@ -84,18 +114,39 @@ export function SqueroBlueprint({
           </div>
         </div>
 
-        <p className="muted flex items-center gap-space-xs">
-          <Icon name="location_on" className="text-[16px]" />
-          Rilevamento: Squero San Rocco • Chioggia
-        </p>
+        {/* Component color legend */}
+        <div className="flex flex-wrap items-center justify-between gap-space-xs pt-space-xs border-t border-outline-variant/30 text-xs">
+          <div className="flex flex-wrap items-center gap-space-sm">
+            {PINS.map((pin) => (
+              <button
+                key={pin.id}
+                type="button"
+                className={`flex items-center gap-space-xs px-space-xs py-0.5 rounded transition-colors hover:bg-surface-container ${
+                  activePin === pin.id ? 'font-bold underline' : 'text-on-surface-variant'
+                }`}
+                onClick={() => {
+                  onSelectPin(pin.id)
+                }}
+              >
+                <span className={`w-3 h-3 rounded-full ${pin.colorClass}`} />
+                <span>{pin.id}. {pin.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <p className="muted flex items-center gap-space-xs">
+            <Icon name="location_on" className="text-[16px]" />
+            Squero San Rocco • Chioggia
+          </p>
+        </div>
       </Card>
 
       <div className="grid-cards-2">
         <Card className="stack">
-          <MeterRow label="Scafo Legno" value={hullCond} />
-          <MeterRow label="Timone & Cavi" value={riggingCond} tone={MeterTone.Blue} />
+          <MeterRow label="Scafo Legno" value={hullCond} tone={MeterTone.Warn} />
           <MeterRow label="Armo Vele" value={sailCond} tone={MeterTone.Warn} />
-          <MeterRow label="Attrezzatura" value={gearCond} tone={MeterTone.Blue} />
+          <MeterRow label="Timone & Cavi" value={riggingCond} tone={MeterTone.Blue} />
+          <MeterRow label="Attrezzatura" value={gearCond} tone={MeterTone.Primary} />
         </Card>
 
         <Card tone={CardTone.Inset} className="stack">

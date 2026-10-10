@@ -3,6 +3,7 @@ import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { useGameStore } from '../../src/app/store.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
+import { SqueroDiagnostics } from '../../src/ui/screens/squero/SqueroDiagnostics.js'
 import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
 
 describe('Squero Blueprint Hotspots & Boat Detail', () => {
@@ -30,6 +31,47 @@ describe('Squero Blueprint Hotspots & Boat Detail', () => {
     expect(html).toContain('Punto 4: Attrezzi')
   })
 
+  it('renders distinct color styling for each boat component pin and diagnostic badge', () => {
+    useGameStore.getState().initGame('test-colors', 'e1')
+
+    const blueprintHtml = renderToString(
+      React.createElement(SqueroBlueprint, {
+        activePin: null,
+        onSelectPin: () => {},
+        hullCond: 90,
+        sailCond: 90,
+        riggingCond: 90,
+        gearCond: 90,
+      }),
+    )
+
+    // Hotspot 1 (Scafo) = terracotta / primary-container
+    expect(blueprintHtml).toContain('bg-primary-container')
+    // Hotspot 2 (Vele) = ochre
+    expect(blueprintHtml).toContain('bg-ochre')
+    // Hotspot 3 (Timone & Cavi) = marine blue / tertiary-container
+    expect(blueprintHtml).toContain('bg-tertiary-container')
+    // Hotspot 4 (Attrezzatura) = teal / tertiary
+    expect(blueprintHtml).toContain('bg-tertiary')
+
+    const diagHtml = renderToString(
+      React.createElement(SqueroDiagnostics, {
+        activePin: null,
+        hullCond: 90,
+        sailCond: 90,
+        riggingCond: 90,
+        gearCond: 90,
+        onRepair: () => {},
+        onOpenSailEditor: () => {},
+      }),
+    )
+
+    expect(diagHtml).toContain('bg-primary-container')
+    expect(diagHtml).toContain('bg-ochre')
+    expect(diagHtml).toContain('bg-tertiary-container')
+    expect(diagHtml).toContain('bg-tertiary')
+  })
+
   it('renders rich technical details for Bragozzo construction blueprint', () => {
     useGameStore.getState().initGame('test-boat-detail', 'e1')
     const sail = useGameStore.getState().game.sail
@@ -42,5 +84,10 @@ describe('Squero Blueprint Hotspots & Boat Detail', () => {
     expect(svgHtml).toContain('data-testid="fishing-winch"')
     expect(svgHtml).toContain('data-testid="reef-points"')
     expect(svgHtml).toContain('data-testid="sail-cloth-seams"')
+
+    // Enhanced visual elements
+    expect(svgHtml).toContain('data-testid="lagoon-water-ripples"')
+    expect(svgHtml).toContain('data-testid="decorative-frieze"')
+    expect(svgHtml).toContain('data-testid="compass-rose"')
   })
 })
