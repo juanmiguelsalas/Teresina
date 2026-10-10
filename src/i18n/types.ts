@@ -103,6 +103,10 @@ export interface TranslationDictionary {
       prepPaired: string
       night: string
       blessing: string
+      harbor: string
+      seaSailing: string
+      seaStorm: string
+      seaPaired: string
     }
   }
   title: {
@@ -164,6 +168,8 @@ export interface TranslationDictionary {
       boldOnly: string
       oldMenOsteria: string
     }
+    boatElevationAlt: string
+    windDirections: Record<string, string>
   }
   prep: {
     title: string
@@ -182,6 +188,13 @@ export interface TranslationDictionary {
     provisionsStandard: string
     provisionsShort: string
     castOff: string
+    crewRegisterTitle: string
+    crewRegisterCode: string
+    crewRoster: {
+      bepi: { name: string; role: string; trait: string }
+      nina: { name: string; role: string; trait: string }
+      tonino: { name: string; role: string; trait: string }
+    }
     zones: {
       sotto_costa: {
         name: string
@@ -284,6 +297,34 @@ export interface TranslationDictionary {
     sunkTitle: string
     sunkHint: string
     concludeSortie: string
+    routePlanTitle: string
+    routePlanCode: string
+    tacticTitle: string
+    tacticStamp: string
+    netDepth: string
+    windHeading: string
+    depths: {
+      surface: string
+      midwater: string
+      bottom: string
+    }
+    headings: {
+      bow: string
+      beam: string
+      quarter: string
+    }
+    depthSummaries: {
+      surface: string
+      midwater: string
+      bottom: string
+    }
+    headingSummaries: {
+      bow: string
+      beam: string
+      quarter: string
+    }
+    targetLabel: string
+    tensionLabel: string
   }
   market: {
     title: string
@@ -300,12 +341,19 @@ export interface TranslationDictionary {
     buyerLabel: string
     crateLabel: string
     proceedNight: string
+    quotationBoard: string
+    officialListStamp: string
     buyers: {
       pescheria: string
       quay: string
       trattoria: string
       hotel: string
       wholesaler: string
+    }
+    buyerSpecs: {
+      chioggia: { name: string; demand: string; quota: string; multiplier: string }
+      bellaria: { name: string; demand: string; quota: string; multiplier: string }
+      molo: { name: string; demand: string; quota: string; multiplier: string }
     }
   }
   land: {
@@ -339,6 +387,23 @@ export interface TranslationDictionary {
     ledgerSteps: string
     reconciliationProgress: string
     nextSeasonBtn: string
+    adRegKicker: string
+    catchRevenue: string
+    grossProceeds: string
+    marketQuay: string
+    deductionsTitle: string
+    householdLiving: string
+    noDueDebt: string
+    creditorLabel: string
+    interludeTitle: string
+    interludePlateAlt: string
+    interludePlateCaption: string
+    seasonalInterludes: {
+      spring: { text: string; quote: string }
+      summer: { text: string; quote: string }
+      autumn: { text: string; quote: string }
+      winter: { text: string; quote: string }
+    }
   }
   night: {
     title: string
@@ -347,6 +412,245 @@ export interface TranslationDictionary {
     householdMorale: string
     currentDate: string
     sleepBtn: string
+  }
+  prologue: {
+    kicker: string
+    title: string
+    takeCommand: string
+    specsTitle: string
+    specs: {
+      keel: string
+      keelVal: string
+      planking: string
+      plankingVal: string
+      draft: string
+      draftVal: string
+      sailArea: string
+      sailAreaVal: string
+      hold: string
+      holdVal: string
+    }
+    masterTitle: string
+    masterQuote: string
+    builderMark: string
+    builderDesc: string
+    enterCampaign: string
+    startPrompt: string
+    plateCaption: string
+    plateAlt: string
+  }
+  harbor: {
+    lifeKicker: string
+    title: string
+    plateCaption: string
+    plateAlt: string
+    canalConditions: string
+    tideLabel: string
+    tideValue: string
+    barAccessLabel: string
+    barAccessValue: string
+    noLandActions: string
+    familyFeedback: string
+    priceFeedback: string
+    tavernFeedback: string
+    landmarks: {
+      market: { name: string; subtitle: string; desc: string; action: string }
+      squero: { name: string; subtitle: string; desc: string; action: string }
+      home: { name: string; subtitle: string; desc: string; action: string }
+      tavern: { name: string; subtitle: string; desc: string; action: string }
+    }
+  }
+  squero: {
+    kicker: string
+    boatTitle: string
+    boatSpecs: string
+    masterQuote: string
+    coldSeason: string
+    tabs: {
+      blueprint: string
+      repairs: string
+      log: string
+    }
+    subViews: {
+      boat: string
+      sailStudio: string
+      navalLab: string
+    }
+    blueprint: {
+      pin1Title: string
+      pin1Desc: string
+      pin2Title: string
+      pin2Desc: string
+      pin3Title: string
+      pin3Desc: string
+      pin4Title: string
+      pin4Desc: string
+      pin1Label: string
+      pin2Label: string
+      pin3Label: string
+      pin4Label: string
+      plateAlt: string
+    }
+    diagnostics: {
+      title: string
+      paymentLabel: string
+      cashLabel: string
+      creditLabel: string
+      creditActive: string
+      creditNote: string
+      historicalIntegrity: string
+      wearRate: string
+      repairBtn: string
+      patchBtn: string
+      rethreadBtn: string
+      mendingBtn: string
+      overhaulBtn: string
+      bindBtn: string
+      newNetBtn: string
+      netLabel: string
+      netGood: string
+      netWarn: string
+      engineTitle: string
+      engineDesc: string
+      engineInstalled: string
+      engineNone: string
+      engineCond: string
+      enginePartsNote: string
+      engineMaintBtn: string
+      engineModernizeNote: string
+      engineInstallBtn: string
+      rudderPin: string
+      rudderFirm: string
+      fundsError: string
+      repairedSuccess: string
+    }
+    log: {
+      title: string
+      creditLine: string
+      creditNotes: string
+      masterRelationship: string
+      repPriority: string
+      repWarned: string
+      repStandard: string
+      customizeSails: string
+      navalLab: string
+      returnHarbor: string
+      costBadge: string
+      noteBadge: string
+    }
+  }
+  sailEditor: {
+    kicker: string
+    title: string
+    viewSail: string
+    viewBoat: string
+    savedToast: string
+    familyLabel: string
+    rootLabel: string
+    mineralNote: string
+    step1Title: string
+    step2Title: string
+    step3Title: string
+    applyBtn: string
+    svgAriaLabel: string
+  }
+  navalLab: {
+    simulatorTitle: string
+    simulatorDesc: string
+    weatherCondition: string
+    windHeading: string
+    hydrodynamicsTitle: string
+    speedCalculated: string
+    driftAngle: string
+    safetyIndex: string
+    netEfficiency: string
+    thrustOptimal: string
+    thrustRisk: string
+    thrustStall: string
+    resetConfirm: string
+    launchEraBtn: string
+    weathers: {
+      calm: string
+      scirocco: string
+      bora: string
+    }
+    eras: {
+      e1: {
+        title: string
+        propulsion: string
+        speed: string
+        hold: string
+        crew: string
+        fuel: string
+        autonomy: string
+        desc: string
+      }
+      e2: {
+        title: string
+        propulsion: string
+        speed: string
+        hold: string
+        crew: string
+        fuel: string
+        autonomy: string
+        desc: string
+      }
+      e3: {
+        title: string
+        propulsion: string
+        speed: string
+        hold: string
+        crew: string
+        fuel: string
+        autonomy: string
+        desc: string
+      }
+      e4: {
+        title: string
+        propulsion: string
+        speed: string
+        hold: string
+        crew: string
+        fuel: string
+        autonomy: string
+        desc: string
+      }
+    }
+  }
+  handover: {
+    kicker: string
+    subtitle: string
+    yearBadge: string
+    altImage: string
+    cashDebts: string
+    inheritedDebt: string
+    notesCount: string
+    vesselState: string
+    vesselDesc: string
+    familyFleet: string
+    fleetRep: string
+    sailNewEra: string
+  }
+  epilogue: {
+    kicker: string
+    title: string
+    subtitle: string
+    completedBadge: string
+    altImage: string
+    legacyEconomic: string
+    debtsHonored: string
+    debtsRemaining: string
+    vesselTitle: string
+    vesselDesc: string
+    communityTitle: string
+    fleetHonor: string
+    returnTitleBtn: string
+  }
+  eventModal: {
+    passChoice: string
+    calendarKind: string
+    storyKind: string
+    conditionalKind: string
   }
   logbook: {
     title: string

@@ -56,30 +56,6 @@ const HEADING_OPTIONS: readonly TrawlOption<TrawlHeading>[] = [
   { id: TrawlHeading.Quarter, label: 'Poppa' },
 ]
 
-function depthTargetSummary(depth: TrawlDepth): string {
-  switch (depth) {
-    case TrawlDepth.Surface:
-      return 'Pelagici (Sarde, Aguglie)'
-    case TrawlDepth.Bottom:
-      return 'Fondale (Canocchie, Seppie)'
-    case TrawlDepth.Midwater:
-    default:
-      return 'Misto (Spigole, Sgombri)'
-  }
-}
-
-function headingStressSummary(heading: TrawlHeading): string {
-  switch (heading) {
-    case TrawlHeading.Bow:
-      return '+2 Tensione / Max Velocità'
-    case TrawlHeading.Quarter:
-      return '-1 Tensione / Calata Lenta'
-    case TrawlHeading.Beam:
-    default:
-      return 'Assetto Stabile (Neutro)'
-  }
-}
-
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const SUNSET_BLOCK = 6
 const LAST_HAUL_BLOCK = 7
@@ -197,21 +173,25 @@ export function SeaTableScreen(): JSX.Element {
 
   /* Select illustration matching sea conditions */
   let seaPlateSrc = BOAT_SAILING_IMAGE_SRC
-  let seaPlateAlt = 'Bragozzo Teresina a vela (1952)'
+  let seaPlateAlt = strings.art.alts.seaSailing
 
   if (isStorm) {
     seaPlateSrc = BOAT_STORM_IMAGE_SRC
-    seaPlateAlt = 'Bragozzo Teresina nella Burrasca di Bora'
+    seaPlateAlt = strings.art.alts.seaStorm
   } else if (sortie.paired) {
     seaPlateSrc = BOAT_PAIRED_IMAGE_SRC
-    seaPlateAlt = 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)'
+    seaPlateAlt = strings.art.alts.seaPaired
   }
 
   return (
     <div className="page-grid">
       <div className="stack">
         {/* Daylight timeline */}
-        <RegisterCard regTitle="Piano di Rotta Solare" regCode="REG. MARE // 1952" icon="explore">
+        <RegisterCard
+          regTitle={strings.sea.routePlanTitle}
+          regCode={strings.sea.routePlanCode}
+          icon="explore"
+        >
           <SectionLabel
             icon="schedule"
             aside={
@@ -421,12 +401,14 @@ export function SeaTableScreen(): JSX.Element {
                 {canHaul && (
                   <div className="card-inset mb-space-sm">
                     <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                      <span>Assetto di Calata</span>
-                      <Stamp tone={StampTone.Ochre}>Tattica</Stamp>
+                      <span>{strings.sea.tacticTitle}</span>
+                      <Stamp tone={StampTone.Ochre}>{strings.sea.tacticStamp}</Stamp>
                     </div>
 
                     <div className="mb-space-xs">
-                      <span className="text-xs font-medium text-outline">Profondità Rete:</span>
+                      <span className="text-xs font-medium text-outline">
+                        {strings.sea.netDepth}:
+                      </span>
                       <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
                         {DEPTH_OPTIONS.map((opt) => (
                           <button
@@ -439,14 +421,16 @@ export function SeaTableScreen(): JSX.Element {
                             }`}
                             onClick={() => setTrawlDepth(opt.id)}
                           >
-                            <span>{opt.label}</span>
+                            <span>{strings.sea.depths[opt.id]}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div className="mb-space-xs">
-                      <span className="text-xs font-medium text-outline">Andatura Vento:</span>
+                      <span className="text-xs font-medium text-outline">
+                        {strings.sea.windHeading}:
+                      </span>
                       <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
                         {HEADING_OPTIONS.map((opt) => (
                           <button
@@ -459,7 +443,7 @@ export function SeaTableScreen(): JSX.Element {
                             }`}
                             onClick={() => setTrawlHeading(opt.id)}
                           >
-                            <span>{opt.label}</span>
+                            <span>{strings.sea.headings[opt.id]}</span>
                           </button>
                         ))}
                       </div>
@@ -467,15 +451,15 @@ export function SeaTableScreen(): JSX.Element {
 
                     <div className="mt-space-xs rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs text-on-surface-variant">
                       <div className="flex justify-between font-mono">
-                        <span>Obiettivo:</span>
+                        <span>{strings.sea.targetLabel}:</span>
                         <strong className="text-on-surface">
-                          {depthTargetSummary(trawlDepth)}
+                          {strings.sea.depthSummaries[trawlDepth]}
                         </strong>
                       </div>
                       <div className="mt-space-xs flex justify-between font-mono">
-                        <span>Tensione:</span>
+                        <span>{strings.sea.tensionLabel}:</span>
                         <strong className="text-on-surface">
-                          {headingStressSummary(trawlHeading)}
+                          {strings.sea.headingSummaries[trawlHeading]}
                         </strong>
                       </div>
                     </div>

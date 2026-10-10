@@ -34,22 +34,19 @@ export function HandoverScreen(): JSX.Element {
       <div className="stack gap-space-md">
         <div className="row flex-wrap">
           <div>
-            <p className="kicker">Passaggio Generazionale • §5.13.4</p>
+            <p className="kicker">{strings.handover.kicker}</p>
             <h1 className="heading-1">{eraTitle}</h1>
-            <p className="muted mt-space-xs">
-              L&apos;era precedente si chiude. La famiglia Scarpa e il bragozzo Teresina continuano
-              la rotta.
-            </p>
+            <p className="muted mt-space-xs">{strings.handover.subtitle}</p>
           </div>
           <Chip tone={ChipTone.Teal} icon="flag">
-            Anno {game.date.year}
+            {strings.handover.yearBadge.replace('{year}', String(game.date.year))}
           </Chip>
         </div>
 
         <div className="canvas-viewport">
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
-            alt="Il bragozzo Teresina pronto per la nuova era"
+            alt={strings.handover.altImage}
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />
@@ -57,25 +54,28 @@ export function HandoverScreen(): JSX.Element {
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="payments">Cassa &amp; Debiti</SectionLabel>
+            <SectionLabel icon="payments">{strings.handover.cashDebts}</SectionLabel>
             <p className="num text-xl font-bold">
               {game.cash} {strings.common.coins}
             </p>
             <p className="muted text-xs">
-              Debito ereditato: {debtTotal} {strings.common.coins} ({game.notes.length} cambiali)
+              {strings.handover.inheritedDebt}: {debtTotal} {strings.common.coins} (
+              {game.notes.length} {strings.handover.notesCount})
             </p>
           </Card>
 
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="sailing">Stato Imbarcazione</SectionLabel>
+            <SectionLabel icon="sailing">{strings.handover.vesselState}</SectionLabel>
             <p className="num text-xl font-bold">{game.boat.condition.hull ?? 100}%</p>
-            <p className="muted text-xs">Integrità storica e fasciame preservati nel passaggio.</p>
+            <p className="muted text-xs">{strings.handover.vesselDesc}</p>
           </Card>
 
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="favorite">Famiglia &amp; Flotta</SectionLabel>
+            <SectionLabel icon="favorite">{strings.handover.familyFleet}</SectionLabel>
             <p className="num text-xl font-bold">{game.family.morale}% Morale</p>
-            <p className="muted text-xs">Reputazione Flotta: {game.reputation.fleet ?? 50}</p>
+            <p className="muted text-xs">
+              {strings.handover.fleetRep}: {game.reputation.fleet ?? 50}
+            </p>
           </Card>
         </div>
 
@@ -85,7 +85,7 @@ export function HandoverScreen(): JSX.Element {
           icon="navigation"
           onClick={handleStartEra}
         >
-          Salpa nella Nuova Era
+          {strings.handover.sailNewEra}
         </Button>
       </div>
     </div>

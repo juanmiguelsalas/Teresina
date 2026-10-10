@@ -33,8 +33,11 @@ export function SettlementScreen(): JSX.Element {
   const householdExp = report ? report.livingPaid : 0
   const cambialiPaid = report ? report.notesPaid : 0
   const creditorName = game.notes[0]?.creditor
-    ? `Creditore: ${game.notes[0].creditor}`
-    : 'Nessun debito scaduto'
+    ? `${strings.settlement.creditorLabel} ${game.notes[0].creditor}`
+    : strings.settlement.noDueDebt
+
+  const seasonalNarrative =
+    strings.settlement.seasonalInterludes[season] ?? strings.settlement.seasonalInterludes.winter
 
   const handleAdvanceSeason = (): void => {
     finishSettlement()
@@ -44,7 +47,7 @@ export function SettlementScreen(): JSX.Element {
     <div className="stack gap-space-lg">
       <div className="row flex-wrap">
         <div>
-          <p className="kicker">Reg. Nautico Adriatico Settentrionale // Chiusura stagionale</p>
+          <p className="kicker">{strings.settlement.adRegKicker}</p>
           <h1 className="heading-1">
             {strings.settlement.title} • {seasonName} {year}
           </h1>
@@ -62,22 +65,22 @@ export function SettlementScreen(): JSX.Element {
 
           <div className="card-inset">
             <div className="row section-label mb-space-sm">
-              <span>Voce Entrata Pescato</span>
-              <span>Provento Lordo</span>
+              <span>{strings.settlement.catchRevenue}</span>
+              <span>{strings.settlement.grossProceeds}</span>
             </div>
             <div className="row-divided text-sm">
-              <span>Pescheria &amp; Aste del Porto</span>
+              <span>{strings.settlement.marketQuay}</span>
               <strong className="num">+{grossRevenue.toFixed(1)} M</strong>
             </div>
           </div>
 
           <div>
-            <p className="section-label mb-space-sm">Deduzioni &amp; Oneri Vincolati</p>
+            <p className="section-label mb-space-sm">{strings.settlement.deductionsTitle}</p>
             <div className="card">
               <div className="row-divided">
                 <div>
                   <p className="font-bold">{strings.settlement.livingPaid}</p>
-                  <p className="muted">Spese quotidiane del focolare</p>
+                  <p className="muted">{strings.settlement.householdLiving}</p>
                 </div>
                 <strong className="num text-error">-{householdExp.toFixed(1)} M</strong>
               </div>
@@ -104,29 +107,22 @@ export function SettlementScreen(): JSX.Element {
             <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto rounded-none border-0">
               <img
                 src="/assets/illustrations/mending_nets_1952.webp"
-                alt="Rammendo Reti lungo il Canal Lombardo"
+                alt={strings.settlement.interludePlateAlt}
                 className="plate-img rounded-none"
                 {...PLATE_IMG_PROPS}
               />
               <figcaption className="plate-caption">
-                Canal Lombardo • Rammendo e asciugatura delle grandi reti di canapa
+                {strings.settlement.interludePlateCaption}
               </figcaption>
             </figure>
 
             <div className="stack gap-space-sm p-space-lg">
               <h2 className="heading-3 flex items-center gap-space-xs">
                 <Icon name="ac_unit" className="text-tertiary" />
-                Interludio di {seasonName}
+                {strings.settlement.interludeTitle.replace('{season}', seasonName)}
               </h2>
-              <p className="lead">
-                Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli
-                ispezionano ogni maglia di canapa, stendendo pece e sugheri nuovi lungo la banchina
-                di pietra.
-              </p>
-              <blockquote className="quote m-0">
-                «Il mare dell'Adriatico concede le sue ricchezze solo a chi sa custodire la barca
-                nel silenzio dell'inverno.»
-              </blockquote>
+              <p className="lead">{seasonalNarrative.text}</p>
+              <blockquote className="quote m-0">{seasonalNarrative.quote}</blockquote>
             </div>
           </Card>
 

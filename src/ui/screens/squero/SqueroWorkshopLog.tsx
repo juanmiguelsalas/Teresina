@@ -14,6 +14,7 @@ import {
 } from '../../components/kit.js'
 import { useGameStore } from '../../../app/store.js'
 import { creditLimitFor, squeroCreditAvailable } from '../../../core/squero.js'
+import { useTranslation } from '../../../i18n/index.js'
 
 export interface SqueroWorkshopLogProps {
   selectedIntervention: string | null
@@ -30,6 +31,9 @@ export function SqueroWorkshopLog({
 }: SqueroWorkshopLogProps): JSX.Element {
   const game = useGameStore((s) => s.game)
   const workshopLog = useGameStore((s) => s.workshopLog)
+  const { strings } = useTranslation()
+  const sqLog = strings.squero.log
+  const common = strings.common
 
   const creditAvail = squeroCreditAvailable(game)
   const totalLimit = creditLimitFor(game)
@@ -39,12 +43,12 @@ export function SqueroWorkshopLog({
 
   const squeroRep = game.reputation.squero ?? 50
   const repStatus =
-    squeroRep >= 70 ? 'Prioritario (-1 gg)' : squeroRep <= 30 ? 'Diffidato (+1 gg)' : 'Ordinario'
+    squeroRep >= 70 ? sqLog.repPriority : squeroRep <= 30 ? sqLog.repWarned : sqLog.repStandard
 
   return (
     <Card className="stack">
       <div className="row items-center justify-between">
-        <h3 className="section-heading flex-1">Registro Lavori Squero</h3>
+        <h3 className="section-heading flex-1">{sqLog.title}</h3>
         <span className="muted">{game.date.year}</span>
       </div>
 
@@ -57,19 +61,19 @@ export function SqueroWorkshopLog({
       {/* Squero credit and relationship ledger */}
       <Card tone={CardTone.Inset} className="stack !gap-space-xs text-xs">
         <div className="row justify-between">
-          <span className="muted">Fido di Bottega:</span>
+          <span className="muted">{sqLog.creditLine}</span>
           <strong>
-            {creditAvail} / {totalLimit} Monete
+            {creditAvail} / {totalLimit} {common.coins}
           </strong>
         </div>
         <div className="row justify-between">
-          <span className="muted">Debito Cambiali Squero:</span>
+          <span className="muted">{sqLog.creditNotes}</span>
           <span className={squeroNotesTotal > 0 ? 'text-error font-bold' : 'text-on-surface'}>
-            {squeroNotesTotal} Monete
+            {squeroNotesTotal} {common.coins}
           </span>
         </div>
         <div className="row justify-between pt-0.5 border-t border-outline-variant/30">
-          <span className="muted">Rapporto Maestro d&apos;Ascia:</span>
+          <span className="muted">{sqLog.masterRelationship}</span>
           <span className="font-semibold text-primary">
             {repStatus} ({squeroRep} pt)
           </span>
@@ -87,10 +91,14 @@ export function SqueroWorkshopLog({
             {(entry.costCoins !== undefined || entry.creditCoins !== undefined) && (
               <div className="flex gap-space-xs pt-space-xs">
                 {entry.costCoins !== undefined && (
-                  <Chip tone={ChipTone.Neutral}>Spesa: {entry.costCoins} Monete</Chip>
+                  <Chip tone={ChipTone.Neutral}>
+                    {sqLog.costBadge} {entry.costCoins} {common.coins}
+                  </Chip>
                 )}
                 {entry.creditCoins !== undefined && (
-                  <Chip tone={ChipTone.Info}>Cambiale: {entry.creditCoins} M.</Chip>
+                  <Chip tone={ChipTone.Info}>
+                    {sqLog.noteBadge} {entry.creditCoins} M.
+                  </Chip>
                 )}
                 {entry.hiLoss !== undefined && entry.hiLoss > 0 && (
                   <Chip tone={ChipTone.Error}>HI -{entry.hiLoss}</Chip>
@@ -108,7 +116,7 @@ export function SqueroWorkshopLog({
           icon="palette"
           onClick={onOpenSailEditor}
         >
-          Personalizza Araldica Vele
+          {sqLog.customizeSails}
         </Button>
         <Button
           variant={ButtonVariant.Secondary}
@@ -116,10 +124,10 @@ export function SqueroWorkshopLog({
           icon="science"
           onClick={onOpenNavalLab}
         >
-          Laboratorio Navale
+          {sqLog.navalLab}
         </Button>
         <Button width={ButtonWidth.Block} icon="anchor" onClick={onReturnHarbor}>
-          Torna al Porto Canale
+          {sqLog.returnHarbor}
         </Button>
       </div>
     </Card>

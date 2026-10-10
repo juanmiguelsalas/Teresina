@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { AppTab, ShipPart, useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, Card, Chip, ChipTone, Icon } from '../components/kit.js'
 import { NavalLabScreen } from './NavalLabScreen.js'
 import { SailEditorScreen } from './SailEditorScreen.js'
@@ -25,18 +26,6 @@ export enum SqueroTab {
 }
 
 const SQUERO_CALAFATO_IMAGE_SRC = '/assets/illustrations/squero_bellaria_calafato_1952.webp'
-
-const BOAT_TABS: { id: SqueroTab; label: string; icon: string }[] = [
-  { id: SqueroTab.Blueprint, label: 'Piano Costruttivo', icon: 'architecture' },
-  { id: SqueroTab.Repairs, label: 'Diagnostica & Riparazioni', icon: 'build' },
-  { id: SqueroTab.Log, label: 'Registro Storico', icon: 'history_edu' },
-]
-
-const SUB_VIEWS: { tab: AppTab; label: string }[] = [
-  { tab: AppTab.Squero, label: 'Barca' },
-  { tab: AppTab.SailEditor, label: 'Araldica Vele' },
-  { tab: AppTab.Lab, label: 'Laboratorio Navale' },
-]
 
 const PART_TO_SHIP: Record<'hull' | 'sails' | 'rigging' | 'gear', ShipPart> = {
   hull: ShipPart.Hull,
@@ -61,6 +50,20 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const repairPart = useGameStore((s) => s.repairPart)
   const applySqueroWork = useGameStore((s) => s.applySqueroWork)
   const installBoatEngine = useGameStore((s) => s.installBoatEngine)
+  const { strings } = useTranslation()
+  const sq = strings.squero
+
+  const boatTabs: { id: SqueroTab; label: string; icon: string }[] = [
+    { id: SqueroTab.Blueprint, label: sq.tabs.blueprint, icon: 'architecture' },
+    { id: SqueroTab.Repairs, label: sq.tabs.repairs, icon: 'build' },
+    { id: SqueroTab.Log, label: sq.tabs.log, icon: 'history_edu' },
+  ]
+
+  const subViews: { tab: AppTab; label: string }[] = [
+    { tab: AppTab.Squero, label: sq.subViews.boat },
+    { tab: AppTab.SailEditor, label: sq.subViews.sailStudio },
+    { tab: AppTab.Lab, label: sq.subViews.navalLab },
+  ]
 
   const [currentTab, setCurrentTab] = useState<SqueroTab>(initialTab)
   const [activePin, setActivePin] = useState<number | null>(null)
@@ -74,11 +77,11 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const handleRepair = (part: keyof typeof PART_TO_SHIP, costCoins: number): void => {
     const success = repairPart(PART_TO_SHIP[part], costCoins)
     if (!success) {
-      setSelectedIntervention('Fondi insufficienti nel forziere per questa lavorazione.')
+      setSelectedIntervention(sq.diagnostics.fundsError)
       return
     }
 
-    setSelectedIntervention(`Riparazione completata per ${part.toUpperCase()}`)
+    setSelectedIntervention(`${sq.diagnostics.repairedSuccess} (${part.toUpperCase()})`)
   }
 
   const handleSqueroWork = (input: {
@@ -115,7 +118,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
 
   const subNav = (
     <nav className="topnav-tabs w-fit" aria-label="Squero">
-      {SUB_VIEWS.map((v) => (
+      {subViews.map((v) => (
         <button
           key={v.tab}
           type="button"
@@ -134,9 +137,9 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const header = (
     <div className="row flex-wrap">
       <div>
-        <p className="kicker">Mastro Gigi • Maestro d&apos;Ascia (Squero di Bellaria)</p>
-        <h1 className="heading-1">Bragozzo &quot;Teresina&quot;</h1>
-        <p className="muted">14 Tonnellate • 9.80 m f.t. • Murano 1948</p>
+        <p className="kicker">{sq.kicker}</p>
+        <h1 className="heading-1">{sq.boatTitle}</h1>
+        <p className="muted">{sq.boatSpecs}</p>
       </div>
       {subNav}
     </div>
@@ -167,18 +170,15 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
       <Card className="row flex-wrap">
         <div className="flex items-center gap-space-sm">
           <Icon name="carpenter" className="text-[28px] text-primary" />
-          <p className="quote">
-            &quot;Il rovere di Murano tiene bene, Bepi. Ma quelle costole dopo il fortunale di
-            Cervia chiedono pece fresca prima che il gelo spacchi i comenti.&quot;
-          </p>
+          <p className="quote">{sq.masterQuote}</p>
         </div>
         <Chip tone={ChipTone.Info} icon="ac_unit">
-          Stagione fredda: 3 turni
+          {sq.coldSeason}
         </Chip>
       </Card>
 
       <div className="flex flex-wrap gap-space-sm">
-        {BOAT_TABS.map((t) => (
+        {boatTabs.map((t) => (
           <Button
             key={t.id}
             size={ButtonSize.Small}
@@ -209,7 +209,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
           <div className="canvas-viewport">
             <img
               src={SQUERO_CALAFATO_IMAGE_SRC}
-              alt="Il bragozzo Teresina al calafato nel piccolo squero di Bellaria"
+              alt={sq.blueprint.plateAlt}
               className="plate-img"
               {...PLATE_IMG_PROPS}
             />

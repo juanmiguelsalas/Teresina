@@ -33,22 +33,19 @@ export function EpilogueScreen(): JSX.Element {
       <div className="stack gap-space-md">
         <div className="row flex-wrap">
           <div>
-            <p className="kicker">Rotta Conclusa • 1948–1992</p>
-            <h1 className="heading-1">Epilogo: La Memoria della Teresina</h1>
-            <p className="muted mt-space-xs">
-              Quarant&apos;anni di mare, di reti e di cambiali. La storia della famiglia Scarpa e
-              del loro bragozzo giunge al porto finale.
-            </p>
+            <p className="kicker">{strings.epilogue.kicker}</p>
+            <h1 className="heading-1">{strings.epilogue.title}</h1>
+            <p className="muted mt-space-xs">{strings.epilogue.subtitle}</p>
           </div>
           <Chip tone={ChipTone.Teal} icon="emoji_events">
-            Campagna Completata
+            {strings.epilogue.completedBadge}
           </Chip>
         </div>
 
         <div className="canvas-viewport">
           <img
             src="/assets/illustrations/portocanale_bellaria_1952.webp"
-            alt="Il portocanale nella quiete serale"
+            alt={strings.epilogue.altImage}
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />
@@ -56,31 +53,28 @@ export function EpilogueScreen(): JSX.Element {
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="payments">Eredità Economica</SectionLabel>
+            <SectionLabel icon="payments">{strings.epilogue.legacyEconomic}</SectionLabel>
             <p className="num text-xl font-bold">
               {game.cash} {strings.common.coins}
             </p>
             <p className="muted text-xs">
               {notesCleared
-                ? 'Tutti i debiti sono stati onorati.'
-                : `Debiti residui: ${debtTotal} monete.`}
+                ? strings.epilogue.debtsHonored
+                : `${strings.epilogue.debtsRemaining}: ${debtTotal} ${strings.common.coins}`}
             </p>
           </Card>
 
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="sailing">L&apos;Imbarcazione</SectionLabel>
-            <p className="num text-xl font-bold">{game.boat.condition.hull ?? 100}% Scafo</p>
-            <p className="muted text-xs">
-              Il bragozzo ha superato le tempeste dell&apos;Adriatico e i decenni di trasformazione
-              della pesca.
-            </p>
+            <SectionLabel icon="sailing">{strings.epilogue.vesselTitle}</SectionLabel>
+            <p className="num text-xl font-bold">{game.boat.condition.hull ?? 100}%</p>
+            <p className="muted text-xs">{strings.epilogue.vesselDesc}</p>
           </Card>
 
           <Card tone={CardTone.Inset}>
-            <SectionLabel icon="favorite">Famiglia &amp; Comunità</SectionLabel>
+            <SectionLabel icon="favorite">{strings.epilogue.communityTitle}</SectionLabel>
             <p className="num text-xl font-bold">{game.family.morale}% Morale</p>
             <p className="muted text-xs">
-              Riconoscimento nella flotta: {game.reputation.fleet ?? 50} pt.
+              {strings.epilogue.fleetHonor}: {game.reputation.fleet ?? 50} pt.
             </p>
           </Card>
         </div>
@@ -91,7 +85,7 @@ export function EpilogueScreen(): JSX.Element {
           icon="home"
           onClick={handleReturnTitle}
         >
-          Ritorna al Titolo
+          {strings.epilogue.returnTitleBtn}
         </Button>
       </div>
     </div>

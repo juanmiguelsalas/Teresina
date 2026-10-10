@@ -157,7 +157,7 @@ export function DawnScreen(): JSX.Element {
             <div className="canvas-viewport">
               <img
                 src={BOAT_ELEVATION_IMAGE_SRC}
-                alt="Profilo di elevazione Bragozzo Teresina"
+                alt={strings.dawn.boatElevationAlt}
                 className="plate-img"
                 {...PLATE_IMG_PROPS}
               />

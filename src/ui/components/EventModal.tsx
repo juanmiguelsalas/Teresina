@@ -60,7 +60,11 @@ export function EventModal(): JSX.Element | null {
             {eventTitle}
           </h2>
           <Chip tone={ChipTone.Neutral} icon="calendar_today">
-            {event.kind}
+            {event.kind === 'story'
+              ? strings.eventModal.storyKind
+              : event.kind === 'calendar'
+                ? strings.eventModal.calendarKind
+                : strings.eventModal.conditionalKind}
           </Chip>
         </div>
 
@@ -112,7 +116,7 @@ export function EventModal(): JSX.Element | null {
                 resolveEventChoice(fallbackChoiceId)
               }}
             >
-              <span>{strings.common.back} (Pass)</span>
+              <span>{strings.eventModal.passChoice}</span>
             </Button>
           ) : null}
         </div>

@@ -57,7 +57,7 @@ export function LandScreen(): JSX.Element {
         <div className="canvas-viewport">
           <img
             src={HARBOR_IMAGE_SRC}
-            alt="Portocanale di Bellaria (1952)"
+            alt={strings.art.alts.harbor}
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />

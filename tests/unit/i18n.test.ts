@@ -3,6 +3,12 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import eventsE1 from '../../content/rules/events-e1.json' with { type: 'json' }
+import eventsE2 from '../../content/rules/events-e2.json' with { type: 'json' }
+import eventsE3 from '../../content/rules/events-e3.json' with { type: 'json' }
+import eventsE4 from '../../content/rules/events-e4.json' with { type: 'json' }
+import eventsEpilogue from '../../content/rules/events-epilogue.json' with { type: 'json' }
+import { getEventNarrative } from '../../src/i18n/eventTexts.js'
 import { getCatalog, Language, translate } from '../../src/i18n/index.js'
 import { en } from '../../src/i18n/translations/en.js'
 import { it as itCatalog } from '../../src/i18n/translations/it.js'
@@ -210,6 +216,10 @@ describe('shared chrome strings (audit #11)', () => {
     'art.alts.prepPaired',
     'art.alts.night',
     'art.alts.blessing',
+    'art.alts.harbor',
+    'art.alts.seaSailing',
+    'art.alts.seaStorm',
+    'art.alts.seaPaired',
   ]
 
   it.each(CHROME_PATHS)('%s exists in every language', (path) => {
@@ -226,5 +236,120 @@ describe('shared chrome strings (audit #11)', () => {
 
     expect(translate(Language.EN, 'nav.region')).not.toBe(it_)
     expect(translate(Language.ES, 'nav.region')).not.toBe(it_)
+  })
+})
+
+describe('extended screens localization', () => {
+  it('contains complete prologue, harbor, squero, sailEditor, navalLab, handover, epilogue in all catalogs', () => {
+    for (const catalog of [en, itCatalog, es]) {
+      // Validate prologue
+      expect(catalog.prologue.title.length).toBeGreaterThan(0)
+      expect(catalog.prologue.takeCommand.length).toBeGreaterThan(0)
+      expect(catalog.prologue.specs.keel.length).toBeGreaterThan(0)
+
+      // Validate harbor
+      expect(catalog.harbor.title.length).toBeGreaterThan(0)
+      expect(catalog.harbor.landmarks.market.name.length).toBeGreaterThan(0)
+      expect(catalog.harbor.landmarks.squero.name.length).toBeGreaterThan(0)
+      expect(catalog.harbor.landmarks.home.name.length).toBeGreaterThan(0)
+      expect(catalog.harbor.landmarks.tavern.name.length).toBeGreaterThan(0)
+
+      // Validate squero
+      expect(catalog.squero.boatTitle.length).toBeGreaterThan(0)
+      expect(catalog.squero.tabs.blueprint.length).toBeGreaterThan(0)
+      expect(catalog.squero.tabs.repairs.length).toBeGreaterThan(0)
+      expect(catalog.squero.tabs.log.length).toBeGreaterThan(0)
+
+      // Validate sail editor
+      expect(catalog.sailEditor.title.length).toBeGreaterThan(0)
+      expect(catalog.sailEditor.step1Title.length).toBeGreaterThan(0)
+      expect(catalog.sailEditor.applyBtn.length).toBeGreaterThan(0)
+
+      // Validate naval lab
+      expect(catalog.navalLab.simulatorTitle.length).toBeGreaterThan(0)
+      expect(catalog.navalLab.eras.e1.title.length).toBeGreaterThan(0)
+      expect(catalog.navalLab.eras.e4.title.length).toBeGreaterThan(0)
+
+      // Validate handover
+      expect(catalog.handover.kicker.length).toBeGreaterThan(0)
+      expect(catalog.handover.sailNewEra.length).toBeGreaterThan(0)
+
+      // Validate epilogue
+      expect(catalog.epilogue.title.length).toBeGreaterThan(0)
+      expect(catalog.epilogue.returnTitleBtn.length).toBeGreaterThan(0)
+
+      // Validate event modal
+      expect(catalog.eventModal.passChoice.length).toBeGreaterThan(0)
+      expect(catalog.eventModal.storyKind.length).toBeGreaterThan(0)
+    }
+  })
+})
+
+interface EventDef {
+  id: string
+  choices?: { id: string }[]
+}
+
+// Collect all events from a parsed rules file
+function parseEvents(fileData: Record<string, unknown>): EventDef[] {
+  const list: EventDef[] = []
+
+  if (Array.isArray(fileData.story)) {
+    list.push(...(fileData.story as EventDef[]))
+  }
+
+  if (Array.isArray(fileData.calendar)) {
+    list.push(...(fileData.calendar as EventDef[]))
+  }
+
+  const randomObj = fileData.random as { table?: EventDef[] } | undefined
+  if (Array.isArray(randomObj?.table)) {
+    list.push(...randomObj.table)
+  }
+
+  const condObj = fileData.conditional as { table?: EventDef[] } | undefined
+  if (Array.isArray(condObj?.table)) {
+    list.push(...condObj.table)
+  }
+
+  return list
+}
+
+describe('narrative events localization', () => {
+  const allEvents: EventDef[] = [
+    ...parseEvents(eventsE1),
+    ...parseEvents(eventsE2),
+    ...parseEvents(eventsE3),
+    ...parseEvents(eventsE4),
+    ...parseEvents(eventsEpilogue),
+  ]
+
+  it('contains all 60 historical events across all eras', () => {
+    expect(allEvents.length).toBe(60)
+  })
+
+  it('provides complete narrative and choices in IT, ES, and EN for every event', () => {
+    const langs = [Language.IT, Language.ES, Language.EN]
+
+    for (const event of allEvents) {
+      for (const lang of langs) {
+        const narrative = getEventNarrative(event.id, lang)
+
+        expect(narrative, `Missing narrative for ${event.id} in ${lang}`).not.toBeNull()
+        expect(narrative?.title.length).toBeGreaterThan(0)
+        expect(narrative?.text.length).toBeGreaterThan(0)
+
+        if (event.choices) {
+          for (const choice of event.choices) {
+            const choiceText = narrative?.choices[choice.id]
+            expect(
+              choiceText,
+              `Missing choice ${choice.id} for ${event.id} in ${lang}`,
+            ).toBeDefined()
+            expect(choiceText?.length).toBeGreaterThan(0)
+          }
+        }
+      }
+    }
   })
 })

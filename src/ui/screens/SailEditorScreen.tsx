@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 import {
   Button,
   ButtonSize,
@@ -66,6 +67,8 @@ export function SailEditorScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const updateSailDesign = useGameStore((s) => s.updateSailDesign)
   const currentSail = useGameStore((s) => s.game.sail)
+  const { strings } = useTranslation()
+  const se = strings.sailEditor
 
   const [baseId, setBaseId] = useState<string>(() => fromSailColor(currentSail.baseColor))
   const [stripeId, setStripeId] = useState<string>(() => fromSailColor(currentSail.patternColor))
@@ -99,8 +102,8 @@ export function SailEditorScreen(): JSX.Element {
       <Card className="stack">
         <div className="row items-center justify-between">
           <div>
-            <span className="kicker">Studio d&apos;Arte Marinaia • Chioggia 1952</span>
-            <h2 className="section-label">Bozzetto e Araldica Vele al Terzo</h2>
+            <span className="kicker">{se.kicker}</span>
+            <h2 className="section-label">{se.title}</h2>
           </div>
           <div className="flex gap-space-xs">
             <Button
@@ -112,7 +115,7 @@ export function SailEditorScreen(): JSX.Element {
                 setPreviewMode(PreviewMode.Detail)
               }}
             >
-              Vela
+              {se.viewSail}
             </Button>
             <Button
               size={ButtonSize.Small}
@@ -123,7 +126,7 @@ export function SailEditorScreen(): JSX.Element {
                 setPreviewMode(PreviewMode.Boat)
               }}
             >
-              Barca
+              {se.viewBoat}
             </Button>
           </div>
         </div>
@@ -135,7 +138,7 @@ export function SailEditorScreen(): JSX.Element {
               viewBox="0 0 400 480"
               fill="none"
               role="img"
-              aria-label="Sail preview"
+              aria-label={se.svgAriaLabel}
             >
               {/* Antenna superiore (Yard) */}
               <line
@@ -226,38 +229,38 @@ export function SailEditorScreen(): JSX.Element {
 
         {saved && (
           <Chip tone={ChipTone.Teal} icon="check_circle">
-            Armo vele dipinto e applicato alla Teresina con successo!
+            {se.savedToast}
           </Chip>
         )}
 
         {activeEmblemMeta && (
           <Card tone={CardTone.Inset} className="stack !gap-space-xs text-xs">
             <div className="row justify-between">
-              <span className="section-label">Famiglia: {activeEmblemMeta.name}</span>
-              <span className="kicker">Radice: {activeEmblemMeta.origin}</span>
+              <span className="section-label">
+                {se.familyLabel} {activeEmblemMeta.name}
+              </span>
+              <span className="kicker">
+                {se.rootLabel} {activeEmblemMeta.origin}
+              </span>
             </div>
-            <p className="muted">
-              I colori minerali (terre d&apos;Istria e ocra) proteggono le fibre di canapa dalle
-              intemperie marine e consentono il riconoscimento a grande distanza durante la paranza
-              costiera.
-            </p>
+            <p className="muted">{se.mineralNote}</p>
           </Card>
         )}
       </Card>
 
       <div className="stack">
         <Card className="stack !gap-space-sm">
-          <h3 className="section-label">1. Tinta Base del Telo (Olona)</h3>
+          <h3 className="section-label">{se.step1Title}</h3>
           <Swatches value={baseId} onPick={setBaseId} />
         </Card>
 
         <Card className="stack !gap-space-sm">
-          <h3 className="section-label">2. Colore Fascia Araldica</h3>
+          <h3 className="section-label">{se.step2Title}</h3>
           <Swatches value={stripeId} onPick={setStripeId} />
         </Card>
 
         <Card className="stack !gap-space-sm">
-          <h3 className="section-label">3. Emblema e Segno di Famiglia</h3>
+          <h3 className="section-label">{se.step3Title}</h3>
           <div className="grid grid-cols-1 gap-space-xs max-h-56 overflow-y-auto pr-space-xs">
             {HERALDIC_EMBLEMS.map((s) => (
               <Button
@@ -285,7 +288,7 @@ export function SailEditorScreen(): JSX.Element {
           icon="brush"
           onClick={handleApply}
         >
-          Dipingi vele & applica alla Teresina
+          {se.applyBtn}
         </Button>
       </div>
     </div>

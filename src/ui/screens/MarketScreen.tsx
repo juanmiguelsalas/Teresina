@@ -22,6 +22,8 @@ import {
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 
+const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
+
 interface MarketBuyerSpec {
   name: string
   demand: string
@@ -30,38 +32,36 @@ interface MarketBuyerSpec {
   icon: string
 }
 
-const MARKET_BUYERS: readonly MarketBuyerSpec[] = [
-  {
-    name: 'Consorzio Conserve Chioggia',
-    demand: 'Sarde, alici e pesce azzurro',
-    quota: 'Grande capacità (Capitale cooperativa)',
-    multiplier: 'x1.00 base',
-    icon: 'factory',
-  },
-  {
-    name: 'Ristorazione Riviera Bellaria',
-    demand: 'Spigole, triglie e crostacei',
-    quota: 'Selezionata (Richiede massima freschezza)',
-    multiplier: 'x1.35 premio',
-    icon: 'restaurant',
-  },
-  {
-    name: 'Molo & Famiglie del Borgo',
-    demand: 'Ceste miste e pescato minuto',
-    quota: 'Vendita diretta al minuto',
-    multiplier: 'x0.90 contanti',
-    icon: 'groups',
-  },
-]
-
-const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
-
 export function MarketScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const sellCatch = useGameStore((s) => s.sellCatch)
   const proceedToNight = useGameStore((s) => s.proceedToNight)
   const saleResult = useGameStore((s) => s.saleResult)
   const { lang, strings } = useTranslation()
+
+  const marketBuyers: readonly MarketBuyerSpec[] = [
+    {
+      name: strings.market.buyerSpecs.chioggia.name,
+      demand: strings.market.buyerSpecs.chioggia.demand,
+      quota: strings.market.buyerSpecs.chioggia.quota,
+      multiplier: strings.market.buyerSpecs.chioggia.multiplier,
+      icon: 'factory',
+    },
+    {
+      name: strings.market.buyerSpecs.bellaria.name,
+      demand: strings.market.buyerSpecs.bellaria.demand,
+      quota: strings.market.buyerSpecs.bellaria.quota,
+      multiplier: strings.market.buyerSpecs.bellaria.multiplier,
+      icon: 'restaurant',
+    },
+    {
+      name: strings.market.buyerSpecs.molo.name,
+      demand: strings.market.buyerSpecs.molo.demand,
+      quota: strings.market.buyerSpecs.molo.quota,
+      multiplier: strings.market.buyerSpecs.molo.multiplier,
+      icon: 'groups',
+    },
+  ]
 
   const cratesToSell = game.catchStore.filter((c) => !c.sold)
 
@@ -71,14 +71,14 @@ export function MarketScreen(): JSX.Element {
         <div className="canvas-viewport">
           <img
             src={MARKET_IMAGE_SRC}
-            alt="Mercato del pesce e reti (1952)"
+            alt={strings.market.title}
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />
         </div>
 
         <RegisterCard
-          regTitle="Pescheria Comunale & Asta del Pescato"
+          regTitle={strings.market.title}
           regCode="REG. ASTA // N. 204"
           icon="storefront"
         >
@@ -97,11 +97,11 @@ export function MarketScreen(): JSX.Element {
               {/* Pescheria Quotation Board */}
               <div className="card-inset mb-space-md">
                 <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                  <span>Canali di Vendita & Richiesta Odierna</span>
-                  <Stamp tone={StampTone.Primary}>Listino Ufficiale</Stamp>
+                  <span>{strings.market.quotationBoard}</span>
+                  <Stamp tone={StampTone.Primary}>{strings.market.officialListStamp}</Stamp>
                 </div>
                 <div className="grid grid-cols-1 gap-space-sm md:grid-cols-3">
-                  {MARKET_BUYERS.map((buyer) => (
+                  {marketBuyers.map((buyer) => (
                     <div
                       key={buyer.name}
                       className="rounded border border-outline-variant/60 bg-surface-container-lowest p-space-sm"

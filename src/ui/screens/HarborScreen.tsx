@@ -50,24 +50,24 @@ export function HarborScreen(): JSX.Element {
   const landmarks: Landmark[] = [
     {
       id: 'market',
-      name: 'Pescheria Comunale & Asta del Pescato',
-      subtitle: 'Banchina Nord del Canale Uso',
+      name: strings.harbor.landmarks.market.name,
+      subtitle: strings.harbor.landmarks.market.subtitle,
       icon: 'storefront',
-      desc: 'Le cassette di sarde, canocchie e triglie vengono battute all’asta delle 6:00 del mattino. Prezzi stabili grazie alla cooperativa dei pescatori.',
-      actionLabel: 'Consulta Listino Prezzi',
+      desc: strings.harbor.landmarks.market.desc,
+      actionLabel: strings.harbor.landmarks.market.action,
       x: 19,
       y: 70,
       action: () => {
-        setActionFeedback('Listino prezzi aggiornato: Sarde 120 L./kg, Canocchie 320 L./kg.')
+        setActionFeedback(strings.harbor.priceFeedback)
       },
     },
     {
       id: 'squero-link',
-      name: 'Bottega di Mastro Gigi & Squero',
-      subtitle: 'Cantiere dei maestri d’ascia',
+      name: strings.harbor.landmarks.squero.name,
+      subtitle: strings.harbor.landmarks.squero.subtitle,
       icon: 'carpenter',
-      desc: 'Mastro Gigi e i suoi garzoni riparano le costole e stendono pece d’Istria calda sulle imbarcazioni in secca.',
-      actionLabel: 'Vai allo Squero',
+      desc: strings.harbor.landmarks.squero.desc,
+      actionLabel: strings.harbor.landmarks.squero.action,
       x: 67,
       y: 58,
       action: () => {
@@ -76,37 +76,33 @@ export function HarborScreen(): JSX.Element {
     },
     {
       id: 'home',
-      name: 'Casa Famiglia Scarpa (Biroccio)',
-      subtitle: 'Borgo Marina',
+      name: strings.harbor.landmarks.home.name,
+      subtitle: strings.harbor.landmarks.home.subtitle,
       icon: 'cottage',
-      desc: 'Teresina e i figli preparano il desinare e stendono le reti di canapa sul muretto dell’orto per asciugarle.',
-      actionLabel: 'Riposo in Famiglia (+1 Borgo)',
+      desc: strings.harbor.landmarks.home.desc,
+      actionLabel: strings.harbor.landmarks.home.action,
       x: 83,
       y: 53,
       action: () => {
         if (landActionsLeft <= 0) {
-          setActionFeedback('Nessuna azione terrestre rimasta per oggi.')
+          setActionFeedback(strings.harbor.noLandActions)
           return
         }
         visitFamily()
-        setActionFeedback(
-          'Hai trascorso il pomeriggio con la famiglia. Reputazione Borgo aumentata.',
-        )
+        setActionFeedback(strings.harbor.familyFeedback)
       },
     },
     {
       id: 'tavern',
-      name: 'Osteria del Marinaio',
-      subtitle: 'Ritrovo dei capitani e maestri di rete',
+      name: strings.harbor.landmarks.tavern.name,
+      subtitle: strings.harbor.landmarks.tavern.subtitle,
       icon: 'local_bar',
-      desc: 'Davanti a un bicchiere di Sangiovese si scambiano informazioni sulle secche di Cervia e sui banchi di sgombri in arrivo col garbino.',
-      actionLabel: 'Ascolta Notizie di Mare',
+      desc: strings.harbor.landmarks.tavern.desc,
+      actionLabel: strings.harbor.landmarks.tavern.action,
       x: 11,
       y: 54,
       action: () => {
-        setActionFeedback(
-          'I vecchi pescatori prevedono venti di Scirocco favorevoli per i prossimi due giorni.',
-        )
+        setActionFeedback(strings.harbor.tavernFeedback)
       },
     },
   ]
@@ -120,9 +116,9 @@ export function HarborScreen(): JSX.Element {
         <div className="row flex-wrap">
           <div>
             <p className="kicker">
-              Vita di terra • {strings.nav.eras[game.era] ?? game.era.toUpperCase()}
+              {strings.harbor.lifeKicker} • {strings.nav.eras[game.era] ?? game.era.toUpperCase()}
             </p>
-            <h1 className="heading-1">Il Portocanale &amp; il Borgo di Bellaria</h1>
+            <h1 className="heading-1">{strings.harbor.title}</h1>
           </div>
           <Button icon="arrow_forward" onClick={() => setActiveTab(AppTab.Game)}>
             {strings.nav.seaTable}
@@ -132,7 +128,7 @@ export function HarborScreen(): JSX.Element {
         <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto">
           <img
             src="/assets/illustrations/portocanale_bellaria_1952.webp"
-            alt="Portocanale di Bellaria 1952"
+            alt={strings.harbor.plateAlt}
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />
@@ -150,7 +146,7 @@ export function HarborScreen(): JSX.Element {
               {index + 1}
             </button>
           ))}
-          <figcaption className="plate-caption">Acquaforte &amp; bulino del 1952</figcaption>
+          <figcaption className="plate-caption">{strings.harbor.plateCaption}</figcaption>
         </figure>
 
         <div className="grid-cards-2">
@@ -235,14 +231,14 @@ export function HarborScreen(): JSX.Element {
         </Card>
 
         <Card tone={CardTone.Inset}>
-          <p className="section-label mb-space-sm">Condizioni Canale Uso</p>
+          <p className="section-label mb-space-sm">{strings.harbor.canalConditions}</p>
           <div className="row-divided text-sm">
-            <span className="text-on-surface-variant">Marea</span>
-            <strong className="num">Alta Marea (+0.65 m)</strong>
+            <span className="text-on-surface-variant">{strings.harbor.tideLabel}</span>
+            <strong className="num">{strings.harbor.tideValue}</strong>
           </div>
           <div className="row-divided text-sm">
-            <span className="text-on-surface-variant">Accesso alla Barra</span>
-            <strong className="text-tertiary">Aperto e Navigabile</strong>
+            <span className="text-on-surface-variant">{strings.harbor.barAccessLabel}</span>
+            <strong className="text-tertiary">{strings.harbor.barAccessValue}</strong>
           </div>
         </Card>
       </aside>

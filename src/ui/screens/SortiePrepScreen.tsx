@@ -26,34 +26,6 @@ import {
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 
-interface CrewMemberSpec {
-  id: CharacterId
-  name: string
-  role: string
-  trait: string
-}
-
-const CREW_ROSTER: readonly CrewMemberSpec[] = [
-  {
-    id: 'bepi',
-    name: 'Bepi Scarpa',
-    role: 'Padrone & Timoniere',
-    trait: 'Esperienza rotte e banchi',
-  },
-  {
-    id: 'nina',
-    name: 'Nina Scarpa',
-    role: 'Velante & Cernita',
-    trait: 'Selezione rapida del novellame',
-  },
-  {
-    id: 'tonino',
-    name: 'Tonino (Assunta)',
-    role: 'Capo Coccia Esterno',
-    trait: 'Traino reti in coppia',
-  },
-]
-
 const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
 const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
 
@@ -234,33 +206,38 @@ export function SortiePrepScreen(): JSX.Element {
         </div>
 
         <RegisterCard
-          regTitle="Ruolo d'Equipaggio e Cambusa"
-          regCode="ARMO // N. 1952"
+          regTitle={strings.prep.crewRegisterTitle}
+          regCode={strings.prep.crewRegisterCode}
           icon="inventory_2"
         >
           <div className="stack">
             {/* Crew Roster */}
             <div className="card-inset">
               <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                <span>Equipaggio di Bordo</span>
-                <Stamp tone={StampTone.Ochre}>Imbarco</Stamp>
+                <span>{strings.prep.crewRegisterTitle}</span>
+                <Stamp tone={StampTone.Ochre}>OK</Stamp>
               </div>
               <div className="stack gap-space-xs">
-                {CREW_ROSTER.filter((m) => (m.id === 'tonino' ? paired : true)).map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex flex-col gap-0.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs"
-                  >
-                    <div className="row">
-                      <span className="flex items-center gap-space-xs font-bold text-on-surface">
-                        <Icon name="person" className="text-[14px] text-primary" />
-                        <span>{member.name}</span>
-                      </span>
-                      <span className="font-mono text-outline">{member.role}</span>
-                    </div>
-                    <span className="text-on-surface-variant opacity-80">{member.trait}</span>
-                  </div>
-                ))}
+                {(['bepi', 'nina', 'tonino'] as const)
+                  .filter((id) => (id === 'tonino' ? paired : true))
+                  .map((id) => {
+                    const member = strings.prep.crewRoster[id]
+                    return (
+                      <div
+                        key={id}
+                        className="flex flex-col gap-0.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs"
+                      >
+                        <div className="row">
+                          <span className="flex items-center gap-space-xs font-bold text-on-surface">
+                            <Icon name="person" className="text-[14px] text-primary" />
+                            <span>{member.name}</span>
+                          </span>
+                          <span className="font-mono text-outline">{member.role}</span>
+                        </div>
+                        <span className="text-on-surface-variant opacity-80">{member.trait}</span>
+                      </div>
+                    )
+                  })}
               </div>
             </div>
 
