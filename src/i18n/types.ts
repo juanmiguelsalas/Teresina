@@ -10,6 +10,8 @@ export enum Language {
   ES = 'es',
 }
 
+export type Catalog = TranslationDictionary
+
 export interface TranslationDictionary {
   common: {
     coins: string

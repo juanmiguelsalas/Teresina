@@ -51,7 +51,7 @@ export function LogbookToday({ game, strings }: LogbookTodayProps): JSX.Element 
           </span>
         </div>
         <div className="stat">
-          <span className="stat-label">{common.treasury}</span>
+          <span className="stat-label">{strings.nav.treasury}</span>
           <span className="stat-value num text-primary">
             {game.cash} {common.coins}
           </span>

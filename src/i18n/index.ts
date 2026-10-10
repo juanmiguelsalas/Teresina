@@ -8,11 +8,11 @@ import { useEffect } from 'react'
 import { en } from './translations/en.js'
 import { it } from './translations/it.js'
 import { es } from './translations/es.js'
-import { Language, type TranslationDictionary } from './types.js'
+import { Language, type Catalog, type TranslationDictionary } from './types.js'
 import { useGameStore } from '../app/store.js'
 import type { EmittedEvent } from '../core/types.js'
 
-export { Language, type TranslationDictionary }
+export { Language, type Catalog, type TranslationDictionary }
 
 const CATALOGS: Record<Language, TranslationDictionary> = {
   [Language.EN]: en,

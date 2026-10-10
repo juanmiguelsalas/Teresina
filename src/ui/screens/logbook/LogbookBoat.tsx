@@ -26,7 +26,8 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
   const condition = game.boat.condition
   const scars = game.scars ?? []
   const heirloomKey = game.heirloom ?? 'penelo'
-  const heirloomData = t.heirlooms[heirloomKey] ?? t.heirlooms.penelo
+  const heirloomData =
+    t.heirlooms[heirloomKey] ?? t.heirlooms.penelo ?? { name: 'Penelo', desc: '' }
 
   return (
     <Card tone={CardTone.Raised} className="stack">
