@@ -661,10 +661,10 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
   sortie.sacks = 0
 
   // Arriving before the end of B7 opens the market; after that, the pescheria
-  // is closed and the catch waits for morning.
+  // is closed and the catch waits for morning. Sortie arrival always leads to market (§12.1).
   const beforeMarket = sortie.block < BLOCKS_PER_DAY
   emitted.push({ type: 'ARRIVED', crates, beforeMarket })
-  state.phase = beforeMarket ? 'market' : 'land'
+  state.phase = 'market'
   emitted.push({ type: 'PHASE_CHANGED', phase: state.phase })
 }
 

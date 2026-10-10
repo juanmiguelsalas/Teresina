@@ -25,8 +25,8 @@ describe('GameStore Flow and Engine Parity', () => {
     expect(afterCash).toBe(initialCash - 2)
   })
 
-  it('sets phase to land when arriving after B7 (sunset)', () => {
-    useGameStore.getState().initGame('test-night-market', 'e1')
+  it('transitions to market phase and allows selling when returning at sunset (block 8)', () => {
+    useGameStore.getState().initGame('test-sunset-market', 'e1')
     useGameStore.getState().decideDay(DayChoice.Sea)
     useGameStore.getState().prepSortie({
       zone: 'sotto_costa',
@@ -39,13 +39,52 @@ describe('GameStore Flow and Engine Parity', () => {
     const sortie = useGameStore.getState().game.sortie
     expect(sortie).toBeDefined()
     if (sortie) {
-      // Fast-forward sortie past B7 (block 8)
       sortie.block = 8
+      sortie.hold.push({
+        cardId: 'sardine_test',
+        species: 'sardine',
+        size: 'M',
+        value: 10,
+      })
+    }
+
+    useGameStore.getState().stepSea({ type: 'RETURN' })
+    const arrivedState = useGameStore.getState()
+    expect(arrivedState.game.phase).toBe('market')
+    expect(arrivedState.game.catchStore.length).toBeGreaterThan(0)
+
+    useGameStore.getState().sellCatch()
+    const soldState = useGameStore.getState()
+    expect(soldState.saleResult).not.toBeNull()
+    expect(soldState.game.phase).toBe('market')
+  })
+
+  it('transitions to market phase when returning past B7 at night (block 9)', () => {
+    useGameStore.getState().initGame('test-night-return', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    const sortie = useGameStore.getState().game.sortie
+    expect(sortie).toBeDefined()
+    if (sortie) {
+      sortie.block = 9
+      sortie.hold.push({
+        cardId: 'sardine_late',
+        species: 'sardine',
+        size: 'M',
+        value: 10,
+      })
     }
 
     useGameStore.getState().stepSea({ type: 'RETURN' })
     const state = useGameStore.getState()
-    expect(state.game.phase).toBe('land')
+    expect(state.game.phase).toBe('market')
   })
 
   it('handles invalid prepSortie (paired in sotto_costa) gracefully without throwing', () => {
