@@ -44,7 +44,7 @@ enum ViewTab {
 
 function Swatches({ value, onPick }: { value: string; onPick: (id: string) => void }): JSX.Element {
   return (
-    <div className="grid grid-cols-6 gap-space-xs">
+    <div className="grid grid-cols-5 gap-space-xs">
       {HERALDIC_PALETTE.map((c) => {
         const isPicked = value === c.id
 
@@ -87,6 +87,9 @@ function isDesignEqual(a: SailDesign, b: SailDesign): boolean {
   if (a.symbolColor !== b.symbolColor) {
     return false
   }
+  if ((a.symbol === 'initials' || b.symbol === 'initials') && a.monogram !== b.monogram) {
+    return false
+  }
 
   return true
 }
@@ -100,6 +103,7 @@ export function SailEditorScreen(): JSX.Element {
   const recognition = useGameStore((s) => s.game.recognition)
   const { strings } = useTranslation()
   const se = strings.sailEditor
+  const common = strings.common
 
   const [baseId, setBaseId] = useState<string>(() => fromSailColor(currentSail.baseColor))
   const [patternId, setPatternId] = useState<SailPattern>(() => currentSail.pattern ?? 'bands_2')
@@ -111,7 +115,7 @@ export function SailEditorScreen(): JSX.Element {
   const [symbolPos, setSymbolPos] = useState<'upper' | 'center' | 'lower'>(
     () => currentSail.symbolPosition ?? 'center',
   )
-  const [monogram, setMonogram] = useState<string>('TS')
+  const [monogram, setMonogram] = useState<string>(() => currentSail.monogram ?? 'TS')
   const [viewTab, setViewTab] = useState<ViewTab>(ViewTab.Mainsail)
   const [saved, setSaved] = useState<boolean>(false)
 
@@ -124,6 +128,7 @@ export function SailEditorScreen(): JSX.Element {
     symbol: toSailSymbol(emblem),
     symbolColor: toSailColor(symbolColorId),
     symbolPosition: symbolPos,
+    monogram: emblem === HeraldicEmblem.Initials ? monogram : undefined,
   }
 
   const isUnchanged = isDesignEqual(previewSail, currentSail)
@@ -310,7 +315,7 @@ export function SailEditorScreen(): JSX.Element {
               )
             })}
           </div>
-          <span className="kicker pt-space-xs">Pigmento della Geometria</span>
+          <span className="kicker pt-space-xs">{se.patternColorKicker}</span>
           <Swatches value={stripeId} onPick={setStripeId} />
         </Card>
 
@@ -338,7 +343,7 @@ export function SailEditorScreen(): JSX.Element {
               )
             })}
           </div>
-          <span className="kicker pt-space-xs">Tinta del Simbolo</span>
+          <span className="kicker pt-space-xs">{se.symbolColorKicker}</span>
           <Swatches value={symbolColorId} onPick={setSymbolColorId} />
         </Card>
 
@@ -401,21 +406,35 @@ export function SailEditorScreen(): JSX.Element {
             {repaintCost === 0 ? (
               <span className="text-teal font-semibold">{se.freePainting}</span>
             ) : (
-              <span className="font-bold text-sm text-primary">{repaintCost} monete</span>
+              <span className="font-bold text-sm text-primary">
+                {repaintCost} {common.coins}
+              </span>
             )}
           </div>
           {!canAfford && <span className="text-error font-medium">{se.notEnoughCoins}</span>}
         </Card>
 
-        <Button
-          size={ButtonSize.Large}
-          width={ButtonWidth.Block}
-          icon="brush"
-          disabled={!canAfford}
-          onClick={handleApply}
-        >
-          {se.applyBtn}
-        </Button>
+        <div className="grid grid-cols-2 gap-space-xs">
+          <Button
+            size={ButtonSize.Large}
+            variant={ButtonVariant.Secondary}
+            width={ButtonWidth.Block}
+            onClick={() => {
+              setActiveTab(AppTab.Squero)
+            }}
+          >
+            {common.back}
+          </Button>
+          <Button
+            size={ButtonSize.Large}
+            width={ButtonWidth.Block}
+            icon="brush"
+            disabled={!canAfford}
+            onClick={handleApply}
+          >
+            {se.applyBtn}
+          </Button>
+        </div>
       </div>
     </div>
   )

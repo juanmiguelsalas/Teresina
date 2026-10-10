@@ -551,7 +551,9 @@ export interface TranslationDictionary {
     mineralNote: string
     step1Title: string
     step2Title: string
+    patternColorKicker: string
     step3Title: string
+    symbolColorKicker: string
     step4Title: string
     presetsTitle: string
     positionTitle: string

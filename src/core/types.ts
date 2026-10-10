@@ -179,6 +179,7 @@ export interface SailDesign {
   symbol: SailSymbol
   symbolColor: SailColorName
   symbolPosition: 'center' | 'upper' | 'lower'
+  monogram?: string
   /** Optional foresail variant (§5.9.1: both sails share a design). */
   foresailVariant?: Partial<Omit<SailDesign, 'foresailVariant'>>
 }

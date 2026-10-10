@@ -40,10 +40,19 @@ const MAIN_REEF_2 = [405, 440, 475, 510, 545, 580, 615] as const
 const FORE_REEF_1 = [875, 910, 945, 980, 1015, 1050] as const
 const FORE_REEF_2 = [885, 920, 955, 990, 1025, 1060] as const
 
+/* Geometric sail canvas perimeters */
+const MAIN_SAIL_PATH = 'M 345 242 L 642 112 L 610 505 L 375 525 Z'
+const FORE_SAIL_PATH = 'M 845 240 L 1095 152 L 1065 520 L 865 538 Z'
+
 export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.Element {
   const baseFill = sailColorFillClass(sail.baseColor)
   const stripeFill = sailColorFillClass(sail.patternColor)
   const emblem = fromSailSymbol(sail.symbol)
+
+  const mainEmblemY =
+    sail.symbolPosition === 'upper' ? 220 : sail.symbolPosition === 'lower' ? 360 : 290
+  const foreEmblemY =
+    sail.symbolPosition === 'upper' ? 245 : sail.symbolPosition === 'lower' ? 395 : 320
 
   return (
     <svg
@@ -72,6 +81,13 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
             strokeOpacity="0.12"
           />
         </pattern>
+
+        <clipPath id="boat-main-sail-clip">
+          <path d={MAIN_SAIL_PATH} />
+        </clipPath>
+        <clipPath id="boat-fore-sail-clip">
+          <path d={FORE_SAIL_PATH} />
+        </clipPath>
       </defs>
 
       <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#blueprint-grid)" opacity="0.6" />
@@ -476,8 +492,64 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           })}
         </g>
 
-        {/* Heraldic horizontal band (Fascia araldica) */}
-        <path d="M 358 340 L 632 230 L 623 380 L 370 445 Z" className={stripeFill} opacity="0.95" />
+        {/* Clipped Geometric Patterns on Mainsail */}
+        <g clipPath="url(#boat-main-sail-clip)">
+          {sail.pattern === 'bands_2' && (
+            <path
+              d="M 358 340 L 632 230 L 623 380 L 370 445 Z"
+              className={stripeFill}
+              opacity="0.95"
+            />
+          )}
+
+          {sail.pattern === 'bands_3' && (
+            <>
+              <path
+                d="M 350 280 L 636 150 L 630 210 L 354 340 Z"
+                className={stripeFill}
+                opacity="0.95"
+              />
+              <path
+                d="M 365 420 L 620 310 L 615 390 L 370 480 Z"
+                className={stripeFill}
+                opacity="0.95"
+              />
+            </>
+          )}
+
+          {sail.pattern === 'diagonal' && (
+            <polygon points="345,242 642,112 375,525" className={stripeFill} opacity="0.95" />
+          )}
+
+          {sail.pattern === 'vertical_split' && (
+            <rect x="493" y="100" width="160" height="430" className={stripeFill} opacity="0.95" />
+          )}
+
+          {sail.pattern === 'quarters' && (
+            <>
+              <polygon
+                points="345,242 493,177 493,373 360,383"
+                className={stripeFill}
+                opacity="0.95"
+              />
+              <polygon
+                points="493,373 626,308 610,505 493,515"
+                className={stripeFill}
+                opacity="0.95"
+              />
+            </>
+          )}
+
+          {sail.pattern === 'border' && (
+            <path
+              d={MAIN_SAIL_PATH}
+              className={`${stripeFill} stroke-current`}
+              strokeWidth="32"
+              fill="none"
+              opacity="0.95"
+            />
+          )}
+        </g>
 
         {/* Reef bands & dangling reef points (Mani di terzaroli) */}
         <g data-testid="reef-points">
@@ -550,8 +622,15 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           opacity="0.25"
         />
 
-        {/* Heraldic emblem on mainsail center */}
-        <HeraldicEmblemArt emblem={emblem} x={485} y={290} scale={0.85} />
+        {/* Heraldic emblem on mainsail */}
+        <HeraldicEmblemArt
+          emblem={emblem}
+          x={485}
+          y={mainEmblemY}
+          scale={0.85}
+          monogram={sail.monogram}
+          color={sail.symbolColor}
+        />
       </g>
 
       {/* --- Vela di Trinchetto (Foresail) --- */}
@@ -573,12 +652,64 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           })}
         </g>
 
-        {/* Heraldic horizontal band on foresail */}
-        <path
-          d="M 852 342 L 1088 250 L 1080 390 L 860 452 Z"
-          className={stripeFill}
-          opacity="0.95"
-        />
+        {/* Clipped Geometric Patterns on Foresail */}
+        <g clipPath="url(#boat-fore-sail-clip)">
+          {sail.pattern === 'bands_2' && (
+            <path
+              d="M 852 342 L 1088 250 L 1080 390 L 860 452 Z"
+              className={stripeFill}
+              opacity="0.95"
+            />
+          )}
+
+          {sail.pattern === 'bands_3' && (
+            <>
+              <path
+                d="M 848 290 L 1092 185 L 1086 240 L 852 342 Z"
+                className={stripeFill}
+                opacity="0.95"
+              />
+              <path
+                d="M 858 410 L 1076 320 L 1070 390 L 862 480 Z"
+                className={stripeFill}
+                opacity="0.95"
+              />
+            </>
+          )}
+
+          {sail.pattern === 'diagonal' && (
+            <polygon points="845,240 1095,152 865,538" className={stripeFill} opacity="0.95" />
+          )}
+
+          {sail.pattern === 'vertical_split' && (
+            <rect x="970" y="140" width="140" height="420" className={stripeFill} opacity="0.95" />
+          )}
+
+          {sail.pattern === 'quarters' && (
+            <>
+              <polygon
+                points="845,240 970,196 970,385 855,392"
+                className={stripeFill}
+                opacity="0.95"
+              />
+              <polygon
+                points="970,385 1080,336 1065,520 970,529"
+                className={stripeFill}
+                opacity="0.95"
+              />
+            </>
+          )}
+
+          {sail.pattern === 'border' && (
+            <path
+              d={FORE_SAIL_PATH}
+              className={`${stripeFill} stroke-current`}
+              strokeWidth="26"
+              fill="none"
+              opacity="0.95"
+            />
+          )}
+        </g>
 
         {/* Reef points on foresail */}
         <g>
@@ -651,8 +782,15 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           opacity="0.25"
         />
 
-        {/* Heraldic emblem on foresail center */}
-        <HeraldicEmblemArt emblem={emblem} x={965} y={320} scale={0.7} />
+        {/* Heraldic emblem on foresail */}
+        <HeraldicEmblemArt
+          emblem={emblem}
+          x={965}
+          y={foreEmblemY}
+          scale={0.7}
+          monogram={sail.monogram}
+          color={sail.symbolColor}
+        />
       </g>
 
       {/* --- Coperta & Attrezzatura di Bordo (Deck, Hatches, Winch & Nets) --- */}

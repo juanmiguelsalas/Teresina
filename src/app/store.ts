@@ -929,6 +929,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         date: `${game.date.season} ${game.date.year}`,
         place: 'Bottega Vele Chioggia',
         text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol} (${design.pattern}).${cost > 0 ? ` Costo: ${cost} monete.` : ''}`,
+        costCoins: cost > 0 ? cost : undefined,
       }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)

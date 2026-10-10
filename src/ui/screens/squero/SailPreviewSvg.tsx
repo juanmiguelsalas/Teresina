@@ -148,7 +148,14 @@ export function SailPreviewSvg({
       />
 
       {/* Heraldic Family Charge / Emblem */}
-      <HeraldicEmblemArt emblem={emblem} x={emblemX} y={emblemY} scale={0.95} monogram={monogram} />
+      <HeraldicEmblemArt
+        emblem={emblem}
+        x={emblemX}
+        y={emblemY}
+        scale={0.95}
+        monogram={monogram}
+        color={sail.symbolColor}
+      />
     </svg>
   )
 }

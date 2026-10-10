@@ -14,10 +14,13 @@ import {
   HERALDIC_PATTERNS,
   HISTORICAL_PRESETS,
   HeraldicEmblem,
+  sailColorFillClass,
+  sailColorStrokeClass,
   toSailColor,
   toSailSymbol,
 } from '../../src/ui/screens/squero/heraldic.js'
 import { SailPreviewSvg } from '../../src/ui/screens/squero/SailPreviewSvg.js'
+import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
 import type { SailDesign } from '../../src/core/types.js'
 
 describe('Sail Heraldry Domain & Converters', () => {
@@ -159,5 +162,57 @@ describe('Store updateSailDesign integration with yard fees', () => {
     expect(latestLog?.text).toContain('anchor')
     expect(latestLog?.text).toContain('diagonal')
     expect(latestLog?.text).toContain('Costo: 8 monete.')
+    expect(latestLog?.costCoins).toBe(8)
+  })
+})
+
+describe('Sail Visual Hierarchy & Pigment Token Rigor', () => {
+  it('maps adriatic blue to cool marine tertiary token rather than primary red', () => {
+    expect(sailColorFillClass('adriatic_blue')).toBe('fill-tertiary')
+    expect(sailColorStrokeClass('adriatic_blue')).toBe('stroke-tertiary')
+    expect(sailColorStrokeClass('brick_red')).toBe('stroke-primary-container')
+    expect(sailColorStrokeClass('pitch_black')).toBe('stroke-on-surface')
+  })
+
+  it('renders emblem charge with dynamic symbolColor in SailPreviewSvg', () => {
+    const blueStarSail: SailDesign = {
+      baseColor: 'ochre',
+      pattern: 'none',
+      patternColor: 'salt_white',
+      symbol: 'star',
+      symbolColor: 'adriatic_blue',
+      symbolPosition: 'center',
+    }
+
+    const html = renderToString(
+      React.createElement(SailPreviewSvg, {
+        sail: blueStarSail,
+      }),
+    )
+
+    expect(html).toContain('data-testid="star-emblem"')
+    expect(html).toContain('fill-tertiary')
+  })
+
+  it('reflects sail pattern and symbol position dynamically in TeresinaBoatSvg', () => {
+    const plainSail: SailDesign = {
+      baseColor: 'ochre',
+      pattern: 'none',
+      patternColor: 'salt_white',
+      symbol: 'moon',
+      symbolColor: 'pitch_black',
+      symbolPosition: 'upper',
+    }
+
+    const html = renderToString(
+      React.createElement(TeresinaBoatSvg, {
+        sail: plainSail,
+      }),
+    )
+
+    expect(html).toContain('data-testid="moon-emblem"')
+    expect(html).toContain('fill-on-surface')
+    // When pattern is 'none', no decorative stripe band should be drawn
+    expect(html).not.toContain('M 358 340 L 632 230 L 623 380 L 370 445 Z')
   })
 })

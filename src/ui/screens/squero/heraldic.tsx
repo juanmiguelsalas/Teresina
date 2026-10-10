@@ -65,17 +65,9 @@ export const HERALDIC_PALETTE: readonly HeraldicColorOption[] = [
     id: 'blue',
     name: 'Blu Adriatico',
     desc: 'Indaco e azzurrite minerale',
-    swatch: 'bg-primary',
-    fill: 'fill-primary',
+    swatch: 'bg-tertiary',
+    fill: 'fill-tertiary',
     sailColor: 'adriatic_blue',
-  },
-  {
-    id: 'wood',
-    name: 'Bruno Corteccia',
-    desc: 'Scorza di pino marino',
-    swatch: 'bg-on-surface-variant',
-    fill: 'fill-on-surface-variant',
-    sailColor: 'ochre',
   },
 ]
 
@@ -227,10 +219,27 @@ export function sailColorFillClass(color: SailColorName): string {
     return 'fill-surface-container-lowest'
   }
   if (color === 'adriatic_blue') {
-    return 'fill-primary'
+    return 'fill-tertiary'
   }
 
   return 'fill-ochre'
+}
+
+export function sailColorStrokeClass(color: SailColorName): string {
+  if (color === 'brick_red') {
+    return 'stroke-primary-container'
+  }
+  if (color === 'pitch_black') {
+    return 'stroke-on-surface'
+  }
+  if (color === 'salt_white') {
+    return 'stroke-surface-container-lowest'
+  }
+  if (color === 'adriatic_blue') {
+    return 'stroke-tertiary'
+  }
+
+  return 'stroke-ochre'
 }
 
 export function sailColorLabel(color: SailColorName): string {
