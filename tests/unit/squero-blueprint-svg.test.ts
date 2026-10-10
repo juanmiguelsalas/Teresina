@@ -3,6 +3,7 @@ import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { useGameStore } from '../../src/app/store.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
+import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
 import {
   fromSailColor,
   fromSailSymbol,
@@ -78,5 +79,24 @@ describe('SqueroBlueprint SVG Heraldic Sail Integration', () => {
 
     expect(toSailSymbol(HeraldicEmblem.Stripes)).toBe('cross')
     expect(fromSailSymbol('cross')).toBe(HeraldicEmblem.Stripes)
+  })
+
+  it('positions sail emblems at the vertical geometric center of sails', () => {
+    const htmlCenter = renderToString(
+      React.createElement(TeresinaBoatSvg, {
+        sail: {
+          baseColor: 'ochre',
+          pattern: 'bands_2',
+          patternColor: 'pitch_black',
+          symbol: 'sun_wheel',
+          symbolColor: 'pitch_black',
+          symbolPosition: 'center',
+        },
+      }),
+    )
+
+    // Mainsail geometric center (y: 348) and Foresail geometric center (y: 363)
+    expect(htmlCenter).toContain('translate(485, 348)')
+    expect(htmlCenter).toContain('translate(965, 363)')
   })
 })

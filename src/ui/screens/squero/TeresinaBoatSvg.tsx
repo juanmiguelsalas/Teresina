@@ -44,15 +44,26 @@ const FORE_REEF_2 = [885, 920, 955, 990, 1025, 1060] as const
 const MAIN_SAIL_PATH = 'M 345 242 L 642 112 L 610 505 L 375 525 Z'
 const FORE_SAIL_PATH = 'M 845 240 L 1095 152 L 1065 520 L 865 538 Z'
 
+/* Vertical emblem positions centered on sail canvas geometry (at X:485 and X:965) */
+const MAIN_EMBLEM_Y = {
+  upper: 265,
+  center: 348,
+  lower: 430,
+} as const
+
+const FORE_EMBLEM_Y = {
+  upper: 280,
+  center: 363,
+  lower: 445,
+} as const
+
 export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.Element {
   const baseFill = sailColorFillClass(sail.baseColor)
   const stripeFill = sailColorFillClass(sail.patternColor)
   const emblem = fromSailSymbol(sail.symbol)
 
-  const mainEmblemY =
-    sail.symbolPosition === 'upper' ? 220 : sail.symbolPosition === 'lower' ? 360 : 290
-  const foreEmblemY =
-    sail.symbolPosition === 'upper' ? 245 : sail.symbolPosition === 'lower' ? 395 : 320
+  const mainEmblemY = MAIN_EMBLEM_Y[sail.symbolPosition] ?? MAIN_EMBLEM_Y.center
+  const foreEmblemY = FORE_EMBLEM_Y[sail.symbolPosition] ?? FORE_EMBLEM_Y.center
 
   return (
     <svg
