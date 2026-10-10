@@ -55,8 +55,8 @@ export function HarborScreen(): JSX.Element {
       icon: 'storefront',
       desc: 'Le cassette di sarde, canocchie e triglie vengono battute all’asta delle 6:00 del mattino. Prezzi stabili grazie alla cooperativa dei pescatori.',
       actionLabel: 'Consulta Listino Prezzi',
-      x: 22,
-      y: 65,
+      x: 19,
+      y: 70,
       action: () => {
         setActionFeedback('Listino prezzi aggiornato: Sarde 120 L./kg, Canocchie 320 L./kg.')
       },
@@ -68,8 +68,8 @@ export function HarborScreen(): JSX.Element {
       icon: 'carpenter',
       desc: 'Mastro Gigi e i suoi garzoni riparano le costole e stendono pece d’Istria calda sulle imbarcazioni in secca.',
       actionLabel: 'Vai allo Squero',
-      x: 55,
-      y: 55,
+      x: 67,
+      y: 58,
       action: () => {
         setActiveTab(AppTab.Squero)
       },
@@ -81,8 +81,8 @@ export function HarborScreen(): JSX.Element {
       icon: 'cottage',
       desc: 'Teresina e i figli preparano il desinare e stendono le reti di canapa sul muretto dell’orto per asciugarle.',
       actionLabel: 'Riposo in Famiglia (+1 Borgo)',
-      x: 78,
-      y: 48,
+      x: 83,
+      y: 53,
       action: () => {
         if (landActionsLeft <= 0) {
           setActionFeedback('Nessuna azione terrestre rimasta per oggi.')
@@ -101,8 +101,8 @@ export function HarborScreen(): JSX.Element {
       icon: 'local_bar',
       desc: 'Davanti a un bicchiere di Sangiovese si scambiano informazioni sulle secche di Cervia e sui banchi di sgombri in arrivo col garbino.',
       actionLabel: 'Ascolta Notizie di Mare',
-      x: 40,
-      y: 72,
+      x: 11,
+      y: 54,
       action: () => {
         setActionFeedback(
           'I vecchi pescatori prevedono venti di Scirocco favorevoli per i prossimi due giorni.',
