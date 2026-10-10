@@ -6,6 +6,7 @@
 import { useId } from 'react'
 import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
+import { getEventNarrative } from '../../i18n/eventTexts.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
@@ -33,7 +34,7 @@ export function EventModal(): JSX.Element | null {
   const resolveEventChoice = useGameStore((s) => s.resolveEventChoice)
   const cash = useGameStore((s) => s.game.cash)
   const titleId = useId()
-  const { strings } = useTranslation()
+  const { lang, strings } = useTranslation()
 
   if (!pendingEvent) {
     return null
@@ -41,6 +42,9 @@ export function EventModal(): JSX.Element | null {
 
   const { event } = pendingEvent
   const illustration = EVENT_ILLUSTRATIONS[event.id]
+  const narrative = getEventNarrative(event.id, lang)
+  const eventTitle = narrative?.title ?? formatEventText(event.id)
+  const eventBody = narrative?.text ?? formatEventText(event.textKey)
 
   return (
     <DialogShell
@@ -53,7 +57,7 @@ export function EventModal(): JSX.Element | null {
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
           <h2 id={titleId} className="flex items-center gap-space-sm text-xl font-bold">
             <Icon name="history_edu" className="text-primary" />
-            {formatEventText(event.id)}
+            {eventTitle}
           </h2>
           <Chip tone={ChipTone.Neutral} icon="calendar_today">
             {event.kind}
@@ -73,7 +77,7 @@ export function EventModal(): JSX.Element | null {
 
         <div className="stack flex-1 overflow-y-auto mb-space-md">
           <p className="text-base leading-relaxed text-on-surface">
-            {formatEventText(event.textKey)}
+            {eventBody}
           </p>
         </div>
 
@@ -81,6 +85,7 @@ export function EventModal(): JSX.Element | null {
           {event.choices.map((choice, index) => {
             const cost = choice.cost?.cash ?? 0
             const canAfford = cash >= cost
+            const choiceLabel = narrative?.choices[choice.id] ?? formatEventText(choice.textKey)
 
             return (
               <Button
@@ -94,11 +99,24 @@ export function EventModal(): JSX.Element | null {
                   resolveEventChoice(choice.id)
                 }}
               >
-                <span>{formatEventText(choice.textKey)}</span>
+                <span>{choiceLabel}</span>
                 {cost > 0 && <span className="num font-bold text-xs opacity-90">-{cost} L.</span>}
               </Button>
             )
           })}
+          {event.choices.length === 0 || !event.choices.some((c) => cash >= (c.cost?.cash ?? 0)) ? (
+            <Button
+              variant={ButtonVariant.Secondary}
+              size={ButtonSize.Medium}
+              width={ButtonWidth.Block}
+              onClick={() => {
+                const fallbackChoiceId = event.choices[0]?.id ?? 'dismiss'
+                resolveEventChoice(fallbackChoiceId)
+              }}
+            >
+              <span>{strings.common.back} (Pass)</span>
+            </Button>
+          ) : null}
         </div>
       </div>
     </DialogShell>

@@ -132,8 +132,10 @@ export function NavalLabScreen(): JSX.Element {
   const isBora = windKnots >= BORA_WIND_KNOTS
 
   const handleLaunchEra = (): void => {
-    initGame(`teresina-${era.id}`, era.id)
-    setActiveTab(AppTab.Game)
+    if (window.confirm('Reset current game and start new campaign in this era?')) {
+      initGame(`teresina-${era.id}`, era.id)
+      setActiveTab(AppTab.Game)
+    }
   }
 
   const specs: [string, string][] = [

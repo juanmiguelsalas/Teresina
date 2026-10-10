@@ -6,8 +6,20 @@
  */
 
 import { create } from 'zustand'
-import { BLOCKS_PER_DAY, balanceSeasonDays } from '../core/balance.js'
-import { createCampaignState, tallyPescheriaSales } from '../core/campaign/campaign.js'
+import {
+  BLOCKS_PER_DAY,
+  balanceSeasonDays,
+  eraEndYear,
+  eraStartYear,
+  nextEra,
+} from '../core/balance.js'
+import {
+  createCampaignState,
+  paySortieCosts,
+  tallyPescheriaSales,
+} from '../core/campaign/campaign.js'
+import { applyHandover } from '../core/campaign/handover.js'
+import { netCost } from '../core/squero.js'
 import { settleSeason, type SettlementReport } from '../core/economy.js'
 import { sellAll, type SaleResult } from '../core/market.js'
 import { dayIndex, dayStreams } from '../core/rng.js'
@@ -63,6 +75,8 @@ export enum AppTab {
   Settlement = 'settlement',
   Logbook = 'logbook',
   Lab = 'lab',
+  Handover = 'handover',
+  Epilogue = 'epilogue',
 }
 
 export interface SortieConfig {
@@ -240,26 +254,31 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
-      const prepAction: Action = {
-        type: 'PREP_SORTIE',
-        zone: config.zone,
-        crew: config.crew,
-        paired: config.paired,
-        provisions: config.provisions,
-        fuel: config.fuel,
+      try {
+        const prepAction: Action = {
+          type: 'PREP_SORTIE',
+          zone: config.zone,
+          crew: config.crew,
+          paired: config.paired,
+          provisions: config.provisions,
+          fuel: config.fuel,
+        }
+
+        paySortieCosts(game, config.provisions, config.fuel, config.crew)
+        const result = seaStep({ state: game, streams, context }, prepAction)
+        const nextGame = { ...result.state, phase: 'sea' as const }
+        const nextActions = [...actionsSinceDawn, prepAction]
+
+        saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
+
+        set({
+          game: nextGame,
+          emitted: result.emitted,
+          actionsSinceDawn: nextActions,
+        })
+      } catch (err) {
+        console.error('Failed to prep sortie:', err)
       }
-
-      const result = seaStep({ state: game, streams, context }, prepAction)
-      const nextGame = { ...result.state, phase: 'sea' as const }
-      const nextActions = [...actionsSinceDawn, prepAction]
-
-      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
-
-      set({
-        game: nextGame,
-        emitted: result.emitted,
-        actionsSinceDawn: nextActions,
-      })
     },
 
     stepSea: (action: Action): void => {
@@ -272,11 +291,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const nextEmitted = [...emitted, ...result.emitted]
       const nextActions = [...actionsSinceDawn, action]
 
-      const sortie = result.state.sortie
-      const arrivedAtPort = sortie?.phase === 'arrived'
-      const nextPhase = arrivedAtPort ? ('market' as const) : result.state.phase
-
-      const nextGame = { ...result.state, phase: nextPhase }
+      const nextGame = { ...result.state, phase: result.state.phase }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
 
@@ -420,6 +435,41 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const nextSeason = NEXT_SEASON_MAP[currentSeason]
       const nextYear = currentSeason === 'winter' ? currentYear + 1 : currentYear
 
+      // Transition to next era or epilogue when era's final winter finishes
+      const endYear = eraEndYear(game.era, 3)
+      if (currentSeason === 'winter' && currentYear >= endYear) {
+        const next = nextEra(game.era)
+        if (next) {
+          applyHandover(game, game.era, next)
+          const nextGame: GameState = {
+            ...game,
+            era: next,
+            date: { year: eraStartYear(next), season: 'spring', day: 1 },
+            phase: 'dawn',
+            sortie: undefined,
+          }
+          const dawn = setupDawn(nextGame)
+          saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Handover)', nextGame, [])
+          set({
+            game: nextGame,
+            context: dawn.context,
+            streams: dawn.streams,
+            forecast: dawn.forecast,
+            emitted: dawn.emitted,
+            settlementReport: null,
+            actionsSinceDawn: [],
+            activeTab: AppTab.Handover,
+          })
+          return
+        }
+
+        set({
+          activeTab: AppTab.Epilogue,
+          settlementReport: null,
+        })
+        return
+      }
+
       const nextGame: GameState = {
         ...game,
         date: { year: nextYear, season: nextSeason, day: 1 },
@@ -438,6 +488,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         emitted: dawn.emitted,
         settlementReport: null,
         actionsSinceDawn: [],
+        activeTab: AppTab.Game,
       })
     },
 
@@ -464,9 +515,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     },
 
     repairPart: (part: ShipPart, costCoins: number): boolean => {
-      const { game, actionsSinceDawn } = get()
+      const { game, actionsSinceDawn, landActionsLeft } = get()
 
       if (game.cash < costCoins) {
+        return false
+      }
+
+      if (game.phase === 'land' && landActionsLeft <= 0) {
         return false
       }
 
@@ -475,6 +530,9 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const curRigging = game.boat.condition.rigging ?? 85
       const curGear = game.boat.condition.gear ?? 88
 
+      const isNetReplacement = part === ShipPart.Gear && costCoins >= netCost(game.era)
+      const nextGear = isNetReplacement ? 100 : Math.min(100, curGear + 10)
+
       const nextBoat = {
         ...game.boat,
         condition: {
@@ -482,7 +540,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           hull: part === ShipPart.Hull ? Math.min(100, curHull + 10) : curHull,
           sails: part === ShipPart.Sails ? Math.min(100, curSails + 10) : curSails,
           rigging: part === ShipPart.Rigging ? Math.min(100, curRigging + 10) : curRigging,
-          gear: part === ShipPart.Gear ? Math.min(100, curGear + 10) : curGear,
+          gear: part === ShipPart.Gear ? nextGear : curGear,
         },
       }
 
@@ -492,9 +550,14 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         boat: nextBoat,
       }
 
+      const nextLandActions = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
 
-      set({ game: nextGame })
+      set({
+        game: nextGame,
+        landActionsLeft: nextLandActions,
+      })
       return true
     },
 

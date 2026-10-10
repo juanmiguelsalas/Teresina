@@ -91,6 +91,11 @@ import {
   type Forecast,
 } from './weather.js'
 
+export enum TravelDestination {
+  Port = 'port',
+  Zone = 'zone',
+}
+
 export type SeaStreams = Record<RngStreamId, Rng>
 
 /** Per-day results the sortie needs but does not own. */
@@ -300,9 +305,9 @@ function spendBlock(
 ): boolean {
   if (!allowOvertime && sortie.block >= BLOCKS_PER_DAY) return false
   if (sortie.block >= MAX_SEA_BLOCKS) {
-    // Unreachable in valid play: tension rises every block at night, so a boat
-    // this far out has taken a storm or run the crew dry long before.
-    throw new Error(`sea: ${MAX_SEA_BLOCKS} blocks at sea with no landing; the rules are wrong`)
+    sortie.phase = 'stranded'
+    emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: maximum blocks reached' })
+    return false
   }
   if (sortie.stamina <= 0) return false
 
@@ -459,7 +464,7 @@ function resolveStorm(
   if (sortie.distanceFromPort > 0) {
     sortie.phase = 'return'
     sortie.distanceLeft = sortie.distanceFromPort
-    travel(input, 'back', emitted)
+    travel(input, 'back', TravelDestination.Port, emitted)
   } else {
     // The storm caught the boat before it made any ground, so it is still at
     // the port: it has burned the morning and comes home empty.
@@ -479,7 +484,12 @@ function resolveStorm(
  * wind before the next unit — so this has to be a loop, and it has to re-read
  * the wind each time round.
  */
-function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEvent[]): void {
+function travel(
+  input: SeaInput,
+  direction: 'out' | 'back',
+  destination: TravelDestination,
+  emitted: EmittedEvent[],
+): void {
   const { state, streams } = input
   const sortie = requireSortie(state)
   let remaining = sortie.distanceLeft
@@ -576,7 +586,7 @@ function travel(input: SeaInput, direction: 'out' | 'back', emitted: EmittedEven
     }
     return
   }
-  if (direction === 'out') {
+  if (direction === 'out' || destination === TravelDestination.Zone) {
     sortie.phase = 'fishing'
   } else {
     arrive(state, input.streams.market, emitted)
@@ -734,7 +744,7 @@ function prepSortie(
     emitted.push({ type: 'ENGINE_FAILED' })
   }
 
-  travel(input, 'out', emitted)
+  travel(input, 'out', TravelDestination.Zone, emitted)
 }
 
 function haul(input: SeaInput, emitted: EmittedEvent[]): void {
@@ -937,7 +947,10 @@ export function workClosedBed(
   emitted: EmittedEvent[],
 ): void {
   const bed = state.beds?.[zone]
-  if (!bed?.closed) return
+  if (!bed?.closed) {
+    return
+  }
+
   // §5.19.4's "capitaneria rep -15", clamped the way every other reputation
   // shift in the game is clamped, so a bed worked a dozen times cannot take the
   // family below the table's floor and out of the reputation's own scale.
@@ -949,7 +962,7 @@ export function workClosedBed(
   state.flags.poachedClosedBed = true
   emitted.push({ type: 'EVENT_FIRED', eventId: 'e4.closed_bed' })
   if (rng.chance(CLAM_BEDS.closedBed.fineChance)) {
-    state.cash -= CLAM_BEDS.closedBed.fineCoins
+    state.cash = Math.max(0, state.cash - CLAM_BEDS.closedBed.fineCoins)
     emitted.push({ type: 'EVENT_FIRED', eventId: 'e4.closed_bed_fine' })
   }
 }
@@ -1057,10 +1070,12 @@ function moveZone(
   if (diff < 0) {
     // Coming back toward port is travel in the return direction, and the
     // boat is not arriving at the harbour — it is arriving at the closer zone.
-    travel(input, 'back', emitted)
-    if (sortie.distanceLeft <= 0) sortie.phase = 'fishing'
+    travel(input, 'back', TravelDestination.Zone, emitted)
+    if (sortie.distanceLeft <= 0) {
+      sortie.phase = 'fishing'
+    }
   } else {
-    travel(input, 'out', emitted)
+    travel(input, 'out', TravelDestination.Zone, emitted)
   }
 }
 
@@ -1068,7 +1083,7 @@ function returnHome(input: SeaInput, emitted: EmittedEvent[]): void {
   const sortie = requireSortie(input.state)
   sortie.phase = 'return'
   sortie.distanceLeft = sortie.distanceFromPort
-  travel(input, 'back', emitted)
+  travel(input, 'back', TravelDestination.Port, emitted)
 }
 
 // ---------------------------------------------------------------------------

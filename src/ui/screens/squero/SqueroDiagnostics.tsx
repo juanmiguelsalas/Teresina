@@ -4,7 +4,7 @@
  */
 
 import { Button, ButtonSize, ButtonVariant, Card, Meter, MeterTone } from '../../components/kit.js'
-import { quoteRepair } from '../../../core/squero.js'
+import { netCost, quoteRepair } from '../../../core/squero.js'
 import type { EraId } from '../../../core/types.js'
 
 type RepairPart = 'hull' | 'sails' | 'rigging' | 'gear'
@@ -16,6 +16,7 @@ export interface SqueroDiagnosticsProps {
   hullCond: number
   sailCond: number
   riggingCond: number
+  gearCond?: number
   era?: EraId
   squeroRep?: number
   onRepair: (part: RepairPart, costCoins: number) => void
@@ -71,6 +72,7 @@ export function SqueroDiagnostics({
   hullCond,
   sailCond,
   riggingCond,
+  gearCond = 88,
   era = 'e1',
   squeroRep = 50,
   onRepair,
@@ -79,6 +81,8 @@ export function SqueroDiagnostics({
   const hullTradCost = quoteRepair(era, 'traditional', 'hull', REPAIR_POINTS, squeroRep).coins
   const hullQuickCost = quoteRepair(era, 'quick', 'hull', REPAIR_POINTS, squeroRep).coins
   const riggingCost = quoteRepair(era, 'quick', 'rigging', REPAIR_POINTS, squeroRep).coins
+  const gearTradCost = quoteRepair(era, 'traditional', 'gear', REPAIR_POINTS, squeroRep).coins
+  const gearNetCost = netCost(era)
 
   return (
     <div className="stack">
@@ -153,6 +157,35 @@ export function SqueroDiagnostics({
           }}
         >
           Trincatura ({riggingCost} Monete)
+        </Button>
+      </PartCard>
+
+      <PartCard
+        pin={4}
+        active={activePin === 4}
+        title="Attrezzi & Rete da Pesca"
+        subtitle="Rete da posta / Coccia / Rapido"
+        value={gearCond}
+        note={gearCond < 20 ? 'Compromessa: richiede sostituzione' : 'Usura: 3 pt/calata'}
+        tone={gearCond < 20 ? MeterTone.Warn : MeterTone.Primary}
+      >
+        <Button
+          size={ButtonSize.Small}
+          disabled={gearCond >= 100}
+          onClick={() => {
+            onRepair('gear', gearTradCost)
+          }}
+        >
+          Rammendo ({gearTradCost} Monete)
+        </Button>
+        <Button
+          variant={ButtonVariant.Secondary}
+          size={ButtonSize.Small}
+          onClick={() => {
+            onRepair('gear', gearNetCost)
+          }}
+        >
+          Nuova Rete ({gearNetCost} Monete)
         </Button>
       </PartCard>
     </div>

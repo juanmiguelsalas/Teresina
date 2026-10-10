@@ -17,6 +17,8 @@ import { SaveModal } from './ui/components/SaveModal.js'
 import { TopNav } from './ui/components/TopNav.js'
 import { HarborScreen } from './ui/screens/HarborScreen.js'
 import { LogbookScreen } from './ui/screens/LogbookScreen.js'
+import { HandoverScreen } from './ui/screens/HandoverScreen.js'
+import { EpilogueScreen } from './ui/screens/EpilogueScreen.js'
 import { PrologueScreen } from './ui/screens/PrologueScreen.js'
 import { SettlementScreen } from './ui/screens/SettlementScreen.js'
 import { SqueroScreen } from './ui/screens/SqueroScreen.js'
@@ -38,6 +40,10 @@ function renderScreen(tab: AppTab): JSX.Element {
       return <LogbookScreen />
     case AppTab.Settlement:
       return <SettlementScreen />
+    case AppTab.Handover:
+      return <HandoverScreen />
+    case AppTab.Epilogue:
+      return <EpilogueScreen />
     case AppTab.SeaTable:
     case AppTab.Game:
     default:

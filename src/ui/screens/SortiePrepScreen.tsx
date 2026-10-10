@@ -81,7 +81,22 @@ export function SortiePrepScreen(): JSX.Element {
   const roundTripBlocks = worstCaseRoundTripBlocks(currentZone.id)
   const fishingBlocks = Math.max(0, availableBlocks - roundTripBlocks)
 
+  const isPairAllowed = currentZone.distance >= 2 && (game.era === 'e1' || game.era === 'e2')
+  const totalSortieCost = provisions === 'standard' ? 2 : 0
+  const canAfford = game.cash >= totalSortieCost
+
+  const handleZoneSelect = (zoneId: ZoneId): void => {
+    setSelectedZone(zoneId)
+    const targetZone = availableZones.find((z) => z.id === zoneId)
+    if (targetZone && targetZone.distance < 2 && paired) {
+      setPaired(false)
+    }
+  }
+
   const handleCastOff = (): void => {
+    if (!canAfford) {
+      return
+    }
     const crew: CharacterId[] = paired ? ['bepi', 'nina', 'tonino'] : ['bepi', 'nina']
     prepSortie({
       zone: selectedZone,
@@ -129,7 +144,7 @@ export function SortiePrepScreen(): JSX.Element {
                 type="button"
                 className="card-interactive"
                 aria-pressed={isSelected}
-                onClick={() => setSelectedZone(zone.id)}
+                onClick={() => handleZoneSelect(zone.id)}
               >
                 <span className="row">
                   <strong className="font-grotesk text-lg">{zoneName}</strong>
@@ -191,12 +206,21 @@ export function SortiePrepScreen(): JSX.Element {
           <SectionLabel icon="inventory_2">{strings.prep.step2Title}</SectionLabel>
 
           <div className="stack">
-            <label className="card-inset flex cursor-pointer items-center gap-space-sm">
+            <label
+              className={`card-inset flex items-center gap-space-sm ${
+                !isPairAllowed ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+              }`}
+            >
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-primary"
                 checked={paired}
-                onChange={(e) => setPaired(e.target.checked)}
+                disabled={!isPairAllowed}
+                onChange={(e) => {
+                  if (isPairAllowed) {
+                    setPaired(e.target.checked)
+                  }
+                }}
               />
               <strong>{strings.prep.pairFishingTitle}</strong>
             </label>
@@ -225,13 +249,20 @@ export function SortiePrepScreen(): JSX.Element {
               </label>
             </fieldset>
 
+            {!canAfford && (
+              <p className="text-xs text-error">
+                {strings.common.coins}: {game.cash} / {totalSortieCost}
+              </p>
+            )}
+
             <Button
               size={ButtonSize.Large}
               width={ButtonWidth.Block}
               icon="navigation"
+              disabled={!canAfford}
               onClick={handleCastOff}
             >
-              {strings.prep.castOff}
+              {strings.prep.castOff} ({totalSortieCost} {strings.common.coins})
             </Button>
           </div>
         </Card>

@@ -151,17 +151,11 @@ export function isSpoiled(crate: StoredCrate, today: GameState['date']): boolean
 }
 
 export function daysSince(crate: StoredCrate, today: GameState['date']): number {
-  if (
-    crate.caughtOn.year === today.year &&
-    crate.caughtOn.season === today.season &&
-    crate.caughtOn.day === today.day
-  ) {
-    return 0
+  if (crate.caughtOn.year !== today.year || crate.caughtOn.season !== today.season) {
+    return MARKET.freshnessSpoiledAt + 1
   }
-  // A crate from a previous chapter-year has been through an interlude; treat
-  // it as maximally stale rather than guessing how long the skip was.
-  if (crate.caughtOn.year !== today.year) return MARKET.freshnessSpoiledAt + 1
-  return 1
+
+  return Math.max(0, today.day - crate.caughtOn.day)
 }
 
 /** §5.6.4: the pescheria is closed after B7, so a late catch waits for morning. */

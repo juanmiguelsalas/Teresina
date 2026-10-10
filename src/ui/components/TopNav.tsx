@@ -16,7 +16,7 @@ import { SettingsMenu } from './SettingsMenu.js'
 import { useNavHeight } from '../useNavHeight.js'
 
 const LIRE_PER_COIN = 500
-const DEFAULT_FLEET_SCORE = 74
+const DEFAULT_FLEET_SCORE = 50
 
 enum NavMode {
   Minimal = 'minimal',
@@ -54,7 +54,12 @@ function modeOf(tab: AppTab): NavMode {
     return NavMode.Minimal
   }
 
-  if (tab === AppTab.Prologue || tab === AppTab.Settlement) {
+  if (
+    tab === AppTab.Prologue ||
+    tab === AppTab.Settlement ||
+    tab === AppTab.Handover ||
+    tab === AppTab.Epilogue
+  ) {
     return NavMode.Flow
   }
 

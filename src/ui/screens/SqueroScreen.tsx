@@ -204,6 +204,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
               hullCond={hullCond}
               sailCond={sailCond}
               riggingCond={riggingCond}
+              gearCond={gearCond}
               era={game.era}
               squeroRep={game.reputation.squero ?? 50}
               onRepair={handleRepair}

@@ -119,10 +119,10 @@ export function HarborScreen(): JSX.Element {
       <div className="stack">
         <div className="row flex-wrap">
           <div>
-            <p className="kicker">Vita di terra • Era I: Vela</p>
+            <p className="kicker">Vita di terra • {strings.nav.eras[game.era] ?? game.era.toUpperCase()}</p>
             <h1 className="heading-1">Il Portocanale &amp; il Borgo di Bellaria</h1>
           </div>
-          <Button icon="arrow_forward" onClick={() => setActiveTab(AppTab.SeaTable)}>
+          <Button icon="arrow_forward" onClick={() => setActiveTab(AppTab.Game)}>
             {strings.nav.seaTable}
           </Button>
         </div>

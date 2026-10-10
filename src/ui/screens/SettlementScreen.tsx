@@ -19,32 +19,27 @@ import {
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 
-const PLACEHOLDER_NET = 14.2
-const PLACEHOLDER_GROSS = 68.0
-const PLACEHOLDER_HOUSEHOLD = 30.0
-const PLACEHOLDER_NOTES = 24.0
-const QUAY_SALES = 18.0
-
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const report = useGameStore((s) => s.settlementReport)
   const finishSettlement = useGameStore((s) => s.finishSettlement)
-  const setActiveTab = useGameStore((s) => s.setActiveTab)
   const { strings } = useTranslation()
 
   const { season, year } = game.date
   const seasonName = strings.common.seasons[season] ?? season
 
-  const netIncome = report ? report.net : PLACEHOLDER_NET
+  const netIncome = report ? report.net : 0
   const grossRevenue = report
     ? report.net + report.livingPaid + report.notesPaid
-    : PLACEHOLDER_GROSS
-  const householdExp = report ? report.livingPaid : PLACEHOLDER_HOUSEHOLD
-  const cambialiPaid = report ? report.notesPaid : PLACEHOLDER_NOTES
+    : 0
+  const householdExp = report ? report.livingPaid : 0
+  const cambialiPaid = report ? report.notesPaid : 0
+  const creditorName = game.notes[0]?.creditor
+    ? `Creditore: ${game.notes[0].creditor}`
+    : 'Nessun debito scaduto'
 
   const handleAdvanceSeason = (): void => {
     finishSettlement()
-    setActiveTab(AppTab.SeaTable)
   }
 
   return (
@@ -58,7 +53,7 @@ export function SettlementScreen(): JSX.Element {
           <p className="muted mt-space-xs">{strings.settlement.subtitle}</p>
         </div>
         <Chip tone={ChipTone.Teal} icon="account_balance_wallet">
-          {strings.settlement.netBalance}: +{netIncome.toFixed(1)} {strings.common.coins}
+          {strings.settlement.netBalance}: {netIncome >= 0 ? '+' : ''}{netIncome.toFixed(1)} {strings.common.coins}
         </Chip>
       </div>
 
@@ -75,10 +70,6 @@ export function SettlementScreen(): JSX.Element {
               <span>Pescheria &amp; Aste del Porto</span>
               <strong className="num">+{grossRevenue.toFixed(1)} M</strong>
             </div>
-            <div className="row-divided text-sm">
-              <span>Vendita al Molo &amp; Cestaiole</span>
-              <strong className="num">+{QUAY_SALES.toFixed(1)} M</strong>
-            </div>
           </div>
 
           <div>
@@ -87,14 +78,14 @@ export function SettlementScreen(): JSX.Element {
               <div className="row-divided">
                 <div>
                   <p className="font-bold">{strings.settlement.livingPaid}</p>
-                  <p className="muted">Legna da faggio, farina, farmacia</p>
+                  <p className="muted">Spese quotidiane del focolare</p>
                 </div>
                 <strong className="num text-error">-{householdExp.toFixed(1)} M</strong>
               </div>
               <div className="row-divided">
                 <div>
                   <p className="font-bold">{strings.settlement.notesSettled}</p>
-                  <p className="muted">Creditore: Mastro Anzolo di Murano</p>
+                  <p className="muted">{creditorName}</p>
                 </div>
                 <strong className="num text-error">-{cambialiPaid.toFixed(1)} M</strong>
               </div>
@@ -126,7 +117,7 @@ export function SettlementScreen(): JSX.Element {
             <div className="stack gap-space-sm p-space-lg">
               <h2 className="heading-3 flex items-center gap-space-xs">
                 <Icon name="ac_unit" className="text-tertiary" />
-                L'Interludio d'Autunno
+                Interludio di {seasonName}
               </h2>
               <p className="lead">
                 Con le prime nebbie di Novembre le paranze riposano in banchina. Bepi e i figli
