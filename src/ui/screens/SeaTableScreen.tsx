@@ -22,7 +22,9 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { PixiStage } from '../../render/pixi/PixiStage.js'
+import { NauticalBarometer } from '../components/NauticalBarometer.js'
+import { CompassRose } from '../components/CompassRose.js'
 
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const SUNSET_BLOCK = 6
@@ -203,8 +205,18 @@ export function SeaTableScreen(): JSX.Element {
           </div>
         </Card>
 
-        <div className="canvas-viewport">
-          <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" {...PLATE_IMG_PROPS} />
+        <div className="canvas-viewport rounded-xl overflow-hidden border border-outline-variant/60 shadow-sm bg-surface-container-lowest">
+          <PixiStage
+            boat={game.boat}
+            sails={game.sail}
+            scars={game.scars}
+            era={game.era}
+            sceneType="sea"
+            tension={sortie.tension}
+            windStrength={currentWind.strength}
+            fallbackSrc={seaPlateSrc}
+            fallbackAlt={seaPlateAlt}
+          />
         </div>
 
         {/* Haul triage */}
@@ -280,6 +292,11 @@ export function SeaTableScreen(): JSX.Element {
           >
             {strings.sea.seaTension}
           </SectionLabel>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md items-center justify-items-center my-space-sm pb-space-sm border-b border-outline-variant/40">
+            <NauticalBarometer tension={sortie.tension} />
+            <CompassRose direction={currentWind.direction} strength={currentWind.strength} />
+          </div>
 
           <div className="segments mb-space-md" aria-label={strings.sea.seaTension}>
             {tensionSegments.map((n) => {
