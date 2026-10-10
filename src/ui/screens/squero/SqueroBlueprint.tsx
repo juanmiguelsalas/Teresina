@@ -1,10 +1,12 @@
 /**
  * Squero Blueprint subcomponent.
- * Boat drawing with diagnostic pins and condition gauges.
+ * Displays technical SVG line drawing of Teresina with dynamic heraldic sails.
  */
 
+import { useGameStore } from '../../../app/store.js'
 import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
-import { PLATE_IMG_PROPS } from '../../plateProps.js'
+import { sailColorLabel, sailSymbolLabel } from './heraldic.js'
+import { TeresinaBoatSvg } from './TeresinaBoatSvg.js'
 
 export interface SqueroBlueprintProps {
   activePin: number | null
@@ -22,9 +24,7 @@ interface Pin {
   title: string
 }
 
-const BOAT_ELEVATION_IMAGE_SRC = '/assets/illustrations/teresina_elevation_profile.webp'
-
-const PINS: Pin[] = [
+const PINS: readonly Pin[] = [
   { id: 1, left: '52%', top: '80%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
   { id: 2, left: '35%', top: '38%', title: 'Punto 2: Vele al Terzo' },
   { id: 3, left: '10%', top: '75%', title: 'Punto 3: Manovre, Timone & Sartie' },
@@ -40,12 +40,19 @@ export function SqueroBlueprint({
   riggingCond,
   gearCond,
 }: SqueroBlueprintProps): JSX.Element {
+  const sail = useGameStore((s) => s.game.sail)
+
+  const baseLabel = sailColorLabel(sail.baseColor)
+  const stripeLabel = sailColorLabel(sail.patternColor)
+  const symbolLabel = sailSymbolLabel(sail.symbol)
+  const sailDescription = `Vele al Terzo: ${baseLabel} & ${stripeLabel} • ${symbolLabel}`
+
   return (
     <div className="stack">
       <Card className="stack">
         <div className="row">
           <Chip tone={ChipTone.Primary} icon="architecture">
-            Vele al Terzo: Ocra & Rosso Terracotta
+            {sailDescription}
           </Chip>
           <Chip tone={ChipTone.Neutral} icon="straighten">
             Scala 1:25
@@ -53,14 +60,9 @@ export function SqueroBlueprint({
         </div>
 
         <div className="canvas-viewport !h-auto flex justify-center p-space-md">
-          {/* Elevation profile illustration with interactive diagnostic hotspots */}
+          {/* Blueprint technical SVG with interactive diagnostic hotspots */}
           <div className="relative w-full max-w-4xl aspect-plate">
-            <img
-              src={BOAT_ELEVATION_IMAGE_SRC}
-              alt="Profilo di elevazione Bragozzo Teresina"
-              className="plate-img"
-              {...PLATE_IMG_PROPS}
-            />
+            <TeresinaBoatSvg sail={sail} />
 
             {PINS.map((pin) => (
               <button

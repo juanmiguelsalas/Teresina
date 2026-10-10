@@ -53,7 +53,7 @@ describe('Public illustrations and branding', () => {
     expect(html).toContain('TERESINA')
   })
 
-  it('renders elevation plate in squero blueprint instead of old svg drawing', () => {
+  it('renders technical svg elevation drawing in squero blueprint with dynamic sails', () => {
     const html = renderToString(
       React.createElement(SqueroBlueprint, {
         activePin: null,
@@ -65,8 +65,8 @@ describe('Public illustrations and branding', () => {
       }),
     )
 
-    // Must use new elevation webp plate
-    expect(html).toContain('teresina_elevation_profile.webp')
+    // Must use technical blueprint SVG
+    expect(html).toContain('teresina-blueprint-svg')
 
     // Must not contain the old hardcoded SVG boat line drawing viewBox
     expect(html).not.toContain('80 40 760 460')
