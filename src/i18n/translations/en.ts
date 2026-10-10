@@ -758,6 +758,7 @@ export const en: TranslationDictionary = {
       boat: 'boat',
       family: 'family',
       reputation: 'reputation',
+      species: 'fauna',
     },
     today: {
       journeyTitle: 'Current Journey',
@@ -919,6 +920,18 @@ export const en: TranslationDictionary = {
       partnershipMeterLabel: 'Pair Affinity',
       recognitionTitle: 'Fleet Recognition',
       recognitionDesc: 'Prestige and nautical honor recognized among Romagna fishermen.',
+    },
+    speciesCollection: {
+      title: 'Adriatic Marine Fauna & Catches',
+      subtitle:
+        'Treatise on marine species, traditional fishing gear and historical fishing grounds of Romagna.',
+      zoneLabel: 'Ground:',
+      seasonLabel: 'Season:',
+      valueLabel: 'Base Value:',
+      statusCaught: 'Landed',
+      statusUnseen: 'Undiscovered',
+      totalDiscovered: 'Documented species:',
+      allSpecies: 'Catalog of 14 species',
     },
   },
   weather: {

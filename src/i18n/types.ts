@@ -679,6 +679,7 @@ export interface TranslationDictionary {
       boat: string
       family: string
       reputation: string
+      species: string
     }
     today: {
       journeyTitle: string
@@ -784,6 +785,17 @@ export interface TranslationDictionary {
       partnershipMeterLabel: string
       recognitionTitle: string
       recognitionDesc: string
+    }
+    speciesCollection: {
+      title: string
+      subtitle: string
+      zoneLabel: string
+      seasonLabel: string
+      valueLabel: string
+      statusCaught: string
+      statusUnseen: string
+      totalDiscovered: string
+      allSpecies: string
     }
   }
   weather: Record<string, string>

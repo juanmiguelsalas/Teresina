@@ -21,6 +21,7 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
 
 const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
 
@@ -129,8 +130,16 @@ export function MarketScreen(): JSX.Element {
               ) : (
                 <div className="grid-cards-3">
                   {cratesToSell.map((crate, idx) => (
-                    <div key={crate.cardId || idx} className="card">
-                      <strong className="font-grotesk">
+                    <div
+                      key={crate.cardId || idx}
+                      className="card flex flex-col items-center justify-between text-center p-space-sm"
+                    >
+                      <FishArtSvg
+                        speciesId={crate.species}
+                        size={FishSvgSize.Medium}
+                        className="my-space-xs text-primary"
+                      />
+                      <strong className="font-grotesk capitalize">
                         {getSpeciesName(lang, crate.species)}
                       </strong>
                       <p className="num mt-space-xs text-xs text-on-surface-variant">

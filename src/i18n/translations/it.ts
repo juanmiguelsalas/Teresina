@@ -766,6 +766,7 @@ export const it: TranslationDictionary = {
       boat: 'Barca e Integrità',
       family: 'Famiglia ed Erede',
       reputation: 'Reputazione',
+      species: 'Fauna',
     },
     today: {
       journeyTitle: 'Viaggio Odierno',
@@ -927,6 +928,17 @@ export const it: TranslationDictionary = {
       partnershipMeterLabel: 'Sintonia a Coppia',
       recognitionTitle: 'Stima nella Marineria',
       recognitionDesc: 'Riconoscimento di onore e prestigio presso i capitani della Romagna.',
+    },
+    speciesCollection: {
+      title: 'Ittiofauna e Catture dell’Adriatico',
+      subtitle: 'Trattato di specie marine, attrezzi di pesca e poste tradizionali della Romagna.',
+      zoneLabel: 'Posta:',
+      seasonLabel: 'Stagione:',
+      valueLabel: 'Valore Base:',
+      statusCaught: 'Pescato',
+      statusUnseen: 'Da scoprire',
+      totalDiscovered: 'Specie documentate:',
+      allSpecies: 'Catalogo di 14 specie',
     },
   },
   weather: {

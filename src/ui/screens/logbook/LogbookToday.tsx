@@ -7,6 +7,7 @@ import { BLOCKS_PER_DAY } from '../../../core/balance.js'
 import type { GameState } from '../../../core/types.js'
 import { Card, CardTone, Chip, ChipTone } from '../../components/kit.js'
 import type { Catalog } from '../../../i18n/types.js'
+import { HoldCrossSectionSvg } from '../../components/svg/HoldCrossSectionSvg.js'
 
 export interface LogbookTodayProps {
   game: GameState
@@ -75,6 +76,22 @@ export function LogbookToday({ game, strings }: LogbookTodayProps): JSX.Element 
             {common.stamina}: {game.sortie.stamina} · {common.hold}: {game.sortie.hold.length}/
             {game.boat.hold}
           </p>
+
+          <HoldCrossSectionSvg
+            crates={game.sortie.hold}
+            capacity={game.boat.hold}
+            className="mt-space-xs"
+          />
+        </div>
+      )}
+
+      {!game.sortie && game.catchStore.length > 0 && (
+        <div className="card-inset stack !gap-space-xs">
+          <HoldCrossSectionSvg
+            crates={game.catchStore}
+            capacity={game.boat.hold}
+            className="mt-space-xs"
+          />
         </div>
       )}
 

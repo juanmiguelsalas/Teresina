@@ -765,6 +765,7 @@ export const es: TranslationDictionary = {
       boat: 'barco',
       family: 'familia',
       reputation: 'reputación',
+      species: 'fauna',
     },
     today: {
       journeyTitle: 'Jornada Actual',
@@ -927,6 +928,17 @@ export const es: TranslationDictionary = {
       recognitionTitle: 'Reconocimiento en la Flotilla',
       recognitionDesc:
         'Reconocimiento de honor y prestigio marinero entre los patrones de Romagna.',
+    },
+    speciesCollection: {
+      title: 'Ictiofauna y Capturas del Adriático',
+      subtitle: 'Tratado de especies marinas, artes de pesca y caladeros tradicionales de Romagna.',
+      zoneLabel: 'Caladero:',
+      seasonLabel: 'Temporada:',
+      valueLabel: 'Valor Base:',
+      statusCaught: 'Pescado',
+      statusUnseen: 'Por descubrir',
+      totalDiscovered: 'Especies documentadas:',
+      allSpecies: 'Catálogo de las 14 especies',
     },
   },
   weather: {

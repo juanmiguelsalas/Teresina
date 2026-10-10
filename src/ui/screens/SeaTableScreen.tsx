@@ -26,6 +26,9 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
+import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
+import { BarometerSvg } from '../components/svg/BarometerSvg.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -276,7 +279,14 @@ export function SeaTableScreen(): JSX.Element {
                     aria-pressed={isSelected}
                     onClick={() => toggleKeep(hauled.cardId)}
                   >
-                    <span className="row">
+                    <span className="flex flex-col items-center gap-space-xs text-center">
+                      {isFish && (
+                        <FishArtSvg
+                          speciesId={card.id}
+                          size={FishSvgSize.Medium}
+                          className="my-space-xs text-primary"
+                        />
+                      )}
                       <strong className="font-grotesk capitalize">{spName}</strong>
                       {isSelected ? (
                         <Icon name="check_circle" className="text-primary" />
@@ -318,6 +328,16 @@ export function SeaTableScreen(): JSX.Element {
           >
             {strings.sea.seaTension}
           </SectionLabel>
+
+          {/* Nautical Instruments Dial Display */}
+          <div className="my-space-sm flex items-center justify-around rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-space-xs">
+            <BarometerSvg tension={sortie.tension} maxTension={TENSION_MAX} size={110} />
+            <NauticalCompassSvg
+              direction={currentWind.direction}
+              strength={currentWind.strength}
+              size={110}
+            />
+          </div>
 
           <div className="segments mb-space-md" aria-label={strings.sea.seaTension}>
             {tensionSegments.map((n) => {

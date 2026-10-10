@@ -53,6 +53,12 @@ describe('LogbookScreen component rendering', () => {
     expect(html).toContain('Sociedad a la Paranza')
   })
 
+  it('renders Species tab with marine fauna catalog', () => {
+    const html = renderToString(<LogbookScreen initialTab={LogbookTab.Species} />)
+    expect(html).toContain('Ictiofauna y Capturas del Adriático')
+    expect(html).toContain('sardoni')
+  })
+
   it('renders in English when language is EN', () => {
     useGameStore.getState().setLanguage(Language.EN)
     const html = renderToString(<LogbookScreen initialTab={LogbookTab.Today} />)

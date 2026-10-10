@@ -22,6 +22,7 @@ import { LogbookBoat } from './logbook/LogbookBoat.js'
 import { LogbookFamily } from './logbook/LogbookFamily.js'
 import { LogbookReputation } from './logbook/LogbookReputation.js'
 import { LogbookKnowledgeAside } from './logbook/LogbookKnowledgeAside.js'
+import { LogbookFishCollection } from './logbook/LogbookFishCollection.js'
 
 export enum LogbookTab {
   Today = 'today',
@@ -30,6 +31,7 @@ export enum LogbookTab {
   Boat = 'boat',
   Family = 'family',
   Reputation = 'reputation',
+  Species = 'species',
 }
 
 const TAB_ICONS: Record<LogbookTab, string> = {
@@ -39,6 +41,7 @@ const TAB_ICONS: Record<LogbookTab, string> = {
   [LogbookTab.Boat]: 'sailing',
   [LogbookTab.Family]: 'diversity_3',
   [LogbookTab.Reputation]: 'workspace_premium',
+  [LogbookTab.Species]: 'set_meal',
 }
 
 export interface LogbookScreenProps {
@@ -62,6 +65,7 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
     [LogbookTab.Boat]: t.tabs.boat,
     [LogbookTab.Family]: t.tabs.family,
     [LogbookTab.Reputation]: t.tabs.reputation,
+    [LogbookTab.Species]: t.tabs.species,
   }
 
   return (
@@ -109,6 +113,8 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
           )}
 
           {tab === LogbookTab.Reputation && <LogbookReputation game={game} strings={strings} />}
+
+          {tab === LogbookTab.Species && <LogbookFishCollection game={game} strings={strings} />}
         </div>
 
         <LogbookKnowledgeAside game={game} strings={strings} onTeachKnowledge={teachKnowledge} />
