@@ -20,8 +20,6 @@ export interface PixiStageProps {
   windStrength?: number
   isFog?: boolean
   className?: string
-  fallbackSrc?: string
-  fallbackAlt?: string
 }
 
 const DEFAULT_BOAT: BoatState = {
@@ -55,8 +53,6 @@ export const PixiStage: React.FC<PixiStageProps> = ({
   windStrength = 1,
   isFog = false,
   className = '',
-  fallbackSrc,
-  fallbackAlt,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
@@ -82,9 +78,6 @@ export const PixiStage: React.FC<PixiStageProps> = ({
     isFog,
   }
 
-  const [isReady, setIsReady] = React.useState<boolean>(false)
-  const [hasError, setHasError] = React.useState<boolean>(false)
-
   useEffect(() => {
     let isMounted = true
     let animationFrameId: number | null = null
@@ -92,106 +85,99 @@ export const PixiStage: React.FC<PixiStageProps> = ({
     let currentEra = propsRef.current.era
 
     const initPixi = async () => {
-      try {
-        const app = new Application()
-        await app.init({
-          width: 2048,
-          height: 1024,
-          backgroundAlpha: 0,
-          antialias: true,
-        })
+      const app = new Application()
+      await app.init({
+        width: 2048,
+        height: 1024,
+        backgroundAlpha: 0,
+        antialias: true,
+      })
 
-        if (!isMounted || !containerRef.current) {
-          app.destroy(true, { children: true })
+      if (!isMounted || !containerRef.current) {
+        app.destroy(true, { children: true })
+        return
+      }
+
+      appRef.current = app
+      const canvas = app.canvas
+      canvas.style.width = '100%'
+      canvas.style.height = '100%'
+      canvas.style.objectFit = 'contain'
+      canvas.style.display = 'block'
+      containerRef.current.appendChild(canvas)
+
+      // World container that receives era grading
+      const worldContainer = new Container()
+      worldContainer.filters = [createEraFilter(currentEra)]
+      app.stage.addChild(worldContainer)
+
+      // Scene layers
+      const sceneLayer = new Container()
+      const boatLayer = new Container()
+      const weatherLayer = new Container()
+      worldContainer.addChild(sceneLayer)
+      worldContainer.addChild(boatLayer)
+      worldContainer.addChild(weatherLayer)
+
+      const tick = () => {
+        if (!isMounted) {
           return
         }
 
-        appRef.current = app
-        const canvas = app.canvas
-        canvas.style.width = '100%'
-        canvas.style.height = '100%'
-        canvas.style.objectFit = 'contain'
-        canvas.style.display = 'block'
-        containerRef.current.appendChild(canvas)
-        setIsReady(true)
+        const current = propsRef.current
+        const now = performance.now()
+        const elapsed = (now - startTime) / 1000
 
-        // World container that receives era grading
-        const worldContainer = new Container()
-        worldContainer.filters = [createEraFilter(currentEra)]
-        app.stage.addChild(worldContainer)
-
-        // Scene layers
-        const sceneLayer = new Container()
-        const boatLayer = new Container()
-        const weatherLayer = new Container()
-        worldContainer.addChild(sceneLayer)
-        worldContainer.addChild(boatLayer)
-        worldContainer.addChild(weatherLayer)
-
-        const tick = () => {
-          if (!isMounted) {
-            return
-          }
-
-          const current = propsRef.current
-          const now = performance.now()
-          const elapsed = (now - startTime) / 1000
-
-          if (current.era !== currentEra) {
-            currentEra = current.era
-            worldContainer.filters = [createEraFilter(currentEra)]
-          }
-
-          // Redraw layers with explicit destruction to prevent WebGL leaks
-          const oldScene = sceneLayer.removeChildren()
-          for (const child of oldScene) {
-            child.destroy({ children: true })
-          }
-          sceneLayer.addChild(
-            HarborScene.renderScene({
-              era: current.era,
-              sceneType: current.sceneType,
-              time: elapsed,
-            }),
-          )
-
-          const oldBoat = boatLayer.removeChildren()
-          for (const child of oldBoat) {
-            child.destroy({ children: true })
-          }
-          boatLayer.addChild(
-            BoatRenderer.renderBoat({
-              boat: current.boat,
-              sails: current.sails,
-              scars: current.scars,
-              era: current.era,
-              time: elapsed,
-              windStrength: current.windStrength,
-            }),
-          )
-
-          const oldWeather = weatherLayer.removeChildren()
-          for (const child of oldWeather) {
-            child.destroy({ children: true })
-          }
-          weatherLayer.addChild(
-            WeatherFx.renderWeather({
-              tension: current.tension,
-              windStrength: current.windStrength,
-              isFog: current.isFog,
-              time: elapsed,
-            }),
-          )
-
-          animationFrameId = requestAnimationFrame(tick)
+        if (current.era !== currentEra) {
+          currentEra = current.era
+          worldContainer.filters = [createEraFilter(currentEra)]
         }
 
-        tick()
-      } catch {
-        if (isMounted) {
-          setHasError(true)
+        // Redraw layers with explicit destruction to prevent WebGL leaks
+        const oldScene = sceneLayer.removeChildren()
+        for (const child of oldScene) {
+          child.destroy({ children: true })
         }
+        sceneLayer.addChild(
+          HarborScene.renderScene({
+            era: current.era,
+            sceneType: current.sceneType,
+            time: elapsed,
+          }),
+        )
+
+        const oldBoat = boatLayer.removeChildren()
+        for (const child of oldBoat) {
+          child.destroy({ children: true })
+        }
+        boatLayer.addChild(
+          BoatRenderer.renderBoat({
+            boat: current.boat,
+            sails: current.sails,
+            scars: current.scars,
+            era: current.era,
+            time: elapsed,
+            windStrength: current.windStrength,
+          }),
+        )
+
+        const oldWeather = weatherLayer.removeChildren()
+        for (const child of oldWeather) {
+          child.destroy({ children: true })
+        }
+        weatherLayer.addChild(
+          WeatherFx.renderWeather({
+            tension: current.tension,
+            windStrength: current.windStrength,
+            isFog: current.isFog,
+            time: elapsed,
+          }),
+        )
+
+        animationFrameId = requestAnimationFrame(tick)
       }
+
+      tick()
     }
 
     void initPixi()
@@ -215,21 +201,11 @@ export const PixiStage: React.FC<PixiStageProps> = ({
     }
   }, [])
 
-  const showFallback = (!isReady || hasError) && fallbackSrc
-
   return (
     <div
       ref={containerRef}
       className={`relative w-full h-full overflow-hidden pointer-events-none select-none ${className}`}
       style={{ minHeight: '300px' }}
-    >
-      {showFallback && (
-        <img
-          src={fallbackSrc}
-          alt={fallbackAlt ?? ''}
-          className="plate-img absolute inset-0 w-full h-full object-cover"
-        />
-      )}
-    </div>
+    />
   )
 }
