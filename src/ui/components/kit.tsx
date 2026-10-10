@@ -146,6 +146,7 @@ export enum CardTone {
   Raised = 'card-raised',
   Inset = 'card-inset',
   Dashed = 'card-dashed',
+  Register = 'card-register',
 }
 
 export function Card({
@@ -156,6 +157,67 @@ export function Card({
 }: { tone?: CardTone } & HTMLAttributes<HTMLElement>): JSX.Element {
   return (
     <section className={`${tone} ${className}`.trim()} {...rest}>
+      {children}
+    </section>
+  )
+}
+
+export enum StampTone {
+  Primary = 'stamp-badge',
+  Ochre = 'stamp-badge-ochre',
+}
+
+/** Rubber-stamp styled tactical and inspection badge. */
+export function Stamp({
+  tone = StampTone.Primary,
+  icon,
+  className = '',
+  children,
+}: {
+  tone?: StampTone
+  icon?: string
+  className?: string
+  children: ReactNode
+}): JSX.Element {
+  return (
+    <span className={`${tone} ${className}`.trim()}>
+      {icon && <Icon name={icon} className="text-[14px]" />}
+      {children}
+    </span>
+  )
+}
+
+interface RegisterCardProps extends HTMLAttributes<HTMLElement> {
+  regCode?: string
+  regTitle?: string
+  icon?: string
+  aside?: ReactNode
+}
+
+/** Maritime registry container with authentic archival header. */
+export function RegisterCard({
+  regCode,
+  regTitle,
+  icon,
+  aside,
+  className = '',
+  children,
+  ...rest
+}: RegisterCardProps): JSX.Element {
+  return (
+    <section className={`card-register ${className}`.trim()} {...rest}>
+      {(regTitle || regCode) && (
+        <header className="card-register-header">
+          <span className="flex items-center gap-space-xs">
+            {icon && <Icon name={icon} className="text-[14px] text-primary" />}
+            {regTitle && <span>{regTitle}</span>}
+          </span>
+          <span className="flex items-center gap-space-sm">
+            {aside}
+            {regCode && <span className="font-mono text-xs opacity-75">{regCode}</span>}
+          </span>
+        </header>
+      )}
       {children}
     </section>
   )

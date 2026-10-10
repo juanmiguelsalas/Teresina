@@ -20,9 +20,65 @@ import {
   Chip,
   ChipTone,
   Icon,
+  RegisterCard,
   SectionLabel,
+  Stamp,
+  StampTone,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+
+enum TrawlDepth {
+  Surface = 'surface',
+  Midwater = 'midwater',
+  Bottom = 'bottom',
+}
+
+enum TrawlHeading {
+  Bow = 'bow',
+  Beam = 'beam',
+  Quarter = 'quarter',
+}
+
+interface TrawlOption<T> {
+  id: T
+  label: string
+}
+
+const DEPTH_OPTIONS: readonly TrawlOption<TrawlDepth>[] = [
+  { id: TrawlDepth.Surface, label: 'Superficie' },
+  { id: TrawlDepth.Midwater, label: 'Mezzo' },
+  { id: TrawlDepth.Bottom, label: 'Fondo' },
+]
+
+const HEADING_OPTIONS: readonly TrawlOption<TrawlHeading>[] = [
+  { id: TrawlHeading.Bow, label: 'Bolina' },
+  { id: TrawlHeading.Beam, label: 'Traverso' },
+  { id: TrawlHeading.Quarter, label: 'Poppa' },
+]
+
+function depthTargetSummary(depth: TrawlDepth): string {
+  switch (depth) {
+    case TrawlDepth.Surface:
+      return 'Pelagici (Sarde, Aguglie)'
+    case TrawlDepth.Bottom:
+      return 'Fondale (Canocchie, Seppie)'
+    case TrawlDepth.Midwater:
+    default:
+      return 'Misto (Spigole, Sgombri)'
+  }
+}
+
+function headingStressSummary(heading: TrawlHeading): string {
+  switch (heading) {
+    case TrawlHeading.Bow:
+      return '+2 Tensione / Max Velocità'
+    case TrawlHeading.Quarter:
+      return '-1 Tensione / Calata Lenta'
+    case TrawlHeading.Beam:
+    default:
+      return 'Assetto Stabile (Neutro)'
+  }
+}
 
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const SUNSET_BLOCK = 6
@@ -43,6 +99,8 @@ export function SeaTableScreen(): JSX.Element {
 
   const sortie = game.sortie
   const [selectedKeeps, setSelectedKeeps] = useState<string[]>([])
+  const [trawlDepth, setTrawlDepth] = useState<TrawlDepth>(TrawlDepth.Midwater)
+  const [trawlHeading, setTrawlHeading] = useState<TrawlHeading>(TrawlHeading.Beam)
 
   if (!sortie) {
     return (
@@ -153,7 +211,11 @@ export function SeaTableScreen(): JSX.Element {
     <div className="page-grid">
       <div className="stack">
         {/* Daylight timeline */}
-        <Card tone={CardTone.Raised}>
+        <RegisterCard
+          regTitle="Piano di Rotta Solare"
+          regCode="REG. MARE // 1952"
+          icon="explore"
+        >
           <SectionLabel
             icon="schedule"
             aside={
@@ -201,7 +263,7 @@ export function SeaTableScreen(): JSX.Element {
               )
             })}
           </div>
-        </Card>
+        </RegisterCard>
 
         <div className="canvas-viewport">
           <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" {...PLATE_IMG_PROPS} />
@@ -360,6 +422,66 @@ export function SeaTableScreen(): JSX.Element {
 
             {!isTerminated && !hasPendingHaul && !hasPendingStorm && !hasPendingSieve && (
               <>
+                {canHaul && (
+                  <div className="card-inset mb-space-sm">
+                    <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                      <span>Assetto di Calata</span>
+                      <Stamp tone={StampTone.Ochre}>Tattica</Stamp>
+                    </div>
+
+                    <div className="mb-space-xs">
+                      <span className="text-xs font-medium text-outline">Profondità Rete:</span>
+                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
+                        {DEPTH_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
+                              trawlDepth === opt.id
+                                ? 'border-primary bg-primary-container font-bold text-on-primary'
+                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
+                            }`}
+                            onClick={() => setTrawlDepth(opt.id)}
+                          >
+                            <span>{opt.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mb-space-xs">
+                      <span className="text-xs font-medium text-outline">Andatura Vento:</span>
+                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
+                        {HEADING_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
+                              trawlHeading === opt.id
+                                ? 'border-primary bg-primary-container font-bold text-on-primary'
+                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
+                            }`}
+                            onClick={() => setTrawlHeading(opt.id)}
+                          >
+                            <span>{opt.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-space-xs rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs text-on-surface-variant">
+                      <div className="flex justify-between font-mono">
+                        <span>Obiettivo:</span>
+                        <strong className="text-on-surface">{depthTargetSummary(trawlDepth)}</strong>
+                      </div>
+                      <div className="mt-space-xs flex justify-between font-mono">
+                        <span>Tensione:</span>
+                        <strong className="text-on-surface">{headingStressSummary(trawlHeading)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <Button
                   size={ButtonSize.Large}
                   width={ButtonWidth.Block}

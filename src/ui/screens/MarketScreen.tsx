@@ -15,9 +15,44 @@ import {
   Chip,
   ChipTone,
   Icon,
+  RegisterCard,
   SectionLabel,
+  Stamp,
+  StampTone,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+
+interface MarketBuyerSpec {
+  name: string
+  demand: string
+  quota: string
+  multiplier: string
+  icon: string
+}
+
+const MARKET_BUYERS: readonly MarketBuyerSpec[] = [
+  {
+    name: 'Consorzio Conserve Chioggia',
+    demand: 'Sarde, alici e pesce azzurro',
+    quota: 'Grande capacità (Capitale cooperativa)',
+    multiplier: 'x1.00 base',
+    icon: 'factory',
+  },
+  {
+    name: 'Ristorazione Riviera Bellaria',
+    demand: 'Spigole, triglie e crostacei',
+    quota: 'Selezionata (Richiede massima freschezza)',
+    multiplier: 'x1.35 premio',
+    icon: 'restaurant',
+  },
+  {
+    name: 'Molo & Famiglie del Borgo',
+    demand: 'Ceste miste e pescato minuto',
+    quota: 'Vendita diretta al minuto',
+    multiplier: 'x0.90 contanti',
+    icon: 'groups',
+  },
+]
 
 const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
 
@@ -42,7 +77,11 @@ export function MarketScreen(): JSX.Element {
           />
         </div>
 
-        <Card tone={CardTone.Raised}>
+        <RegisterCard
+          regTitle="Pescheria Comunale & Asta del Pescato"
+          regCode="REG. ASTA // N. 204"
+          icon="storefront"
+        >
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
               <h1 className="heading-2">{strings.market.title}</h1>
@@ -55,6 +94,34 @@ export function MarketScreen(): JSX.Element {
 
           {!saleResult ? (
             <>
+              {/* Pescheria Quotation Board */}
+              <div className="card-inset mb-space-md">
+                <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                  <span>Canali di Vendita & Richiesta Odierna</span>
+                  <Stamp tone={StampTone.Primary}>Listino Ufficiale</Stamp>
+                </div>
+                <div className="grid grid-cols-1 gap-space-sm md:grid-cols-3">
+                  {MARKET_BUYERS.map((buyer) => (
+                    <div
+                      key={buyer.name}
+                      className="rounded border border-outline-variant/60 bg-surface-container-lowest p-space-sm"
+                    >
+                      <div className="row text-xs font-bold">
+                        <span className="flex items-center gap-space-xs">
+                          <Icon name={buyer.icon} className="text-[14px] text-primary" />
+                          <span className="truncate">{buyer.name}</span>
+                        </span>
+                      </div>
+                      <p className="mt-space-xs text-xs text-on-surface-variant">{buyer.demand}</p>
+                      <div className="mt-space-xs row text-xs font-mono">
+                        <span className="text-outline">{buyer.quota}</span>
+                        <strong className="text-primary">{buyer.multiplier}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <SectionLabel icon="scale">{strings.market.cratesAwaiting}</SectionLabel>
 
               {cratesToSell.length === 0 ? (
@@ -78,10 +145,15 @@ export function MarketScreen(): JSX.Element {
           ) : (
             <>
               <div className="card-inset mb-space-md">
-                <h3 className="heading-4 flex items-center gap-space-xs text-tertiary">
-                  <Icon name="check_circle" />
-                  {strings.market.saleCompleted} +{saleResult.coins} {strings.common.coins}
-                </h3>
+                <div className="row">
+                  <h3 className="heading-4 flex items-center gap-space-xs text-tertiary">
+                    <Icon name="check_circle" />
+                    {strings.market.saleCompleted} +{saleResult.coins} {strings.common.coins}
+                  </h3>
+                  <Stamp tone={StampTone.Primary} icon="verified">
+                    COOP. CHIOGGIA
+                  </Stamp>
+                </div>
                 <p className="muted mt-space-xs">
                   {strings.market.grossProceeds}{' '}
                   <strong>
@@ -111,7 +183,7 @@ export function MarketScreen(): JSX.Element {
               </div>
             </>
           )}
-        </Card>
+        </RegisterCard>
       </div>
 
       <aside className="stack">

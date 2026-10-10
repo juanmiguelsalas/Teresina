@@ -18,10 +18,41 @@ import {
   Chip,
   ChipTone,
   Icon,
+  RegisterCard,
   SectionLabel,
+  Stamp,
+  StampTone,
 } from '../components/kit.js'
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
+
+interface CrewMemberSpec {
+  id: CharacterId
+  name: string
+  role: string
+  trait: string
+}
+
+const CREW_ROSTER: readonly CrewMemberSpec[] = [
+  {
+    id: 'bepi',
+    name: 'Bepi Scarpa',
+    role: 'Padrone & Timoniere',
+    trait: 'Esperienza rotte e banchi',
+  },
+  {
+    id: 'nina',
+    name: 'Nina Scarpa',
+    role: 'Velante & Cernita',
+    trait: 'Selezione rapida del novellame',
+  },
+  {
+    id: 'tonino',
+    name: 'Tonino (Assunta)',
+    role: 'Capo Coccia Esterno',
+    trait: 'Traino reti in coppia',
+  },
+]
 
 const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
 const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
@@ -202,10 +233,37 @@ export function SortiePrepScreen(): JSX.Element {
           />
         </div>
 
-        <Card tone={CardTone.Raised}>
-          <SectionLabel icon="inventory_2">{strings.prep.step2Title}</SectionLabel>
-
+        <RegisterCard
+          regTitle="Ruolo d'Equipaggio e Cambusa"
+          regCode="ARMO // N. 1952"
+          icon="inventory_2"
+        >
           <div className="stack">
+            {/* Crew Roster */}
+            <div className="card-inset">
+              <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <span>Equipaggio di Bordo</span>
+                <Stamp tone={StampTone.Ochre}>Imbarco</Stamp>
+              </div>
+              <div className="stack gap-space-xs">
+                {CREW_ROSTER.filter((m) => (m.id === 'tonino' ? paired : true)).map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex flex-col gap-0.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs"
+                  >
+                    <div className="row">
+                      <span className="flex items-center gap-space-xs font-bold text-on-surface">
+                        <Icon name="person" className="text-[14px] text-primary" />
+                        <span>{member.name}</span>
+                      </span>
+                      <span className="font-mono text-outline">{member.role}</span>
+                    </div>
+                    <span className="text-on-surface-variant opacity-80">{member.trait}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <label
               className={`card-inset flex items-center gap-space-sm ${
                 !isPairAllowed ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
@@ -265,7 +323,7 @@ export function SortiePrepScreen(): JSX.Element {
               {strings.prep.castOff} ({totalSortieCost} {strings.common.coins})
             </Button>
           </div>
-        </Card>
+        </RegisterCard>
       </aside>
     </div>
   )

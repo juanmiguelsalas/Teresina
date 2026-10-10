@@ -223,6 +223,22 @@
     @apply rounded-xl border border-dashed border-outline-variant bg-surface-container-low/60 p-space-md;
   }
 
+  .card-register {
+    @apply relative rounded-xl border-2 border-outline/30 bg-surface-container-lowest p-space-md shadow-card;
+  }
+
+  .card-register-header {
+    @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/80 bg-surface-container px-space-md py-space-xs font-grotesk text-xs font-bold uppercase tracking-wider text-on-surface-variant;
+  }
+
+  .stamp-badge {
+    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-primary px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-primary;
+  }
+
+  .stamp-badge-ochre {
+    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-ochre px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-ochre;
+  }
+
   /* ---------------------------------------------------------------- *
    * Type
    * ---------------------------------------------------------------- */
