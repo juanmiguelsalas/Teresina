@@ -99,6 +99,36 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
         <clipPath id="boat-fore-sail-clip">
           <path d={FORE_SAIL_PATH} />
         </clipPath>
+
+        {/* Volumetric canvas belly gradients (gonfio aerodinamico vele) */}
+        <linearGradient id="boat-sail-belly-main" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="40%" stopColor="#ffffff" stopOpacity="0.03" />
+          <stop offset="70%" stopColor="#000000" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.24" />
+        </linearGradient>
+
+        <linearGradient id="boat-sail-belly-fore" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="40%" stopColor="#ffffff" stopOpacity="0.03" />
+          <stop offset="70%" stopColor="#000000" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.24" />
+        </linearGradient>
+
+        {/* Wood mast and spar timber gradients */}
+        <linearGradient id="wood-mast-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#2c1a11" />
+          <stop offset="35%" stopColor="#6e462d" />
+          <stop offset="75%" stopColor="#8a5b3a" />
+          <stop offset="100%" stopColor="#2c1a11" />
+        </linearGradient>
+
+        <linearGradient id="wood-spar-grad" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#28170f" />
+          <stop offset="45%" stopColor="#754b30" />
+          <stop offset="75%" stopColor="#96633f" />
+          <stop offset="100%" stopColor="#28170f" />
+        </linearGradient>
       </defs>
 
       <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#blueprint-grid)" opacity="0.6" />
@@ -412,9 +442,9 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
       </g>
 
       {/* Masts (Albero Maestro & Trinchetto inclinato in avanti a 12°) */}
-      <g className="stroke-on-surface-variant" strokeLinecap="round">
+      <g strokeLinecap="round">
         {/* Main Mast (Albero Maestro) - vertical */}
-        <line x1="520" y1="580" x2="520" y2="80" strokeWidth="11" />
+        <line x1="520" y1="580" x2="520" y2="80" stroke="url(#wood-mast-grad)" strokeWidth="11" />
         <line
           x1="517"
           y1="580"
@@ -426,7 +456,24 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
         />
         {/* Main masthead truck / formaggetta */}
         <ellipse cx="520" cy="80" rx="9" ry="4" className="fill-on-surface-variant" />
-        <line x1="520" y1="80" x2="520" y2="65" strokeWidth="2.5" />
+        {/* Halyard block / bozzello di drizza */}
+        <rect
+          x="515"
+          y="88"
+          width="10"
+          height="7"
+          rx="1.5"
+          className="fill-on-surface stroke-outline"
+          strokeWidth="1"
+        />
+        <line
+          x1="520"
+          y1="80"
+          x2="520"
+          y2="65"
+          className="stroke-on-surface-variant"
+          strokeWidth="2.5"
+        />
         {/* Wind vane / mustacio */}
         <path
           d="M 520 65 L 485 70 L 520 75 Z"
@@ -435,7 +482,14 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
         />
 
         {/* Foremast (Albero di Trinchetto) - raked forward toward bow */}
-        <line x1="975" y1="580" x2="1015" y2="125" strokeWidth="9.5" />
+        <line
+          x1="975"
+          y1="580"
+          x2="1015"
+          y2="125"
+          stroke="url(#wood-mast-grad)"
+          strokeWidth="9.5"
+        />
         <line
           x1="973"
           y1="580"
@@ -447,7 +501,23 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
         />
         {/* Fore masthead truck / formaggetta */}
         <ellipse cx="1015" cy="125" rx="8" ry="3.5" className="fill-on-surface-variant" />
-        <line x1="1015" y1="125" x2="1020" y2="112" strokeWidth="2" />
+        <rect
+          x="1011"
+          y="132"
+          width="8"
+          height="6"
+          rx="1.5"
+          className="fill-on-surface stroke-outline"
+          strokeWidth="1"
+        />
+        <line
+          x1="1015"
+          y1="125"
+          x2="1020"
+          y2="112"
+          className="stroke-on-surface-variant"
+          strokeWidth="2"
+        />
         {/* Wind pennant */}
         <path
           d="M 1020 112 L 990 116 L 1020 120 Z"
@@ -458,12 +528,22 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
 
       {/* Yards (Antenne al Terzo con penna, carro e trincature) */}
       <g
-        className={`stroke-on-surface-variant ${activePin === 2 ? 'filter drop-shadow-[0_0_14px_rgba(230,138,0,0.85)]' : ''}`}
-        strokeWidth="5.5"
+        className={`${activePin === 2 ? 'filter drop-shadow-[0_0_14px_rgba(230,138,0,0.85)]' : ''}`}
         strokeLinecap="round"
       >
         {/* Main yard */}
-        <line x1="335" y1="240" x2="648" y2="108" />
+        <line x1="335" y1="240" x2="648" y2="108" stroke="url(#wood-spar-grad)" strokeWidth="6" />
+        <line
+          x1="335"
+          y1="240"
+          x2="648"
+          y2="108"
+          className="stroke-on-surface-variant"
+          strokeWidth="1.2"
+          opacity="0.5"
+        />
+        <circle cx="335" cy="240" r="3.2" className="fill-on-surface" />
+        <circle cx="648" cy="108" r="3" className="fill-on-surface" />
         {/* Yard splice lashings (trincature dell'antenna) */}
         <g strokeWidth="2.5" className="stroke-outline">
           <line x1="475" y1="184" x2="480" y2="176" />
@@ -472,7 +552,25 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
         </g>
 
         {/* Fore yard */}
-        <line x1="840" y1="240" x2="1100" y2="150" />
+        <line
+          x1="840"
+          y1="240"
+          x2="1100"
+          y2="150"
+          stroke="url(#wood-spar-grad)"
+          strokeWidth="5.5"
+        />
+        <line
+          x1="840"
+          y1="240"
+          x2="1100"
+          y2="150"
+          className="stroke-on-surface-variant"
+          strokeWidth="1.2"
+          opacity="0.5"
+        />
+        <circle cx="840" cy="240" r="3" className="fill-on-surface" />
+        <circle cx="1100" cy="150" r="2.8" className="fill-on-surface" />
         <g strokeWidth="2.5" className="stroke-outline">
           <line x1="960" y1="202" x2="965" y2="194" />
           <line x1="970" y1="198" x2="975" y2="190" />
@@ -560,6 +658,9 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
               opacity="0.95"
             />
           )}
+
+          {/* Volumetric wind belly lighting overlay */}
+          <rect x="340" y="100" width="310" height="430" fill="url(#boat-sail-belly-main)" />
         </g>
 
         {/* Reef bands & dangling reef points (Mani di terzaroli) */}
@@ -631,6 +732,36 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           points="610,505 595,490 610,480"
           className="fill-on-surface-variant"
           opacity="0.25"
+        />
+
+        {/* Corner bolt rope cringles (patte di bolina) */}
+        <circle
+          cx="345"
+          cy="242"
+          r="3.2"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="642"
+          cy="112"
+          r="3.2"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="610"
+          cy="505"
+          r="3.2"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="375"
+          cy="525"
+          r="3.2"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
         />
 
         {/* Heraldic emblem on mainsail */}
@@ -720,6 +851,9 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
               opacity="0.95"
             />
           )}
+
+          {/* Volumetric wind belly lighting overlay */}
+          <rect x="840" y="140" width="265" height="405" fill="url(#boat-sail-belly-fore)" />
         </g>
 
         {/* Reef points on foresail */}
@@ -791,6 +925,36 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           points="1065,520 1050,505 1065,495"
           className="fill-on-surface-variant"
           opacity="0.25"
+        />
+
+        {/* Corner bolt rope cringles on foresail */}
+        <circle
+          cx="845"
+          cy="240"
+          r="3"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="1095"
+          cy="152"
+          r="3"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="1065"
+          cy="520"
+          r="3"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="865"
+          cy="538"
+          r="3"
+          className="fill-surface stroke-on-surface"
+          strokeWidth="1.2"
         />
 
         {/* Heraldic emblem on foresail */}
@@ -986,10 +1150,18 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
             className="fill-surface-container-lowest stroke-on-surface"
             strokeWidth="1.8"
           />
+          {/* Inner contour ring */}
+          <path
+            d="M -12 0 Q 0 -7 12 0 Q 0 7 -12 0 Z"
+            fill="none"
+            className="stroke-primary"
+            strokeWidth="0.8"
+          />
           {/* Iris */}
           <circle cx="0" cy="0" r="6" className="fill-primary stroke-primary" strokeWidth="1" />
           {/* Pupil */}
           <circle cx="0" cy="0" r="2.5" className="fill-on-surface stroke-none" />
+          <circle cx="1.2" cy="-1.2" r="1" className="fill-surface-container-lowest stroke-none" />
           {/* Eyelash / sun flare rays */}
           <line x1="-10" y1="-7" x2="-14" y2="-12" className="stroke-primary" strokeWidth="1.2" />
           <line x1="0" y1="-9" x2="0" y2="-15" className="stroke-primary" strokeWidth="1.2" />
@@ -1030,6 +1202,26 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           strokeWidth="3"
         />
 
+        {/* Sternpost gudgeons & pintles (Agugliotti e femminelle sul dritto di poppa) */}
+        <rect
+          x="200"
+          y="580"
+          width="7"
+          height="12"
+          rx="2"
+          className="fill-on-surface stroke-outline"
+          strokeWidth="1"
+        />
+        <rect
+          x="200"
+          y="635"
+          width="7"
+          height="12"
+          rx="2"
+          className="fill-on-surface stroke-outline"
+          strokeWidth="1"
+        />
+
         {/* Rudder blade plank seams & iron straps (Ferramenta del timone) */}
         <g className="stroke-outline-variant" strokeWidth="1.2">
           {/* Vertical wood grain lines */}
@@ -1048,14 +1240,14 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           <line x1="135" y1="695" x2="188" y2="690" strokeWidth="2.5" className="stroke-outline" />
         </g>
 
-        {/* Rudder lifting chains / tackle (Cavi di sollevamento del timone) */}
-        <path
-          d="M 145 560 Q 170 545 195 540"
-          fill="none"
-          className="stroke-outline"
-          strokeWidth="1.5"
-          strokeDasharray="3 2"
-        />
+        {/* Rudder lifting chains / tackle with forged links (Catena di recupero del timone) */}
+        <g className="stroke-outline fill-none" strokeWidth="1.2">
+          <ellipse cx="152" cy="556" rx="4" ry="2.5" />
+          <ellipse cx="162" cy="552" rx="4" ry="2.5" />
+          <ellipse cx="172" cy="548" rx="4" ry="2.5" />
+          <ellipse cx="182" cy="544" rx="4" ry="2.5" />
+          <ellipse cx="192" cy="541" rx="4" ry="2.5" />
+        </g>
 
         {/* Tiller / Barra del timone with shaped grip */}
         <path

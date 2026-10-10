@@ -272,28 +272,37 @@ function symbolMarkup(symbol: SailSymbol, color: string, cx: number, cy: number)
     }
     case 'sun_wheel': {
       const rays: string[] = []
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI / 4) * i
+      for (let i = 0; i < 12; i++) {
+        const a = (Math.PI / 6) * i
+        const isLong = i % 2 === 0
+        const r1 = 18
+        const r2 = isLong ? 46 : 38
         rays.push(
-          `<line x1="${s(cx + Math.cos(a) * 20)}" y1="${s(cy + Math.sin(a) * 20)}" x2="${s(cx + Math.cos(a) * 46)}" y2="${s(cy + Math.sin(a) * 46)}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>`,
+          `<line x1="${s(cx + Math.cos(a) * r1)}" y1="${s(cy + Math.sin(a) * r1)}" x2="${s(cx + Math.cos(a) * r2)}" y2="${s(cy + Math.sin(a) * r2)}" stroke="${color}" stroke-width="${isLong ? 8 : 6}" stroke-linecap="round"/>`,
         )
       }
-      return `<circle cx="${s(cx)}" cy="${s(cy)}" r="18" fill="none" stroke="${color}" stroke-width="9"/>${rays.join('')}`
+      return `<circle cx="${s(cx)}" cy="${s(cy)}" r="18" fill="none" stroke="${color}" stroke-width="8"/>
+        <circle cx="${s(cx)}" cy="${s(cy)}" r="8" fill="${color}"/>${rays.join('')}`
     }
     case 'moon':
-      return `<path d="M ${s(cx + 20)} ${s(cy - 46)} A 46 46 0 1 0 ${s(cx + 20)} ${s(cy + 46)} A 34 34 0 1 1 ${s(cx + 20)} ${s(cy - 46)} Z" fill="${color}"/>`
+      return `<path d="M ${s(cx + 18)} ${s(cy - 46)} A 46 46 0 1 0 ${s(cx + 18)} ${s(cy + 46)} A 34 34 0 1 1 ${s(cx + 18)} ${s(cy - 46)} Z" fill="${color}"/>`
     case 'anchor':
-      return `<circle cx="${s(cx)}" cy="${s(cy - 40)}" r="12" fill="none" stroke="${color}" stroke-width="9"/>
-        <path d="M ${s(cx)} ${s(cy - 28)} L ${s(cx)} ${s(cy + 30)}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
-        <path d="M ${s(cx - 24)} ${s(cy - 10)} L ${s(cx + 24)} ${s(cy - 10)}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
-        <path d="M ${s(cx - 36)} ${s(cy + 12)} A 36 36 0 0 0 ${s(cx + 36)} ${s(cy + 12)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/>`
+      return `<circle cx="${s(cx)}" cy="${s(cy - 38)}" r="10" fill="none" stroke="${color}" stroke-width="8"/>
+        <rect x="${s(cx - 30)}" y="${s(cy - 24)}" width="60" height="9" rx="2" fill="${color}"/>
+        <line x1="${s(cx)}" y1="${s(cy - 20)}" x2="${s(cx)}" y2="${s(cy + 34)}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
+        <path d="M ${s(cx - 36)} ${s(cy + 14)} C ${s(cx - 28)} ${s(cy + 42)} ${s(cx + 28)} ${s(cy + 42)} ${s(cx + 36)} ${s(cy + 14)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
+        <polygon points="${s(cx - 40)},${s(cy + 12)} ${s(cx - 26)},${s(cy + 14)} ${s(cx - 34)},${s(cy + 24)}" fill="${color}"/>
+        <polygon points="${s(cx + 40)},${s(cy + 12)} ${s(cx + 26)},${s(cy + 14)} ${s(cx + 34)},${s(cy + 24)}" fill="${color}"/>`
     case 'oculus':
-      return `<circle cx="${s(cx)}" cy="${s(cy)}" r="44" fill="none" stroke="${color}" stroke-width="14"/>
-        <circle cx="${s(cx)}" cy="${s(cy)}" r="14" fill="${color}"/>`
+      return `<ellipse cx="${s(cx)}" cy="${s(cy)}" rx="44" ry="26" fill="none" stroke="${color}" stroke-width="10"/>
+        <circle cx="${s(cx)}" cy="${s(cy)}" r="16" fill="${color}"/>
+        <circle cx="${s(cx + 3)}" cy="${s(cy - 3)}" r="4" fill="#FFFFFF"/>`
     case 'fish':
-      return `<ellipse cx="${s(cx - 6)}" cy="${s(cy)}" rx="40" ry="22" fill="none" stroke="${color}" stroke-width="9"/>
-        <path d="M ${s(cx + 30)} ${s(cy)} L ${s(cx + 54)} ${s(cy - 20)} L ${s(cx + 54)} ${s(cy + 20)} Z" fill="${color}"/>
-        <circle cx="${s(cx - 28)}" cy="${s(cy - 6)}" r="5" fill="${color}"/>`
+      return `<path d="M ${s(cx - 40)} ${s(cy)} C ${s(cx - 30)} ${s(cy - 22)} ${s(cx + 20)} ${s(cy - 22)} ${s(cx + 36)} ${s(cy)} C ${s(cx + 20)} ${s(cy + 22)} ${s(cx - 30)} ${s(cy + 22)} ${s(cx - 40)} ${s(cy)} Z" fill="none" stroke="${color}" stroke-width="8"/>
+        <polygon points="${s(cx + 32)},${s(cy)} ${s(cx + 52)},${s(cy - 20)} ${s(cx + 46)},${s(cy)} ${s(cx + 52)},${s(cy + 20)}" fill="${color}"/>
+        <circle cx="${s(cx - 24)}" cy="${s(cy - 4)}" r="4.5" fill="${color}"/>`
+    case 'heart':
+      return `<path d="M ${s(cx)} ${s(cy + 38)} C ${s(cx - 42)} ${s(cy + 8)} ${s(cx - 42)} ${s(cy - 26)} ${s(cx)} ${s(cy - 12)} C ${s(cx + 42)} ${s(cy - 26)} ${s(cx + 42)} ${s(cy + 8)} ${s(cx)} ${s(cy + 38)} Z" fill="${color}"/>`
     case 'initials':
       return '' // rendered as <text> by the caller, which owns the font
     default:

@@ -27,6 +27,8 @@ export function SailPreviewSvg({
   monogram = 'TS',
 }: SailPreviewSvgProps): JSX.Element {
   const clipId = useId()
+  const bellyGradId = `${clipId}-belly`
+  const yardGradId = `${clipId}-yard`
   const baseFill = sailColorFillClass(sail.baseColor)
   const patternFill = sailColorFillClass(sail.patternColor)
   const emblem = fromSailSymbol(sail.symbol)
@@ -48,18 +50,57 @@ export function SailPreviewSvg({
         <clipPath id={clipId}>
           <path d={SAIL_PATH} />
         </clipPath>
+
+        {/* Aerodynamic canvas belly shading (gonfio della vela al terzo) */}
+        <linearGradient id={bellyGradId} x1="15%" y1="10%" x2="90%" y2="90%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.18" />
+          <stop offset="35%" stopColor="#ffffff" stopOpacity="0.05" />
+          <stop offset="65%" stopColor="#000000" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.28" />
+        </linearGradient>
+
+        {/* Spruce wood yard spar gradient (abete stagionato con fuso) */}
+        <linearGradient id={yardGradId} x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#2e1d13" />
+          <stop offset="45%" stopColor="#7a4f32" />
+          <stop offset="70%" stopColor="#9e6945" />
+          <stop offset="100%" stopColor="#2e1d13" />
+        </linearGradient>
       </defs>
 
-      {/* Yard spar (Antenna superiore in legno d'abete) */}
-      <line
-        x1="55"
-        y1="92"
-        x2="355"
-        y2="40"
-        className="stroke-on-surface-variant"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
+      {/* Yard spar (Antenna superiore in legno d'abete con penna e carro) */}
+      <g>
+        {/* Main tapered spar body */}
+        <line
+          x1="52"
+          y1="93"
+          x2="358"
+          y2="39"
+          stroke={`url(#${yardGradId})`}
+          strokeWidth="9.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="55"
+          y1="92"
+          x2="355"
+          y2="40"
+          className="stroke-on-surface-variant"
+          strokeWidth="1.5"
+          strokeOpacity="0.5"
+          strokeLinecap="round"
+        />
+        {/* Spar tips / ferrules */}
+        <circle cx="53" cy="93" r="4.2" className="fill-on-surface" />
+        <circle cx="357" cy="39" r="4" className="fill-on-surface" />
+        {/* Spar lashing wraps (trincature dell'antenna con legature in canapa) */}
+        <g className="stroke-outline" strokeWidth="2.2">
+          <line x1="180" y1="74" x2="183" y2="67" />
+          <line x1="188" y1="72" x2="191" y2="65" />
+          <line x1="196" y1="70" x2="199" y2="63" />
+          <line x1="204" y1="68" x2="207" y2="61" />
+        </g>
+      </g>
 
       {/* Clipped Canvas Cloth & Patterns */}
       <g clipPath={`url(#${clipId})`}>
@@ -118,13 +159,64 @@ export function SailPreviewSvg({
             opacity="0.95"
           />
         )}
+
+        {/* Volumetric wind belly lighting overlay */}
+        <rect width="400" height="480" fill={`url(#${bellyGradId})`} />
+
+        {/* Corner reinforcement patches (Fazzoletti di rinforzo con cuciture) */}
+        <polygon points="68,98 100,104 88,132" className="fill-on-surface" opacity="0.18" />
+        <polygon points="342,46 312,70 332,82" className="fill-on-surface" opacity="0.18" />
+        <polygon points="100,440 128,416 140,438" className="fill-on-surface" opacity="0.18" />
+        <polygon points="318,420 296,400 310,388" className="fill-on-surface" opacity="0.18" />
       </g>
 
-      {/* Outer Sail Hem Border */}
-      <path d={SAIL_PATH} className="stroke-on-surface-variant" strokeWidth="2.5" />
+      {/* Bolt Rope (Ralinga o Gratile perimetrale) */}
+      <path
+        d={SAIL_PATH}
+        className="stroke-on-surface"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={SAIL_PATH}
+        className="stroke-surface-container-lowest"
+        strokeWidth="1.2"
+        strokeOpacity="0.4"
+      />
 
-      {/* Vertical Cloth Seams (Cuciture dei ferzi di canapa) */}
-      <g className="stroke-current stroke-opacity-20" strokeWidth="1" strokeDasharray="4 2">
+      {/* Corner cringles & thimbles (Patte di bolina e gaschette agli angoli) */}
+      <circle
+        cx="68"
+        cy="98"
+        r="3.5"
+        className="fill-surface stroke-on-surface"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="342"
+        cy="46"
+        r="3.5"
+        className="fill-surface stroke-on-surface"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="100"
+        cy="440"
+        r="3.5"
+        className="fill-surface stroke-on-surface"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="318"
+        cy="420"
+        r="3.5"
+        className="fill-surface stroke-on-surface"
+        strokeWidth="1.5"
+      />
+
+      {/* Vertical Cloth Seams (Cuciture dei ferzi di canapa con passo doppio) */}
+      <g className="stroke-current stroke-opacity-25" strokeWidth="1" strokeDasharray="5 2">
         {SEAM_X_COORDS.map((x) => (
           <line
             key={`seam-${x}`}
@@ -136,16 +228,29 @@ export function SailPreviewSvg({
         ))}
       </g>
 
-      {/* Reef points rope lines (Matafioni e terzaroli) */}
+      {/* Reef band reinforcing tape (Mani di terzaroli) */}
       <line
         x1="90"
         y1="365"
         x2="322"
         y2="340"
-        className="stroke-on-surface-variant stroke-opacity-40"
-        strokeWidth="1.2"
-        strokeDasharray="2 6"
+        className="stroke-on-surface-variant stroke-opacity-50"
+        strokeWidth="1.5"
+        strokeDasharray="4 4"
       />
+
+      {/* Dangling reef points rope tails (Matafioni pendenti a coppie) */}
+      <g className="stroke-on-surface" strokeWidth="1.2" strokeLinecap="round">
+        {[115, 145, 175, 205, 235, 265, 295].map((rx) => {
+          const ry = 365 + ((rx - 90) / (322 - 90)) * (340 - 365)
+          return (
+            <g key={`matafione-${rx}`}>
+              <line x1={rx} y1={ry} x2={rx - 3} y2={ry + 10} />
+              <line x1={rx + 3} y1={ry} x2={rx + 1} y2={ry + 10} />
+            </g>
+          )
+        })}
+      </g>
 
       {/* Heraldic Family Charge / Emblem */}
       <HeraldicEmblemArt
