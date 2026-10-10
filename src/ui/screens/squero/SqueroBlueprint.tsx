@@ -25,9 +25,10 @@ interface Pin {
 }
 
 const PINS: readonly Pin[] = [
-  { id: 1, left: '52%', top: '80%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
-  { id: 2, left: '35%', top: '38%', title: 'Punto 2: Vele al Terzo' },
-  { id: 3, left: '10%', top: '75%', title: 'Punto 3: Manovre, Timone & Sartie' },
+  { id: 1, left: '50%', top: '82%', title: 'Punto 1: Scafo in Rovere & Fasciame' },
+  { id: 2, left: '31%', top: '25%', title: 'Punto 2: Vele al Terzo' },
+  { id: 3, left: '14%', top: '76%', title: 'Punto 3: Manovre, Timone & Sartie' },
+  { id: 4, left: '58%', top: '71%', title: 'Punto 4: Attrezzi & Rete da Pesca' },
 ]
 
 const ORIGINALITY_PCT = 94
@@ -72,6 +73,7 @@ export function SqueroBlueprint({
                 style={{ left: pin.left, top: pin.top }}
                 title={pin.title}
                 aria-label={pin.title}
+                aria-pressed={activePin === pin.id}
                 onClick={() => {
                   onSelectPin(pin.id)
                 }}
