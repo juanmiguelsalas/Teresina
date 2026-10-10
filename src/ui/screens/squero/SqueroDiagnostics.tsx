@@ -50,7 +50,9 @@ function PartCard({
     <Card className={`stack ${active ? 'ring-2 ring-primary-container' : ''}`}>
       <div className="row items-start">
         <div className="flex items-center gap-space-sm">
-          <span className={`hotspot !static !translate-x-0 !translate-y-0 ${pinColorClass}`}>{pin}</span>
+          <span className={`hotspot !static !translate-x-0 !translate-y-0 ${pinColorClass}`}>
+            {pin}
+          </span>
           <div>
             <h3 className="font-grotesk text-sm font-bold">{title}</h3>
             <p className="muted">{subtitle}</p>

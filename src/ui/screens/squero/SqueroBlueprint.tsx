@@ -129,7 +129,9 @@ export function SqueroBlueprint({
                 }}
               >
                 <span className={`w-3 h-3 rounded-full ${pin.colorClass}`} />
-                <span>{pin.id}. {pin.label}</span>
+                <span>
+                  {pin.id}. {pin.label}
+                </span>
               </button>
             ))}
           </div>
