@@ -72,6 +72,45 @@ describe('Squero Blueprint Hotspots & Boat Detail', () => {
     expect(diagHtml).toContain('bg-tertiary')
   })
 
+  it('renders meter bars matching the color of each pin', () => {
+    useGameStore.getState().initGame('test-meter-tones', 'e1')
+
+    const blueprintHtml = renderToString(
+      React.createElement(SqueroBlueprint, {
+        activePin: null,
+        onSelectPin: () => {},
+        hullCond: 90,
+        sailCond: 80,
+        riggingCond: 70,
+        gearCond: 60,
+      }),
+    )
+
+    // Blueprint meter bars
+    expect(blueprintHtml).toContain('meter-fill')
+    expect(blueprintHtml).toContain('meter-fill-ochre')
+    expect(blueprintHtml).toContain('meter-fill-blue')
+    expect(blueprintHtml).toContain('meter-fill-teal')
+
+    const diagHtml = renderToString(
+      React.createElement(SqueroDiagnostics, {
+        activePin: null,
+        hullCond: 90,
+        sailCond: 80,
+        riggingCond: 70,
+        gearCond: 60,
+        onRepair: () => {},
+        onOpenSailEditor: () => {},
+      }),
+    )
+
+    // Diagnostics meter bars
+    expect(diagHtml).toContain('meter-fill')
+    expect(diagHtml).toContain('meter-fill-ochre')
+    expect(diagHtml).toContain('meter-fill-blue')
+    expect(diagHtml).toContain('meter-fill-teal')
+  })
+
   it('renders rich technical details for Bragozzo construction blueprint', () => {
     useGameStore.getState().initGame('test-boat-detail', 'e1')
     const sail = useGameStore.getState().game.sail

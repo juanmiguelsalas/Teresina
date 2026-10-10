@@ -97,7 +97,7 @@ export function SqueroDiagnostics({
         subtitle="Legname di Murano con chiodatura in rame battuto"
         value={hullCond}
         note="Usura: +1.2%/uscita"
-        tone={MeterTone.Warn}
+        tone={MeterTone.Primary}
         pinColorClass="bg-primary-container text-white"
       >
         <Button
@@ -126,7 +126,7 @@ export function SqueroDiagnostics({
         subtitle="Trattamento terra rossa e scorza di pino"
         value={sailCond}
         note="Nessuno strappo"
-        tone={MeterTone.Warn}
+        tone={MeterTone.Ochre}
         pinColorClass="bg-ochre text-surface"
       >
         <span className="muted">
@@ -172,7 +172,7 @@ export function SqueroDiagnostics({
         subtitle="Rete da posta / Coccia / Rapido"
         value={gearCond}
         note={gearCond < 20 ? 'Compromessa: richiede sostituzione' : 'Usura: 3 pt/calata'}
-        tone={gearCond < 20 ? MeterTone.Warn : MeterTone.Primary}
+        tone={gearCond < 20 ? MeterTone.Warn : MeterTone.Teal}
         pinColorClass="bg-tertiary text-white"
       >
         <Button

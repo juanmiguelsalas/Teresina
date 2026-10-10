@@ -397,6 +397,14 @@
     @apply h-full rounded-full bg-error transition-all;
   }
 
+  .meter-fill-ochre {
+    @apply h-full rounded-full bg-ochre transition-all;
+  }
+
+  .meter-fill-teal {
+    @apply h-full rounded-full bg-tertiary transition-all;
+  }
+
   .segments {
     @apply flex gap-space-xs;
   }

@@ -143,10 +143,10 @@ export function SqueroBlueprint({
 
       <div className="grid-cards-2">
         <Card className="stack">
-          <MeterRow label="Scafo Legno" value={hullCond} tone={MeterTone.Warn} />
-          <MeterRow label="Armo Vele" value={sailCond} tone={MeterTone.Warn} />
+          <MeterRow label="Scafo Legno" value={hullCond} tone={MeterTone.Primary} />
+          <MeterRow label="Armo Vele" value={sailCond} tone={MeterTone.Ochre} />
           <MeterRow label="Timone & Cavi" value={riggingCond} tone={MeterTone.Blue} />
-          <MeterRow label="Attrezzatura" value={gearCond} tone={MeterTone.Primary} />
+          <MeterRow label="Attrezzatura" value={gearCond} tone={MeterTone.Teal} />
         </Card>
 
         <Card tone={CardTone.Inset} className="stack">

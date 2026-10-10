@@ -90,6 +90,8 @@ export enum MeterTone {
   Primary = 'meter-fill',
   Blue = 'meter-fill-blue',
   Warn = 'meter-fill-warn',
+  Ochre = 'meter-fill-ochre',
+  Teal = 'meter-fill-teal',
 }
 
 /** Horizontal bar. `value` is a 0–100 percentage. */
