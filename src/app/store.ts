@@ -498,6 +498,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         actionsSinceDawn: [],
         landActionsLeft: LAND_ACTIONS_MAX,
         pendingEvent: null,
+        activeTab: AppTab.Settlement,
       })
     },
 

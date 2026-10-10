@@ -102,7 +102,11 @@ export function EventModal(): JSX.Element | null {
                 }}
               >
                 <span>{choiceLabel}</span>
-                {cost > 0 && <span className="num font-bold text-xs opacity-90">-{cost} L.</span>}
+                {cost > 0 && (
+                  <span className="num font-bold text-xs opacity-90">
+                    -{cost} {strings.common.coins}
+                  </span>
+                )}
               </Button>
             )
           })}

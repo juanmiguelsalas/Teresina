@@ -50,6 +50,7 @@
     "log.event.e1_tonino_loan_repaid": "{date}. Tonino repaid the {amount} coins with a handshake at the tavern.",
     "log.event.e1_tonino_loan_unpaid": "{date}. Season ended with Tonino's debt unpaid. The money is lost to the sea.",
     "e2_they_call_her_captain": "{date}. The harbor masters and old captains have dropped the sneer: they call Nina captain now.",
+    "log.event.e2_they_call_her_captain": "{date}. The harbor masters and old captains have dropped the sneer: they call Nina captain now.",
     "log.event.e1_remo_leaves": "{date}. Remo packed his cardboard suitcase for the Fiat factory in Turin. We are two hands short.",
     "log.event.generic": "{date}. {text}"
   }

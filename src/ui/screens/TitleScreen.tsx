@@ -65,7 +65,6 @@ export function TitleScreen(): JSX.Element {
           <img
             src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
             alt={strings.art.alts.titleHero}
-            fetchPriority="high"
             className="plate-img"
             {...PLATE_IMG_PROPS}
           />

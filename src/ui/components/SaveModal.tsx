@@ -140,7 +140,7 @@ export function SaveModal(): JSX.Element | null {
                 {meta ? (
                   <div className="muted mt-space-xs">
                     <p>
-                      {strings.common.phase}: <strong>{meta.era.toUpperCase()}</strong> ·{' '}
+                      <strong>{strings.nav.eras[meta.era] ?? meta.era.toUpperCase()}</strong> ·{' '}
                       {strings.common.year} {meta.year} ·{' '}
                       {strings.common.seasons[meta.season] ?? meta.season}{' '}
                       {strings.common.day.toLowerCase()} {meta.day}

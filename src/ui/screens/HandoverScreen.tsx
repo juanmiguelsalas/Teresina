@@ -72,7 +72,9 @@ export function HandoverScreen(): JSX.Element {
 
           <Card tone={CardTone.Inset}>
             <SectionLabel icon="favorite">{strings.handover.familyFleet}</SectionLabel>
-            <p className="num text-xl font-bold">{game.family.morale}% Morale</p>
+            <p className="num text-xl font-bold">
+              {game.family.morale}% {strings.nav.morale}
+            </p>
             <p className="muted text-xs">
               {strings.handover.fleetRep}: {game.reputation.fleet ?? 50}
             </p>

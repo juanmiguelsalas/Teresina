@@ -131,7 +131,7 @@ export function SqueroDiagnostics({
   const gearTrad = quoteRepair(era, 'traditional', 'gear', REPAIR_POINTS, squeroRep)
   const gearNewCost = netCost(era)
 
-  const handleAction = (part: RepairPart, mode: SqueroWorkMode, cost: number): void => {
+  const handleAction = (part: ComponentId, mode: SqueroWorkMode, cost: number): void => {
     if (onSqueroWork) {
       onSqueroWork({
         component: part,
@@ -142,7 +142,9 @@ export function SqueroDiagnostics({
       return
     }
 
-    onRepair(part, cost)
+    if (part !== 'engine' && part !== 'paint') {
+      onRepair(part, cost)
+    }
   }
 
   const handleNetReplace = (): void => {
@@ -386,7 +388,7 @@ export function SqueroDiagnostics({
                   size={ButtonSize.Small}
                   disabled={actualEngineCond >= 100}
                   onClick={() => {
-                    handleAction('hull', SqueroWorkMode.Traditional, 25)
+                    handleAction('engine', SqueroWorkMode.Traditional, 25)
                   }}
                 >
                   {sq.engineMaintBtn} (25 M.)

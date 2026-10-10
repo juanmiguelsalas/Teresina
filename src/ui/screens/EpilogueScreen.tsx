@@ -72,7 +72,9 @@ export function EpilogueScreen(): JSX.Element {
 
           <Card tone={CardTone.Inset}>
             <SectionLabel icon="favorite">{strings.epilogue.communityTitle}</SectionLabel>
-            <p className="num text-xl font-bold">{game.family.morale}% Morale</p>
+            <p className="num text-xl font-bold">
+              {game.family.morale}% {strings.nav.morale}
+            </p>
             <p className="muted text-xs">
               {strings.epilogue.fleetHonor}: {game.reputation.fleet ?? 50} pt.
             </p>
