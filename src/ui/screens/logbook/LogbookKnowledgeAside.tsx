@@ -33,10 +33,7 @@ export function LogbookKnowledgeAside({
   return (
     <aside className="stack">
       <Card className="stack">
-        <SectionLabel
-          icon="school"
-          aside={<Chip tone={ChipTone.Solid}>{knowledge.length}</Chip>}
-        >
+        <SectionLabel icon="school" aside={<Chip tone={ChipTone.Solid}>{knowledge.length}</Chip>}>
           {t.knowledgeTitle}
         </SectionLabel>
 

@@ -4,7 +4,8 @@
  */
 
 import { useState } from 'react'
-import type { EraId, GameState, LogEntry, LogOwner } from '../../../core/types.js'
+import type { GameState, LogEntry } from '../../../core/types.js'
+import logbookData from '../../../../content/rules/logbook.json' with { type: 'json' }
 import {
   Button,
   ButtonSize,
@@ -23,15 +24,22 @@ export interface LogbookChronicleProps {
   onAddReflection: (text: string) => void
 }
 
-/** Formats template string using variables. */
-function formatLogText(entry: LogEntry): string {
+/** Formats template string using catalog and entry variables. */
+function formatLogText(entry: LogEntry, seasonName: string): string {
   if (entry.vars && typeof entry.vars.text === 'string') {
     return entry.vars.text
   }
 
-  let text = entry.templateKey
+  const templates = logbookData.templates as Record<string, string>
+  const template = templates[entry.templateKey] ?? entry.templateKey
+
+  let text = template
+  const formattedDate =
+    (entry.vars?.date as string) ?? `${seasonName} ${entry.date.day}, ${entry.date.year}`
+  text = text.replaceAll('{date}', formattedDate)
+
   for (const [key, val] of Object.entries(entry.vars ?? {})) {
-    text = text.replace(new RegExp(`\\{${key}\\}`, 'g'), String(val))
+    text = text.replaceAll(`{${key}}`, String(val))
   }
 
   return text
@@ -95,11 +103,7 @@ export function LogbookChronicle({
           <Chip tone={ChipTone.Neutral}>
             {game.log.length} {t.entryCount}
           </Chip>
-          <Button
-            size={ButtonSize.Small}
-            icon="edit_note"
-            onClick={() => setIsWriting(!isWriting)}
-          >
+          <Button size={ButtonSize.Small} icon="edit_note" onClick={() => setIsWriting(!isWriting)}>
             {t.newEntryBtn}
           </Button>
         </div>
@@ -140,27 +144,29 @@ export function LogbookChronicle({
           className="rounded border border-outline-variant/60 bg-surface-container px-space-sm py-space-xs font-grotesk text-xs"
           value={selectedEra}
           onChange={(e) => setSelectedEra(e.target.value)}
-          aria-label="Filter by Era"
+          aria-label={t.eraLabel}
         >
-          <option value="all">{t.filterAll}</option>
-          <option value="e1">Era I (1948–1958)</option>
-          <option value="e2">Era II (1959–1972)</option>
-          <option value="e3">Era III (1973–1982)</option>
-          <option value="e4">Era IV (1983–1989)</option>
+          {Object.entries(t.eras).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
         </select>
 
         <select
           className="rounded border border-outline-variant/60 bg-surface-container px-space-sm py-space-xs font-grotesk text-xs"
           value={selectedOwner}
           onChange={(e) => setSelectedOwner(e.target.value)}
-          aria-label="Filter by Skipper"
+          aria-label={t.author}
         >
-          <option value="all">{t.filterOwner}: All</option>
-          <option value="bepi">{t.owners.bepi}</option>
-          <option value="nina">{t.owners.nina}</option>
-          <option value="ivo">{t.owners.ivo}</option>
-          <option value="marta">{t.owners.marta}</option>
-          <option value="system">{t.owners.system}</option>
+          <option value="all">
+            {t.filterOwner}: {t.filterAll}
+          </option>
+          {Object.entries(t.owners).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
         </select>
 
         <button
@@ -205,7 +211,7 @@ export function LogbookChronicle({
                 </div>
 
                 <p className="font-serif text-sm leading-relaxed text-on-surface">
-                  {formatLogText(entry)}
+                  {formatLogText(entry, seasonName)}
                 </p>
               </div>
             )

@@ -44,7 +44,7 @@ describe('LogbookScreen component rendering', () => {
   it('renders Family tab with morale, crew and inheritance', () => {
     const html = renderToString(<LogbookScreen initialTab={LogbookTab.Family} />)
     expect(html).toContain('Familia y Tripulación')
-    expect(html).toContain('Trasmissione Tradizioni')
+    expect(html).toContain('Tradiciones y Saberes')
   })
 
   it('renders Reputation tab with factions and paranza partnership', () => {

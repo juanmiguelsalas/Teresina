@@ -35,6 +35,17 @@ export function LogbookFamily({
   const taught = game.knowledge?.taughtToHeir ?? []
   const promises = Object.entries(game.promises ?? {})
 
+  const crewNames = game.family.crew
+    .map(
+      (id) =>
+        (strings.prep.crewRoster as Record<string, { name: string } | undefined>)[id]?.name ?? id,
+    )
+    .join(', ')
+
+  const heirName =
+    (strings.prep.crewRoster as Record<string, { name: string } | undefined>)[heir.id]?.name ??
+    heir.id
+
   return (
     <Card tone={CardTone.Raised} className="stack">
       <h2 className="section-heading">{t.title}</h2>
@@ -48,19 +59,19 @@ export function LogbookFamily({
       <div className="stat-grid mt-space-sm">
         <div className="stat">
           <span className="stat-label">{t.roster}</span>
-          <span className="stat-value capitalize">{game.family.crew.join(', ')}</span>
+          <span className="stat-value">{crewNames}</span>
         </div>
         <div className="stat">
           <span className="stat-label">{t.heir}</span>
-          <span className="stat-value capitalize">{heir.id}</span>
+          <span className="stat-value">{heirName}</span>
         </div>
       </div>
 
       {/* Heir Vocational Calls */}
       <div className="card-inset stack !gap-space-sm">
         <div className="row">
-          <span className="kicker">Vocazione dell'Erede</span>
-          <span className="muted text-xs capitalize">{heir.id}</span>
+          <span className="kicker">{t.heirVocations}</span>
+          <span className="muted text-xs">{heirName}</span>
         </div>
         <MeterRow
           label={t.seaCall}
@@ -79,7 +90,7 @@ export function LogbookFamily({
         <div className="row">
           <h3 className="section-label flex items-center gap-space-xs">
             <Icon name="school" className="text-[16px] text-primary" />
-            Trasmissione Tradizioni all'Erede
+            {t.knowledgeTitle}
           </h3>
           <Chip tone={ChipTone.Teal}>
             {taught.length} / {knowledge.length}
@@ -131,22 +142,23 @@ export function LogbookFamily({
           <p className="muted py-space-sm text-xs">{t.noPromises}</p>
         ) : (
           <div className="stack pt-space-xs">
-            {promises.map(([promiseId, status]) => (
-              <div key={promiseId} className="card-inset row text-xs">
-                <span className="font-semibold">{promiseId}</span>
-                <Chip
-                  tone={
-                    status === 'kept'
-                      ? ChipTone.Teal
-                      : status === 'failed'
-                        ? ChipTone.Error
-                        : ChipTone.Neutral
-                  }
-                >
-                  {status.toUpperCase()}
-                </Chip>
-              </div>
-            ))}
+            {promises.map(([promiseId, status]) => {
+              const promiseName = t.promises[promiseId] ?? promiseId
+              const statusLabel = t.promiseStatuses[status] ?? status.toUpperCase()
+              const tone =
+                status === 'kept'
+                  ? ChipTone.Teal
+                  : status === 'failed'
+                    ? ChipTone.Error
+                    : ChipTone.Neutral
+
+              return (
+                <div key={promiseId} className="card-inset row text-xs">
+                  <span className="font-semibold">{promiseName}</span>
+                  <Chip tone={tone}>{statusLabel}</Chip>
+                </div>
+              )
+            })}
           </div>
         )}
       </div>

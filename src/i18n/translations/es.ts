@@ -770,6 +770,8 @@ export const es: TranslationDictionary = {
       journeyTitle: 'Jornada Actual',
       catchInStore: 'Capturas almacenadas:',
       sortieTo: 'Marea en',
+      hotelContractsTitle: 'Contratos de Hoteles',
+      hotelContractsDesc: '{count} contratos activos de suministro en Bellaria.',
     },
     chronicle: {
       title: 'Cuaderno de Bitácora',
@@ -793,6 +795,15 @@ export const es: TranslationDictionary = {
         marta: 'Marta (Conservadora)',
         system: 'Registro Oficial',
       },
+      eras: {
+        all: 'Todas las épocas',
+        prologue: 'Prólogo (1947)',
+        e1: 'Época I (1948–1958)',
+        e2: 'Época II (1959–1972)',
+        e3: 'Época III (1973–1982)',
+        e4: 'Época IV (1983–1989)',
+        epilogue: 'Epílogo (1990+)',
+      },
     },
     accounts: {
       title: 'Tesorería y Letras',
@@ -801,11 +812,17 @@ export const es: TranslationDictionary = {
       noDebts: 'Sin deudas pendientes.',
       strikes: 'Avisos de impago:',
       due: 'Vencimiento:',
-      dueSoon: 'pronto',
+      dueSoon: 'muy pronto',
       payEarlyBtn: 'Amortizar anticipadamente',
       strikeWarning: 'Aviso crítico de impago acumulado',
       seizureDanger: '¡Riesgo inminente de embargo judicial!',
       totalDebt: 'Deuda total viva:',
+      lireEquivalent: 'Equivalente en Liras',
+      lire: 'Liras',
+      instalmentsProgress: 'Cuotas: {paid} / {total}',
+      paidSuccess: 'Pagaré amortizado con éxito.',
+      insufficientFunds: 'Fondos insuficientes para saldar la letra.',
+      notFound: 'Letra no encontrada.',
     },
     boat: {
       conditionTitle: 'Estado de la Embarcación',
@@ -823,6 +840,10 @@ export const es: TranslationDictionary = {
       noScars: 'El barco se mantiene sin cicatrices graves documentadas.',
       heirloomTitle: 'Reliquia Familiar a Bordo',
       heirloomHint: 'Objeto de linaje que custodia el timón y el alma del hogar:',
+      relicBadge: 'Reliquia',
+      noHeirloom: 'Sin reliquia a bordo (objeto embargado por impago)',
+      scarRegion: 'Región {region}',
+      scarRepaired: 'Reparada en varadero',
       heirlooms: {
         penelo: {
           name: 'Penelo Veleta de la Assunta',
@@ -862,6 +883,7 @@ export const es: TranslationDictionary = {
       morale: 'Ánimo del Hogar:',
       roster: 'Rol de Tripulación:',
       heir: 'Heredero:',
+      heirVocations: 'Vocación del Heredero',
       seaCall: 'Vocación Marinera:',
       shoreCall: 'Vocación Terrestre:',
       knowledgeTitle: 'Tradiciones y Saberes',
@@ -870,6 +892,19 @@ export const es: TranslationDictionary = {
       taughtBadge: 'Transmitido al sucesor',
       promisesTitle: 'Promesas y Votos Familiares',
       noPromises: 'Sin promesas solemnes activas.',
+      promises: {
+        p1_debt_free: 'Liquidar las 10 letras originales sin embargo',
+        p1_tradition: 'Conservar la integridad histórica de la madera',
+        p2_respect: 'Ganar el respeto de los patrones de la flotilla',
+        p2_tourism: 'Diversificar con viajes de verano sin olvidar el aparejo',
+        p3_family: 'Mantener a la familia unida frente a la crisis',
+        p3_clams: 'Gestionar los bancos de chirlas de forma sostenible',
+      },
+      promiseStatuses: {
+        open: 'Pendiente',
+        kept: 'Cumplida',
+        failed: 'Incumplida',
+      },
     },
     creditors: {
       squero: 'Varadero (Squero)',
@@ -886,7 +921,12 @@ export const es: TranslationDictionary = {
       capitaneria: 'Capitanía:',
       hoteliers: 'Hoteleros:',
       partnershipTitle: 'Sociedad a la Paranza',
+      partnershipDesc:
+        'Acuerdo para la pesca a pareja con la Assunta de Tonino. Un valor alto incrementa las capturas a la red de arrastre.',
+      partnershipMeterLabel: 'Sintonía de Pareja',
       recognitionTitle: 'Reconocimiento en la Flotilla',
+      recognitionDesc:
+        'Reconocimiento de honor y prestigio marinero entre los patrones de Romagna.',
     },
   },
   weather: {

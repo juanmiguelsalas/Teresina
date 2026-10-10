@@ -167,10 +167,14 @@ export interface GameStoreState {
   loadGame: (slotId: SaveSlotId) => boolean
   deleteSave: (slotId: SaveSlotId) => void
   getSlotMetas: () => SaveMetadata[]
-  returnToTitle: () => void
-  payNoteEarly: (noteId: string) => { success: boolean; message: string }
+  payNoteEarly: (noteId: string) => {
+    success: boolean
+    message: string
+    code?: 'not_found' | 'insufficient_funds' | 'paid_success'
+  }
   teachKnowledge: (cardId: string) => void
   addLogReflection: (text: string) => void
+  returnToTitle: () => void
 }
 
 export const LAND_ACTIONS_MAX = 3
@@ -1041,15 +1045,25 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       })
     },
 
-    payNoteEarly: (noteId: string): { success: boolean; message: string } => {
+    payNoteEarly: (
+      noteId: string,
+    ): {
+      success: boolean
+      message: string
+      code?: 'not_found' | 'insufficient_funds' | 'paid_success'
+    } => {
       const { game, actionsSinceDawn } = get()
       const note = game.notes.find((n) => n.id === noteId)
       if (!note) {
-        return { success: false, message: 'Nota non trovata.' }
+        return { success: false, message: 'Nota non trovata.', code: 'not_found' }
       }
 
       if (game.cash < note.amount) {
-        return { success: false, message: 'Fondi insufficienti per saldare la cambiale.' }
+        return {
+          success: false,
+          message: 'Fondi insufficienti per saldare la cambiale.',
+          code: 'insufficient_funds',
+        }
       }
 
       const nextCash = game.cash - note.amount
@@ -1078,7 +1092,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
-      return { success: true, message: 'Cambiale saldata con successo.' }
+      return {
+        success: true,
+        message: 'Cambiale saldata con successo.',
+        code: 'paid_success',
+      }
     },
 
     teachKnowledge: (cardId: string): void => {

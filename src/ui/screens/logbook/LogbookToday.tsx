@@ -5,7 +5,7 @@
 
 import { BLOCKS_PER_DAY } from '../../../core/balance.js'
 import type { GameState } from '../../../core/types.js'
-import { Card, CardTone, Chip, ChipTone, Icon } from '../../components/kit.js'
+import { Card, CardTone, Chip, ChipTone } from '../../components/kit.js'
 import type { Catalog } from '../../../i18n/types.js'
 
 export interface LogbookTodayProps {
@@ -80,9 +80,9 @@ export function LogbookToday({ game, strings }: LogbookTodayProps): JSX.Element 
 
       {contractsCount > 0 && (
         <div className="card-inset stack !gap-space-xs text-xs">
-          <span className="kicker">Hotel Contracts</span>
+          <span className="kicker">{t.today.hotelContractsTitle}</span>
           <p className="muted">
-            {contractsCount} active supply contract{contractsCount > 1 ? 's' : ''} in Bellaria.
+            {t.today.hotelContractsDesc.replace('{count}', String(contractsCount))}
           </p>
         </div>
       )}

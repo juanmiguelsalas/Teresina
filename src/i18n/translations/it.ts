@@ -760,17 +760,19 @@ export const it: TranslationDictionary = {
   logbook: {
     title: 'Diario e Ricordi',
     tabs: {
-      today: 'oggi',
-      chronicle: 'cronaca',
-      accounts: 'conti',
-      boat: 'barca',
-      family: 'famiglia',
-      reputation: 'reputazione',
+      today: 'Oggi',
+      chronicle: 'Cronaca',
+      accounts: 'Conti',
+      boat: 'Barca e Integrità',
+      family: 'Famiglia ed Erede',
+      reputation: 'Reputazione',
     },
     today: {
       journeyTitle: 'Viaggio Odierno',
       catchInStore: 'Pescato in magazzino:',
       sortieTo: 'Uscita a',
+      hotelContractsTitle: 'Contratti con Alberghi',
+      hotelContractsDesc: '{count} contratti di fornitura attivi a Bellaria.',
     },
     chronicle: {
       title: 'Giornale di Bordo',
@@ -794,6 +796,15 @@ export const it: TranslationDictionary = {
         marta: 'Marta (Conservatrice)',
         system: 'Registro Ufficiale',
       },
+      eras: {
+        all: 'Tutte le epoche',
+        prologue: 'Prologo (1947)',
+        e1: 'Epoca I (1948–1958)',
+        e2: 'Epoca II (1959–1972)',
+        e3: 'Epoca III (1973–1982)',
+        e4: 'Epoca IV (1983–1989)',
+        epilogue: 'Epilogo (1990+)',
+      },
     },
     accounts: {
       title: 'Tesoreria e Debiti',
@@ -807,6 +818,12 @@ export const it: TranslationDictionary = {
       strikeWarning: 'Diffide di mancato pagamento accumulate',
       seizureDanger: 'Pericolo imminente di sequestro giudiziario!',
       totalDebt: 'Debito residuo totale:',
+      lireEquivalent: 'Equivalente in Lire',
+      lire: 'Lire',
+      instalmentsProgress: 'Rate: {paid} / {total}',
+      paidSuccess: 'Cambiale saldata con successo.',
+      insufficientFunds: 'Fondi insufficienti per saldare la cambiale.',
+      notFound: 'Nota non trovata.',
     },
     boat: {
       conditionTitle: 'Condizioni del Battello',
@@ -824,6 +841,10 @@ export const it: TranslationDictionary = {
       noScars: 'Il battello naviga senza cicatrici strutturali documentate.',
       heirloomTitle: 'Cimelio di Famiglia a Bordo',
       heirloomHint: 'Oggetto di stirpe che veglia sulla barra e sull’anima della barca:',
+      relicBadge: 'Cimelio',
+      noHeirloom: 'Nessun cimelio a bordo (sequestrato per debiti insoluti)',
+      scarRegion: 'Regione {region}',
+      scarRepaired: 'Riparata in squero',
       heirlooms: {
         penelo: {
           name: 'Penelo Banderuola dell’Assunta',
@@ -863,6 +884,7 @@ export const it: TranslationDictionary = {
       morale: 'Morale Domestico:',
       roster: 'Ruolo dell’Equipaggio:',
       heir: 'Erede:',
+      heirVocations: 'Vocazione dell’Erede',
       seaCall: 'Vocazione Mare:',
       shoreCall: 'Vocazione Terra:',
       knowledgeTitle: 'Tradizioni & Mestiere',
@@ -871,6 +893,19 @@ export const it: TranslationDictionary = {
       taughtBadge: 'Trasmesso all’erede',
       promisesTitle: 'Promesse di Famiglia',
       noPromises: 'Nessuna promessa solenne in corso.',
+      promises: {
+        p1_debt_free: 'Estinguere le 10 cambiali originarie senza sequestro',
+        p1_tradition: 'Preservare l’integrità storica del legname dello squero',
+        p2_respect: 'Conquistare il rispetto dei vecchi capitani della flotta',
+        p2_tourism: 'Accogliere le gite estive senza sacrificare l’anima da pesca',
+        p3_family: 'Custodire l’unità della famiglia tra i mutamenti moderni',
+        p3_clams: 'Raccogliere le vongole con setaccio rigoroso e rispetto del fondale',
+      },
+      promiseStatuses: {
+        open: 'In sospeso',
+        kept: 'Mantenuta',
+        failed: 'Infranta',
+      },
     },
     creditors: {
       squero: 'Squero',
@@ -887,7 +922,11 @@ export const it: TranslationDictionary = {
       capitaneria: 'Capitaneria:',
       hoteliers: 'Albergatori:',
       partnershipTitle: 'Paranza con Tonino',
+      partnershipDesc:
+        'Accordo per la pesca a coppia con l’Assunta di Tonino. Un valore alto aumenta le catture a strascico.',
+      partnershipMeterLabel: 'Sintonia a Coppia',
       recognitionTitle: 'Stima nella Marineria',
+      recognitionDesc: 'Riconoscimento di onore e prestigio presso i capitani della Romagna.',
     },
   },
   weather: {

@@ -4,14 +4,7 @@
  */
 
 import type { GameState } from '../../../core/types.js'
-import {
-  Card,
-  CardTone,
-  Chip,
-  ChipTone,
-  MeterRow,
-  MeterTone,
-} from '../../components/kit.js'
+import { Card, CardTone, Chip, ChipTone, Meter, MeterRow, MeterTone } from '../../components/kit.js'
 import type { Catalog } from '../../../i18n/types.js'
 
 export interface LogbookReputationProps {
@@ -19,10 +12,7 @@ export interface LogbookReputationProps {
   strings: Catalog
 }
 
-export function LogbookReputation({
-  game,
-  strings,
-}: LogbookReputationProps): JSX.Element {
+export function LogbookReputation({ game, strings }: LogbookReputationProps): JSX.Element {
   const t = strings.logbook.reputation
   const rep = game.reputation
 
@@ -51,27 +41,27 @@ export function LogbookReputation({
                 <span className="font-semibold text-xs">{f.label}</span>
                 <span className="num font-bold text-xs">{f.val} pt</span>
               </div>
-              <MeterRow label="" value={f.val} tone={tone} />
+              <Meter value={f.val} tone={tone} label={f.label} />
             </div>
           )
         })}
       </div>
 
-      {/* Tonino Paranza Partnership */}
-      <div className="border-t border-outline-variant/60 pt-space-md stack !gap-space-xs">
-        <div className="row">
-          <h3 className="section-label">{t.partnershipTitle}</h3>
-          <Chip tone={ChipTone.Teal}>{game.partnership ?? 50} %</Chip>
+      {/* Tonino Paranza Partnership (Eras I & II) */}
+      {game.partnership !== undefined && (
+        <div className="border-t border-outline-variant/60 pt-space-md stack !gap-space-xs">
+          <div className="row">
+            <h3 className="section-label">{t.partnershipTitle}</h3>
+            <Chip tone={ChipTone.Teal}>{game.partnership} %</Chip>
+          </div>
+          <p className="muted text-xs">{t.partnershipDesc}</p>
+          <MeterRow
+            label={t.partnershipMeterLabel}
+            value={game.partnership}
+            tone={MeterTone.Blue}
+          />
         </div>
-        <p className="muted text-xs">
-          Accordo per la pesca a coppia con l'Assunta di Tonino. Un valore alto aumenta le catture a strascico.
-        </p>
-        <MeterRow
-          label="Sintonia a Coppia"
-          value={game.partnership ?? 50}
-          tone={MeterTone.Blue}
-        />
-      </div>
+      )}
 
       {/* Fleet Recognition */}
       <div className="border-t border-outline-variant/60 pt-space-md stack !gap-space-xs">
@@ -79,9 +69,7 @@ export function LogbookReputation({
           <h3 className="section-label">{t.recognitionTitle}</h3>
           <span className="num font-bold text-primary">{game.recognition ?? 0} pt</span>
         </div>
-        <p className="muted text-xs">
-          Riconoscimento di onore e prestigio presso i capitani della Romagna.
-        </p>
+        <p className="muted text-xs">{t.recognitionDesc}</p>
       </div>
     </Card>
   )

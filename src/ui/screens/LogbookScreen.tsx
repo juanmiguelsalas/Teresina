@@ -95,41 +95,23 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
           {tab === LogbookTab.Today && <LogbookToday game={game} strings={strings} />}
 
           {tab === LogbookTab.Chronicle && (
-            <LogbookChronicle
-              game={game}
-              strings={strings}
-              onAddReflection={addLogReflection}
-            />
+            <LogbookChronicle game={game} strings={strings} onAddReflection={addLogReflection} />
           )}
 
           {tab === LogbookTab.Accounts && (
-            <LogbookAccounts
-              game={game}
-              strings={strings}
-              onPayNote={payNoteEarly}
-            />
+            <LogbookAccounts game={game} strings={strings} onPayNote={payNoteEarly} />
           )}
 
           {tab === LogbookTab.Boat && <LogbookBoat game={game} strings={strings} />}
 
           {tab === LogbookTab.Family && (
-            <LogbookFamily
-              game={game}
-              strings={strings}
-              onTeachKnowledge={teachKnowledge}
-            />
+            <LogbookFamily game={game} strings={strings} onTeachKnowledge={teachKnowledge} />
           )}
 
-          {tab === LogbookTab.Reputation && (
-            <LogbookReputation game={game} strings={strings} />
-          )}
+          {tab === LogbookTab.Reputation && <LogbookReputation game={game} strings={strings} />}
         </div>
 
-        <LogbookKnowledgeAside
-          game={game}
-          strings={strings}
-          onTeachKnowledge={teachKnowledge}
-        />
+        <LogbookKnowledgeAside game={game} strings={strings} onTeachKnowledge={teachKnowledge} />
       </div>
     </div>
   )

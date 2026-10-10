@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import type { GameState } from '../../../core/types.js'
+import type { Cambiale, GameState, Season } from '../../../core/types.js'
 import {
   Button,
   ButtonSize,
@@ -19,18 +19,33 @@ import type { Catalog } from '../../../i18n/types.js'
 
 const MAX_NOTE_STRIKES = 3
 const LIRE_PER_COIN = 500
+const SEASONS_CYCLE: Season[] = ['spring', 'summer', 'autumn', 'winter']
+
+function getMaturity(note: Cambiale): { season: Season; year: number } {
+  if (note.due) {
+    return note.due
+  }
+
+  const startIdx = SEASONS_CYCLE.indexOf(note.issuedSeason)
+  const offset = note.dueInSeasons ?? 1
+  const totalIdx = startIdx + offset
+  const season = SEASONS_CYCLE[totalIdx % SEASONS_CYCLE.length]!
+  const year = note.issuedYear + Math.floor(totalIdx / SEASONS_CYCLE.length)
+
+  return { season, year }
+}
 
 export interface LogbookAccountsProps {
   game: GameState
   strings: Catalog
-  onPayNote: (noteId: string) => { success: boolean; message: string }
+  onPayNote: (noteId: string) => {
+    success: boolean
+    message: string
+    code?: 'not_found' | 'insufficient_funds' | 'paid_success'
+  }
 }
 
-export function LogbookAccounts({
-  game,
-  strings,
-  onPayNote,
-}: LogbookAccountsProps): JSX.Element {
+export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsProps): JSX.Element {
   const [feedback, setFeedback] = useState<string | null>(null)
   const t = strings.logbook
   const common = strings.common
@@ -39,6 +54,21 @@ export function LogbookAccounts({
 
   const handlePay = (noteId: string): void => {
     const res = onPayNote(noteId)
+    if (res.code === 'not_found') {
+      setFeedback(t.accounts.notFound)
+      return
+    }
+
+    if (res.code === 'insufficient_funds') {
+      setFeedback(t.accounts.insufficientFunds)
+      return
+    }
+
+    if (res.code === 'paid_success') {
+      setFeedback(t.accounts.paidSuccess)
+      return
+    }
+
     setFeedback(res.message)
   }
 
@@ -48,7 +78,9 @@ export function LogbookAccounts({
         <h2 className="section-heading border-0 pb-0">{t.accounts.title}</h2>
         <div className="flex items-center gap-space-xs">
           <span className="muted text-xs">{t.accounts.totalDebt}</span>
-          <strong className="num text-error">{totalDebt} {common.coins}</strong>
+          <strong className="num text-error">
+            {totalDebt} {common.coins}
+          </strong>
         </div>
       </div>
 
@@ -67,9 +99,9 @@ export function LogbookAccounts({
           </span>
         </div>
         <div className="text-right">
-          <span className="stat-label">Equivalente in Lire</span>
+          <span className="stat-label">{t.accounts.lireEquivalent}</span>
           <span className="font-grotesk text-sm font-semibold muted">
-            {(game.cash * LIRE_PER_COIN).toLocaleString()} L.
+            {(game.cash * LIRE_PER_COIN).toLocaleString()} {t.accounts.lire}
           </span>
         </div>
       </div>
@@ -85,10 +117,9 @@ export function LogbookAccounts({
           {game.notes.map((note) => {
             const creditorName =
               t.creditors[note.creditor as keyof typeof t.creditors] ?? note.creditor
-            const dueSeason = note.due?.season
-              ? (common.seasons[note.due.season] ?? note.due.season)
-              : t.accounts.dueSoon
-            const dueYear = note.due?.year ?? ''
+            const maturity = getMaturity(note)
+            const dueSeason = common.seasons[maturity.season] ?? maturity.season
+            const dueYear = maturity.year
             const canAfford = game.cash >= note.amount
             const isNearSeizure = note.strikes >= MAX_NOTE_STRIKES - 1
 
@@ -99,6 +130,13 @@ export function LogbookAccounts({
                     {creditorName}: {note.amount} {common.coins}
                   </span>
                   <div className="flex items-center gap-space-xs">
+                    {note.instalments && (
+                      <Chip tone={ChipTone.Neutral}>
+                        {t.accounts.instalmentsProgress
+                          .replace('{paid}', String(note.instalments.paid))
+                          .replace('{total}', String(note.instalments.seasons))}
+                      </Chip>
+                    )}
                     <span className="muted text-xs">
                       {t.accounts.due} {dueSeason} {dueYear}
                     </span>
@@ -121,7 +159,7 @@ export function LogbookAccounts({
 
                 <div className="row justify-between pt-space-xs">
                   <span className="muted text-xs">
-                    {(note.amount * LIRE_PER_COIN).toLocaleString()} Lire
+                    {(note.amount * LIRE_PER_COIN).toLocaleString()} {t.accounts.lire}
                   </span>
                   <Button
                     size={ButtonSize.Small}

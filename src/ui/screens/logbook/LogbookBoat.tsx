@@ -4,15 +4,7 @@
  */
 
 import type { GameState } from '../../../core/types.js'
-import {
-  Card,
-  CardTone,
-  Chip,
-  ChipTone,
-  Icon,
-  MeterRow,
-  MeterTone,
-} from '../../components/kit.js'
+import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
 import type { Catalog } from '../../../i18n/types.js'
 
 export interface LogbookBoatProps {
@@ -25,9 +17,8 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
   const common = strings.common
   const condition = game.boat.condition
   const scars = game.scars ?? []
-  const heirloomKey = game.heirloom ?? 'penelo'
-  const heirloomData =
-    t.heirlooms[heirloomKey] ?? t.heirlooms.penelo ?? { name: 'Penelo', desc: '' }
+  const heirloomKey = game.heirloom
+  const heirloomData = heirloomKey ? t.heirlooms[heirloomKey] : undefined
 
   return (
     <Card tone={CardTone.Raised} className="stack">
@@ -76,18 +67,24 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
         ) : (
           <div className="stack pt-space-xs">
             {scars.map((scar) => {
+              const compLabel = (
+                (t[scar.component as keyof typeof t] as string | undefined) ?? scar.component
+              ).replace(/:$/, '')
               const causeText = t.causes[scar.cause] ?? scar.cause
               const severityText = t.severities[scar.severity] ?? scar.severity
               const seasonName = common.seasons[scar.date.season] ?? scar.date.season
+              const regionText = t.scarRegion.replace('{region}', String(scar.region))
+              const isRepaired = scar.repair && scar.repair !== 'none'
 
               return (
                 <div key={scar.id} className="card-inset row text-xs">
                   <div className="flex flex-col">
                     <span className="font-bold uppercase text-primary">
-                      {scar.component} · {causeText}
+                      {compLabel} · {causeText}
                     </span>
                     <span className="muted">
-                      {seasonName} {scar.date.year} (Región {scar.region})
+                      {seasonName} {scar.date.year} ({regionText})
+                      {isRepaired && ` · ${t.scarRepaired}`}
                     </span>
                   </div>
                   <Chip tone={scar.severity === 'major' ? ChipTone.Error : ChipTone.Neutral}>
@@ -108,13 +105,17 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
         </h3>
         <p className="muted text-xs">{t.heirloomHint}</p>
 
-        <div className="card-register mt-space-xs">
-          <div className="card-register-header">
-            <span className="font-bold text-primary">{heirloomData.name}</span>
-            <span className="stamp-badge-ochre">Reliquia</span>
+        {heirloomData ? (
+          <div className="card-register mt-space-xs">
+            <div className="card-register-header">
+              <span className="font-bold text-primary">{heirloomData.name}</span>
+              <span className="stamp-badge-ochre">{t.relicBadge}</span>
+            </div>
+            <p className="text-sm font-serif leading-relaxed">{heirloomData.desc}</p>
           </div>
-          <p className="text-sm font-serif leading-relaxed">{heirloomData.desc}</p>
-        </div>
+        ) : (
+          <div className="card-inset py-space-sm text-xs muted font-serif">{t.noHeirloom}</div>
+        )}
       </div>
     </Card>
   )

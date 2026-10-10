@@ -684,6 +684,8 @@ export interface TranslationDictionary {
       journeyTitle: string
       catchInStore: string
       sortieTo: string
+      hotelContractsTitle: string
+      hotelContractsDesc: string
     }
     chronicle: {
       title: string
@@ -701,6 +703,7 @@ export interface TranslationDictionary {
       memoryBadge: string
       entryCount: string
       owners: Record<string, string>
+      eras: Record<string, string>
     }
     accounts: {
       title: string
@@ -714,6 +717,12 @@ export interface TranslationDictionary {
       strikeWarning: string
       seizureDanger: string
       totalDebt: string
+      lireEquivalent: string
+      lire: string
+      instalmentsProgress: string
+      paidSuccess: string
+      insufficientFunds: string
+      notFound: string
     }
     boat: {
       conditionTitle: string
@@ -731,6 +740,10 @@ export interface TranslationDictionary {
       noScars: string
       heirloomTitle: string
       heirloomHint: string
+      relicBadge: string
+      noHeirloom: string
+      scarRegion: string
+      scarRepaired: string
       heirlooms: Record<string, { name: string; desc: string }>
       causes: Record<string, string>
       severities: Record<string, string>
@@ -740,6 +753,7 @@ export interface TranslationDictionary {
       morale: string
       roster: string
       heir: string
+      heirVocations: string
       seaCall: string
       shoreCall: string
       knowledgeTitle: string
@@ -748,6 +762,8 @@ export interface TranslationDictionary {
       taughtBadge: string
       promisesTitle: string
       noPromises: string
+      promises: Record<string, string>
+      promiseStatuses: Record<string, string>
     }
     creditors: {
       squero: string
@@ -764,7 +780,10 @@ export interface TranslationDictionary {
       capitaneria: string
       hoteliers: string
       partnershipTitle: string
+      partnershipDesc: string
+      partnershipMeterLabel: string
       recognitionTitle: string
+      recognitionDesc: string
     }
   }
   weather: Record<string, string>
