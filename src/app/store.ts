@@ -19,8 +19,15 @@ import {
   tallyPescheriaSales,
 } from '../core/campaign/campaign.js'
 import { applyHandover } from '../core/campaign/handover.js'
-import { netCost } from '../core/squero.js'
-import { settleSeason, type SettlementReport } from '../core/economy.js'
+import {
+  installEngine,
+  netCost,
+  repair,
+  repairOnCredit,
+  replaceComponent,
+  replaceOnCredit,
+} from '../core/squero.js'
+import { settleSeason, writeNote, type SettlementReport } from '../core/economy.js'
 import { sellAll, type SaleResult } from '../core/market.js'
 import { dayIndex, dayStreams } from '../core/rng.js'
 import { beginDay, seaStep, type SeaContext, type SeaStreams } from '../core/sea/sortie.js'
@@ -28,6 +35,7 @@ import type { Forecast } from '../core/sea/weather.js'
 import type {
   Action,
   CharacterId,
+  ComponentId,
   EmittedEvent,
   EraId,
   GameState,
@@ -62,6 +70,26 @@ export enum ShipPart {
   Sails = 'sails',
   Rigging = 'rigging',
   Gear = 'gear',
+}
+
+export enum SqueroWorkMode {
+  Traditional = 'traditional',
+  Quick = 'quick',
+}
+
+export enum SqueroPaymentMethod {
+  Cash = 'cash',
+  Credit = 'credit',
+}
+
+export interface WorkshopEntry {
+  readonly id: string
+  readonly date: string
+  readonly place: string
+  readonly text: string
+  readonly costCoins?: number
+  readonly creditCoins?: number
+  readonly hiLoss?: number
 }
 
 export enum AppTab {
@@ -102,6 +130,7 @@ export interface GameStoreState {
   language: Language
   landActionsLeft: number
   pendingEvent: { event: GameEvent } | null
+  workshopLog: WorkshopEntry[]
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -116,6 +145,13 @@ export interface GameStoreState {
   setActiveTab: (tab: AppTab) => void
   setLanguage: (lang: Language) => void
   repairPart: (part: ShipPart, costCoins: number) => boolean
+  applySqueroWork: (input: {
+    component: ComponentId
+    mode: SqueroWorkMode
+    payment: SqueroPaymentMethod
+    points?: number
+  }) => { success: boolean; message: string }
+  installBoatEngine: (mode: SqueroWorkMode) => { success: boolean; message: string }
   restFamily: () => void
   shoreRest: () => void
   mendGear: () => void
@@ -203,6 +239,20 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     language: getInitialLanguage(),
     landActionsLeft: LAND_ACTIONS_MAX,
     pendingEvent: null,
+    workshopLog: [
+      {
+        id: 'init-1952',
+        date: 'Ottobre 1952',
+        place: 'Squero Bellaria',
+        text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
+      },
+      {
+        id: 'init-1948',
+        date: 'Aprile 1948',
+        place: 'Varo Murano',
+        text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
+      },
+    ],
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
@@ -228,6 +278,20 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         activeTab: AppTab.Game,
         landActionsLeft: LAND_ACTIONS_MAX,
         pendingEvent: null,
+        workshopLog: [
+          {
+            id: 'init-1952',
+            date: 'Ottobre 1952',
+            place: 'Squero Bellaria',
+            text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
+          },
+          {
+            id: 'init-1948',
+            date: 'Aprile 1948',
+            place: 'Varo Murano',
+            text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
+          },
+        ],
       })
     },
 
@@ -554,11 +618,231 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
 
+      const entry: WorkshopEntry = {
+        id: `work-${Date.now()}`,
+        date: `${game.date.season} ${game.date.year}`,
+        place: 'Squero Bellaria',
+        text: `Lavorazione ordinaria: riparazione per ${part.toUpperCase()}.`,
+        costCoins,
+      }
+
       set({
         game: nextGame,
         landActionsLeft: nextLandActions,
+        workshopLog: [entry, ...(get().workshopLog ?? [])],
       })
       return true
+    },
+
+    applySqueroWork: (input: {
+      component: ComponentId
+      mode: SqueroWorkMode
+      payment: SqueroPaymentMethod
+      points?: number
+    }): { success: boolean; message: string } => {
+      const { game, actionsSinceDawn, landActionsLeft, workshopLog } = get()
+
+      if (game.phase === 'land' && landActionsLeft <= 0) {
+        return { success: false, message: 'Nessuna azione terrestre rimasta per oggi.' }
+      }
+
+      const curCond = game.boat.condition[input.component] ?? 100
+      const points = input.points ?? 10
+
+      // Replacement check
+      const isNetReplace = input.component === 'gear' && curCond < 62
+      const isCompReplace = curCond < 20
+
+      if (isNetReplace || isCompReplace) {
+        if (input.payment === SqueroPaymentMethod.Credit) {
+          const res = replaceOnCredit(game, input.component)
+          if (!res) {
+            return { success: false, message: 'Fido squero insufficiente per la sostituzione.' }
+          }
+
+          writeNote(game, {
+            creditor: 'squero',
+            amount: res.credit,
+            dueInSeasons: 1,
+            interestPerSeason: 0,
+            bill: true,
+          })
+
+          const entry: WorkshopEntry = {
+            id: `work-${Date.now()}`,
+            date: `${game.date.season} ${game.date.year}`,
+            place: 'Squero Bellaria',
+            text: `Sostituzione su cambiale: ${input.component.toUpperCase()} rigenerato a 90%.`,
+            creditCoins: res.credit,
+            hiLoss: 6,
+          }
+
+          const nextLog = [entry, ...(workshopLog ?? [])]
+          const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
+          saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
+
+          set({
+            game: { ...game },
+            landActionsLeft: nextLand,
+            workshopLog: nextLog,
+          })
+
+          return {
+            success: true,
+            message: `Sostituzione a credito emessa (${res.credit} monete a cambiale).`,
+          }
+        }
+
+        const res = replaceComponent(game, input.component)
+        if (!res) {
+          return { success: false, message: 'Fondi insufficienti per la sostituzione.' }
+        }
+
+        const entry: WorkshopEntry = {
+          id: `work-${Date.now()}`,
+          date: `${game.date.season} ${game.date.year}`,
+          place: 'Squero Bellaria',
+          text: `Sostituzione completata: ${input.component.toUpperCase()} rinnovato a 90%.`,
+          costCoins: res.coins,
+          hiLoss: 6,
+        }
+
+        const nextLog = [entry, ...(workshopLog ?? [])]
+        const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
+        saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
+
+        set({
+          game: { ...game },
+          landActionsLeft: nextLand,
+          workshopLog: nextLog,
+        })
+
+        return { success: true, message: `Sostituzione completata (${res.coins} monete).` }
+      }
+
+      // Repair path
+      const repairMode = input.mode === SqueroWorkMode.Quick ? 'quick' : 'traditional'
+
+      if (input.payment === SqueroPaymentMethod.Credit) {
+        const res = repairOnCredit(game, {
+          component: input.component,
+          points,
+          mode: repairMode,
+        })
+
+        if (!res) {
+          return {
+            success: false,
+            message: 'Fido squero insufficiente per finanziare la riparazione.',
+          }
+        }
+
+        writeNote(game, {
+          creditor: 'squero',
+          amount: res.credit,
+          dueInSeasons: 1,
+          interestPerSeason: 0,
+          bill: true,
+        })
+
+        const entry: WorkshopEntry = {
+          id: `work-${Date.now()}`,
+          date: `${game.date.season} ${game.date.year}`,
+          place: 'Squero Bellaria',
+          text: `Riparazione a credito (${repairMode}): +${res.points}% a ${input.component.toUpperCase()}.`,
+          creditCoins: res.credit,
+          hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
+        }
+
+        const nextLog = [entry, ...(workshopLog ?? [])]
+        const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
+        saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
+
+        set({
+          game: { ...game },
+          landActionsLeft: nextLand,
+          workshopLog: nextLog,
+        })
+
+        return { success: true, message: `Riparazione a credito registrata (+${res.points}%).` }
+      }
+
+      const res = repair(game, {
+        component: input.component,
+        points,
+        mode: repairMode,
+      })
+
+      if (!res) {
+        return {
+          success: false,
+          message: 'Fondi insufficienti nel forziere per questa lavorazione.',
+        }
+      }
+
+      const entry: WorkshopEntry = {
+        id: `work-${Date.now()}`,
+        date: `${game.date.season} ${game.date.year}`,
+        place: 'Squero Bellaria',
+        text: `Lavorazione ${repairMode}: +${res.points}% a ${input.component.toUpperCase()} (${res.days} gg fermo).`,
+        costCoins: res.coins,
+        hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
+      }
+
+      const nextLog = [entry, ...(workshopLog ?? [])]
+      const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
+
+      set({
+        game: { ...game },
+        landActionsLeft: nextLand,
+        workshopLog: nextLog,
+      })
+
+      return { success: true, message: `Lavorazione ${repairMode} eseguita (+${res.points}%).` }
+    },
+
+    installBoatEngine: (mode: SqueroWorkMode): { success: boolean; message: string } => {
+      const { game, actionsSinceDawn, landActionsLeft, workshopLog } = get()
+
+      if (game.era === 'prologue' || game.era === 'e1') {
+        return { success: false, message: 'Installazione motore non disponibile in questa era.' }
+      }
+
+      if (game.boat.hasEngine) {
+        return { success: false, message: 'La barca possiede già un motore entrobordo.' }
+      }
+
+      const res = installEngine(game, mode === SqueroWorkMode.Quick ? 'quick' : 'careful')
+      if (!res) {
+        return { success: false, message: 'Fondi insufficienti (180 monete richieste).' }
+      }
+
+      const entry: WorkshopEntry = {
+        id: `work-${Date.now()}`,
+        date: `${game.date.season} ${game.date.year}`,
+        place: 'Officina Navale Bellaria',
+        text: `Installazione motore Ansaldo Diesel completata (${res.days} gg, -${res.hiLoss} HI sartie).`,
+        costCoins: res.coins,
+        hiLoss: res.hiLoss,
+      }
+
+      const nextLog = [entry, ...(workshopLog ?? [])]
+      const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
+
+      set({
+        game: { ...game },
+        landActionsLeft: nextLand,
+        workshopLog: nextLog,
+      })
+
+      return { success: true, message: 'Motore entrobordo installato con successo!' }
     },
 
     restFamily: (): void => {
@@ -632,15 +916,25 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     },
 
     updateSailDesign: (design: SailDesign): void => {
-      const { game, actionsSinceDawn } = get()
+      const { game, actionsSinceDawn, workshopLog } = get()
       const nextGame: GameState = {
         ...game,
         sail: design,
       }
 
+      const entry: WorkshopEntry = {
+        id: `work-${Date.now()}`,
+        date: `${game.date.season} ${game.date.year}`,
+        place: 'Bottega Vele Chioggia',
+        text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol}.`,
+      }
+
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)
 
-      set({ game: nextGame })
+      set({
+        game: nextGame,
+        workshopLog: [entry, ...(workshopLog ?? [])],
+      })
     },
 
     resolveEventChoice: (choiceId: string): void => {

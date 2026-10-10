@@ -59,6 +59,8 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const activeTab = useGameStore((s) => s.activeTab)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const repairPart = useGameStore((s) => s.repairPart)
+  const applySqueroWork = useGameStore((s) => s.applySqueroWork)
+  const installBoatEngine = useGameStore((s) => s.installBoatEngine)
 
   const [currentTab, setCurrentTab] = useState<SqueroTab>(initialTab)
   const [activePin, setActivePin] = useState<number | null>(null)
@@ -77,6 +79,21 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
     }
 
     setSelectedIntervention(`Riparazione completata per ${part.toUpperCase()}`)
+  }
+
+  const handleSqueroWork = (input: {
+    component: Parameters<typeof applySqueroWork>[0]['component']
+    mode: Parameters<typeof applySqueroWork>[0]['mode']
+    payment: Parameters<typeof applySqueroWork>[0]['payment']
+    points?: number
+  }): void => {
+    const res = applySqueroWork(input)
+    setSelectedIntervention(res.message)
+  }
+
+  const handleInstallEngine = (mode: Parameters<typeof installBoatEngine>[0]): void => {
+    const res = installBoatEngine(mode)
+    setSelectedIntervention(res.message)
   }
 
   const handleSelectPin = (pin: number): void => {
@@ -208,6 +225,8 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
               era={game.era}
               squeroRep={game.reputation.squero ?? 50}
               onRepair={handleRepair}
+              onSqueroWork={handleSqueroWork}
+              onInstallEngine={handleInstallEngine}
               onOpenSailEditor={openSailEditor}
             />
             <SqueroWorkshopLog

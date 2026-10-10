@@ -9,6 +9,7 @@ import { HeraldicEmblemArt } from './HeraldicEmblemArt.js'
 
 export interface TeresinaBoatSvgProps {
   readonly sail: SailDesign
+  readonly activePin?: number | null
 }
 
 const VIEW_WIDTH = 1376
@@ -39,7 +40,7 @@ const MAIN_REEF_2 = [405, 440, 475, 510, 545, 580, 615] as const
 const FORE_REEF_1 = [875, 910, 945, 980, 1015, 1050] as const
 const FORE_REEF_2 = [885, 920, 955, 990, 1025, 1060] as const
 
-export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
+export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.Element {
   const baseFill = sailColorFillClass(sail.baseColor)
   const stripeFill = sailColorFillClass(sail.patternColor)
   const emblem = fromSailSymbol(sail.symbol)
@@ -346,7 +347,12 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
       </g>
 
       {/* Standing Rigging & Stays (Manovre e Sartie con bigotte e arridatoi) */}
-      <g className="stroke-outline" strokeWidth="1.8" strokeLinecap="round" opacity="0.75">
+      <g
+        className={`stroke-outline ${activePin === 3 ? 'filter drop-shadow-[0_0_12px_rgba(50,115,220,0.85)]' : ''}`}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity="0.75"
+      >
         {/* Main mast shrouds with lanyards and deadeyes */}
         <line x1="330" y1="565" x2="520" y2="100" />
         <line x1="390" y1="565" x2="520" y2="100" />
@@ -424,7 +430,11 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
       </g>
 
       {/* Yards (Antenne al Terzo con penna, carro e trincature) */}
-      <g className="stroke-on-surface-variant" strokeWidth="5.5" strokeLinecap="round">
+      <g
+        className={`stroke-on-surface-variant ${activePin === 2 ? 'filter drop-shadow-[0_0_14px_rgba(230,138,0,0.85)]' : ''}`}
+        strokeWidth="5.5"
+        strokeLinecap="round"
+      >
         {/* Main yard */}
         <line x1="335" y1="240" x2="648" y2="108" />
         {/* Yard splice lashings (trincature dell'antenna) */}
@@ -656,7 +666,10 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
         />
 
         {/* Cargo Hatch (Boccaporto di maestro) */}
-        <g className="fill-surface-container-high stroke-outline" strokeWidth="1.5">
+        <g
+          className={`fill-surface-container-high stroke-outline ${activePin === 4 ? 'filter drop-shadow-[0_0_12px_rgba(0,168,150,0.85)]' : ''}`}
+          strokeWidth="1.5"
+        >
           <rect x="650" y="555" width="85" height="12" rx="2" />
           <line x1="665" y1="555" x2="665" y2="567" strokeWidth="1" />
           <line x1="685" y1="555" x2="685" y2="567" strokeWidth="1" />
@@ -729,7 +742,11 @@ export function TeresinaBoatSvg({ sail }: TeresinaBoatSvgProps): JSX.Element {
       </g>
 
       {/* --- Scafo (Hull, Keel, Strakes & Planking) --- */}
-      <g>
+      <g
+        className={
+          activePin === 1 ? 'filter drop-shadow-[0_0_14px_rgba(184,93,25,0.85)]' : undefined
+        }
+      >
         {/* Lower hull & bottom pitch (Opera viva - fondo piatto bragozzo) */}
         <path
           d="M 215 580 C 235 650 335 675 560 675 L 1020 675 C 1140 675 1215 635 1255 580 Z"
