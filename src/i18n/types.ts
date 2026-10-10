@@ -544,6 +544,7 @@ export interface TranslationDictionary {
     title: string
     viewSail: string
     viewBoat: string
+    viewForesail: string
     savedToast: string
     familyLabel: string
     rootLabel: string
@@ -551,6 +552,19 @@ export interface TranslationDictionary {
     step1Title: string
     step2Title: string
     step3Title: string
+    step4Title: string
+    presetsTitle: string
+    positionTitle: string
+    posUpper: string
+    posCenter: string
+    posLower: string
+    initialsLabel: string
+    recognitionTitle: string
+    recognitionMultiplier: string
+    recognitionDecay: string
+    workshopCost: string
+    freePainting: string
+    notEnoughCoins: string
     applyBtn: string
     svgAriaLabel: string
   }

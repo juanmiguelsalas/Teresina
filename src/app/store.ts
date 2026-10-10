@@ -157,7 +157,7 @@ export interface GameStoreState {
   mendGear: () => void
   docksideRepair: (part?: string) => void
   visitFamily: () => void
-  updateSailDesign: (design: SailDesign) => void
+  updateSailDesign: (design: SailDesign, cost?: number) => void
   resolveEventChoice: (choiceId: string) => void
   proceedToNight: () => void
   backToDawn: () => void
@@ -915,10 +915,12 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
     },
 
-    updateSailDesign: (design: SailDesign): void => {
+    updateSailDesign: (design: SailDesign, cost = 0): void => {
       const { game, actionsSinceDawn, workshopLog } = get()
+      const cashAfter = Math.max(0, game.cash - cost)
       const nextGame: GameState = {
         ...game,
+        cash: cashAfter,
         sail: design,
       }
 
@@ -926,7 +928,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         id: `work-${Date.now()}`,
         date: `${game.date.season} ${game.date.year}`,
         place: 'Bottega Vele Chioggia',
-        text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol}.`,
+        text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol} (${design.pattern}).${cost > 0 ? ` Costo: ${cost} monete.` : ''}`,
       }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)

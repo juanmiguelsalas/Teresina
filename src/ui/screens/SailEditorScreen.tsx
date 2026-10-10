@@ -1,6 +1,6 @@
 /**
- * Sail Studio — pick sail colours and a family emblem.
- * Rendered as a Squero sub-view (shared TopNav + sub-nav above).
+ * Sail Studio — Bottega dei Telai e Araldica Marinara (Chioggia 1952).
+ * Procedural heraldry studio with fleet recognition telemetry (§5.9).
  */
 
 import { useState } from 'react'
@@ -18,77 +18,134 @@ import {
   Icon,
 } from '../components/kit.js'
 import {
+  calcRepaintCost,
   fromSailColor,
   fromSailSymbol,
   HERALDIC_EMBLEMS,
   HERALDIC_PALETTE,
+  HERALDIC_PATTERNS,
+  HISTORICAL_PRESETS,
+  HeraldicEmblem,
   toSailColor,
   toSailSymbol,
 } from './squero/heraldic.js'
-import type { HeraldicEmblem } from './squero/heraldic.js'
-import { HeraldicEmblemArt } from './squero/HeraldicEmblemArt.js'
+import type { HistoricalPreset } from './squero/heraldic.js'
+import { SailPreviewSvg } from './squero/SailPreviewSvg.js'
 import { TeresinaBoatSvg } from './squero/TeresinaBoatSvg.js'
-import type { SailDesign } from '../../core/types.js'
+import type { SailDesign, SailPattern } from '../../core/types.js'
 
-const SAVED_FLASH_MS = 1200
+const SAVED_FLASH_MS = 1400
 
-enum PreviewMode {
-  Detail = 'detail',
+enum ViewTab {
+  Mainsail = 'mainsail',
+  Foresail = 'foresail',
   Boat = 'boat',
 }
 
 function Swatches({ value, onPick }: { value: string; onPick: (id: string) => void }): JSX.Element {
   return (
-    <div className="grid grid-cols-5 gap-space-sm">
-      {HERALDIC_PALETTE.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          title={`${c.name} (${c.desc})`}
-          aria-label={c.name}
-          aria-pressed={value === c.id}
-          className={`h-10 rounded border border-outline-variant transition-transform hover:scale-105 ${c.swatch} ${
-            value === c.id ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''
-          }`}
-          onClick={() => {
-            onPick(c.id)
-          }}
-        />
-      ))}
+    <div className="grid grid-cols-6 gap-space-xs">
+      {HERALDIC_PALETTE.map((c) => {
+        const isPicked = value === c.id
+
+        return (
+          <button
+            key={c.id}
+            type="button"
+            title={`${c.name} (${c.desc})`}
+            aria-label={c.name}
+            aria-pressed={isPicked}
+            className={`h-9 rounded border border-outline-variant transition-transform hover:scale-105 ${c.swatch} ${
+              isPicked ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''
+            }`}
+            onClick={() => {
+              onPick(c.id)
+            }}
+          />
+        )
+      })}
     </div>
   )
 }
 
-function fillOf(id: string): string {
-  return HERALDIC_PALETTE.find((c) => c.id === id)?.fill ?? ''
+function isDesignEqual(a: SailDesign, b: SailDesign): boolean {
+  if (a.baseColor !== b.baseColor) {
+    return false
+  }
+  if (a.pattern !== b.pattern) {
+    return false
+  }
+  if (a.patternColor !== b.patternColor) {
+    return false
+  }
+  if (a.symbol !== b.symbol) {
+    return false
+  }
+  if (a.symbolPosition !== b.symbolPosition) {
+    return false
+  }
+  if (a.symbolColor !== b.symbolColor) {
+    return false
+  }
+
+  return true
 }
 
 export function SailEditorScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const updateSailDesign = useGameStore((s) => s.updateSailDesign)
   const currentSail = useGameStore((s) => s.game.sail)
+  const cash = useGameStore((s) => s.game.cash)
+  const era = useGameStore((s) => s.game.era)
+  const recognition = useGameStore((s) => s.game.recognition)
   const { strings } = useTranslation()
   const se = strings.sailEditor
 
   const [baseId, setBaseId] = useState<string>(() => fromSailColor(currentSail.baseColor))
+  const [patternId, setPatternId] = useState<SailPattern>(() => currentSail.pattern ?? 'bands_2')
   const [stripeId, setStripeId] = useState<string>(() => fromSailColor(currentSail.patternColor))
   const [emblem, setEmblem] = useState<HeraldicEmblem>(() => fromSailSymbol(currentSail.symbol))
-  const [previewMode, setPreviewMode] = useState<PreviewMode>(PreviewMode.Detail)
+  const [symbolColorId, setSymbolColorId] = useState<string>(() =>
+    fromSailColor(currentSail.symbolColor ?? 'pitch_black'),
+  )
+  const [symbolPos, setSymbolPos] = useState<'upper' | 'center' | 'lower'>(
+    () => currentSail.symbolPosition ?? 'center',
+  )
+  const [monogram, setMonogram] = useState<string>('TS')
+  const [viewTab, setViewTab] = useState<ViewTab>(ViewTab.Mainsail)
   const [saved, setSaved] = useState<boolean>(false)
 
   const activeEmblemMeta = HERALDIC_EMBLEMS.find((e) => e.id === emblem)
 
   const previewSail: SailDesign = {
     baseColor: toSailColor(baseId),
-    pattern: 'bands_2',
+    pattern: patternId,
     patternColor: toSailColor(stripeId),
     symbol: toSailSymbol(emblem),
-    symbolColor: 'pitch_black',
-    symbolPosition: 'center',
+    symbolColor: toSailColor(symbolColorId),
+    symbolPosition: symbolPos,
+  }
+
+  const isUnchanged = isDesignEqual(previewSail, currentSail)
+  const repaintCost = isUnchanged ? 0 : calcRepaintCost(era)
+  const canAfford = cash >= repaintCost
+  const escortMultiplier = (0.5 + recognition / 200).toFixed(2)
+
+  const handleApplyPreset = (p: HistoricalPreset): void => {
+    setBaseId(p.baseColor)
+    setPatternId(p.pattern)
+    setStripeId(p.patternColor)
+    setEmblem(p.symbol)
+    setSymbolColorId(p.symbolColor)
+    setSymbolPos(p.symbolPosition)
   }
 
   const handleApply = (): void => {
-    updateSailDesign(previewSail)
+    if (!canAfford) {
+      return
+    }
+
+    updateSailDesign(previewSail, repaintCost)
 
     setSaved(true)
     setTimeout(() => {
@@ -99,193 +156,262 @@ export function SailEditorScreen(): JSX.Element {
 
   return (
     <div className="page-grid">
-      <Card className="stack">
-        <div className="row items-center justify-between">
-          <div>
-            <span className="kicker">{se.kicker}</span>
-            <h2 className="section-label">{se.title}</h2>
-          </div>
-          <div className="flex gap-space-xs">
-            <Button
-              size={ButtonSize.Small}
-              variant={
-                previewMode === PreviewMode.Detail ? ButtonVariant.Primary : ButtonVariant.Secondary
-              }
-              onClick={() => {
-                setPreviewMode(PreviewMode.Detail)
-              }}
-            >
-              {se.viewSail}
-            </Button>
-            <Button
-              size={ButtonSize.Small}
-              variant={
-                previewMode === PreviewMode.Boat ? ButtonVariant.Primary : ButtonVariant.Secondary
-              }
-              onClick={() => {
-                setPreviewMode(PreviewMode.Boat)
-              }}
-            >
-              {se.viewBoat}
-            </Button>
-          </div>
-        </div>
-
-        <div className="canvas-viewport !h-auto flex justify-center p-space-md">
-          {previewMode === PreviewMode.Detail ? (
-            <svg
-              className="h-auto w-full max-w-md select-none"
-              viewBox="0 0 400 480"
-              fill="none"
-              role="img"
-              aria-label={se.svgAriaLabel}
-            >
-              {/* Antenna superiore (Yard) */}
-              <line
-                x1="60"
-                y1="90"
-                x2="350"
-                y2="40"
-                className="stroke-on-surface-variant"
-                strokeWidth="8"
-                strokeLinecap="round"
-              />
-              {/* Ferzo base di olona */}
-              <path
-                d="M 68 98 L 342 46 L 318 420 L 100 440 Z"
-                className={`${fillOf(baseId)} stroke-on-surface-variant`}
-                strokeWidth="2"
-              />
-              {/* Cuciture verticali dei ferzi di canapa */}
-              <line
-                x1="125"
-                y1="90"
-                x2="150"
-                y2="435"
-                stroke="currentColor"
-                strokeOpacity="0.15"
-                strokeWidth="1"
-                strokeDasharray="4 2"
-              />
-              <line
-                x1="185"
-                y1="78"
-                x2="205"
-                y2="430"
-                stroke="currentColor"
-                strokeOpacity="0.15"
-                strokeWidth="1"
-                strokeDasharray="4 2"
-              />
-              <line
-                x1="245"
-                y1="66"
-                x2="260"
-                y2="425"
-                stroke="currentColor"
-                strokeOpacity="0.15"
-                strokeWidth="1"
-                strokeDasharray="4 2"
-              />
-              <line
-                x1="300"
-                y1="54"
-                x2="305"
-                y2="420"
-                stroke="currentColor"
-                strokeOpacity="0.15"
-                strokeWidth="1"
-                strokeDasharray="4 2"
-              />
-
-              {/* Fascia araldica */}
-              <path
-                d="M 78 200 L 332 140 L 324 260 L 88 310 Z"
-                className={fillOf(stripeId)}
-                opacity="0.95"
-              />
-
-              {/* Matafioni di terzaroli (Reef points) */}
-              <line
-                x1="90"
-                y1="360"
-                x2="320"
-                y2="340"
-                stroke="currentColor"
-                strokeOpacity="0.3"
-                strokeWidth="1"
-                strokeDasharray="2 6"
-              />
-
-              {/* Emblema di famiglia */}
-              <HeraldicEmblemArt emblem={emblem} x={205} y={230} />
-            </svg>
-          ) : (
-            <div className="relative w-full max-w-xl aspect-plate">
-              <TeresinaBoatSvg sail={previewSail} />
-            </div>
-          )}
-        </div>
-
-        {saved && (
-          <Chip tone={ChipTone.Teal} icon="check_circle">
-            {se.savedToast}
-          </Chip>
-        )}
-
-        {activeEmblemMeta && (
-          <Card tone={CardTone.Inset} className="stack !gap-space-xs text-xs">
-            <div className="row justify-between">
-              <span className="section-label">
-                {se.familyLabel} {activeEmblemMeta.name}
-              </span>
-              <span className="kicker">
-                {se.rootLabel} {activeEmblemMeta.origin}
-              </span>
-            </div>
-            <p className="muted">{se.mineralNote}</p>
-          </Card>
-        )}
-      </Card>
-
+      {/* Left Column: Canvas Preview & Fleet Telemetry */}
       <div className="stack">
+        <Card className="stack">
+          <div className="row items-center justify-between">
+            <div>
+              <span className="kicker">{se.kicker}</span>
+              <h2 className="section-label">{se.title}</h2>
+            </div>
+            <div className="flex gap-space-xs">
+              <Button
+                size={ButtonSize.Small}
+                variant={
+                  viewTab === ViewTab.Mainsail ? ButtonVariant.Primary : ButtonVariant.Secondary
+                }
+                onClick={() => {
+                  setViewTab(ViewTab.Mainsail)
+                }}
+              >
+                {se.viewSail}
+              </Button>
+              <Button
+                size={ButtonSize.Small}
+                variant={
+                  viewTab === ViewTab.Foresail ? ButtonVariant.Primary : ButtonVariant.Secondary
+                }
+                onClick={() => {
+                  setViewTab(ViewTab.Foresail)
+                }}
+              >
+                {se.viewForesail}
+              </Button>
+              <Button
+                size={ButtonSize.Small}
+                variant={viewTab === ViewTab.Boat ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                onClick={() => {
+                  setViewTab(ViewTab.Boat)
+                }}
+              >
+                {se.viewBoat}
+              </Button>
+            </div>
+          </div>
+
+          <div className="canvas-viewport !h-auto flex justify-center p-space-md bg-surface-container-low rounded-lg">
+            {viewTab === ViewTab.Boat ? (
+              <div className="relative w-full max-w-xl aspect-plate">
+                <TeresinaBoatSvg sail={previewSail} />
+              </div>
+            ) : (
+              <SailPreviewSvg
+                sail={previewSail}
+                ariaLabel={se.svgAriaLabel}
+                isForesail={viewTab === ViewTab.Foresail}
+                monogram={monogram}
+              />
+            )}
+          </div>
+
+          {saved && (
+            <Chip tone={ChipTone.Teal} icon="check_circle">
+              {se.savedToast}
+            </Chip>
+          )}
+
+          {activeEmblemMeta && (
+            <Card tone={CardTone.Inset} className="stack !gap-space-xs text-xs">
+              <div className="row justify-between">
+                <span className="section-label font-bold">
+                  {se.familyLabel} {activeEmblemMeta.name}
+                </span>
+                <span className="kicker">
+                  {se.rootLabel} {activeEmblemMeta.origin}
+                </span>
+              </div>
+              <p className="muted">{se.mineralNote}</p>
+            </Card>
+          )}
+        </Card>
+
+        {/* Fleet Recognition Telemetry (§5.9) */}
+        <Card tone={CardTone.Inset} className="stack !gap-space-sm text-xs">
+          <div className="row items-center justify-between">
+            <span className="section-label flex items-center gap-space-xs">
+              <Icon name="visibility" className="text-[16px]" />
+              {se.recognitionTitle}
+            </span>
+            <Chip tone={ChipTone.Primary}>{recognition} pts</Chip>
+          </div>
+          <div className="grid grid-cols-2 gap-space-sm">
+            <div className="bg-surface p-space-xs rounded border border-outline-variant">
+              <span className="muted block">{se.recognitionMultiplier}</span>
+              <strong className="text-sm font-mono text-primary">×{escortMultiplier}</strong>
+            </div>
+            <div className="bg-surface p-space-xs rounded border border-outline-variant">
+              <span className="muted block">{se.recognitionDecay}</span>
+              <strong className="text-sm font-mono">-2 / staz.</strong>
+            </div>
+          </div>
+        </Card>
+
+        {/* Historical Presets Quick Bar */}
+        <Card className="stack !gap-space-xs">
+          <span className="kicker">{se.presetsTitle}</span>
+          <div className="grid grid-cols-2 gap-space-xs">
+            {HISTORICAL_PRESETS.map((p) => (
+              <Button
+                key={p.id}
+                size={ButtonSize.Small}
+                variant={ButtonVariant.Secondary}
+                className="text-left !justify-start"
+                onClick={() => {
+                  handleApplyPreset(p)
+                }}
+              >
+                <div className="stack !gap-0">
+                  <span className="font-semibold text-xs">{p.name}</span>
+                  <span className="text-xs muted">{p.family}</span>
+                </div>
+              </Button>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Right Column: Customizer Controls */}
+      <div className="stack">
+        {/* Step 1: Base Cloth */}
         <Card className="stack !gap-space-sm">
           <h3 className="section-label">{se.step1Title}</h3>
           <Swatches value={baseId} onPick={setBaseId} />
         </Card>
 
+        {/* Step 2: Geometric Pattern & Stripe */}
         <Card className="stack !gap-space-sm">
           <h3 className="section-label">{se.step2Title}</h3>
+          <div className="grid grid-cols-2 gap-space-xs">
+            {HERALDIC_PATTERNS.map((p) => {
+              const isSelected = patternId === p.id
+
+              return (
+                <Button
+                  key={p.id}
+                  size={ButtonSize.Small}
+                  variant={isSelected ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                  className="!justify-start text-xs"
+                  onClick={() => {
+                    setPatternId(p.id)
+                  }}
+                >
+                  {p.name}
+                </Button>
+              )
+            })}
+          </div>
+          <span className="kicker pt-space-xs">Pigmento della Geometria</span>
           <Swatches value={stripeId} onPick={setStripeId} />
         </Card>
 
+        {/* Step 3: Emblem & Charge */}
         <Card className="stack !gap-space-sm">
           <h3 className="section-label">{se.step3Title}</h3>
-          <div className="grid grid-cols-1 gap-space-xs max-h-56 overflow-y-auto pr-space-xs">
-            {HERALDIC_EMBLEMS.map((s) => (
+          <div className="grid grid-cols-2 gap-space-xs max-h-48 overflow-y-auto pr-space-xs">
+            {HERALDIC_EMBLEMS.map((s) => {
+              const isSelected = emblem === s.id
+
+              return (
+                <Button
+                  key={s.id}
+                  variant={isSelected ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                  size={ButtonSize.Small}
+                  width={ButtonWidth.Block}
+                  className="!justify-between text-xs"
+                  onClick={() => {
+                    setEmblem(s.id)
+                  }}
+                >
+                  <span className="truncate">{s.name}</span>
+                  {isSelected && <Icon name="check" className="text-[14px]" />}
+                </Button>
+              )
+            })}
+          </div>
+          <span className="kicker pt-space-xs">Tinta del Simbolo</span>
+          <Swatches value={symbolColorId} onPick={setSymbolColorId} />
+        </Card>
+
+        {/* Step 4: Placement & Monogram */}
+        <Card className="stack !gap-space-sm">
+          <h3 className="section-label">{se.step4Title}</h3>
+          <div className="row items-center justify-between">
+            <span className="text-xs muted">{se.positionTitle}</span>
+            <div className="flex gap-space-xs">
               <Button
-                key={s.id}
-                variant={emblem === s.id ? ButtonVariant.Primary : ButtonVariant.Secondary}
                 size={ButtonSize.Small}
-                width={ButtonWidth.Block}
-                className="justify-between"
+                variant={symbolPos === 'upper' ? ButtonVariant.Primary : ButtonVariant.Secondary}
                 onClick={() => {
-                  setEmblem(s.id)
+                  setSymbolPos('upper')
                 }}
               >
-                <span>
-                  {s.name} ({s.origin})
-                </span>
-                {emblem === s.id && <Icon name="check" className="text-[16px]" />}
+                {se.posUpper}
               </Button>
-            ))}
+              <Button
+                size={ButtonSize.Small}
+                variant={symbolPos === 'center' ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                onClick={() => {
+                  setSymbolPos('center')
+                }}
+              >
+                {se.posCenter}
+              </Button>
+              <Button
+                size={ButtonSize.Small}
+                variant={symbolPos === 'lower' ? ButtonVariant.Primary : ButtonVariant.Secondary}
+                onClick={() => {
+                  setSymbolPos('lower')
+                }}
+              >
+                {se.posLower}
+              </Button>
+            </div>
           </div>
+
+          {emblem === HeraldicEmblem.Initials && (
+            <div className="row items-center justify-between pt-space-xs">
+              <span className="text-xs muted">{se.initialsLabel}</span>
+              <input
+                type="text"
+                maxLength={2}
+                value={monogram}
+                onChange={(e) => {
+                  setMonogram(e.target.value.toUpperCase())
+                }}
+                className="w-16 px-space-xs py-space-xs text-center font-bold font-serif rounded border border-outline bg-surface text-on-surface uppercase"
+              />
+            </div>
+          )}
+        </Card>
+
+        {/* Squero Cost & Confirmation */}
+        <Card tone={CardTone.Inset} className="stack !gap-space-xs text-xs">
+          <div className="row items-center justify-between">
+            <span className="muted">{se.workshopCost}</span>
+            {repaintCost === 0 ? (
+              <span className="text-teal font-semibold">{se.freePainting}</span>
+            ) : (
+              <span className="font-bold text-sm text-primary">{repaintCost} monete</span>
+            )}
+          </div>
+          {!canAfford && <span className="text-error font-medium">{se.notEnoughCoins}</span>}
         </Card>
 
         <Button
           size={ButtonSize.Large}
           width={ButtonWidth.Block}
           icon="brush"
+          disabled={!canAfford}
           onClick={handleApply}
         >
           {se.applyBtn}
