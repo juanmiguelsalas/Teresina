@@ -758,9 +758,10 @@ export const it: TranslationDictionary = {
     conditionalKind: 'Condizionale',
   },
   logbook: {
-    title: 'Il Giornale di Bordo',
+    title: 'Diario e Ricordi',
     tabs: {
       today: 'oggi',
+      chronicle: 'cronaca',
       accounts: 'conti',
       boat: 'barca',
       family: 'famiglia',
@@ -771,6 +772,29 @@ export const it: TranslationDictionary = {
       catchInStore: 'Pescato in magazzino:',
       sortieTo: 'Uscita a',
     },
+    chronicle: {
+      title: 'Giornale di Bordo',
+      subtitle: 'Cronaca marinara e archivio dei ricordi della Teresina',
+      filterAll: 'Tutte le epoche',
+      filterMemories: 'Solo memorie chiave',
+      filterOwner: 'Padrone / Autore',
+      newEntryBtn: 'Nuova nota di bordo',
+      writePlaceholder: 'Scrivi una riflessione del padrone nel giornale...',
+      saveEntryBtn: 'Firma annotazione',
+      cancelBtn: 'Annulla',
+      noEntries: 'Nessuna annotazione presente nel giornale di bordo.',
+      author: 'Padrone:',
+      eraLabel: 'Epoca:',
+      memoryBadge: 'Memoria storica',
+      entryCount: 'annotazioni registrate',
+      owners: {
+        bepi: 'Bepi (Padrone 1948)',
+        nina: 'Nina (Padrona 1959)',
+        ivo: 'Ivo (Padrone 1983)',
+        marta: 'Marta (Conservatrice)',
+        system: 'Registro Ufficiale',
+      },
+    },
     accounts: {
       title: 'Tesoreria e Debiti',
       cashOnHand: 'Denaro disponibile:',
@@ -779,6 +803,10 @@ export const it: TranslationDictionary = {
       strikes: 'Diffide:',
       due: 'Scadenza:',
       dueSoon: 'a breve',
+      payEarlyBtn: 'Salda anticipatamente',
+      strikeWarning: 'Diffide di mancato pagamento accumulate',
+      seizureDanger: 'Pericolo imminente di sequestro giudiziario!',
+      totalDebt: 'Debito residuo totale:',
     },
     boat: {
       conditionTitle: 'Condizioni del Battello',
@@ -791,6 +819,44 @@ export const it: TranslationDictionary = {
       engineNone: 'Assente',
       hiTitle: 'Integrità Storica (HI)',
       hiHint: 'Legname e finiture originali superstiti dallo squero di Murano (1948):',
+      scarsTitle: 'Cicatrici del Mare e del Tempo',
+      scarsHint: 'Segni indelebili nel legno accumulati nei decenni di navigazione:',
+      noScars: 'Il battello naviga senza cicatrici strutturali documentate.',
+      heirloomTitle: 'Cimelio di Famiglia a Bordo',
+      heirloomHint: 'Oggetto di stirpe che veglia sulla barra e sull’anima della barca:',
+      heirlooms: {
+        penelo: {
+          name: 'Penelo Banderuola dell’Assunta',
+          desc: 'Segnavento di lamiera traforata che indica il respiro dell’aria in cima all’albero.',
+        },
+        bepi_knife: {
+          name: 'Coltellino d’osso di Bepi',
+          desc: 'Lama per tagliare le cime con manico di corno levigato dalla salsedine.',
+        },
+        saint_card: {
+          name: 'Santino di Sant’Antonio',
+          desc: 'Immaginetta protetta in una scatolina di cera inchiodata alla paratia di prua.',
+        },
+        ninas_ledger: {
+          name: 'Quaderno dei conti di Nina',
+          desc: 'Quaderno scolastico con le uscite del gasolio e i ricavi del mercato all’alba.',
+        },
+        assunta_penelo: {
+          name: 'Penelo dell’Assunta',
+          desc: 'Ricordo della barca gemella di Tonino, emblema della marineria a coppia.',
+        },
+      },
+      causes: {
+        age: 'Salsedine e usura del tempo',
+        storm: 'Colpo di mare in burrasca',
+        grounding: 'Secca o basso fondale',
+        collision: 'Collisione accidentale in canale',
+        rot: 'Umidità e teredine',
+      },
+      severities: {
+        minor: 'Lieve (superficiale)',
+        major: 'Grave (strutturale)',
+      },
     },
     family: {
       title: 'Famiglia ed Equipaggio',
@@ -801,6 +867,10 @@ export const it: TranslationDictionary = {
       shoreCall: 'Vocazione Terra:',
       knowledgeTitle: 'Tradizioni & Mestiere',
       noKnowledge: 'Nessuna tradizione o segreto del mestiere ancora appreso.',
+      teachBtn: 'Insegna all’erede',
+      taughtBadge: 'Trasmesso all’erede',
+      promisesTitle: 'Promesse di Famiglia',
+      noPromises: 'Nessuna promessa solenne in corso.',
     },
     creditors: {
       squero: 'Squero',
@@ -816,6 +886,8 @@ export const it: TranslationDictionary = {
       village: 'Borgo:',
       capitaneria: 'Capitaneria:',
       hoteliers: 'Albergatori:',
+      partnershipTitle: 'Paranza con Tonino',
+      recognitionTitle: 'Stima nella Marineria',
     },
   },
   weather: {

@@ -39,6 +39,8 @@ import type {
   EmittedEvent,
   EraId,
   GameState,
+  LogEntry,
+  LogOwner,
   SailDesign,
   Season,
   ZoneId,
@@ -166,6 +168,9 @@ export interface GameStoreState {
   deleteSave: (slotId: SaveSlotId) => void
   getSlotMetas: () => SaveMetadata[]
   returnToTitle: () => void
+  payNoteEarly: (noteId: string) => { success: boolean; message: string }
+  teachKnowledge: (cardId: string) => void
+  addLogReflection: (text: string) => void
 }
 
 export const LAND_ACTIONS_MAX = 3
@@ -1035,5 +1040,107 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         saveModalOpen: false,
       })
     },
+
+    payNoteEarly: (noteId: string): { success: boolean; message: string } => {
+      const { game, actionsSinceDawn } = get()
+      const note = game.notes.find((n) => n.id === noteId)
+      if (!note) {
+        return { success: false, message: 'Nota non trovata.' }
+      }
+
+      if (game.cash < note.amount) {
+        return { success: false, message: 'Fondi insufficienti per saldare la cambiale.' }
+      }
+
+      const nextCash = game.cash - note.amount
+      const nextNotes = game.notes.filter((n) => n.id !== noteId)
+      const logEntry: LogEntry = {
+        id: `log_${game.log.length + 1}_note_paid_${note.id}`,
+        owner: getLogOwner(game.era),
+        date: { ...game.date },
+        era: game.era,
+        templateKey: 'log.bepi.cambiale.paid',
+        vars: {
+          amount: note.amount,
+          creditor: note.creditor,
+          remaining: nextNotes.length,
+        },
+        importance: 2,
+      }
+
+      const nextGame: GameState = {
+        ...game,
+        cash: nextCash,
+        notes: nextNotes,
+        log: [...game.log, logEntry],
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+      return { success: true, message: 'Cambiale saldata con successo.' }
+    },
+
+    teachKnowledge: (cardId: string): void => {
+      const { game, actionsSinceDawn } = get()
+      const current = game.knowledge?.taughtToHeir ?? []
+      const exists = current.includes(cardId)
+      const nextTaught = exists ? current.filter((id) => id !== cardId) : [...current, cardId]
+
+      const nextGame: GameState = {
+        ...game,
+        knowledge: {
+          ...game.knowledge,
+          taughtToHeir: nextTaught,
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+    },
+
+    addLogReflection: (text: string): void => {
+      const trimmed = text.trim()
+      if (!trimmed) {
+        return
+      }
+
+      const { game, actionsSinceDawn } = get()
+      const logEntry: LogEntry = {
+        id: `log_${game.log.length + 1}_reflection_${Date.now()}`,
+        owner: getLogOwner(game.era),
+        date: { ...game.date },
+        era: game.era,
+        templateKey: 'log.event.generic',
+        vars: { text: trimmed },
+        importance: 2,
+      }
+
+      const nextGame: GameState = {
+        ...game,
+        log: [...game.log, logEntry],
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame })
+    },
   }
 })
+
+function getLogOwner(era: EraId): LogOwner {
+  if (era === 'e1' || era === 'prologue') {
+    return 'bepi'
+  }
+
+  if (era === 'e2' || era === 'e3') {
+    return 'nina'
+  }
+
+  if (era === 'e4') {
+    return 'ivo'
+  }
+
+  return 'marta'
+}

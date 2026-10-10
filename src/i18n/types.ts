@@ -672,6 +672,7 @@ export interface TranslationDictionary {
     title: string
     tabs: {
       today: string
+      chronicle: string
       accounts: string
       boat: string
       family: string
@@ -682,6 +683,23 @@ export interface TranslationDictionary {
       catchInStore: string
       sortieTo: string
     }
+    chronicle: {
+      title: string
+      subtitle: string
+      filterAll: string
+      filterMemories: string
+      filterOwner: string
+      newEntryBtn: string
+      writePlaceholder: string
+      saveEntryBtn: string
+      cancelBtn: string
+      noEntries: string
+      author: string
+      eraLabel: string
+      memoryBadge: string
+      entryCount: string
+      owners: Record<string, string>
+    }
     accounts: {
       title: string
       cashOnHand: string
@@ -690,6 +708,10 @@ export interface TranslationDictionary {
       strikes: string
       due: string
       dueSoon: string
+      payEarlyBtn: string
+      strikeWarning: string
+      seizureDanger: string
+      totalDebt: string
     }
     boat: {
       conditionTitle: string
@@ -702,6 +724,14 @@ export interface TranslationDictionary {
       engineNone: string
       hiTitle: string
       hiHint: string
+      scarsTitle: string
+      scarsHint: string
+      noScars: string
+      heirloomTitle: string
+      heirloomHint: string
+      heirlooms: Record<string, { name: string; desc: string }>
+      causes: Record<string, string>
+      severities: Record<string, string>
     }
     family: {
       title: string
@@ -712,6 +742,10 @@ export interface TranslationDictionary {
       shoreCall: string
       knowledgeTitle: string
       noKnowledge: string
+      teachBtn: string
+      taughtBadge: string
+      promisesTitle: string
+      noPromises: string
     }
     creditors: {
       squero: string
@@ -727,6 +761,8 @@ export interface TranslationDictionary {
       village: string
       capitaneria: string
       hoteliers: string
+      partnershipTitle: string
+      recognitionTitle: string
     }
   }
   weather: Record<string, string>

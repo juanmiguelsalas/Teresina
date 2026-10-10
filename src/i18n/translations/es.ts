@@ -757,9 +757,10 @@ export const es: TranslationDictionary = {
     conditionalKind: 'Condicional',
   },
   logbook: {
-    title: 'Il Giornale di Bordo',
+    title: 'Diario y Memorias',
     tabs: {
       today: 'hoy',
+      chronicle: 'bitácora',
       accounts: 'cuentas',
       boat: 'barco',
       family: 'familia',
@@ -770,6 +771,29 @@ export const es: TranslationDictionary = {
       catchInStore: 'Capturas almacenadas:',
       sortieTo: 'Marea en',
     },
+    chronicle: {
+      title: 'Cuaderno de Bitácora',
+      subtitle: 'Crónica histórica y memorias de la Teresina',
+      filterAll: 'Todas las épocas',
+      filterMemories: 'Solo memorias clave',
+      filterOwner: 'Patrón / Autor',
+      newEntryBtn: 'Nueva anotación',
+      writePlaceholder: 'Escribe una reflexión marinera para el diario de a bordo...',
+      saveEntryBtn: 'Firmar anotación',
+      cancelBtn: 'Cancelar',
+      noEntries: 'Aún no constan anotaciones en la bitácora.',
+      author: 'Patrón:',
+      eraLabel: 'Época:',
+      memoryBadge: 'Memoria histórica',
+      entryCount: 'anotaciones registradas',
+      owners: {
+        bepi: 'Bepi (Patrón 1948)',
+        nina: 'Nina (Patrona 1959)',
+        ivo: 'Ivo (Patrón 1983)',
+        marta: 'Marta (Conservadora)',
+        system: 'Registro Oficial',
+      },
+    },
     accounts: {
       title: 'Tesorería y Letras',
       cashOnHand: 'Dinero disponible:',
@@ -778,6 +802,10 @@ export const es: TranslationDictionary = {
       strikes: 'Avisos de impago:',
       due: 'Vencimiento:',
       dueSoon: 'pronto',
+      payEarlyBtn: 'Amortizar anticipadamente',
+      strikeWarning: 'Aviso crítico de impago acumulado',
+      seizureDanger: '¡Riesgo inminente de embargo judicial!',
+      totalDebt: 'Deuda total viva:',
     },
     boat: {
       conditionTitle: 'Estado de la Embarcación',
@@ -790,6 +818,44 @@ export const es: TranslationDictionary = {
       engineNone: 'Sin motor',
       hiTitle: 'Integridad Histórica (HI)',
       hiHint: 'Materiales originales conservados del varadero de Murano (1948):',
+      scarsTitle: 'Cicatrices del Mar y el Tiempo',
+      scarsHint: 'Marcas históricas sufridas en la madera a lo largo de las décadas:',
+      noScars: 'El barco se mantiene sin cicatrices graves documentadas.',
+      heirloomTitle: 'Reliquia Familiar a Bordo',
+      heirloomHint: 'Objeto de linaje que custodia el timón y el alma del hogar:',
+      heirlooms: {
+        penelo: {
+          name: 'Penelo Veleta de la Assunta',
+          desc: 'Giraldilla tradicional de chapa recortada que indica el viento desde lo alto del palo.',
+        },
+        bepi_knife: {
+          name: 'Navaja de asta de Bepi',
+          desc: 'Hoja de cortar cabos con cachas de cuerno desgastadas por la sal.',
+        },
+        saint_card: {
+          name: 'Estampa de San Antonio',
+          desc: 'Litografía protegida en lata de cera clavada en el mamparo de proa.',
+        },
+        ninas_ledger: {
+          name: 'Libro de cuentas de Nina',
+          desc: 'Cuaderno escolar con anotaciones de capturas, combustible y ventas al alba.',
+        },
+        assunta_penelo: {
+          name: 'Penelo de la Assunta',
+          desc: 'Recuerdo de la barca gemela de Tonino, emblema de la hermandad marinera.',
+        },
+      },
+      causes: {
+        age: 'Paso del tiempo y salitre',
+        storm: 'Golpe de mar en tempestad',
+        grounding: 'Varada involuntaria en bajío',
+        collision: 'Abordaje fortuito en el canal',
+        rot: 'Humedad y carcoma marina',
+      },
+      severities: {
+        minor: 'Leve (superficial)',
+        major: 'Severa (estructural)',
+      },
     },
     family: {
       title: 'Familia y Tripulación',
@@ -800,6 +866,10 @@ export const es: TranslationDictionary = {
       shoreCall: 'Vocación Terrestre:',
       knowledgeTitle: 'Tradiciones y Saberes',
       noKnowledge: 'Aún no se han transmitido tradiciones ni secretos del oficio.',
+      teachBtn: 'Enseñar al heredero',
+      taughtBadge: 'Transmitido al sucesor',
+      promisesTitle: 'Promesas y Votos Familiares',
+      noPromises: 'Sin promesas solemnes activas.',
     },
     creditors: {
       squero: 'Varadero (Squero)',
@@ -815,6 +885,8 @@ export const es: TranslationDictionary = {
       village: 'Pueblo:',
       capitaneria: 'Capitanía:',
       hoteliers: 'Hoteleros:',
+      partnershipTitle: 'Sociedad a la Paranza',
+      recognitionTitle: 'Reconocimiento en la Flotilla',
     },
   },
   weather: {

@@ -750,9 +750,10 @@ export const en: TranslationDictionary = {
     conditionalKind: 'Conditional',
   },
   logbook: {
-    title: 'Il Giornale di Bordo',
+    title: 'Logbook & Memories',
     tabs: {
       today: 'today',
+      chronicle: 'chronicle',
       accounts: 'accounts',
       boat: 'boat',
       family: 'family',
@@ -763,6 +764,29 @@ export const en: TranslationDictionary = {
       catchInStore: 'Catch in store:',
       sortieTo: 'Sortie to',
     },
+    chronicle: {
+      title: 'Ship’s Logbook',
+      subtitle: 'Historical chronicles and memories of the Teresina',
+      filterAll: 'All eras',
+      filterMemories: 'Key memories only',
+      filterOwner: 'Skipper / Author',
+      newEntryBtn: 'New entry',
+      writePlaceholder: 'Write a skipper reflection for the logbook...',
+      saveEntryBtn: 'Sign entry',
+      cancelBtn: 'Cancel',
+      noEntries: 'No chronicle entries recorded in the logbook yet.',
+      author: 'Skipper:',
+      eraLabel: 'Era:',
+      memoryBadge: 'Historical memory',
+      entryCount: 'entries recorded',
+      owners: {
+        bepi: 'Bepi (Skipper 1948)',
+        nina: 'Nina (Skipper 1959)',
+        ivo: 'Ivo (Skipper 1983)',
+        marta: 'Marta (Curator)',
+        system: 'Official Record',
+      },
+    },
     accounts: {
       title: 'Treasury & Notes',
       cashOnHand: 'Cash on hand:',
@@ -771,6 +795,10 @@ export const en: TranslationDictionary = {
       strikes: 'Strikes:',
       due: 'Due:',
       dueSoon: 'soon',
+      payEarlyBtn: 'Pay off note early',
+      strikeWarning: 'Critical overdue payment strikes accumulated',
+      seizureDanger: 'Imminent court seizure risk!',
+      totalDebt: 'Total outstanding debt:',
     },
     boat: {
       conditionTitle: 'Vessel Condition',
@@ -783,6 +811,44 @@ export const en: TranslationDictionary = {
       engineNone: 'None',
       hiTitle: 'Historical Integrity (HI)',
       hiHint: 'Original fabric surviving from 1948 Murano squero:',
+      scarsTitle: 'Scars of the Sea & Time',
+      scarsHint: 'Permanent marks in the timber earned across decades of seafaring:',
+      noScars: 'The vessel sails with no documented structural scars.',
+      heirloomTitle: 'Family Heirloom on Board',
+      heirloomHint: 'Lineage relic guarding the tiller and the family’s soul:',
+      heirlooms: {
+        penelo: {
+          name: 'Assunta Wind Vane (Penelo)',
+          desc: 'Traditional pierced sheet-iron vane dancing with the wind atop the mainmast.',
+        },
+        bepi_knife: {
+          name: 'Bepi’s Horn Knife',
+          desc: 'Rope-cutting blade with horn scales weathered smooth by salt and hands.',
+        },
+        saint_card: {
+          name: 'Saint Anthony Holy Card',
+          desc: 'Protected print in a wax tin nailed to the forward bulkhead.',
+        },
+        ninas_ledger: {
+          name: 'Nina’s Accounts Ledger',
+          desc: 'School copybook filled with diesel expenses and dawn fish market tallies.',
+        },
+        assunta_penelo: {
+          name: 'Assunta Penelo',
+          desc: 'Keepsake of Tonino’s sister bragozzo, emblem of paranza brotherhood.',
+        },
+      },
+      causes: {
+        age: 'Age and brine',
+        storm: 'Heavy seas in gale',
+        grounding: 'Accidental sandbar grounding',
+        collision: 'Canal collision',
+        rot: 'Damp and shipworm',
+      },
+      severities: {
+        minor: 'Minor (surface)',
+        major: 'Major (structural)',
+      },
     },
     family: {
       title: 'Family & Crew',
@@ -793,6 +859,10 @@ export const en: TranslationDictionary = {
       shoreCall: 'Shore Call:',
       knowledgeTitle: 'Family Lore & Knowledge',
       noKnowledge: 'No traditions or specialized crafts learned yet.',
+      teachBtn: 'Teach to heir',
+      taughtBadge: 'Passed to heir',
+      promisesTitle: 'Family Promises',
+      noPromises: 'No active solemn promises.',
     },
     creditors: {
       squero: 'Squero',
@@ -808,6 +878,8 @@ export const en: TranslationDictionary = {
       village: 'Village:',
       capitaneria: 'Capitaneria:',
       hoteliers: 'Hoteliers:',
+      partnershipTitle: 'Paranza Partnership',
+      recognitionTitle: 'Fleet Recognition',
     },
   },
   weather: {
