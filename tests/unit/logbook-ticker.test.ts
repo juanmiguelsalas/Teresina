@@ -12,7 +12,7 @@ describe('logbook ticker localization', () => {
       type: 'TRAVEL',
       direction: 'out',
       blocks: 1,
-      wind: 'scirocco',
+      wind: { direction: 'scirocco', strength: 1 },
     }
 
     const esText = formatLogEvent(Language.ES, travelOut)
@@ -75,7 +75,7 @@ describe('logbook ticker localization', () => {
           type: 'TRAVEL',
           direction: 'out',
           blocks: 1,
-          wind: 'garbino_1',
+          wind: { direction: 'garbino', strength: 1 },
         },
       ],
     })
