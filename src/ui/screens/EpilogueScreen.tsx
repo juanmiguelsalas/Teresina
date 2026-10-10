@@ -4,7 +4,16 @@
 
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
-import { Button, ButtonSize, ButtonVariant, Card, CardTone, Chip, ChipTone, SectionLabel } from '../components/kit.js'
+import {
+  Button,
+  ButtonSize,
+  ButtonVariant,
+  Card,
+  CardTone,
+  Chip,
+  ChipTone,
+  SectionLabel,
+} from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 export function EpilogueScreen(): JSX.Element {
@@ -27,7 +36,8 @@ export function EpilogueScreen(): JSX.Element {
             <p className="kicker">Rotta Conclusa • 1948–1992</p>
             <h1 className="heading-1">Epilogo: La Memoria della Teresina</h1>
             <p className="muted mt-space-xs">
-              Quarant&apos;anni di mare, di reti e di cambiali. La storia della famiglia Scarpa e del loro bragozzo giunge al porto finale.
+              Quarant&apos;anni di mare, di reti e di cambiali. La storia della famiglia Scarpa e
+              del loro bragozzo giunge al porto finale.
             </p>
           </div>
           <Chip tone={ChipTone.Teal} icon="emoji_events">
@@ -47,9 +57,13 @@ export function EpilogueScreen(): JSX.Element {
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>
             <SectionLabel icon="payments">Eredità Economica</SectionLabel>
-            <p className="num text-xl font-bold">{game.cash} {strings.common.coins}</p>
+            <p className="num text-xl font-bold">
+              {game.cash} {strings.common.coins}
+            </p>
             <p className="muted text-xs">
-              {notesCleared ? 'Tutti i debiti sono stati onorati.' : `Debiti residui: ${debtTotal} monete.`}
+              {notesCleared
+                ? 'Tutti i debiti sono stati onorati.'
+                : `Debiti residui: ${debtTotal} monete.`}
             </p>
           </Card>
 
@@ -57,7 +71,8 @@ export function EpilogueScreen(): JSX.Element {
             <SectionLabel icon="sailing">L&apos;Imbarcazione</SectionLabel>
             <p className="num text-xl font-bold">{game.boat.condition.hull ?? 100}% Scafo</p>
             <p className="muted text-xs">
-              Il bragozzo ha superato le tempeste dell&apos;Adriatico e i decenni di trasformazione della pesca.
+              Il bragozzo ha superato le tempeste dell&apos;Adriatico e i decenni di trasformazione
+              della pesca.
             </p>
           </Card>
 

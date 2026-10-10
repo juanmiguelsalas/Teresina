@@ -4,7 +4,7 @@
  * Quarterly ledger, deductions, and the interlude narrative.
  */
 
-import { AppTab, useGameStore } from '../../app/store.js'
+import { useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import {
   Button,
@@ -29,9 +29,7 @@ export function SettlementScreen(): JSX.Element {
   const seasonName = strings.common.seasons[season] ?? season
 
   const netIncome = report ? report.net : 0
-  const grossRevenue = report
-    ? report.net + report.livingPaid + report.notesPaid
-    : 0
+  const grossRevenue = report ? report.net + report.livingPaid + report.notesPaid : 0
   const householdExp = report ? report.livingPaid : 0
   const cambialiPaid = report ? report.notesPaid : 0
   const creditorName = game.notes[0]?.creditor
@@ -53,7 +51,8 @@ export function SettlementScreen(): JSX.Element {
           <p className="muted mt-space-xs">{strings.settlement.subtitle}</p>
         </div>
         <Chip tone={ChipTone.Teal} icon="account_balance_wallet">
-          {strings.settlement.netBalance}: {netIncome >= 0 ? '+' : ''}{netIncome.toFixed(1)} {strings.common.coins}
+          {strings.settlement.netBalance}: {netIncome >= 0 ? '+' : ''}
+          {netIncome.toFixed(1)} {strings.common.coins}
         </Chip>
       </div>
 

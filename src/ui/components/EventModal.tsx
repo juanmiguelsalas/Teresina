@@ -76,9 +76,7 @@ export function EventModal(): JSX.Element | null {
         ) : null}
 
         <div className="stack flex-1 overflow-y-auto mb-space-md">
-          <p className="text-base leading-relaxed text-on-surface">
-            {eventBody}
-          </p>
+          <p className="text-base leading-relaxed text-on-surface">{eventBody}</p>
         </div>
 
         <div className="stack gap-space-sm border-t border-outline-variant/60 pt-space-md">

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { createCampaignState } from '../../src/core/campaign/campaign.js'
 import { dayIndex, dayStreams } from '../../src/core/rng.js'
-import { beginDay, seaStep, TravelDestination } from '../../src/core/sea/sortie.js'
+import { beginDay, seaStep } from '../../src/core/sea/sortie.js'
 import type { SeaStreams } from '../../src/core/sea/sortie.js'
 import { daysSince } from '../../src/core/market.js'
 
