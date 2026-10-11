@@ -315,6 +315,7 @@ export const it: TranslationDictionary = {
       fuelSpent: 'Carburante consumato',
       escortSailing: 'Navigazione in conserva',
       eventFired: 'Evento speciale',
+      sailTrimmed: 'Assetto velico regolato',
     },
     strandedTitle: 'Imbarcazione Arenata in Mare',
     strandedHint:
@@ -328,6 +329,17 @@ export const it: TranslationDictionary = {
     tacticStamp: 'Tattica',
     netDepth: 'Profondità Rete:',
     windHeading: 'Andatura Vento:',
+    sailTrimLabel: 'Regolazione e Assetto Velico:',
+    trims: {
+      reefed: 'Terzaruoli (Ridotta)',
+      balanced: 'Equilibrata',
+      full: 'Vela Piena',
+    },
+    trimSummaries: {
+      reefed: '-2 Tensione raffiche / -1 Vigore equipaggio / Sicurezza',
+      balanced: 'Velocità e usura nominali',
+      full: '+Velocità / Rischio usura sartiame con vento forte',
+    },
     depths: {
       surface: 'Superficie',
       midwater: 'Mezzo',

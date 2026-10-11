@@ -294,6 +294,12 @@ export function formatLogEvent(lang: Language, event: EmittedEvent): string {
       return ev.eventFired
     }
 
+    case 'SAIL_TRIMMED': {
+      const trimName = cat.sea.trims[event.trim] ?? event.trim
+      const headName = cat.sea.headings[event.heading] ?? event.heading
+      return `${ev.sailTrimmed}: ${trimName} · ${headName}`
+    }
+
     default: {
       return (event as { type: string }).type
     }

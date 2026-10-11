@@ -315,6 +315,7 @@ export const es: TranslationDictionary = {
       fuelSpent: 'Combustible consumido',
       escortSailing: 'Navegación en conserva con flotilla',
       eventFired: 'Suceso en el mar',
+      sailTrimmed: 'Aparejo y vela ajustados',
     },
     strandedTitle: 'Embarcación Varada en el Mar',
     strandedHint:
@@ -328,6 +329,17 @@ export const es: TranslationDictionary = {
     tacticStamp: 'Táctica',
     netDepth: 'Profundidad de Red:',
     windHeading: 'Rumbo con Respecto al Viento:',
+    sailTrimLabel: 'Trimeo y Aparejo de Velas:',
+    trims: {
+      reefed: 'Rizados (Reducida)',
+      balanced: 'Equilibrado',
+      full: 'A Toda Vela',
+    },
+    trimSummaries: {
+      reefed: '-2 Tensión en rachas / -1 Resistencia tripulación / Seguridad',
+      balanced: 'Velocidad y desgaste nominales',
+      full: '+Velocidad / Alto desgaste de jarcia con viento fuerte',
+    },
     depths: {
       surface: 'Superficie',
       midwater: 'Aguas Medias',

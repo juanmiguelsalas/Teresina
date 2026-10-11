@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { blockClock } from '../lab.js'
-import type { Wind as WindType } from '../../core/types.js'
+import type { SailTrim, TackHeading, Wind as WindType } from '../../core/types.js'
 import { formatLogEvent, getSpeciesName, useTranslation } from '../../i18n/index.js'
 import {
   Button,
@@ -36,12 +36,6 @@ enum TrawlDepth {
   Bottom = 'bottom',
 }
 
-enum TrawlHeading {
-  Bow = 'bow',
-  Beam = 'beam',
-  Quarter = 'quarter',
-}
-
 interface TrawlOption<T> {
   id: T
   label: string
@@ -53,10 +47,16 @@ const DEPTH_OPTIONS: readonly TrawlOption<TrawlDepth>[] = [
   { id: TrawlDepth.Bottom, label: 'Fondo' },
 ]
 
-const HEADING_OPTIONS: readonly TrawlOption<TrawlHeading>[] = [
-  { id: TrawlHeading.Bow, label: 'Bolina' },
-  { id: TrawlHeading.Beam, label: 'Traverso' },
-  { id: TrawlHeading.Quarter, label: 'Poppa' },
+const HEADING_OPTIONS: readonly TrawlOption<TackHeading>[] = [
+  { id: 'bow', label: 'Bolina' },
+  { id: 'beam', label: 'Traverso' },
+  { id: 'quarter', label: 'Poppa' },
+]
+
+const TRIM_OPTIONS: readonly TrawlOption<SailTrim>[] = [
+  { id: 'reefed', label: 'Rizzati' },
+  { id: 'balanced', label: 'Equilibrato' },
+  { id: 'full', label: 'Vela Piena' },
 ]
 
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
@@ -79,7 +79,25 @@ export function SeaTableScreen(): JSX.Element {
   const sortie = game.sortie
   const [selectedKeeps, setSelectedKeeps] = useState<string[]>([])
   const [trawlDepth, setTrawlDepth] = useState<TrawlDepth>(TrawlDepth.Midwater)
-  const [trawlHeading, setTrawlHeading] = useState<TrawlHeading>(TrawlHeading.Beam)
+
+  const currentTrim: SailTrim = sortie?.sailTrim ?? 'balanced'
+  const currentHeading: TackHeading = sortie?.tackHeading ?? 'beam'
+
+  const handleUpdateTrim = (newTrim: SailTrim): void => {
+    stepSea({
+      type: 'SET_SAIL_TRIM',
+      trim: newTrim,
+      heading: currentHeading,
+    })
+  }
+
+  const handleUpdateHeading = (newHeading: TackHeading): void => {
+    stepSea({
+      type: 'SET_SAIL_TRIM',
+      trim: currentTrim,
+      heading: newHeading,
+    })
+  }
 
   if (!sortie) {
     return (
@@ -428,6 +446,50 @@ export function SeaTableScreen(): JSX.Element {
 
                     <div className="mb-space-xs">
                       <span className="text-xs font-medium text-outline">
+                        {strings.sea.sailTrimLabel}
+                      </span>
+                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
+                        {TRIM_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
+                              currentTrim === opt.id
+                                ? 'border-primary bg-primary-container font-bold text-on-primary'
+                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
+                            }`}
+                            onClick={() => handleUpdateTrim(opt.id)}
+                          >
+                            <span>{strings.sea.trims[opt.id]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mb-space-xs">
+                      <span className="text-xs font-medium text-outline">
+                        {strings.sea.windHeading}:
+                      </span>
+                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
+                        {HEADING_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
+                              currentHeading === opt.id
+                                ? 'border-primary bg-primary-container font-bold text-on-primary'
+                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
+                            }`}
+                            onClick={() => handleUpdateHeading(opt.id)}
+                          >
+                            <span>{strings.sea.headings[opt.id]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mb-space-xs">
+                      <span className="text-xs font-medium text-outline">
                         {strings.sea.netDepth}:
                       </span>
                       <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
@@ -448,28 +510,6 @@ export function SeaTableScreen(): JSX.Element {
                       </div>
                     </div>
 
-                    <div className="mb-space-xs">
-                      <span className="text-xs font-medium text-outline">
-                        {strings.sea.windHeading}:
-                      </span>
-                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
-                        {HEADING_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              trawlHeading === opt.id
-                                ? 'border-primary bg-primary-container font-bold text-on-primary'
-                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                            }`}
-                            onClick={() => setTrawlHeading(opt.id)}
-                          >
-                            <span>{strings.sea.headings[opt.id]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     <div className="mt-space-xs rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs text-on-surface-variant">
                       <div className="flex justify-between font-mono">
                         <span>{strings.sea.targetLabel}:</span>
@@ -478,9 +518,15 @@ export function SeaTableScreen(): JSX.Element {
                         </strong>
                       </div>
                       <div className="mt-space-xs flex justify-between font-mono">
-                        <span>{strings.sea.tensionLabel}:</span>
+                        <span>{strings.sea.windHeading}:</span>
                         <strong className="text-on-surface">
-                          {strings.sea.headingSummaries[trawlHeading]}
+                          {strings.sea.headingSummaries[currentHeading]}
+                        </strong>
+                      </div>
+                      <div className="mt-space-xs flex justify-between font-mono">
+                        <span>{strings.sea.sailTrimLabel}</span>
+                        <strong className="text-on-surface">
+                          {strings.sea.trimSummaries[currentTrim]}
                         </strong>
                       </div>
                     </div>

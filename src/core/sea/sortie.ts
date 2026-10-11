@@ -57,6 +57,15 @@ import balance from '../../../balance.json' with { type: 'json' }
 
 /** §5.19's table, read here for the two numbers the sortie spends. */
 const CLAM_BEDS = balance.clamBeds
+
+/** Tactical sail trim and point of sail modifiers. */
+const REEF_STAMINA_COST = 1
+const REEF_SQUALL_TENSION_RELIEF = 2
+const REEF_BASE_TENSION_RELIEF = 1
+const FULL_SAIL_WIND_THRESHOLD = 2
+const FULL_SAIL_RIGGING_WEAR = 1
+const BOW_TACK_TENSION_PENALTY = 2
+const QUARTER_TACK_TENSION_RELIEF = -1
 import {
   MAX_SEA_BLOCKS,
   POST_STORM_TENSION,
@@ -88,6 +97,7 @@ import {
   shouldSink,
   stormDamage,
   travelCost,
+  TENSION_FLOOR,
   type Forecast,
 } from './weather.js'
 
@@ -355,10 +365,29 @@ function spendBlock(
   }
 
   const result = revealCard(cardId, { tension: sortie.tension, wind: sortie.prevailingWind })
+
+  let delta = result.delta
+  if (sortie.sailTrim === 'reefed' && delta > 0) {
+    const card = cardOf(cardId)
+    const mitigation = card.squall === true ? REEF_SQUALL_TENSION_RELIEF : REEF_BASE_TENSION_RELIEF
+    const nextTension = Math.max(TENSION_FLOOR, sortie.tension + Math.max(0, delta - mitigation))
+    delta = nextTension - sortie.tension
+    result.tension = nextTension
+  }
+
+  if (sortie.sailTrim === 'full' && sortie.prevailingWind.strength >= FULL_SAIL_WIND_THRESHOLD) {
+    wear(state.boat, 'rigging', -FULL_SAIL_RIGGING_WEAR)
+    emitted.push({
+      type: 'COMPONENT_DAMAGED',
+      component: 'rigging',
+      amount: FULL_SAIL_RIGGING_WEAR,
+    })
+  }
+
   sortie.tension = result.tension
   sortie.prevailingWind = result.wind
-  if (result.delta !== 0) {
-    emitted.push({ type: 'TENSION_CHANGED', tension: result.tension, delta: result.delta })
+  if (delta !== 0) {
+    emitted.push({ type: 'TENSION_CHANGED', tension: result.tension, delta })
   }
   if (result.fogPenalty) {
     sortie.fogPenalty = (sortie.fogPenalty ?? 0) + result.fogPenalty
@@ -719,6 +748,8 @@ function prepSortie(
     block: 0,
     tension: 0,
     prevailingWind: context.initialWind,
+    sailTrim: 'balanced',
+    tackHeading: 'beam',
     stamina: max + (action.provisions === 'short' ? STAMINA.shortProvisions : 0),
     staminaMax: max,
     hold: [],
@@ -853,6 +884,14 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   // §5.3.4 step 4: wear.
   const gearAfter = wear(state.boat, 'gear', CATCH_BALANCE.gearWearPerHaul)
   emitted.push({ type: 'GEAR_WORN', gear: gearAfter })
+
+  const heading = sortie.tackHeading ?? 'beam'
+  if (heading === 'bow') {
+    addTension(sortie, BOW_TACK_TENSION_PENALTY, emitted)
+  } else if (heading === 'quarter') {
+    addTension(sortie, QUARTER_TACK_TENSION_RELIEF, emitted)
+  }
+
   sortie.stamina = Math.max(0, sortie.stamina + STAMINA.haul)
   sortie.haulsThisSortie += 1
   sortie.fogPenalty = undefined
@@ -1086,6 +1125,30 @@ function returnHome(input: SeaInput, emitted: EmittedEvent[]): void {
   travel(input, 'back', TravelDestination.Port, emitted)
 }
 
+/**
+ * Sets sail trim and point of sail. Reefing costs 1 stamina for crew effort.
+ */
+function setSailTrim(
+  input: SeaInput,
+  action: Extract<Action, { type: 'SET_SAIL_TRIM' }>,
+  emitted: EmittedEvent[],
+): void {
+  const { state } = input
+  const sortie = requireSortie(state)
+
+  const isReefing = action.trim === 'reefed' && sortie.sailTrim !== 'reefed'
+  if (isReefing) {
+    sortie.stamina = Math.max(0, sortie.stamina - REEF_STAMINA_COST)
+    if (sortie.stamina === 0) {
+      forcedReturn(state, 'exhaustion from reefing sails', emitted)
+    }
+  }
+
+  sortie.sailTrim = action.trim
+  sortie.tackHeading = action.heading
+  emitted.push({ type: 'SAIL_TRIMMED', trim: action.trim, heading: action.heading })
+}
+
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -1123,6 +1186,9 @@ export function seaStep(input: SeaInput, action: Action): StepResult {
       break
     case 'MOVE_ZONE':
       moveZone(input, action, emitted)
+      break
+    case 'SET_SAIL_TRIM':
+      setSailTrim(input, action, emitted)
       break
     case 'RETURN':
       returnHome(input, emitted)

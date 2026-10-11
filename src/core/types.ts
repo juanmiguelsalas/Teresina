@@ -190,6 +190,9 @@ export interface SailDesign {
 
 export type WindDirection = 'maestrale' | 'scirocco' | 'bora' | 'garbino' | 'calm'
 
+export type SailTrim = 'reefed' | 'balanced' | 'full'
+export type TackHeading = 'bow' | 'beam' | 'quarter'
+
 export interface Wind {
   direction: WindDirection
   /** 0-3. Calm is 0. */
@@ -294,6 +297,8 @@ export interface SortieState {
   block: number
   tension: number
   prevailingWind: Wind
+  sailTrim?: SailTrim
+  tackHeading?: TackHeading
   stamina: number
   hold: SortieCrate[]
   currentHaul?: HauledCard[]
@@ -575,6 +580,7 @@ export type Action =
       fuel: number
     }
   | { type: 'HAUL' }
+  | { type: 'SET_SAIL_TRIM'; trim: SailTrim; heading: TackHeading }
   /**
    * §5.19.3's per-haul sieve: `strict` returns the undersized (75% of the
    * sacks, and the bed is charged only for those), `loose` keeps all of them
@@ -816,6 +822,7 @@ export type EmittedEvent =
   | { type: 'ENGINE_FAILED' }
   | { type: 'FUEL_SPENT'; coins: number; fuel: number; block: number }
   | { type: 'BANK_SHIFT'; group: string; delta: number; health: number }
+  | { type: 'SAIL_TRIMMED'; trim: SailTrim; heading: TackHeading }
 
 /** §5.6.3 step 2: the fleet signal shown at dawn, in the player's words. */
 export interface FleetSignal {

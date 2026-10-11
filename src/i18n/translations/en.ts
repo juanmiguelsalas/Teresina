@@ -310,6 +310,7 @@ export const en: TranslationDictionary = {
       fuelSpent: 'Fuel consumed',
       escortSailing: 'Escort sailing with fleet',
       eventFired: 'Special event',
+      sailTrimmed: 'Sail trimmed',
     },
     strandedTitle: 'Vessel Stranded at Sea',
     strandedHint: 'Becalmed with exhausted crew. The vessel cannot make port tonight.',
@@ -322,6 +323,17 @@ export const en: TranslationDictionary = {
     tacticStamp: 'Tactics',
     netDepth: 'Net Depth:',
     windHeading: 'Point of Sail:',
+    sailTrimLabel: 'Sail Trim & Rigging:',
+    trims: {
+      reefed: 'Reefed',
+      balanced: 'Balanced',
+      full: 'Full Sail',
+    },
+    trimSummaries: {
+      reefed: '-2 Squall Tension / -1 Crew Stamina / Safety',
+      balanced: 'Nominal Speed & Wear',
+      full: '+Speed / High Rigging Wear in Strong Winds',
+    },
     depths: {
       surface: 'Surface',
       midwater: 'Midwater',

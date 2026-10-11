@@ -293,6 +293,7 @@ export interface TranslationDictionary {
       fuelSpent: string
       escortSailing: string
       eventFired: string
+      sailTrimmed: string
     }
     strandedTitle: string
     strandedHint: string
@@ -305,6 +306,17 @@ export interface TranslationDictionary {
     tacticStamp: string
     netDepth: string
     windHeading: string
+    sailTrimLabel: string
+    trims: {
+      reefed: string
+      balanced: string
+      full: string
+    }
+    trimSummaries: {
+      reefed: string
+      balanced: string
+      full: string
+    }
     depths: {
       surface: string
       midwater: string
