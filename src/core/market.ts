@@ -20,7 +20,15 @@ import {
   freshness,
 } from './balance.js'
 import type { Rng } from './rng.js'
-import type { BuyerId, CatchSize, EraId, GameState, Season, SpeciesId, StoredCrate } from './types.js'
+import type {
+  BuyerId,
+  CatchSize,
+  EraId,
+  GameState,
+  Season,
+  SpeciesId,
+  StoredCrate,
+} from './types.js'
 import { SIZE_VALUE, SPECIES } from './sea/catch.js'
 
 const SPECK = MARKET.roundTo
