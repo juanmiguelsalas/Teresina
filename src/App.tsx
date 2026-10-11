@@ -53,10 +53,11 @@ function renderScreen(tab: AppTab): JSX.Element {
 
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
+  const era = useGameStore((s) => s.game.era)
   useDocumentLang()
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-era={era}>
       <TopNav />
       <main className="page">{renderScreen(activeTab)}</main>
       <AppFooter />

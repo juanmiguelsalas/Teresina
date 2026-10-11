@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import type { GameState, LogEntry } from '../../../core/types.js'
+import type { GameState, LogEntry, LogOwner } from '../../../core/types.js'
 import logbookData from '../../../../content/rules/logbook.json' with { type: 'json' }
 import {
   Button,
@@ -22,6 +22,19 @@ export interface LogbookChronicleProps {
   game: GameState
   strings: Catalog
   onAddReflection: (text: string) => void
+}
+
+/**
+ * §10.6: every owner writes the chronicle in their own hand. The four
+ * logbook faces are self-hosted in src/fonts.css; official register
+ * entries (system) stay typeset serif via .log-hand.
+ */
+const HAND_CLASS: Record<LogOwner, string> = {
+  bepi: 'hand-bepi',
+  nina: 'hand-nina',
+  ivo: 'hand-ivo',
+  marta: 'hand-marta',
+  system: 'log-hand',
 }
 
 /** Formats template string using catalog and entry variables. */
@@ -210,9 +223,7 @@ export function LogbookChronicle({
                   </div>
                 </div>
 
-                <p className="font-serif text-sm leading-relaxed text-on-surface">
-                  {formatLogText(entry, seasonName)}
-                </p>
+                <p className={HAND_CLASS[entry.owner]}>{formatLogText(entry, seasonName)}</p>
               </div>
             )
           })}

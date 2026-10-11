@@ -72,6 +72,7 @@ export default {
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", 'sans-serif'],
         grotesk: ["'Space Grotesk'", 'sans-serif'],
+        serif: ["'EB Garamond'", 'serif'],
       },
     },
   },

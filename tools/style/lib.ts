@@ -111,11 +111,13 @@ export interface ScanOptions {
 /**
  * Selectors that may contain raw colour. :root is the token tier itself; the
  * data-attribute rules are overrides that re-point variables and so belong to
- * the same tier. A selector list (`:root, body`) is deliberately NOT token
- * territory: the tier is a single block, not a share.
+ * the same tier — including [data-era='…'], whose blocks define only
+ * --era-* background variables from §10.2 palette values. A selector list
+ * (`:root, body`) is deliberately NOT token territory: the tier is a single
+ * block, not a share.
  */
 const TOKEN_SELECTORS =
-  /^(?::root|\[data-dyslexia\]|\[data-density(?:\s*=\s*['"]?[a-z-]+['"]?)?\])$/i
+  /^(?::root|\[data-dyslexia\]|\[data-density(?:\s*=\s*['"]?[a-z-]+['"]?)?\]|\[data-era(?:\s*=\s*['"]?[a-z0-9-]+['"]?)?\])$/i
 
 /**
  * A block is token territory when every non-at-rule selector on the path to
