@@ -5,8 +5,11 @@
  *   Dawn ──► Prep ──► Sea ──► Market ──► Night ──► Settlement
  */
 
+import React from 'react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AppTab, DayChoice, DrawerVisibility, ShipPart, useGameStore } from '../../src/app/store.js'
+import { MarketScreen } from '../../src/ui/screens/MarketScreen.js'
 
 describe('GameStore and UI screen orchestrator', () => {
   it('opens in Era I Spring 1948 at Dawn with forecast', () => {
@@ -84,6 +87,33 @@ describe('GameStore and UI screen orchestrator', () => {
     useGameStore.getState().finishDay()
     expect(useGameStore.getState().game.date.day).toBe(2)
     expect(useGameStore.getState().game.phase).toBe('dawn')
+  })
+
+  it('renders friendly crate label in market breakdown instead of raw crate id', () => {
+    useGameStore.getState().initGame('test-market-label', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+    useGameStore.getState().stepSea({ type: 'HAUL' })
+    const currentHaul = useGameStore.getState().game.sortie?.currentHaul ?? []
+    useGameStore.getState().stepSea({
+      type: 'SELECT_CATCH',
+      keep: currentHaul.map((h) => h.cardId),
+    })
+    useGameStore.getState().stepSea({ type: 'RETURN' })
+    useGameStore.getState().sellCatch()
+
+    const state = useGameStore.getState()
+    expect(state.saleResult?.lines.length).toBeGreaterThan(0)
+
+    const html = renderToString(React.createElement(MarketScreen))
+    expect(html).not.toContain('crate_')
+    expect(html).toMatch(/\((crate|caja|cassa) #1: [^,]+, [SML]\)/)
   })
 
   it('toggles logbook visibility drawer with enum', () => {

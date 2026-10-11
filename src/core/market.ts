@@ -20,7 +20,7 @@ import {
   freshness,
 } from './balance.js'
 import type { Rng } from './rng.js'
-import type { BuyerId, EraId, GameState, Season, SpeciesId, StoredCrate } from './types.js'
+import type { BuyerId, CatchSize, EraId, GameState, Season, SpeciesId, StoredCrate } from './types.js'
 import { SIZE_VALUE, SPECIES } from './sea/catch.js'
 
 const SPECK = MARKET.roundTo
@@ -190,6 +190,8 @@ export interface SaleLine {
   buyer: BuyerId
   coins: number
   breakdown: PriceBreakdown
+  species?: SpeciesId
+  size?: CatchSize
 }
 
 export interface SaleResult {
@@ -317,6 +319,8 @@ export function sellAll(state: GameState, options: SaleOptions): SaleResult {
         buyer: option.buyer,
         coins: paid,
         breakdown: option.breakdown,
+        species: crate.species,
+        size: crate.size,
       })
       result.coins += paid
       placed = true

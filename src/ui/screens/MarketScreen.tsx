@@ -5,7 +5,9 @@
  */
 
 import { useGameStore } from '../../app/store.js'
-import { getSpeciesName, useTranslation } from '../../i18n/index.js'
+import type { SaleLine } from '../../core/market.js'
+import type { StoredCrate } from '../../core/types.js'
+import { getSpeciesName, useTranslation, type Language } from '../../i18n/index.js'
 import {
   Button,
   ButtonSize,
@@ -31,6 +33,28 @@ interface MarketBuyerSpec {
   quota: string
   multiplier: string
   icon: string
+}
+
+// Formats friendly auction label. E.g. "(caja #1: Sardina, M)".
+function crateDesc(
+  idx: number,
+  line: SaleLine,
+  store: readonly StoredCrate[],
+  lang: Language,
+  label: string,
+): string {
+  const num = idx + 1
+  const species = line.species ?? store.find((c) => c.cardId === line.crateId)?.species
+  const size = line.size ?? store.find((c) => c.cardId === line.crateId)?.size
+
+  if (!species) {
+    return `(${label} #${num})`
+  }
+
+  const name = getSpeciesName(lang, species)
+  const sizeSuffix = size ? `, ${size}` : ''
+
+  return `(${label} #${num}: ${name}${sizeSuffix})`
 }
 
 export function MarketScreen(): JSX.Element {
@@ -182,7 +206,7 @@ export function MarketScreen(): JSX.Element {
                         {strings.market.buyers[line.buyer as keyof typeof strings.market.buyers] ??
                           line.buyer}
                       </strong>{' '}
-                      ({strings.market.crateLabel} #{line.crateId})
+                      {crateDesc(idx, line, game.catchStore, lang, strings.market.crateLabel)}
                     </span>
                     <span className="num">
                       <strong>+{line.coins}</strong> {strings.common.coins}
