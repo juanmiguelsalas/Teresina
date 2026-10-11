@@ -108,6 +108,11 @@
    * ---------------------------------------------------------------- */
   .app-shell {
     @apply flex min-h-dvh flex-col bg-background;
+    background-image: radial-gradient(
+      circle at 50% 0%,
+      theme('colors.surface-container-low') 0%,
+      theme('colors.background') 75%
+    );
   }
 
   .topnav {
@@ -160,6 +165,9 @@
 
   .topnav-tab[aria-current='page'] {
     @apply bg-primary-container font-bold text-on-primary;
+    box-shadow:
+      0 1px 3px rgb(126 36 17 / 0.3),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.2);
   }
 
   .icon-btn {
@@ -192,14 +200,20 @@
    * ---------------------------------------------------------------- */
   .card {
     @apply rounded-xl border border-outline-variant/60 bg-surface-container-low p-space-md;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.5);
   }
 
   .card-raised {
     @apply card bg-surface-container-lowest shadow-card;
+    box-shadow:
+      0 1px 3px rgb(30 27 24 / 0.04),
+      0 4px 14px rgb(30 27 24 / 0.06),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.8);
   }
 
   .card-inset {
     @apply rounded-lg border border-outline-variant/40 bg-surface-container p-space-md;
+    box-shadow: inset 0 1px 2px 0 rgb(30 27 24 / 0.04);
   }
 
   .card-interactive {
@@ -225,18 +239,25 @@
 
   .card-register {
     @apply relative rounded-xl border-2 border-outline/30 bg-surface-container-lowest p-space-md shadow-card;
+    box-shadow:
+      0 1px 3px rgb(30 27 24 / 0.04),
+      0 4px 14px rgb(30 27 24 / 0.06),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.8);
   }
 
   .card-register-header {
     @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/80 bg-surface-container px-space-md py-space-xs font-grotesk text-xs font-bold uppercase tracking-wider text-on-surface-variant;
+    box-shadow: inset 0 -1px 0 0 rgb(30 27 24 / 0.04);
   }
 
   .stamp-badge {
     @apply inline-flex items-center gap-space-xs rounded border border-dashed border-primary px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-primary;
+    box-shadow: inset 0 0 0 1px rgb(126 36 17 / 0.1);
   }
 
   .stamp-badge-ochre {
     @apply inline-flex items-center gap-space-xs rounded border border-dashed border-ochre px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-ochre;
+    box-shadow: inset 0 0 0 1px rgb(200 144 46 / 0.1);
   }
 
   /* ---------------------------------------------------------------- *
@@ -307,14 +328,23 @@
 
   .btn-primary {
     @apply btn bg-primary-container text-on-primary shadow-button;
+    box-shadow:
+      0 1px 2px rgb(126 36 17 / 0.2),
+      0 3px 8px rgb(126 36 17 / 0.28),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.2);
   }
 
   .btn-primary:hover:not(:disabled) {
     @apply bg-primary;
+    box-shadow:
+      0 2px 4px rgb(126 36 17 / 0.25),
+      0 4px 12px rgb(126 36 17 / 0.35),
+      inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .btn-secondary {
     @apply btn border border-outline-variant bg-surface-container-lowest text-on-surface;
+    box-shadow: 0 1px 2px rgb(30 27 24 / 0.04);
   }
 
   .btn-secondary:hover:not(:disabled) {
@@ -399,26 +429,32 @@
    * ---------------------------------------------------------------- */
   .meter {
     @apply h-1.5 w-full overflow-hidden rounded-full bg-outline-variant/50;
+    box-shadow: inset 0 1px 2px rgb(30 27 24 / 0.1);
   }
 
   .meter-fill {
     @apply h-full rounded-full bg-primary-container transition-all;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .meter-fill-blue {
     @apply h-full rounded-full bg-tertiary-container transition-all;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .meter-fill-warn {
     @apply h-full rounded-full bg-error transition-all;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .meter-fill-ochre {
     @apply h-full rounded-full bg-ochre transition-all;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .meter-fill-teal {
     @apply h-full rounded-full bg-tertiary transition-all;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .segments {
@@ -505,6 +541,10 @@
    * ---------------------------------------------------------------- */
   .plate {
     @apply relative overflow-hidden flex items-center justify-center rounded-xl border border-outline-variant/60 bg-surface-container-lowest shadow-plate;
+    box-shadow:
+      0 2px 4px rgb(30 27 24 / 0.04),
+      0 8px 24px rgb(30 27 24 / 0.08),
+      inset 0 0 0 1px rgb(255 255 255 / 0.6);
   }
 
   .plate-img {

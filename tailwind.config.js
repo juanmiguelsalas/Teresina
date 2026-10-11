@@ -37,11 +37,11 @@ export default {
         'on-surface-variant': '#493b37',
       },
       boxShadow: {
-        card: '0 2px 12px rgb(30 27 24 / 0.06)',
-        plate: '0 2px 12px rgb(30 27 24 / 0.08)',
-        button: '0 2px 6px rgb(126 36 17 / 0.25)',
-        hotspot: '0 2px 8px rgb(30 27 24 / 0.3)',
-        overlay: '0 12px 40px rgb(30 27 24 / 0.25)',
+        card: '0 1px 3px rgb(30 27 24 / 0.04), 0 4px 14px rgb(30 27 24 / 0.06)',
+        plate: '0 2px 4px rgb(30 27 24 / 0.04), 0 8px 24px rgb(30 27 24 / 0.08)',
+        button: '0 1px 2px rgb(126 36 17 / 0.2), 0 3px 8px rgb(126 36 17 / 0.28)',
+        hotspot: '0 2px 4px rgb(30 27 24 / 0.2), 0 4px 12px rgb(30 27 24 / 0.3)',
+        overlay: '0 8px 20px rgb(30 27 24 / 0.15), 0 24px 48px rgb(30 27 24 / 0.25)',
       },
       borderRadius: {
         DEFAULT: '0.375rem',

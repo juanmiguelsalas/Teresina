@@ -214,7 +214,8 @@ export function SeaTableScreen(): JSX.Element {
 
               let tone = 'border border-outline-variant/60 bg-surface-container-lowest'
               if (isCurrent) {
-                tone = 'bg-primary-container text-on-primary'
+                tone =
+                  'bg-primary-container text-on-primary shadow-button ring-1 ring-primary-container'
               } else if (isPast) {
                 tone = 'border border-outline-variant/40 bg-surface-container'
               }
@@ -222,7 +223,7 @@ export function SeaTableScreen(): JSX.Element {
               return (
                 <div
                   key={b}
-                  className={`flex flex-col items-center rounded-lg p-space-sm text-center ${tone}`}
+                  className={`flex flex-col items-center rounded-lg p-space-sm text-center transition-all ${tone}`}
                 >
                   <span className="font-grotesk text-sm font-bold">B{b}</span>
                   <span className="num text-xs opacity-80">{blockClock(b)}</span>
