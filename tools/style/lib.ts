@@ -46,6 +46,63 @@ export const DEFAULT_PALETTE_HEXES: ReadonlySet<string> = new Set(
   palette.colors.map((c) => c.hex.toUpperCase()),
 )
 
+/** A colour value: 3/6/8-digit hex, optionally with leading `#`. */
+const HEX_VALUE = /^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/
+
+/**
+ * Config keys that carry a raw palette colour by name. DNA of the contract:
+ * `ochre` in tailwind.config.js IS the §10.2 colour `ochre` — same name, same
+ * exact value, not "a tint inspired by". Keys outside this map (the semantic
+ * surface/primary/... tokens) are the config's own design and stay unlinked.
+ */
+export const PALETTE_LINKED_CONFIG_KEYS: readonly string[] = palette.colors.map((c) => c.name)
+
+export interface ConfigColors {
+  /** Config key → raw colour value as written (e.g. `ochre: "#c8902e"`). */
+  [key: string]: string
+}
+
+/**
+ * Verifies that the tailwind config's palette-named tokens still follow
+ * palette.json. Only exact palette colours count as "following": if palette
+ * `ochre` drifts and the config keeps the old hex, that is an error — the
+ * config may not outlive the source of truth it borrowed the name from.
+ *
+ * - a linked key missing from the config is *not* an error (a palette colour
+ *   the UI never needed has no token; §10.2's synthetic_* are art-only);
+ * - a linked key whose value is not the palette hex (or is not a plain hex at
+ *   all) is an error, so a rename or a tint cannot slip in silently.
+ */
+export function checkConfigParity(configColors: ConfigColors, opts: ScanOptions = {}): string[] {
+  const paletteHexes = opts.paletteHexes ?? DEFAULT_PALETTE_HEXES
+  if (paletteHexes.size === 0) {
+    // No palette to compare against (e.g. a synthetic test): nothing to violate.
+    return []
+  }
+
+  const errors: string[] = []
+  for (const key of PALETTE_LINKED_CONFIG_KEYS) {
+    const value = configColors[key]
+    if (value === undefined) {
+      // Absent token: the config legitimately consumes only some colours.
+      continue
+    }
+    if (!HEX_VALUE.test(value.trim())) {
+      errors.push(
+        `tailwind.config.js: '${key}' must name the §10.2 palette colour directly — found "${value}", which is not a plain hex`,
+      )
+      continue
+    }
+    if (!paletteHexes.has(value.toUpperCase())) {
+      const expected = palette.colors.find((c) => c.name === key)?.hex ?? '#??'
+      errors.push(
+        `tailwind.config.js: '${key}' is ${value}, but §10.2 palette.json says ${key} is ${expected} — palette.json is the source of truth; update the config (or rename the token if it is no longer palette ${key})`,
+      )
+    }
+  }
+  return errors
+}
+
 export interface ScanOptions {
   rawVarNames?: string[]
   paletteHexes?: ReadonlySet<string>

@@ -188,8 +188,9 @@ export function SaveModal(): JSX.Element | null {
                             handleDelete(id)
                           }
                         }}
-                        title={strings.save.deleteBtn}
-                      />
+                      >
+                        {strings.save.deleteBtn}
+                      </Button>
                     </>
                   )}
 

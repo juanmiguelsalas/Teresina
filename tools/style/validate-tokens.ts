@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { scanStylesheet } from './lib.js'
+import { checkConfigParity, DEFAULT_PALETTE_HEXES, scanStylesheet } from './lib.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const rel = (p: string): string => p.slice(ROOT.length + 1)
@@ -23,7 +23,15 @@ for (const file of files) {
   console.log(`  ${rel(file)} — ${source.split('\n').length} lines`)
   errors.push(...scanStylesheet(rel(file), source))
 }
-console.log('  raw tier hexes held to content/art/palette.json (§10.2)')
+try {
+  // Palette-named config keys must still be palette colours (§10.2 parity).
+  const cfg = await import(join(ROOT, 'tailwind.config.js'))
+  const colors = cfg.default.theme.extend.colors
+  errors.push(...checkConfigParity(colors, { paletteHexes: DEFAULT_PALETTE_HEXES }))
+  console.log('  tailwind.config.js — palette-named tokens held to palette.json (§10.2)')
+} catch (e) {
+  errors.push(`tailwind.config.js: unreadable (${e instanceof Error ? e.message : String(e)})`)
+}
 
 if (errors.length) {
   console.error(`\n${errors.length} error(s):`)

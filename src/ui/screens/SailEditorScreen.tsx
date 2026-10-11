@@ -204,7 +204,7 @@ export function SailEditorScreen(): JSX.Element {
             </div>
           </div>
 
-          <div className="canvas-viewport !h-auto flex justify-center p-space-md bg-surface-container-low rounded-lg">
+          <div className="canvas-viewport--flat">
             {viewTab === ViewTab.Boat ? (
               <div className="relative w-full max-w-xl aspect-plate">
                 <TeresinaBoatSvg sail={previewSail} />

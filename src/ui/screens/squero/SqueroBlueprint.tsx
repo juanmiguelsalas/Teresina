@@ -132,7 +132,7 @@ export function SqueroBlueprint({
           </Chip>
         </div>
 
-        <div className="canvas-viewport !h-auto flex justify-center p-space-md">
+        <div className="canvas-viewport--flat">
           {/* Blueprint technical SVG with interactive diagnostic hotspots */}
           <div className="relative w-full max-w-4xl aspect-plate">
             <TeresinaBoatSvg sail={sail} activePin={activePin} />

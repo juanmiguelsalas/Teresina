@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import {
   DEFAULT_PALETTE_HEXES,
   DEFAULT_RAW_VARS,
+  PALETTE_LINKED_CONFIG_KEYS,
+  checkConfigParity,
   scanStylesheet,
   scrub,
 } from '../../tools/style/lib.js'
@@ -181,6 +183,62 @@ describe('the raw tier against palette.json', () => {
     })
     expect(errors).toHaveLength(1)
     expect(errors[0]).toMatch('raw palette variable --mist')
+  })
+})
+
+describe("the config's palette-named tokens against palette.json", () => {
+  it('accepts the config as it stands on disk', async () => {
+    // Root-relative import like CI would do; tsx handles the ESM default.
+    const cfg = await import(join(ROOT, 'tailwind.config.js'))
+    expect(
+      checkConfigParity(cfg.default.theme.extend.colors, { paletteHexes: DEFAULT_PALETTE_HEXES }),
+    ).toEqual([])
+  })
+
+  it('catches a linked key drifting from the palette', () => {
+    // ochre moved in palette.json; the config still pins the old hex.
+    const errors = checkConfigParity({ ochre: '#c8902e' }, { paletteHexes: new Set(['#C8901F']) })
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatch(/'ochre' is #c8902e, but §10\.2 palette\.json says ochre is #C8902E/)
+  })
+
+  it('accepts an exact palette hex regardless of case', () => {
+    expect(
+      checkConfigParity({ ochre: '#C8902E' }, { paletteHexes: DEFAULT_PALETTE_HEXES }),
+    ).toEqual([])
+  })
+
+  it('lets a palette colour the UI never needed be absent', () => {
+    // synthetic_red is §10.2 but art-only: no token, no error.
+    expect(
+      checkConfigParity({ ochre: '#c8902e' }, { paletteHexes: DEFAULT_PALETTE_HEXES }),
+    ).toEqual([])
+  })
+
+  it('rejects a linked key that is not a plain hex (a tint slipped in)', () => {
+    const errors = checkConfigParity(
+      { ochre: 'rgb(200 144 46)' },
+      { paletteHexes: DEFAULT_PALETTE_HEXES },
+    )
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatch(/'ochre' must name the §10\.2 palette colour directly/)
+  })
+
+  it('does not police semantic tokens that are not palette names', () => {
+    // 'primary' is the config's own design, not §10.2's brick_red by another name.
+    expect(
+      checkConfigParity({ primary: '#7e2411' }, { paletteHexes: DEFAULT_PALETTE_HEXES }),
+    ).toEqual([])
+  })
+
+  it('links exactly the palette colour names', () => {
+    expect(PALETTE_LINKED_CONFIG_KEYS).toContain('ochre')
+    expect(PALETTE_LINKED_CONFIG_KEYS).toContain('brick_red')
+    expect(PALETTE_LINKED_CONFIG_KEYS).not.toContain('primary')
+  })
+
+  it('treats an empty palette as nothing to violate (test isolation)', () => {
+    expect(checkConfigParity({ ochre: '#000000' }, { paletteHexes: new Set() })).toEqual([])
   })
 })
 

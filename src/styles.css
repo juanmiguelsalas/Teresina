@@ -560,6 +560,11 @@
     @apply relative w-full max-w-4xl aspect-plate mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-space-xs;
   }
 
+  /* Same box without the plate clipping: SVG previews that size themselves. */
+  .canvas-viewport--flat {
+    @apply relative mx-auto flex w-full justify-center rounded-lg bg-surface-container-low p-space-md;
+  }
+
   .hotspot {
     @apply absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary-container font-grotesk text-xs font-bold text-on-primary transition-transform shadow-hotspot hover:scale-110 after:absolute after:-inset-2 after:content-[''];
   }
@@ -567,6 +572,15 @@
   /* Selected landmark: darker fill and a halo. */
   .hotspot[aria-pressed='true'] {
     @apply scale-110 bg-primary ring-4 ring-primary-fixed;
+  }
+
+  /* The default primary ring vanishes on the primary-container fill.
+     Double outline: light core + dark rim, keyed to the artwork's paper. */
+  .hotspot:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 3px theme('colors.background'),
+      0 0 0 6px theme('colors.on-surface');
   }
 
   /* ---------------------------------------------------------------- *
@@ -578,6 +592,8 @@
 
   .modal {
     @apply w-full max-w-lg rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-space-lg shadow-overlay;
+    max-height: theme('maxHeight.modal');
+    overflow-y: auto;
   }
 
   /* ---------------------------------------------------------------- *
