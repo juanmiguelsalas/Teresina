@@ -38,4 +38,24 @@ describe('HoldCrossSectionSvg Component', () => {
     expect(html).toContain('6 / 6')
     expect(html).toContain('STIVA COLMA')
   })
+
+  it('confines all crate slots within hull boundaries for capacity 10 and 12', () => {
+    for (const cap of [6, 8, 10, 12]) {
+      const html = renderToString(<HoldCrossSectionSvg crates={SAMPLE_CRATES} capacity={cap} />)
+      const translateMatches = Array.from(html.matchAll(/transform="translate\((\d+),\s*(\d+)\)"/g))
+
+      expect(translateMatches.length).toBe(cap)
+
+      for (const match of translateMatches) {
+        const x = Number(match[1])
+        const y = Number(match[2])
+
+        // Crates must stay strictly within the interior hull boundary
+        expect(x).toBeGreaterThanOrEqual(44)
+        expect(x).toBeLessThanOrEqual(160)
+        expect(y).toBeGreaterThanOrEqual(44)
+        expect(y).toBeLessThanOrEqual(92)
+      }
+    }
+  })
 })

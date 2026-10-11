@@ -13,8 +13,90 @@ export interface HoldCrossSectionSvgProps {
 }
 
 const DEFAULT_HOLD_CAPACITY = 6
-const CRATE_WIDTH = 34
-const CRATE_HEIGHT = 18
+const HULL_CENTER_X = 120
+
+// Standard crate dimensions for normal hold capacities (<= 10)
+const CRATE_STANDARD_W = 28
+const CRATE_STANDARD_H = 16
+const GAP_STANDARD_X = 4
+const GAP_STANDARD_Y = 3
+
+// Compact crate dimensions for large hold capacities (> 10)
+const CRATE_COMPACT_W = 25
+const CRATE_COMPACT_H = 15
+const GAP_COMPACT_X = 3
+const GAP_COMPACT_Y = 3
+
+interface SlotLayout {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * Calculates hold slot coordinates confined within hull frames.
+ */
+function calcHoldLayout(capacity: number): SlotLayout[] {
+  if (capacity <= 0) {
+    return []
+  }
+
+  let rowCounts: number[]
+  let w = CRATE_STANDARD_W
+  let h = CRATE_STANDARD_H
+  let gapX = GAP_STANDARD_X
+  let gapY = GAP_STANDARD_Y
+  let startY = 50
+
+  if (capacity <= 4) {
+    rowCounts = [Math.ceil(capacity / 2), Math.floor(capacity / 2)]
+    startY = 68
+    gapY = 5
+  } else if (capacity <= 6) {
+    rowCounts = [Math.ceil(capacity / 2), Math.floor(capacity / 2)]
+    startY = 62
+    gapY = 5
+  } else if (capacity <= 8) {
+    rowCounts = [3, 3, capacity - 6]
+    startY = 50
+  } else if (capacity <= 10) {
+    rowCounts = [4, 3, capacity - 7]
+    startY = 50
+  } else {
+    w = CRATE_COMPACT_W
+    h = CRATE_COMPACT_H
+    gapX = GAP_COMPACT_X
+    gapY = GAP_COMPACT_Y
+    startY = 48
+    rowCounts = [4, 4, capacity - 8]
+  }
+
+  const positions: SlotLayout[] = []
+  let currentY = startY
+
+  for (const count of rowCounts) {
+    if (count <= 0) {
+      continue
+    }
+
+    const rowWidth = count * w + (count - 1) * gapX
+    const rowStartX = HULL_CENTER_X - rowWidth / 2
+
+    for (let c = 0; c < count; c++) {
+      positions.push({
+        x: Math.round(rowStartX + c * (w + gapX)),
+        y: currentY,
+        width: w,
+        height: h,
+      })
+    }
+
+    currentY += h + gapY
+  }
+
+  return positions
+}
 
 export function HoldCrossSectionSvg({
   crates,
@@ -23,6 +105,7 @@ export function HoldCrossSectionSvg({
 }: HoldCrossSectionSvgProps): JSX.Element {
   const isFull = crates.length >= capacity
   const slots = Array.from({ length: capacity }, (_, i) => crates[i])
+  const layout = calcHoldLayout(capacity)
 
   return (
     <div className={`flex flex-col items-center gap-space-xs ${className}`}>
@@ -85,7 +168,7 @@ export function HoldCrossSectionSvg({
 
         {/* Hull Cross-Section (Flat bottom bragozzo with flared sides) */}
         <path
-          d="M 16 38 C 24 82, 52 110, 80 112 L 160 112 C 188 110, 216 82, 224 38 L 230 40 C 220 88, 190 116, 160 118 L 80 118 C 50 116, 20 88, 10 40 Z"
+          d="M 16 38 C 22 72, 42 108, 68 112 L 172 112 C 198 108, 218 72, 224 38 L 230 40 C 222 78, 200 114, 172 118 L 68 118 C 40 114, 18 78, 10 40 Z"
           fill="url(#woodGrain)"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -93,7 +176,7 @@ export function HoldCrossSectionSvg({
         />
 
         {/* Flat Bottom Keel plank (Paramezzale) */}
-        <rect x="76" y="112" width="88" height="6" fill="currentColor" className="text-primary" />
+        <rect x="66" y="112" width="108" height="6" fill="currentColor" className="text-primary" />
 
         {/* Deck line and cargo hatch opening (Boccaporto) */}
         <line
@@ -127,14 +210,14 @@ export function HoldCrossSectionSvg({
 
         {/* Hold framing ribs (Costole interne) */}
         <path
-          d="M 46 44 Q 58 84 84 104"
+          d="M 44 44 Q 52 80 70 106"
           fill="none"
           stroke="currentColor"
           strokeWidth="1"
           className="text-outline-variant"
         />
         <path
-          d="M 194 44 Q 182 84 156 104"
+          d="M 196 44 Q 188 80 170 106"
           fill="none"
           stroke="currentColor"
           strokeWidth="1"
@@ -142,21 +225,20 @@ export function HoldCrossSectionSvg({
         />
 
         {/* Crate Slots Matrix in the Hold */}
-        <g transform="translate(42, 54)">
+        <g data-testid="cargo-matrix">
           {slots.map((crate, idx) => {
-            // 2 rows layout (up to 3 or 4 per row)
-            const cols = Math.ceil(capacity / 2)
-            const col = idx % cols
-            const row = Math.floor(idx / cols)
-            const x = col * (CRATE_WIDTH + 8) + 6
-            const y = row * (CRATE_HEIGHT + 6) + 4
+            const pos = layout[idx]
+            if (!pos) {
+              return null
+            }
 
+            const { x, y, width, height } = pos
             if (!crate) {
               return (
                 <g key={idx} transform={`translate(${x}, ${y})`}>
                   <rect
-                    width={CRATE_WIDTH}
-                    height={CRATE_HEIGHT}
+                    width={width}
+                    height={height}
                     rx="2"
                     fill="none"
                     stroke="currentColor"
@@ -165,10 +247,10 @@ export function HoldCrossSectionSvg({
                     className="text-outline-variant/60"
                   />
                   <text
-                    x={CRATE_WIDTH / 2}
-                    y={CRATE_HEIGHT / 2 + 3}
+                    x={width / 2}
+                    y={height / 2 + 3}
                     textAnchor="middle"
-                    fontSize={8}
+                    fontSize={width < CRATE_STANDARD_W ? 7 : 7.5}
                     className="fill-outline-variant font-mono"
                   >
                     VUO
@@ -176,6 +258,13 @@ export function HoldCrossSectionSvg({
                 </g>
               )
             }
+
+            const isCompact = width < CRATE_STANDARD_W
+            const iconWidth = isCompact ? 16 : 18
+            const iconHeight = isCompact ? 12 : 14
+            const badgeW = isCompact ? 7.5 : 8.5
+            const badgeH = isCompact ? 7 : 7.5
+            const badgeX = width - badgeW - 1.5
 
             return (
               <g
@@ -186,58 +275,58 @@ export function HoldCrossSectionSvg({
               >
                 {/* Wooden fish crate */}
                 <rect
-                  width={CRATE_WIDTH}
-                  height={CRATE_HEIGHT}
+                  width={width}
+                  height={height}
                   rx="2"
                   className="fill-surface-container stroke-primary"
-                  strokeWidth="1.4"
+                  strokeWidth="1.2"
                 />
                 {/* Horizontal crate slats */}
                 <line
                   x1="2"
-                  y1="6"
-                  x2={CRATE_WIDTH - 2}
-                  y2="6"
+                  y1={height * 0.33}
+                  x2={width - 2}
+                  y2={height * 0.33}
                   stroke="currentColor"
-                  strokeWidth="0.6"
+                  strokeWidth="0.5"
                   className="text-outline-variant"
                 />
                 <line
                   x1="2"
-                  y1="12"
-                  x2={CRATE_WIDTH - 2}
-                  y2="12"
+                  y1={height * 0.67}
+                  x2={width - 2}
+                  y2={height * 0.67}
                   stroke="currentColor"
-                  strokeWidth="0.6"
+                  strokeWidth="0.5"
                   className="text-outline-variant"
                 />
 
                 {/* Fish silhouette icon inside crate */}
-                <foreignObject x="2" y="1" width="22" height="16">
+                <foreignObject x="1.5" y="1" width={iconWidth} height={iconHeight}>
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <FishArtSvg
                       speciesId={crate.species}
                       size={FishSvgSize.Small}
-                      className="w-5 h-3"
+                      className={isCompact ? 'w-3.5 h-2' : 'w-4 h-2.5'}
                     />
                   </div>
                 </foreignObject>
 
                 {/* Size tag */}
                 <rect
-                  x={CRATE_WIDTH - 11}
-                  y="2"
-                  width="9"
-                  height="8"
+                  x={badgeX}
+                  y="1.5"
+                  width={badgeW}
+                  height={badgeH}
                   rx="1"
                   className="fill-primary-fixed stroke-primary"
-                  strokeWidth="0.6"
+                  strokeWidth="0.5"
                 />
                 <text
-                  x={CRATE_WIDTH - 6.5}
-                  y={8.5}
+                  x={badgeX + badgeW / 2}
+                  y={height < CRATE_STANDARD_H ? 7 : 7.5}
                   textAnchor="middle"
-                  fontSize={6.5}
+                  fontSize={isCompact ? 5.5 : 6}
                   className="fill-primary font-mono font-bold"
                 >
                   {crate.size}
