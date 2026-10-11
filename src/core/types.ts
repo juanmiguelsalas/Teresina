@@ -733,6 +733,24 @@ export interface GameState {
   log: LogEntry[]
   scars: Scar[]
   rng: RngStreams
+  workshopLog: WorkshopEntry[]
+  landLog: string[]
+}
+
+/**
+ * A workshop register entry persisted with the save.
+ *
+ * This mirrors the store's durable workshop log shape, including the legacy
+ * string date the UI already writes today, so saves survive without conversion.
+ */
+export interface WorkshopEntry {
+  id: string
+  date: string
+  place: string
+  text: string
+  costCoins?: number
+  creditCoins?: number
+  hiLoss?: number
 }
 
 /**

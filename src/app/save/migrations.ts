@@ -5,6 +5,25 @@
  */
 
 import { CURRENT_GAME_VERSION, CURRENT_SAVE_VERSION, type SaveEnvelope } from './types.js'
+import type { GameState } from '../../core/types.js'
+
+/**
+ * v1 → v2: enriches a legacy game state with the fields GameState added for
+ * the durable workshop and ashore-action logs, so old saves load without
+ * reading `undefined`. Every upgrade step here must be defensive: it runs on
+ * JSON of unknown age, possibly hand-edited or imported.
+ */
+function migrateV1ToV2(envelope: SaveEnvelope): SaveEnvelope {
+  const state = envelope.state as Partial<GameState>
+  const legacy = { ...envelope.state } as GameState
+
+  // Empty register: the workshop history accrues from live yard work, and the
+  // ashore log is pure session chrome, so `[]` is the honest default for both.
+  legacy.workshopLog = Array.isArray(state.workshopLog) ? state.workshopLog : []
+  legacy.landLog = Array.isArray(state.landLog) ? state.landLog : []
+
+  return { ...envelope, state: legacy }
+}
 
 /**
  * Validates and upgrades any parsed save data to the current envelope standard.
@@ -20,7 +39,14 @@ export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
     throw new Error('Save migration error: candidate missing game state')
   }
 
-  const envelope: SaveEnvelope = {
+  // Already current: return the parsed data unchanged, exactly as stored.
+  // A current-version save must never be re-normalized behind the caller's
+  // back (timestamps, paths, or fields could drift between versions).
+  if (candidate.saveVersion === CURRENT_SAVE_VERSION) {
+    return candidate as SaveEnvelope
+  }
+
+  let envelope: SaveEnvelope = {
     saveVersion: candidate.saveVersion ?? 1,
     gameVersion: candidate.gameVersion ?? CURRENT_GAME_VERSION,
     slotId: candidate.slotId ?? 'auto',
@@ -32,10 +58,12 @@ export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
     actionsSinceDawn: candidate.actionsSinceDawn ?? [],
   }
 
-  // Future migrations chain here:
-  // if (envelope.saveVersion === 1) {
-  //   envelope = migrateV1ToV2(envelope)
-  // }
+  // Migrations chain here. Each step upgrades one version explicitly, so a
+  // v1 save passes through every missing step in order.
+  if (envelope.saveVersion < 2) {
+    envelope = migrateV1ToV2(envelope)
+    envelope.saveVersion = 2
+  }
 
   envelope.saveVersion = CURRENT_SAVE_VERSION
   return envelope

@@ -43,6 +43,7 @@ import type {
   LogOwner,
   SailDesign,
   Season,
+  WorkshopEntry,
   ZoneId,
 } from '../core/types.js'
 import { Language } from '../i18n/types.js'
@@ -84,14 +85,41 @@ export enum SqueroPaymentMethod {
   Credit = 'credit',
 }
 
-export interface WorkshopEntry {
-  readonly id: string
-  readonly date: string
-  readonly place: string
-  readonly text: string
-  readonly costCoins?: number
-  readonly creditCoins?: number
-  readonly hiLoss?: number
+/**
+ * Monotonic per-session counter for workshop entry ids. Replaces the old
+ * `Date.now()` scheme, which could collide React keys when two yard actions
+ * landed in the same millisecond.
+ */
+let workshopEntrySeq = 0
+
+const nextWorkshopEntryId = (): string => `work-${workshopEntrySeq++}`
+
+/** Prepends an entry to `game.workshopLog`, the single source of the register. */
+function withWorkshopEntry(game: GameState, entry: WorkshopEntry): GameState {
+  return { ...game, workshopLog: [entry, ...game.workshopLog] }
+}
+
+const PROLOGUE_WORKSHOP_ENTRIES: readonly WorkshopEntry[] = [
+  {
+    id: 'init-1952',
+    date: 'Ottobre 1952',
+    place: 'Squero Bellaria',
+    text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
+  },
+  {
+    id: 'init-1948',
+    date: 'Aprile 1948',
+    place: 'Varo Murano',
+    text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
+  },
+] as const
+
+/** Seeds the two prologue-era register entries when a fresh state starts empty. */
+function seedPrologueWorkshopLog(game: GameState): GameState {
+  if (game.workshopLog.length > 0) {
+    return game
+  }
+  return { ...game, workshopLog: [...PROLOGUE_WORKSHOP_ENTRIES] }
 }
 
 export enum AppTab {
@@ -132,7 +160,11 @@ export interface GameStoreState {
   language: Language
   landActionsLeft: number
   pendingEvent: { event: GameEvent } | null
-  workshopLog: WorkshopEntry[]
+
+  /**
+   * Durable registers live in `game.workshopLog` / `game.landLog` only and are
+   * persisted with the save; select through `(s) => s.game.workshopLog`.
+   */
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -146,6 +178,7 @@ export interface GameStoreState {
   setSaveModal: (visibility: DrawerVisibility) => void
   setActiveTab: (tab: AppTab) => void
   setLanguage: (lang: Language) => void
+  pushLandLog: (entry: string) => void
   repairPart: (part: ShipPart, costCoins: number) => boolean
   applySqueroWork: (input: {
     component: ComponentId
@@ -234,7 +267,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
   const initialDawn = setupDawn(initialGame)
 
   return {
-    game: initialGame,
+    game: seedPrologueWorkshopLog(initialGame),
     context: initialDawn.context,
     streams: initialDawn.streams,
     forecast: initialDawn.forecast,
@@ -248,20 +281,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     language: getInitialLanguage(),
     landActionsLeft: LAND_ACTIONS_MAX,
     pendingEvent: null,
-    workshopLog: [
-      {
-        id: 'init-1952',
-        date: 'Ottobre 1952',
-        place: 'Squero Bellaria',
-        text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
-      },
-      {
-        id: 'init-1948',
-        date: 'Aprile 1948',
-        place: 'Varo Murano',
-        text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
-      },
-    ],
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
@@ -276,7 +295,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', game, [])
 
       set({
-        game,
+        game: seedPrologueWorkshopLog(game),
         context: dawn.context,
         streams: dawn.streams,
         forecast: dawn.forecast,
@@ -287,20 +306,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         activeTab: AppTab.Game,
         landActionsLeft: LAND_ACTIONS_MAX,
         pendingEvent: null,
-        workshopLog: [
-          {
-            id: 'init-1952',
-            date: 'Ottobre 1952',
-            place: 'Squero Bellaria',
-            text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
-          },
-          {
-            id: 'init-1948',
-            date: 'Aprile 1948',
-            place: 'Varo Murano',
-            text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
-          },
-        ],
       })
     },
 
@@ -310,7 +315,10 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const nextActions = [...actionsSinceDawn, action]
 
       const nextPhase = choice === DayChoice.Sea ? 'prep' : 'land'
-      const nextGame = { ...game, phase: nextPhase as GameState['phase'] }
+      const nextGame: GameState = {
+        ...game,
+        phase: nextPhase as GameState['phase'],
+      }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Live)', nextGame, nextActions)
 
@@ -487,7 +495,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       // End of season reached: execute quarterly settlement.
       const settlement = settleSeason(game, { season: currentSeason, year: currentYear })
-      const nextGame: GameState = { ...game, phase: 'settlement', sortie: undefined }
+      const nextGame: GameState = {
+        ...game,
+        phase: 'settlement',
+        sortie: undefined,
+      }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Settlement)', nextGame, [])
 
@@ -626,20 +638,19 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextLandActions = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
-      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
-
       const entry: WorkshopEntry = {
-        id: `work-${Date.now()}`,
+        id: nextWorkshopEntryId(),
         date: `${game.date.season} ${game.date.year}`,
         place: 'Squero Bellaria',
         text: `Lavorazione ordinaria: riparazione per ${part.toUpperCase()}.`,
         costCoins,
       }
 
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
+
       set({
-        game: nextGame,
+        game: withWorkshopEntry(nextGame, entry),
         landActionsLeft: nextLandActions,
-        workshopLog: [entry, ...(get().workshopLog ?? [])],
       })
       return true
     },
@@ -650,7 +661,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       payment: SqueroPaymentMethod
       points?: number
     }): { success: boolean; message: string } => {
-      const { game, actionsSinceDawn, landActionsLeft, workshopLog } = get()
+      const { game, actionsSinceDawn, landActionsLeft } = get()
 
       if (game.phase === 'land' && landActionsLeft <= 0) {
         return { success: false, message: 'Nessuna azione terrestre rimasta per oggi.' }
@@ -679,7 +690,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           })
 
           const entry: WorkshopEntry = {
-            id: `work-${Date.now()}`,
+            id: nextWorkshopEntryId(),
             date: `${game.date.season} ${game.date.year}`,
             place: 'Squero Bellaria',
             text: `Sostituzione su cambiale: ${input.component.toUpperCase()} rigenerato a 90%.`,
@@ -687,15 +698,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
             hiLoss: 6,
           }
 
-          const nextLog = [entry, ...(workshopLog ?? [])]
           const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
           saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
           set({
-            game: { ...game },
+            game: withWorkshopEntry(game, entry),
             landActionsLeft: nextLand,
-            workshopLog: nextLog,
           })
 
           return {
@@ -710,7 +719,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         }
 
         const entry: WorkshopEntry = {
-          id: `work-${Date.now()}`,
+          id: nextWorkshopEntryId(),
           date: `${game.date.season} ${game.date.year}`,
           place: 'Squero Bellaria',
           text: `Sostituzione completata: ${input.component.toUpperCase()} rinnovato a 90%.`,
@@ -718,15 +727,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           hiLoss: 6,
         }
 
-        const nextLog = [entry, ...(workshopLog ?? [])]
         const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
         set({
-          game: { ...game },
+          game: withWorkshopEntry(game, entry),
           landActionsLeft: nextLand,
-          workshopLog: nextLog,
         })
 
         return { success: true, message: `Sostituzione completata (${res.coins} monete).` }
@@ -758,7 +765,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         })
 
         const entry: WorkshopEntry = {
-          id: `work-${Date.now()}`,
+          id: nextWorkshopEntryId(),
           date: `${game.date.season} ${game.date.year}`,
           place: 'Squero Bellaria',
           text: `Riparazione a credito (${repairMode}): +${res.points}% a ${input.component.toUpperCase()}.`,
@@ -766,15 +773,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
         }
 
-        const nextLog = [entry, ...(workshopLog ?? [])]
         const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
         set({
-          game: { ...game },
+          game: withWorkshopEntry(game, entry),
           landActionsLeft: nextLand,
-          workshopLog: nextLog,
         })
 
         return { success: true, message: `Riparazione a credito registrata (+${res.points}%).` }
@@ -794,7 +799,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: `work-${Date.now()}`,
+        id: nextWorkshopEntryId(),
         date: `${game.date.season} ${game.date.year}`,
         place: 'Squero Bellaria',
         text: `Lavorazione ${repairMode}: +${res.points}% a ${input.component.toUpperCase()} (${res.days} gg fermo).`,
@@ -802,22 +807,20 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
       }
 
-      const nextLog = [entry, ...(workshopLog ?? [])]
       const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
       set({
-        game: { ...game },
+        game: withWorkshopEntry(game, entry),
         landActionsLeft: nextLand,
-        workshopLog: nextLog,
       })
 
       return { success: true, message: `Lavorazione ${repairMode} eseguita (+${res.points}%).` }
     },
 
     installBoatEngine: (mode: SqueroWorkMode): { success: boolean; message: string } => {
-      const { game, actionsSinceDawn, landActionsLeft, workshopLog } = get()
+      const { game, actionsSinceDawn, landActionsLeft } = get()
 
       if (game.era === 'prologue' || game.era === 'e1') {
         return { success: false, message: 'Installazione motore non disponibile in questa era.' }
@@ -833,7 +836,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: `work-${Date.now()}`,
+        id: nextWorkshopEntryId(),
         date: `${game.date.season} ${game.date.year}`,
         place: 'Officina Navale Bellaria',
         text: `Installazione motore Ansaldo Diesel completata (${res.days} gg, -${res.hiLoss} HI sartie).`,
@@ -841,15 +844,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         hiLoss: res.hiLoss,
       }
 
-      const nextLog = [entry, ...(workshopLog ?? [])]
       const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
       set({
-        game: { ...game },
+        game: withWorkshopEntry(game, entry),
         landActionsLeft: nextLand,
-        workshopLog: nextLog,
       })
 
       return { success: true, message: 'Motore entrobordo installato con successo!' }
@@ -926,7 +927,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     },
 
     updateSailDesign: (design: SailDesign, cost = 0): void => {
-      const { game, actionsSinceDawn, workshopLog } = get()
+      const { game, actionsSinceDawn } = get()
       const cashAfter = Math.max(0, game.cash - cost)
       const nextGame: GameState = {
         ...game,
@@ -935,7 +936,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: `work-${Date.now()}`,
+        id: nextWorkshopEntryId(),
         date: `${game.date.season} ${game.date.year}`,
         place: 'Bottega Vele Chioggia',
         text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol} (${design.pattern}).${cost > 0 ? ` Costo: ${cost} monete.` : ''}`,
@@ -945,8 +946,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)
 
       set({
-        game: nextGame,
-        workshopLog: [entry, ...(workshopLog ?? [])],
+        game: withWorkshopEntry(nextGame, entry),
       })
     },
 
@@ -999,6 +999,15 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         // Local storage unavailable
       }
       set({ language: lang })
+    },
+
+    pushLandLog: (entry: string): void => {
+      set((state) => ({
+        game: {
+          ...state.game,
+          landLog: [...state.game.landLog, entry],
+        },
+      }))
     },
 
     saveGame: (slotId: SaveSlotId, name: string): void => {
@@ -1127,7 +1136,9 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const { game, actionsSinceDawn } = get()
       const logEntry: LogEntry = {
-        id: `log_${game.log.length + 1}_reflection_${Date.now()}`,
+        // Length-based plus a later counter token: two reflections added with
+        // the same log length across a save/load cycle would otherwise collide.
+        id: `log_${game.log.length + 1}_reflection_${workshopEntrySeq++}`,
         owner: getLogOwner(game.era),
         date: { ...game.date },
         era: game.era,

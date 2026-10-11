@@ -6,7 +6,15 @@
 
 import type { Action, EraId, GameState, Season } from '../../core/types.js'
 
-export const CURRENT_SAVE_VERSION = 1
+/**
+ * Bump history:
+ *
+ * - 2 (this release): `GameState` gained the durable `workshopLog` and `landLog`
+ *   fields. Saves written pre-2 carry neither, so `migrateSaveEnvelope` injects
+ *   empty arrays rather than letting a load read `undefined`.
+ * - 1: original envelope.
+ */
+export const CURRENT_SAVE_VERSION = 2
 export const CURRENT_GAME_VERSION = '0.1.0'
 
 export type SaveSlotId = 'auto' | 'slot_1' | 'slot_2' | 'slot_3'

@@ -4,7 +4,7 @@
  * Ashore: rest the family at home, mend nets on the quay, inspect the squero.
  */
 
-import { useState } from 'react'
+import { useCallback } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
 import {
@@ -30,24 +30,24 @@ export function LandScreen(): JSX.Element {
   const mendGear = useGameStore((s) => s.mendGear)
   const landActionsLeft = useGameStore((s) => s.landActionsLeft)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
-  const [log, setLog] = useState<string[]>([])
+  const pushLandLog = useGameStore((s) => s.pushLandLog)
   const { strings } = useTranslation()
 
-  const handleRest = (): void => {
+  const handleRest = useCallback((): void => {
     if (landActionsLeft <= 0) {
       return
     }
     restFamily()
-    setLog((prev) => [...prev, strings.land.restLog])
-  }
+    pushLandLog(strings.land.restLog)
+  }, [landActionsLeft, restFamily, pushLandLog, strings.land.restLog])
 
-  const handleMend = (): void => {
+  const handleMend = useCallback((): void => {
     if (landActionsLeft <= 0) {
       return
     }
     mendGear()
-    setLog((prev) => [...prev, strings.land.mendLog])
-  }
+    pushLandLog(strings.land.mendLog)
+  }, [landActionsLeft, mendGear, pushLandLog, strings.land.mendLog])
 
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
@@ -139,11 +139,11 @@ export function LandScreen(): JSX.Element {
         <Card tone={CardTone.Raised}>
           <SectionLabel icon="checklist">{strings.land.actionsLogTitle}</SectionLabel>
 
-          {log.length === 0 ? (
+          {game.landLog.length === 0 ? (
             <p className="muted mb-space-md">{strings.land.noActivities}</p>
           ) : (
             <div className="card-inset mb-space-md">
-              {log.map((item, idx) => (
+              {game.landLog.map((item, idx) => (
                 <p key={idx} className="log-row py-space-xs text-sm">
                   • {item}
                 </p>

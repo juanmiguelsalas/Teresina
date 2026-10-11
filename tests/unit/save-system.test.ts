@@ -14,7 +14,7 @@ import {
 } from '../../src/app/save/manager.js'
 import { migrateSaveEnvelope } from '../../src/app/save/migrations.js'
 import { CURRENT_SAVE_VERSION } from '../../src/app/save/types.js'
-import { AppTab, DayChoice, DrawerVisibility, useGameStore } from '../../src/app/store.js'
+import { AppTab, DayChoice, DrawerVisibility, ShipPart, useGameStore } from '../../src/app/store.js'
 import { createCampaignState } from '../../src/core/campaign/campaign.js'
 
 describe('Storage driver and migration pipeline', () => {
@@ -53,6 +53,49 @@ describe('Storage driver and migration pipeline', () => {
   it('rejects corrupt save structures', () => {
     expect(() => migrateSaveEnvelope(null)).toThrow()
     expect(() => migrateSaveEnvelope({ noStateHere: true })).toThrow()
+  })
+
+  it('migrates a v1 save without workshopLog/landLog to v2 with empty defaults', () => {
+    // A pre-v2 campaign state: no durable logs exist as fields yet.
+    const legacyState = {
+      ...createCampaignState({ seed: 'legacy', eras: ['e1'], bot: 'cautious', years: 3 }),
+      workshopLog: undefined,
+      landLog: undefined,
+    }
+
+    const migrated = migrateSaveEnvelope({
+      saveVersion: 1,
+      state: legacyState,
+    })
+
+    expect(migrated.saveVersion).toBe(CURRENT_SAVE_VERSION)
+    expect(migrated.state.workshopLog).toEqual([])
+    expect(migrated.state.landLog).toEqual([])
+  })
+
+  it('touches nothing in an already-current v2 save', () => {
+    const rawState = createCampaignState({
+      seed: 'current-version',
+      eras: ['e1'],
+      bot: 'cautious',
+      years: 3,
+    })
+    rawState.workshopLog = [
+      {
+        id: 'kept-entry',
+        date: 'Spring 1948',
+        place: 'Squero Bellaria',
+        text: 'Ricondizionamento totale su fido.',
+      },
+    ]
+
+    const migrated = migrateSaveEnvelope({
+      saveVersion: CURRENT_SAVE_VERSION,
+      state: rawState,
+    })
+
+    expect(migrated.state.workshopLog).toEqual(rawState.workshopLog)
+    expect(migrated.state.landLog).toEqual([])
   })
 })
 
@@ -162,5 +205,31 @@ describe('GameStore autosave and mid-sortie resume', () => {
     useGameStore.getState().returnToTitle()
     expect(useGameStore.getState().activeTab).toBe(AppTab.Title)
     expect(useGameStore.getState().saveModalOpen).toBe(false)
+  })
+
+  it('persists workshop log entries across saveGame/loadGame', () => {
+    useGameStore.getState().initGame('workshop-persist-test', 'e1')
+
+    // The two prologue register entries are seeded because createCampaignState
+    // starts the register empty.
+    const seeded = useGameStore.getState().game.workshopLog
+    expect(seeded.map((e) => e.id)).toEqual(['init-1952', 'init-1948'])
+
+    // One yard action prepends onto the register via the single
+    // withWorkshopEntry path — exactly what the prologue seed must preserve.
+    const repaired = useGameStore.getState().repairPart(ShipPart.Gear, 12)
+    expect(repaired).toBe(true)
+
+    const beforeSave = useGameStore.getState().game.workshopLog
+    expect(beforeSave.length).toBe(3)
+    expect(beforeSave[0]?.place).toBe('Squero Bellaria')
+    expect(beforeSave[0]?.costCoins).toBe(12)
+
+    useGameStore.getState().saveGame('slot_1', 'Workshop Register Save')
+    useGameStore.getState().loadGame('slot_1')
+
+    const afterLoad = useGameStore.getState().game.workshopLog
+    expect(afterLoad.length).toBe(3)
+    expect(afterLoad).toEqual(beforeSave)
   })
 })

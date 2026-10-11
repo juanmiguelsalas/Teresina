@@ -73,7 +73,7 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
               const causeText = t.causes[scar.cause] ?? scar.cause
               const severityText = t.severities[scar.severity] ?? scar.severity
               const seasonName = common.seasons[scar.date.season] ?? scar.date.season
-              const regionText = t.scarRegion.replace('{region}', String(scar.region))
+              const regionText = t.scarRegion.replace('%{region}', String(scar.region))
               const isRepaired = scar.repair && scar.repair !== 'none'
 
               return (

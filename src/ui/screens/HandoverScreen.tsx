@@ -39,7 +39,7 @@ export function HandoverScreen(): JSX.Element {
             <p className="muted mt-space-xs">{strings.handover.subtitle}</p>
           </div>
           <Chip tone={ChipTone.Teal} icon="flag">
-            {strings.handover.yearBadge.replace('{year}', String(game.date.year))}
+            {strings.handover.yearBadge.replace('%{year}', String(game.date.year))}
           </Chip>
         </div>
 

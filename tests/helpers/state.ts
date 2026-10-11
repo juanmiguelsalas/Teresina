@@ -53,6 +53,8 @@ export function makeState(overrides: Partial<GameState> = {}): GameState {
     promises: {},
     log: [],
     scars: [],
+    workshopLog: [],
+    landLog: [],
     rng: createStreams('sea-test', 0),
   }
   return { ...base, ...overrides }

@@ -47,4 +47,11 @@ export default tseslint.config(
     files: ['tools/eslint/**/*.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module' },
   },
+  {
+    // One-off Node maintenance scripts at the repo root (e.g.
+    // migrate-placeholders.mjs): browser-oriented no-undef globals such as
+    // `console` are defined in Node, so give them the Node globals too.
+    files: ['*.mjs'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { console: 'readonly' } },
+  },
 )

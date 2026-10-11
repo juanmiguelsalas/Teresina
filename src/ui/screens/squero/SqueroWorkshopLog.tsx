@@ -30,7 +30,8 @@ export function SqueroWorkshopLog({
   onReturnHarbor,
 }: SqueroWorkshopLogProps): JSX.Element {
   const game = useGameStore((s) => s.game)
-  const workshopLog = useGameStore((s) => s.workshopLog)
+  // The register lives in GameState (and persists with the save); select it there.
+  const workshopLog = useGameStore((s) => s.game.workshopLog)
   const { strings } = useTranslation()
   const sqLog = strings.squero.log
   const common = strings.common
@@ -81,7 +82,7 @@ export function SqueroWorkshopLog({
       </Card>
 
       <div className="stack max-h-72 overflow-y-auto pr-space-xs">
-        {(workshopLog && workshopLog.length > 0 ? workshopLog : []).map((entry) => (
+        {workshopLog.map((entry) => (
           <Card key={entry.id} tone={CardTone.Inset} className="stack !gap-space-xs">
             <div className="row justify-between text-xs">
               <span className="kicker">{entry.date}</span>

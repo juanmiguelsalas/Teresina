@@ -99,7 +99,7 @@ export function LogbookToday({ game, strings }: LogbookTodayProps): JSX.Element 
         <div className="card-inset stack !gap-space-xs text-xs">
           <span className="kicker">{t.today.hotelContractsTitle}</span>
           <p className="muted">
-            {t.today.hotelContractsDesc.replace('{count}', String(contractsCount))}
+            {t.today.hotelContractsDesc.replace('%{count}', String(contractsCount))}
           </p>
         </div>
       )}

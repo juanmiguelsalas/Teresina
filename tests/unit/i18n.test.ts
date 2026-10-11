@@ -39,6 +39,17 @@ describe('i18n catalogs and translation engine', () => {
     expect(custom).toBe('Teresina')
   })
 
+  it('interpolates %{key} placeholders from the catalogs and leaves unknown ones intact', () => {
+    // Catalog placeholder, migrated to the %{key} scheme.
+    expect(translate(Language.EN, 'logbook.today.hotelContractsDesc', { count: 3 })).toBe(
+      '3 active supply contracts in Bellaria.',
+    )
+
+    // A key no param fills must survive verbatim so a missing value is visible,
+    // not silently blank.
+    expect(translate(Language.EN, 'logbook.today.hotelContractsDesc')).toContain('%{count}')
+  })
+
   it('falls back to English when a key is absent', () => {
     const fallback = translate(Language.ES, 'nonexistent.key.test')
     expect(fallback).toBe('nonexistent.key.test')

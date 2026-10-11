@@ -565,6 +565,8 @@ function makeState(seed: string, year: number, season: Season, day: number): Gam
     promises: {},
     log: [],
     scars: [],
+    workshopLog: [],
+    landLog: [],
     rng: createStreams(seed, dayIndex(year, season, day)),
   }
 }

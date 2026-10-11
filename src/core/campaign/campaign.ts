@@ -396,6 +396,11 @@ export function createCampaignState(options: CampaignOptions): GameState {
     flags: {},
     promises: {},
     log: [],
+    // Fresh register: the workshop log starts empty and accrues from live
+    // yard work; the initial historical entries the UI used to hardcode are
+    // cosmetics the store can re-add on top of an empty state.
+    workshopLog: [],
+    landLog: [],
     // "1 scar (delivery)" — the boat has a history before the first sortie.
     scars: [
       {

@@ -133,8 +133,8 @@ export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsPro
                     {note.instalments && (
                       <Chip tone={ChipTone.Neutral}>
                         {t.accounts.instalmentsProgress
-                          .replace('{paid}', String(note.instalments.paid))
-                          .replace('{total}', String(note.instalments.seasons))}
+                          .replace('%{paid}', String(note.instalments.paid))
+                          .replace('%{total}', String(note.instalments.seasons))}
                       </Chip>
                     )}
                     <span className="muted text-xs">

@@ -119,7 +119,7 @@ export function SettlementScreen(): JSX.Element {
             <div className="stack gap-space-sm p-space-lg">
               <h2 className="heading-3 flex items-center gap-space-xs">
                 <Icon name="ac_unit" className="text-tertiary" />
-                {strings.settlement.interludeTitle.replace('{season}', seasonName)}
+                {strings.settlement.interludeTitle.replace('%{season}', seasonName)}
               </h2>
               <p className="lead">{seasonalNarrative.text}</p>
               <blockquote className="quote m-0">{seasonalNarrative.quote}</blockquote>

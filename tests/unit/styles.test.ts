@@ -70,6 +70,13 @@ describe('CSS cascade and accessibility (audit)', () => {
     expect(ruleOffset(css, ICON_RULE)).toBeLessThan(ruleOffset(css, ICON_SIZE_UTILITY))
   })
 
+  it('declares standard font-feature-settings on icon base', async () => {
+    const css = await compileCss()
+
+    const body = ruleBody(css, /\.material-symbols-outlined/)
+    expect(body).toMatch(/(?:^|;)\s*font-feature-settings:/)
+  })
+
   it('styles the selected hotspot', async () => {
     const css = await compileCss()
 

@@ -46,6 +46,11 @@ function resolvePath(catalog: TranslationDictionary, path: string): string | nul
 
 /**
  * Translates a key path using the active language, with interpolation.
+ *
+ * Placeholders are written `%{key}` in the catalogs (the `{key}` form was
+ * retired so a brace can never appear as a literal brace in authored text once
+ * a param happens to share its name). The runtime and the catalogs must use
+ * the same scheme.
  */
 export function translate(
   lang: Language,
@@ -65,7 +70,7 @@ export function translate(
   }
 
   for (const [key, value] of Object.entries(params)) {
-    text = text.replaceAll(`{${key}}`, String(value))
+    text = text.replaceAll(`%{${key}}`, String(value))
   }
 
   return text

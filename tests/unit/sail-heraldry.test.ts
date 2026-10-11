@@ -156,7 +156,8 @@ describe('Store updateSailDesign integration with yard fees', () => {
     expect(updatedGame.sail).toEqual(newSail)
     expect(updatedGame.cash).toBe(Math.max(0, initialCash - cost))
 
-    const latestLog = useGameStore.getState().workshopLog[0]
+    // The register lives in GameState and persists with the save.
+    const latestLog = useGameStore.getState().game.workshopLog[0]
     expect(latestLog).toBeDefined()
     expect(latestLog?.place).toBe('Bottega Vele Chioggia')
     expect(latestLog?.text).toContain('anchor')
