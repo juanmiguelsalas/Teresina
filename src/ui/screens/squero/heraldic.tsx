@@ -41,8 +41,8 @@ export const HERALDIC_PALETTE: readonly HeraldicColorOption[] = [
     id: 'terracotta',
     name: 'Rosso Terracotta',
     desc: 'Biacca e cocciopesto',
-    swatch: 'bg-primary-container',
-    fill: 'fill-primary-container',
+    swatch: 'bg-brick_red',
+    fill: 'fill-brick_red',
     sailColor: 'brick_red',
   },
   {
@@ -210,7 +210,7 @@ export function fromSailColor(color: SailColorName): string {
 
 export function sailColorFillClass(color: SailColorName): string {
   if (color === 'brick_red') {
-    return 'fill-primary-container'
+    return 'fill-brick_red'
   }
   if (color === 'pitch_black') {
     return 'fill-on-surface'
@@ -227,7 +227,7 @@ export function sailColorFillClass(color: SailColorName): string {
 
 export function sailColorStrokeClass(color: SailColorName): string {
   if (color === 'brick_red') {
-    return 'stroke-primary-container'
+    return 'stroke-brick_red'
   }
   if (color === 'pitch_black') {
     return 'stroke-on-surface'

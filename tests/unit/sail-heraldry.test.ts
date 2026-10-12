@@ -107,7 +107,7 @@ describe('SailPreviewSvg Procedural Rendering', () => {
     expect(html).toContain('<svg')
     expect(html).toContain('mainsail-preview-svg')
     expect(html).toContain('fill-ochre')
-    expect(html).toContain('fill-primary-container')
+    expect(html).toContain('fill-brick_red')
     expect(html).toContain('data-testid="sun-emblem"')
   })
 
@@ -171,7 +171,7 @@ describe('Sail Visual Hierarchy & Pigment Token Rigor', () => {
   it('maps adriatic blue to cool marine tertiary token rather than primary red', () => {
     expect(sailColorFillClass('adriatic_blue')).toBe('fill-tertiary')
     expect(sailColorStrokeClass('adriatic_blue')).toBe('stroke-tertiary')
-    expect(sailColorStrokeClass('brick_red')).toBe('stroke-primary-container')
+    expect(sailColorStrokeClass('brick_red')).toBe('stroke-brick_red')
     expect(sailColorStrokeClass('pitch_black')).toBe('stroke-on-surface')
   })
 
