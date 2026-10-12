@@ -26,7 +26,10 @@ import {
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 
-const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
+const BOAT_PREP_SOLO_IMAGES = [
+  '/assets/illustrations/uscita_alba_portocanale_1952.webp',
+  '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp',
+] as const
 const BOAT_PAIRED_IMAGES = [
   '/assets/illustrations/pesca_a_coccia_assunta_1952.webp',
   '/assets/illustrations/pesca_a_coccia_manovra_1952.webp',
@@ -205,7 +208,9 @@ export function SortiePrepScreen(): JSX.Element {
               paired
                 ? (BOAT_PAIRED_IMAGES[Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length] ??
                   BOAT_PAIRED_IMAGES[0])
-                : BOAT_SAILING_IMAGE_SRC
+                : (BOAT_PREP_SOLO_IMAGES[
+                    Math.abs(game.date.day - 1) % BOAT_PREP_SOLO_IMAGES.length
+                  ] ?? BOAT_PREP_SOLO_IMAGES[0])
             }
             alt={paired ? strings.art.alts.prepPaired : strings.art.alts.prepSailing}
             className="plate-img"

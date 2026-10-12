@@ -27,6 +27,7 @@ const EXPECTED_ILLUSTRATIONS = [
   'logo_emblem.svg',
   'bragozzo_teresina_chioggia_1952.webp',
   'bragozzo_teresina_alba_1952.webp',
+  'uscita_alba_portocanale_1952.webp',
   'portocanale_bellaria_1952.webp',
   'portocanale_bellaria_notte_1952.webp',
   'portocanale_bellaria_notte_ormeggio_1952.webp',
@@ -90,10 +91,16 @@ describe('Public illustrations and branding', () => {
     expect(html).toContain('teresina_elevation_profile.webp')
   })
 
-  it('renders sailing plate in sortie prep screen when casting off', () => {
+  it('renders and alternates sailing plates in sortie prep screen across calendar days', () => {
     useGameStore.getState().initGame('test-prep', 'e1')
-    const html = renderToString(React.createElement(SortiePrepScreen))
-    expect(html).toContain('bragozzo_teresina_chioggia_1952.webp')
+    const htmlDay1 = renderToString(React.createElement(SortiePrepScreen))
+    expect(htmlDay1).toContain('uscita_alba_portocanale_1952.webp')
+
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 2 } },
+    }))
+    const htmlDay2 = renderToString(React.createElement(SortiePrepScreen))
+    expect(htmlDay2).toContain('bragozzo_teresina_chioggia_1952.webp')
   })
 
   it('renders sailing plate in sea table screen', () => {
