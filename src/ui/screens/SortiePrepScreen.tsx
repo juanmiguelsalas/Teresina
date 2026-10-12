@@ -203,7 +203,8 @@ export function SortiePrepScreen(): JSX.Element {
           <img
             src={
               paired
-                ? BOAT_PAIRED_IMAGES[Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length]
+                ? (BOAT_PAIRED_IMAGES[Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length] ??
+                  BOAT_PAIRED_IMAGES[0])
                 : BOAT_SAILING_IMAGE_SRC
             }
             alt={paired ? strings.art.alts.prepPaired : strings.art.alts.prepSailing}

@@ -31,7 +31,7 @@ export function NightScreen(): JSX.Element {
 
   // Alternates night plates across calendar days to prevent visual repetition.
   const plateIndex = Math.abs(game.date.day - 1) % NIGHT_HARBOR_IMAGES.length
-  const nightImageSrc = NIGHT_HARBOR_IMAGES[plateIndex]
+  const nightImageSrc = NIGHT_HARBOR_IMAGES[plateIndex] ?? NIGHT_HARBOR_IMAGES[0]
 
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 

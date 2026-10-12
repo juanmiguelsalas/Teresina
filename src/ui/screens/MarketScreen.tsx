@@ -69,7 +69,7 @@ export function MarketScreen(): JSX.Element {
 
   // Alternates pescheria plates across calendar days to prevent visual repetition.
   const plateIndex = Math.abs(game.date.day - 1) % MARKET_IMAGES.length
-  const marketImageSrc = MARKET_IMAGES[plateIndex]
+  const marketImageSrc = MARKET_IMAGES[plateIndex] ?? MARKET_IMAGES[0]
 
   const marketBuyers: readonly MarketBuyerSpec[] = [
     {

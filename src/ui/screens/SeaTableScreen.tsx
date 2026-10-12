@@ -204,7 +204,7 @@ export function SeaTableScreen(): JSX.Element {
     seaPlateAlt = strings.art.alts.seaStorm
   } else if (sortie.paired) {
     const pairedPlateIndex = Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length
-    seaPlateSrc = BOAT_PAIRED_IMAGES[pairedPlateIndex]
+    seaPlateSrc = BOAT_PAIRED_IMAGES[pairedPlateIndex] ?? BOAT_PAIRED_IMAGES[0]
     seaPlateAlt = strings.art.alts.seaPaired
   }
 
