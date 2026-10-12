@@ -19,12 +19,14 @@ import { SortiePrepScreen } from '../../src/ui/screens/SortiePrepScreen.js'
 import { EventModal } from '../../src/ui/components/EventModal.js'
 import { SqueroScreen, SqueroTab } from '../../src/ui/screens/SqueroScreen.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
+import { TitleScreen } from '../../src/ui/screens/TitleScreen.js'
 
 const PUBLIC_ILLUSTRATIONS_DIR = join(process.cwd(), 'public', 'assets', 'illustrations')
 
 const EXPECTED_ILLUSTRATIONS = [
   'logo_emblem.svg',
   'bragozzo_teresina_chioggia_1952.webp',
+  'bragozzo_teresina_alba_1952.webp',
   'portocanale_bellaria_1952.webp',
   'portocanale_bellaria_notte_1952.webp',
   'portocanale_bellaria_notte_ormeggio_1952.webp',
@@ -56,6 +58,11 @@ describe('Public illustrations and branding', () => {
 
     expect(html).toContain('/assets/illustrations/logo_emblem.svg')
     expect(html).toContain('TERESINA')
+  })
+
+  it('renders dawn departure hero plate in title screen', () => {
+    const html = renderToString(React.createElement(TitleScreen))
+    expect(html).toContain('bragozzo_teresina_alba_1952.webp')
   })
 
   it('renders technical svg elevation drawing in squero blueprint with dynamic sails', () => {

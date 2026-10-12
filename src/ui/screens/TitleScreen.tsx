@@ -23,6 +23,7 @@ import {
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 
 const DEFAULT_SEED = 'teresina-1948'
+const TITLE_HERO_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_alba_1952.webp'
 
 const ERA_IDS: Exclude<EraId, 'prologue' | 'epilogue'>[] = ['e1', 'e2', 'e3', 'e4']
 
@@ -63,7 +64,7 @@ export function TitleScreen(): JSX.Element {
       <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <figure className="plate m-0 max-w-2xl aspect-plate w-full mx-auto">
           <img
-            src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
+            src={TITLE_HERO_IMAGE_SRC}
             alt={strings.art.alts.titleHero}
             className="plate-img"
             {...PLATE_IMG_PROPS}
