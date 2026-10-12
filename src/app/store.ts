@@ -207,6 +207,7 @@ export interface GameStoreState {
   }
   teachKnowledge: (cardId: string) => void
   addLogReflection: (text: string) => void
+  spendTavern: (deltaCash: number, deltaMorale: number) => void
   returnToTitle: () => void
 }
 
@@ -877,6 +878,24 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
     shoreRest: (): void => {
       get().restFamily()
+    },
+
+    spendTavern: (deltaCash: number, deltaMorale: number): void => {
+      const { game, actionsSinceDawn } = get()
+      const nextCash = Math.max(0, game.cash + deltaCash)
+      const nextMorale = Math.min(100, Math.max(0, game.family.morale + deltaMorale))
+
+      const nextGame: GameState = {
+        ...game,
+        cash: nextCash,
+        family: {
+          ...game.family,
+          morale: nextMorale,
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
+      set({ game: nextGame })
     },
 
     mendGear: (): void => {

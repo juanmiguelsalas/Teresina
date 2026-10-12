@@ -310,3 +310,25 @@ export function zoneIsAvailable(zone: ZoneId, era: EraId): boolean {
   if (def.bed) return era === def.era
   return true
 }
+
+/** Specimen weight scaling factors by catch size category. */
+const SIZE_WEIGHT_FACTORS: Record<CatchSize, number> = {
+  S: 0.6,
+  M: 1.0,
+  L: 1.8,
+}
+
+/** Fallback base weight and rounding precision for record calculations. */
+const DEFAULT_BASE_WEIGHT_KG = 2.0
+const WEIGHT_ROUND_FACTOR = 10
+
+/**
+ * Calculates estimated specimen weight in kilograms for fish collection records.
+ */
+export function calcCatchWeight(speciesId: SpeciesId, size: CatchSize): number {
+  const baseValue = SPECIES[speciesId]?.baseValue ?? DEFAULT_BASE_WEIGHT_KG
+  const factor = SIZE_WEIGHT_FACTORS[size] ?? 1.0
+  const weight = baseValue * factor
+
+  return Math.round(weight * WEIGHT_ROUND_FACTOR) / WEIGHT_ROUND_FACTOR
+}

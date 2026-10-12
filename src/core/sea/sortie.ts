@@ -50,6 +50,7 @@ import {
   staminaPool,
   zoneHealth,
   zoneIsAvailable,
+  calcCatchWeight,
 } from './catch.js'
 import { escortChance, simulateFleet, type FleetDay } from './fleet.js'
 import { BED_DEFS, applySieve, bedCollapsed, bedYield, clamSupply } from '../clam.js'
@@ -644,6 +645,10 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
     emitted.push({ type: 'COMPONENT_DAMAGED', component: component as ComponentId, amount: -delta })
   }
 
+  if (!state.speciesRecords) {
+    state.speciesRecords = {}
+  }
+
   for (const crate of sortie.hold) {
     // §5.10: you receive 50% of the total sale value on a pair sortie. The
     // split is applied to the crate's value on the way into the store rather
@@ -657,6 +662,17 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
       freshness: 1,
       sold: false,
     })
+
+    const weightKg = calcCatchWeight(crate.species, crate.size)
+    const prevRecord = state.speciesRecords[crate.species]
+
+    if (!prevRecord || weightKg > prevRecord.maxWeightKg) {
+      state.speciesRecords[crate.species] = {
+        maxWeightKg: weightKg,
+        era: state.era,
+        year: state.date.year,
+      }
+    }
   }
   const crates = sortie.hold.length
   sortie.hold = []

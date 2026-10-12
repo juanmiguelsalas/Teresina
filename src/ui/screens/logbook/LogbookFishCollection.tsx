@@ -121,6 +121,20 @@ export function LogbookFishCollection({ game, strings }: LogbookFishCollectionPr
                   />
                 </div>
 
+                {/* Trophy Specimen Record */}
+                {game.speciesRecords?.[species.id] && (
+                  <div className="flex items-center justify-between rounded bg-surface-container px-space-sm py-space-xs text-xs font-mono text-tertiary">
+                    <span className="flex items-center gap-space-xs font-semibold">
+                      <Icon name="military_tech" className="text-[16px]" />
+                      Record
+                    </span>
+                    <span>
+                      {game.speciesRecords[species.id]?.maxWeightKg} kg (
+                      {game.speciesRecords[species.id]?.year})
+                    </span>
+                  </div>
+                )}
+
                 {/* Historical Marine Note */}
                 <p className="text-xs leading-relaxed text-secondary italic">«{trivia}»</p>
               </div>

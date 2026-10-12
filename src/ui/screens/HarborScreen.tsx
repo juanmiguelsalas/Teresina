@@ -23,6 +23,8 @@ import {
   SectionLabel,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { OsteriaModal } from '../components/OsteriaModal.js'
+import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
 
 interface Landmark {
   id: string
@@ -46,6 +48,7 @@ export function HarborScreen(): JSX.Element {
 
   const [selectedLandmarkId, setSelectedLandmarkId] = useState<string>('market')
   const [actionFeedback, setActionFeedback] = useState<string | null>(null)
+  const [showOsteria, setShowOsteria] = useState<boolean>(false)
 
   const landmarks: Landmark[] = [
     {
@@ -102,7 +105,8 @@ export function HarborScreen(): JSX.Element {
       x: 11,
       y: 54,
       action: () => {
-        setActionFeedback(strings.harbor.tavernFeedback)
+        SoundDriver.get().play(SoundFx.Bell)
+        setShowOsteria(true)
       },
     },
   ]
@@ -242,6 +246,8 @@ export function HarborScreen(): JSX.Element {
           </div>
         </Card>
       </aside>
+
+      {showOsteria && <OsteriaModal onClose={() => setShowOsteria(false)} />}
     </div>
   )
 }

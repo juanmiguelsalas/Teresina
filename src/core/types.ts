@@ -253,6 +253,13 @@ export interface StoredCrate extends SortieCrate {
   clam?: { bedId: string; sacks: number; pricePerSack: number }
 }
 
+/** Record of largest catch specimen caught by the family over the generations. */
+export interface SpeciesRecord {
+  maxWeightKg: number
+  era: EraId
+  year: number
+}
+
 /**
  * `stranded` is not in the guide. §5.3.5 sends an exhausted crew home, but it
  * does not say what happens to a crew that is exhausted and becalmed with no
@@ -733,6 +740,7 @@ export interface GameState {
   heirloom?: HeirloomId
   contracts: HotelContract[]
   catchStore: StoredCrate[]
+  speciesRecords?: Partial<Record<SpeciesId, SpeciesRecord>>
   sortie?: SortieState
   flags: GameFlags
   promises: Record<string, 'open' | 'kept' | 'failed'>
