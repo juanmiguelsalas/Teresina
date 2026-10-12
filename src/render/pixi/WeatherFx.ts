@@ -3,6 +3,7 @@
  * Renders wind streaks, rain particles, fog, and storm waves.
  */
 import { Container, Graphics } from 'pixi.js'
+import { WeatherHazard } from '../../core/sea/dynamicWeather.js'
 import { PALETTE } from './palette.js'
 
 export interface WeatherFxOptions {
@@ -11,18 +12,20 @@ export interface WeatherFxOptions {
   windDirection?: string
   isFog?: boolean
   time?: number
+  hazard?: WeatherHazard
 }
 
 export class WeatherFx {
   public static renderWeather(options: WeatherFxOptions): Container {
     const root = new Container()
-    const { tension = 0, windStrength = 1, isFog = false, time = 0 } = options
+    const { tension = 0, windStrength = 1, isFog = false, time = 0, hazard = WeatherHazard.None } = options
 
     // Fog / Mist overlay
-    if (isFog) {
+    if (isFog || hazard === WeatherHazard.CaligoFog) {
+      const fogAlpha = hazard === WeatherHazard.CaligoFog ? 0.55 : 0.35
       const fogGfx = new Graphics()
       fogGfx.rect(0, 0, 2048, 1024)
-      fogGfx.fill({ color: PALETTE.salt_white, alpha: 0.35 })
+      fogGfx.fill({ color: PALETTE.salt_white, alpha: fogAlpha })
       root.addChild(fogGfx)
     }
 
@@ -51,6 +54,14 @@ export class WeatherFx {
         rainGfx.stroke({ color: PALETTE.salt_white, width: 1.5, alpha: 0.4 })
       }
       root.addChild(rainGfx)
+    }
+
+    // Storm Lightning flash (when tension >= 10, periodic flicker)
+    if (tension >= 10 && Math.sin(time * 5) > 0.94) {
+      const flashGfx = new Graphics()
+      flashGfx.rect(0, 0, 2048, 1024)
+      flashGfx.fill({ color: PALETTE.salt_white, alpha: 0.2 })
+      root.addChild(flashGfx)
     }
 
     return root

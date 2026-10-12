@@ -3,6 +3,12 @@
  * Port-side view, bow to the left, 2048 x 1024 coordinate space.
  */
 import { Container, Graphics, Text, TextStyle } from 'pixi.js'
+import {
+  type BoatCustomization,
+  BowEmblem,
+  DeckHardware,
+  HullFinish,
+} from '../../core/squero/customization.js'
 import type { BoatState, EraId, SailDesign, Scar } from '../../core/types.js'
 import { PALETTE } from './palette.js'
 import { SailRenderer } from './SailRenderer.js'
@@ -14,12 +20,13 @@ export interface BoatRenderOptions {
   era: EraId
   time?: number
   windStrength?: number
+  customization?: BoatCustomization
 }
 
 export class BoatRenderer {
   public static renderBoat(options: BoatRenderOptions): Container {
     const root = new Container()
-    const { boat, sails, scars, era, time = 0, windStrength = 1 } = options
+    const { boat, sails, scars, era, time = 0, windStrength = 1, customization } = options
 
     // Animated bobbing container
     const boatContainer = new Container()
@@ -33,6 +40,13 @@ export class BoatRenderer {
     boatContainer.rotation = pitch
 
     // --- Layer 1 & 2: Hull Base Planking & Wood Grain ---
+    let hullColor: number = PALETTE.warm_wood
+    if (customization?.hullFinish === HullFinish.BlackPitchOchre) {
+      hullColor = PALETTE.pitch_black
+    } else if (customization?.hullFinish === HullFinish.AdriaticTeal) {
+      hullColor = PALETTE.adriatic_blue
+    }
+
     const hullGfx = new Graphics()
     // Traditional trabaccolo hull curve: bow on left, stern on right
     // Waterline reference is relative y = 40, keel is y = 130
@@ -41,7 +55,7 @@ export class BoatRenderer {
     hullGfx.lineTo(240, 130) // Flat keel runs to stern
     hullGfx.bezierCurveTo(310, 125, 360, 80, 350, 0) // Round stern transom
     hullGfx.bezierCurveTo(240, -10, -100, -5, -360, -30) // Sheer line dipping slightly midships
-    hullGfx.fill({ color: PALETTE.warm_wood })
+    hullGfx.fill({ color: hullColor })
     hullGfx.stroke({ color: PALETTE.pitch_black, width: 3 })
 
     // Planking strakes lines
@@ -91,18 +105,34 @@ export class BoatRenderer {
     })
     boatContainer.addChild(scarGfx)
 
-    // --- Layer 7: Bow Art (Colomba e Angelo) ---
+    // --- Layer 7: Bow Art (Colomba, Angelo, Oculus o Stella) ---
     const bowArtGfx = new Graphics()
-    // Traditional occhi / angel ocular symbol painted at the port bow
-    bowArtGfx.ellipse(-330, 0, 18, 11)
-    bowArtGfx.fill({ color: PALETTE.salt_white })
-    bowArtGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
-    bowArtGfx.circle(-330, 0, 6)
-    bowArtGfx.fill({ color: PALETTE.adriatic_blue })
-    // Decorative golden star flourish
-    bowArtGfx.moveTo(-350, -5)
-    bowArtGfx.lineTo(-310, 5)
-    bowArtGfx.stroke({ color: PALETTE.ochre, width: 2 })
+    const emblem = customization?.bowEmblem ?? BowEmblem.TraditionalEye
+
+    if (emblem === BowEmblem.GoldenStar) {
+      bowArtGfx.circle(-330, 0, 10)
+      bowArtGfx.fill({ color: PALETTE.ochre })
+      bowArtGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
+    } else if (emblem === BowEmblem.PeaceDove) {
+      bowArtGfx.ellipse(-330, 0, 16, 9)
+      bowArtGfx.fill({ color: PALETTE.salt_white })
+      bowArtGfx.stroke({ color: PALETTE.pitch_black, width: 1.5 })
+      bowArtGfx.circle(-342, -2, 4)
+      bowArtGfx.fill({ color: PALETTE.ochre })
+    } else if (emblem === BowEmblem.Archangel) {
+      bowArtGfx.rect(-332, -10, 4, 20)
+      bowArtGfx.rect(-340, -4, 20, 4)
+      bowArtGfx.fill({ color: PALETTE.ochre })
+      bowArtGfx.stroke({ color: PALETTE.pitch_black, width: 1 })
+    } else {
+      // Traditional occhi
+      bowArtGfx.ellipse(-330, 0, 18, 11)
+      bowArtGfx.fill({ color: PALETTE.salt_white })
+      bowArtGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
+      bowArtGfx.circle(-330, 0, 6)
+      bowArtGfx.fill({ color: PALETTE.adriatic_blue })
+    }
+
     boatContainer.addChild(bowArtGfx)
 
     // --- Layer 8: Name Board "TERESINA" ---
@@ -144,6 +174,16 @@ export class BoatRenderer {
     deckGfx.rect(-30, -22, 65, 16)
     deckGfx.fill({ color: PALETTE.sand })
     deckGfx.stroke({ color: PALETTE.pitch_black, width: 2 })
+
+    // Optional brass lantern at stern
+    if (customization?.deckHardware === DeckHardware.BrassLantern) {
+      deckGfx.rect(342, -22, 12, 16)
+      deckGfx.fill({ color: PALETTE.ochre })
+      deckGfx.stroke({ color: PALETTE.pitch_black, width: 1.5 })
+      deckGfx.circle(348, -14, 4)
+      deckGfx.fill({ color: PALETTE.salt_white })
+    }
+
     boatContainer.addChild(deckGfx)
 
     // --- Layer 10: Masts ---
