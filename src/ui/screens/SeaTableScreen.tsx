@@ -64,7 +64,9 @@ const SUNSET_BLOCK = 6
 const LAST_HAUL_BLOCK = 7
 const TENSION_MAX = 10
 const TENSION_DANGER = 7
-const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
+const BOAT_SAILING_IMAGES = [
+  '/assets/illustrations/bragozzo_teresina_pesca_mare_1952.webp',
+] as const
 const BOAT_STORM_IMAGE_SRC = '/assets/illustrations/burrasca_di_bora_1952.webp'
 const BOAT_PAIRED_IMAGES = [
   '/assets/illustrations/pesca_a_coccia_assunta_1952.webp',
@@ -196,7 +198,8 @@ export function SeaTableScreen(): JSX.Element {
   const tensionSegments = Array.from({ length: TENSION_MAX }, (_, i) => i + 1)
 
   /* Select illustration matching sea conditions */
-  let seaPlateSrc = BOAT_SAILING_IMAGE_SRC
+  const soloPlateIndex = Math.abs(game.date.day - 1) % BOAT_SAILING_IMAGES.length
+  let seaPlateSrc: string = BOAT_SAILING_IMAGES[soloPlateIndex] ?? BOAT_SAILING_IMAGES[0]
   let seaPlateAlt = strings.art.alts.seaSailing
 
   if (isStorm) {
@@ -457,11 +460,10 @@ export function SeaTableScreen(): JSX.Element {
                           <button
                             key={opt.id}
                             type="button"
-                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              currentTrim === opt.id
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${currentTrim === opt.id
                                 ? 'border-primary bg-primary-container font-bold text-on-primary'
                                 : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                            }`}
+                              }`}
                             onClick={() => handleUpdateTrim(opt.id)}
                           >
                             <span>{strings.sea.trims[opt.id]}</span>
@@ -479,11 +481,10 @@ export function SeaTableScreen(): JSX.Element {
                           <button
                             key={opt.id}
                             type="button"
-                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              currentHeading === opt.id
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${currentHeading === opt.id
                                 ? 'border-primary bg-primary-container font-bold text-on-primary'
                                 : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                            }`}
+                              }`}
                             onClick={() => handleUpdateHeading(opt.id)}
                           >
                             <span>{strings.sea.headings[opt.id]}</span>
@@ -501,11 +502,10 @@ export function SeaTableScreen(): JSX.Element {
                           <button
                             key={opt.id}
                             type="button"
-                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              trawlDepth === opt.id
+                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${trawlDepth === opt.id
                                 ? 'border-primary bg-primary-container font-bold text-on-primary'
                                 : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                            }`}
+                              }`}
                             onClick={() => setTrawlDepth(opt.id)}
                           >
                             <span>{strings.sea.depths[opt.id]}</span>

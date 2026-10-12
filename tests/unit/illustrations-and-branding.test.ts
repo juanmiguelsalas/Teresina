@@ -27,6 +27,7 @@ const EXPECTED_ILLUSTRATIONS = [
   'logo_emblem.svg',
   'bragozzo_teresina_chioggia_1952.webp',
   'bragozzo_teresina_alba_1952.webp',
+  'bragozzo_teresina_pesca_mare_1952.webp',
   'uscita_alba_portocanale_1952.webp',
   'portocanale_bellaria_1952.webp',
   'portocanale_bellaria_notte_1952.webp',
@@ -103,7 +104,7 @@ describe('Public illustrations and branding', () => {
     expect(htmlDay2).toContain('bragozzo_teresina_chioggia_1952.webp')
   })
 
-  it('renders sailing plate in sea table screen', () => {
+  it('renders and alternates sailing and fishing plates in sea table screen', () => {
     useGameStore.getState().initGame('test-sea', 'e1')
     useGameStore.getState().decideDay(DayChoice.Sea)
     useGameStore.getState().prepSortie({
@@ -113,8 +114,14 @@ describe('Public illustrations and branding', () => {
       provisions: 'standard',
       fuel: 0,
     })
-    const html = renderToString(React.createElement(SeaTableScreen))
-    expect(html).toContain('bragozzo_teresina_chioggia_1952.webp')
+    const htmlDay1 = renderToString(React.createElement(SeaTableScreen))
+    expect(htmlDay1).toContain('bragozzo_teresina_pesca_mare_1952.webp')
+
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 2 } },
+    }))
+    const htmlDay2 = renderToString(React.createElement(SeaTableScreen))
+    expect(htmlDay2).toContain('bragozzo_teresina_chioggia_1952.webp')
   })
 
   it('renders harbor plate in land screen and alternates pescheria plates in market screen', () => {
