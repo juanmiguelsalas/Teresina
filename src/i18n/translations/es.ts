@@ -526,6 +526,48 @@ export const es: TranslationDictionary = {
     priceFeedback: 'Precios actualizados en lonja: Sardinas 120 L./kg, Galeras 320 L./kg.',
     tavernFeedback:
       'Los viejos marineros auguran vientos de siroco propicios para las dos próximas jornadas.',
+    tidePhases: {
+      high: 'Pleamar',
+      low: 'Bajamar',
+      flowing: 'Flujo (Creciente)',
+      ebbing: 'Reflujo (Menguante)',
+    },
+    barStatuses: {
+      navigable: 'Abierto y Navegable',
+      caution: 'Precaución (Calado Justo)',
+      obstructed: 'Obstruido por Bajamar',
+    },
+    keelClearanceLabel: 'Holgura bajo Quilla',
+    barDepthLabel: 'Calado en Barra',
+    marketModalTitle: 'Lonja Municipal y Cotizaciones del Día',
+    marketSpeciesHeader: 'Especie',
+    marketPriceHeader: 'Precio Hoy (L./kg)',
+    marketTrendHeader: 'Tendencia',
+    marketBaseHeader: 'Base',
+    trends: {
+      rising: 'Al Alza ▲',
+      stable: 'Estable ━',
+      falling: 'A la Baja ▼',
+    },
+    homeOptions: {
+      mealTitle: 'Almuerzo en Familia',
+      mealDesc: 'Compartir la piadina caliente y descansar con la tripulación en el hogar.',
+      mealAction: 'Comer Juntos (+Moral)',
+      mendingTitle: 'Remendar Redes en el Muelle',
+      mendingDesc: 'Revisar agujas de boj y paños de cáñamo con los muchachos frente a casa.',
+      mendingAction: 'Reparar Artes (+Aparejos)',
+      walkTitle: 'Paseo por Borgo Marina',
+      walkDesc: 'Saludar a los vecinos del barrio y escuchar a los viejos patrones amarrados.',
+      walkAction: 'Charlar (+Pueblo)',
+    },
+    homeFeedbacks: {
+      meal: 'Almuerzo reconfortante en el hogar. La moral de la tripulación ha aumentado.',
+      mending: 'Paños de red remendados y reforzados. Condición de aparejos mejorada.',
+      walk: 'Charla afectuosa con los vecinos de Bellaria. Reputación en el pueblo aumentada.',
+    },
+    actionsLeftLabel: 'Acciones en tierra hoy',
+    closeMarketBtn: 'Cerrar Pizarra',
+    closeModal: 'Cerrar',
     landmarks: {
       market: {
         name: 'Lonja Municipal y Subasta de Pescado',

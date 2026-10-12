@@ -527,6 +527,48 @@ export const it: TranslationDictionary = {
     priceFeedback: 'Listino prezzi aggiornato: Sarde 120 L./kg, Canocchie 320 L./kg.',
     tavernFeedback:
       'I vecchi pescatori prevedono venti di Scirocco favorevoli per i prossimi due giorni.',
+    tidePhases: {
+      high: 'Alta Marea',
+      low: 'Bassa Marea',
+      flowing: 'Flusso (Crescente)',
+      ebbing: 'Riflusso (Calante)',
+    },
+    barStatuses: {
+      navigable: 'Aperto e Navigabile',
+      caution: 'Attenzione (Pescaggio Risicato)',
+      obstructed: 'Ostruito da Bassa Marea',
+    },
+    keelClearanceLabel: 'Franco sotto la Chiglia',
+    barDepthLabel: 'Profondità alla Barra',
+    marketModalTitle: 'Pescheria Comunale & Listino Giornaliero',
+    marketSpeciesHeader: 'Specie',
+    marketPriceHeader: 'Oggi (L./kg)',
+    marketTrendHeader: 'Tendenza',
+    marketBaseHeader: 'Base',
+    trends: {
+      rising: 'In Rialzo ▲',
+      stable: 'Stabile ━',
+      falling: 'In Calo ▼',
+    },
+    homeOptions: {
+      mealTitle: 'Pranzo in Famiglia',
+      mealDesc: 'Condividere la polenta calda e riposare con l’equipaggio attorno al focolare.',
+      mealAction: 'Mangiare Insieme (+Morale)',
+      mendingTitle: 'Rammendare Reti sulla Banchina',
+      mendingDesc: 'Controllare aghi di bosso e refe di canapa con i ragazzi davanti a casa.',
+      mendingAction: 'Riparare Attrezzi (+Attrezzi)',
+      walkTitle: 'Passeggiata in Borgo Marina',
+      walkDesc: 'Salutare i vicini di casa e ascoltare i vecchi capitani ormeggiati.',
+      walkAction: 'Chiacchierare (+Borgo)',
+    },
+    homeFeedbacks: {
+      meal: 'Pranzo ristoratore a casa. Il morale dell’equipaggio è migliorato.',
+      mending: 'Reti di canapa rammendate e rinforzate. Condizione degli attrezzi aumentata.',
+      walk: 'Affettuosa chiacchierata con i paesani di Bellaria. Reputazione Borgo aumentata.',
+    },
+    actionsLeftLabel: 'Azioni a terra rimaste oggi',
+    closeMarketBtn: 'Chiudi Lavagna',
+    closeModal: 'Chiudi',
     landmarks: {
       market: {
         name: 'Pescheria Comunale & Asta del Pescato',

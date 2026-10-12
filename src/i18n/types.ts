@@ -467,6 +467,48 @@ export interface TranslationDictionary {
     familyFeedback: string
     priceFeedback: string
     tavernFeedback: string
+    tidePhases: {
+      high: string
+      low: string
+      flowing: string
+      ebbing: string
+    }
+    barStatuses: {
+      navigable: string
+      caution: string
+      obstructed: string
+    }
+    keelClearanceLabel: string
+    barDepthLabel: string
+    marketModalTitle: string
+    marketSpeciesHeader: string
+    marketPriceHeader: string
+    marketTrendHeader: string
+    marketBaseHeader: string
+    trends: {
+      rising: string
+      stable: string
+      falling: string
+    }
+    homeOptions: {
+      mealTitle: string
+      mealDesc: string
+      mealAction: string
+      mendingTitle: string
+      mendingDesc: string
+      mendingAction: string
+      walkTitle: string
+      walkDesc: string
+      walkAction: string
+    }
+    homeFeedbacks: {
+      meal: string
+      mending: string
+      walk: string
+    }
+    actionsLeftLabel: string
+    closeMarketBtn: string
+    closeModal: string
     landmarks: {
       market: { name: string; subtitle: string; desc: string; action: string }
       squero: { name: string; subtitle: string; desc: string; action: string }
