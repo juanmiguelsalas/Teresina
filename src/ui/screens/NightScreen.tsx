@@ -18,12 +18,19 @@ import {
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 
-const NIGHT_HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_notte_1952.webp'
+const NIGHT_HARBOR_IMAGES = [
+  '/assets/illustrations/portocanale_bellaria_notte_1952.webp',
+  '/assets/illustrations/portocanale_bellaria_notte_ormeggio_1952.webp',
+] as const
 
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const finishDay = useGameStore((s) => s.finishDay)
   const { strings } = useTranslation()
+
+  // Alternates night plates across calendar days to prevent visual repetition.
+  const plateIndex = Math.abs(game.date.day - 1) % NIGHT_HARBOR_IMAGES.length
+  const nightImageSrc = NIGHT_HARBOR_IMAGES[plateIndex]
 
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
@@ -31,7 +38,7 @@ export function NightScreen(): JSX.Element {
     <div className="mx-auto max-w-3xl stack">
       <div className="canvas-viewport">
         <img
-          src={NIGHT_HARBOR_IMAGE_SRC}
+          src={nightImageSrc}
           alt={strings.art.alts.night}
           className="plate-img"
           {...PLATE_IMG_PROPS}

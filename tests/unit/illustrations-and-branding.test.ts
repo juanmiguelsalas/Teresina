@@ -27,6 +27,7 @@ const EXPECTED_ILLUSTRATIONS = [
   'bragozzo_teresina_chioggia_1952.webp',
   'portocanale_bellaria_1952.webp',
   'portocanale_bellaria_notte_1952.webp',
+  'portocanale_bellaria_notte_ormeggio_1952.webp',
   'squero_murano_1948.webp',
   'squero_bellaria_calafato_1952.webp',
   'mending_nets_1952.webp',
@@ -107,10 +108,17 @@ describe('Public illustrations and branding', () => {
     expect(marketHtml).toContain('mending_nets_1952.webp')
   })
 
-  it('renders night harbor plate in night screen when spending the night', () => {
+  it('renders and alternates night harbor plates across calendar days in night screen', () => {
     useGameStore.getState().initGame('test-night', 'e1')
-    const nightHtml = renderToString(React.createElement(NightScreen))
-    expect(nightHtml).toContain('portocanale_bellaria_notte_1952.webp')
+    const nightDay1Html = renderToString(React.createElement(NightScreen))
+    expect(nightDay1Html).toContain('portocanale_bellaria_notte_1952.webp')
+
+    // Advance calendar day to verify plate alternation
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 2 } },
+    }))
+    const nightDay2Html = renderToString(React.createElement(NightScreen))
+    expect(nightDay2Html).toContain('portocanale_bellaria_notte_ormeggio_1952.webp')
   })
 
   it('renders squero calafato plate in squero repairs tab', () => {
