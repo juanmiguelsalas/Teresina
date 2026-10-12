@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyVisuals,
-  BoatCustomization,
+  type BoatCustomization,
   BowEmblem,
   DeckHardware,
   getCustomizationCost,

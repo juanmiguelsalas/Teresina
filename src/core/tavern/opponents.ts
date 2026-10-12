@@ -3,11 +3,7 @@
  * Implements distinctive playstyles for Romagnolo tavern card players.
  */
 
-import {
-  type BriscolaCard,
-  type CardSuit,
-  resolveTrick,
-} from './briscola.js'
+import { type BriscolaCard, type CardSuit, resolveTrick } from './briscola.js'
 
 export enum OpponentStyle {
   Aggressive = 'aggressive',

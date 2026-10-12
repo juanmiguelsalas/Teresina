@@ -129,10 +129,7 @@ export function acceptContract(
 /**
  * Increments contract progress (e.g. landed fish or recovered gear).
  */
-export function recordProgress(
-  contract: FactionContract,
-  addedCount: number,
-): FactionContract {
+export function recordProgress(contract: FactionContract, addedCount: number): FactionContract {
   if (contract.status !== ContractStatus.Active) {
     return contract
   }

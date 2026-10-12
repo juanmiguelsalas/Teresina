@@ -82,7 +82,10 @@ export function finishMatch(
   playerScore: number,
   opponentScore: number,
 ): TournamentState {
-  if (state.currentStage === TournamentStage.Champion || state.currentStage === TournamentStage.Eliminated) {
+  if (
+    state.currentStage === TournamentStage.Champion ||
+    state.currentStage === TournamentStage.Eliminated
+  ) {
     return state
   }
 

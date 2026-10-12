@@ -109,62 +109,6 @@
    * ---------------------------------------------------------------- */
   .app-shell {
     @apply flex min-h-dvh flex-col bg-background;
-    background-image:
-      radial-gradient(
-        circle at 50% 0%,
-        var(--era-wall, theme('colors.surface-container-low')) 0%,
-        var(--era-tint, theme('colors.background')) 75%
-      ),
-      linear-gradient(180deg, transparent 0%, var(--era-grad, transparent) 100%);
-
-    background-color: var(--era-base, theme('colors.background'));
-    /* The era hue change is instant, not transitioned: an era switch is a
-       decade jump, and a slow cross-fade of the whole room would read as
-       a low-battery flicker. §10.3's grading (palette.json) is the intent. */
-  }
-
-  /* §10.2/§10.3: each era re-grades the room (data-era set by App.tsx
-     from game.era). Walls are straight §10.2 palette colours; the tints
-     are their precomputed mixes with §10.2 salt_white (#EFE8DA), noted
-     per line so the arithmetic stays auditable against the palette:
-       prologue/e1  78% salt_white + sand (#D9C49A)     -> #EAE0CC
-       e2           82% salt_white + sail_blue         -> #CCCFC9
-       e3           70% salt_white + adriatic_blue     -> #BAC3C1
-       e4           74% salt_white + filler_grey       -> #D5D0C5
-     prologue/e1 Warm sepia · e2 Saturated postcard · e3 Pastel hotel
-     · e4 Murky, tired · epilogue Clean workshop light.
-     (color-mix() would drift from aura: the Tailwind roundtrip drops
-     nested blocks, so the blends are computed here instead.) */
-  [data-era='prologue'],
-  [data-era='e1'] {
-    --era-wall: #d9c49a;
-    --era-tint: #eae0cc;
-    --era-base: #efe8da;
-  }
-
-  [data-era='e2'] {
-    --era-wall: #2f5d7c;
-    --era-tint: #cccfc9;
-    --era-base: #efe8da;
-  }
-
-  [data-era='e3'] {
-    --era-wall: #3e6e86;
-    --era-tint: #bac3c1;
-    --era-base: #efe8da;
-  }
-
-  [data-era='e4'] {
-    --era-wall: #8c8c88;
-    --era-tint: #d5d0c5;
-    --era-base: #efe8da;
-  }
-
-  /* Epilogue: back to the design system's own light, no wash. */
-  [data-era='epilogue'] {
-    --era-wall: theme('colors.surface-container-low');
-    --era-tint: theme('colors.background');
-    --era-base: theme('colors.background');
   }
 
   .topnav {

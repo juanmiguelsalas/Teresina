@@ -31,7 +31,7 @@ describe('faction contracts and reputation tiers', () => {
       5,
       10, // deposit
       35, // reward
-      3,  // days
+      3, // days
     )
 
     const accepted = acceptContract(contract, 50)
@@ -60,7 +60,7 @@ describe('faction contracts and reputation tiers', () => {
       2,
       15, // deposit
       50, // reward
-      2,  // days
+      2, // days
     )
 
     const accepted = acceptContract(contract, 20)

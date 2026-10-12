@@ -18,7 +18,13 @@ export interface WeatherFxOptions {
 export class WeatherFx {
   public static renderWeather(options: WeatherFxOptions): Container {
     const root = new Container()
-    const { tension = 0, windStrength = 1, isFog = false, time = 0, hazard = WeatherHazard.None } = options
+    const {
+      tension = 0,
+      windStrength = 1,
+      isFog = false,
+      time = 0,
+      hazard = WeatherHazard.None,
+    } = options
 
     // Fog / Mist overlay
     if (isFog || hazard === WeatherHazard.CaligoFog) {
