@@ -32,6 +32,8 @@ const EXPECTED_ILLUSTRATIONS = [
   'squero_murano_1948.webp',
   'squero_bellaria_calafato_1952.webp',
   'mending_nets_1952.webp',
+  'pescheria_asta_banchina_1952.webp',
+  'pescheria_scarico_autunno_1952.webp',
   'teresina_elevation_profile.webp',
   'burrasca_di_bora_1952.webp',
   'pesca_a_coccia_assunta_1952.webp',
@@ -100,13 +102,20 @@ describe('Public illustrations and branding', () => {
     expect(html).toContain('bragozzo_teresina_chioggia_1952.webp')
   })
 
-  it('renders harbor plate in land and market screens when returning to port', () => {
+  it('renders harbor plate in land screen and alternates pescheria plates in market screen', () => {
     useGameStore.getState().initGame('test-land', 'e1')
     const landHtml = renderToString(React.createElement(LandScreen))
     expect(landHtml).toContain('portocanale_bellaria_1952.webp')
 
-    const marketHtml = renderToString(React.createElement(MarketScreen))
-    expect(marketHtml).toContain('mending_nets_1952.webp')
+    const marketDay1Html = renderToString(React.createElement(MarketScreen))
+    expect(marketDay1Html).toContain('pescheria_asta_banchina_1952.webp')
+
+    // Advance calendar day to verify market plate alternation
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 2 } },
+    }))
+    const marketDay2Html = renderToString(React.createElement(MarketScreen))
+    expect(marketDay2Html).toContain('pescheria_scarico_autunno_1952.webp')
   })
 
   it('renders and alternates night harbor plates across calendar days in night screen', () => {

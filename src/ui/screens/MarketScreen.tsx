@@ -25,7 +25,10 @@ import {
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
 
-const MARKET_IMAGE_SRC = '/assets/illustrations/mending_nets_1952.webp'
+const MARKET_IMAGES = [
+  '/assets/illustrations/pescheria_asta_banchina_1952.webp',
+  '/assets/illustrations/pescheria_scarico_autunno_1952.webp',
+] as const
 
 interface MarketBuyerSpec {
   name: string
@@ -64,6 +67,10 @@ export function MarketScreen(): JSX.Element {
   const saleResult = useGameStore((s) => s.saleResult)
   const { lang, strings } = useTranslation()
 
+  // Alternates pescheria plates across calendar days to prevent visual repetition.
+  const plateIndex = Math.abs(game.date.day - 1) % MARKET_IMAGES.length
+  const marketImageSrc = MARKET_IMAGES[plateIndex]
+
   const marketBuyers: readonly MarketBuyerSpec[] = [
     {
       name: strings.market.buyerSpecs.chioggia.name,
@@ -95,7 +102,7 @@ export function MarketScreen(): JSX.Element {
       <div className="stack">
         <div className="canvas-viewport">
           <img
-            src={MARKET_IMAGE_SRC}
+            src={marketImageSrc}
             alt={strings.market.title}
             className="plate-img"
             {...PLATE_IMG_PROPS}
