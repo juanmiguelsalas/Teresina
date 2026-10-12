@@ -4,6 +4,7 @@
  */
 
 import type { SailDesign } from '../../../core/types.js'
+import { useTranslation } from '../../../i18n/index.js'
 import { fromSailSymbol, sailColorFillClass } from './heraldic.js'
 import { HeraldicEmblemArt } from './HeraldicEmblemArt.js'
 
@@ -58,6 +59,8 @@ const FORE_EMBLEM_Y = {
 } as const
 
 export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.Element {
+  const { strings } = useTranslation()
+  const plate = strings.squero.blueprint
   const baseFill = sailColorFillClass(sail.baseColor)
   const stripeFill = sailColorFillClass(sail.patternColor)
   const emblem = fromSailSymbol(sail.symbol)
@@ -71,7 +74,7 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
       viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       fill="none"
       role="img"
-      aria-label="Profilo Tecnico Bragozzo Teresina"
+      aria-label={plate.plateAria}
       data-testid="teresina-blueprint-svg"
     >
       <defs>
@@ -136,16 +139,16 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
       {/* Blueprint header stamp & title */}
       <g className="fill-on-surface-variant font-grotesk tracking-widest opacity-60" fontSize="10">
         <text x="50" y="45" fontWeight="bold">
-          SQUERO SAN ROCCO • CHIOGGIA • PIANO COSTRUTTIVO
+          {plate.plateTitleLine}
         </text>
         <text x="50" y="60">
-          BRAGOZZO DA PESCA &quot;TERESINA&quot; • ANNO 1948 • SCALA 1:25
+          {plate.plateVesselLine}
         </text>
         <text x="1050" y="45" textAnchor="end">
-          LUNGHEZZA F.T.: 11.85 m • LARGHEZZA: 3.15 m
+          {plate.plateLengthLine}
         </text>
         <text x="1050" y="60" textAnchor="end">
-          PESCAGGIO CORPO: 0.55 m • PESCAGGIO CON TIMONE: 1.45 m
+          {plate.plateDraftLine}
         </text>
       </g>
 
@@ -207,7 +210,7 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           className="fill-primary font-grotesk font-bold"
           fontSize="8"
         >
-          N (Tramontana)
+          {plate.plateNorth}
         </text>
         <text
           x="44"
@@ -329,7 +332,7 @@ export function TeresinaBoatSvg({ sail, activePin }: TeresinaBoatSvgProps): JSX.
           className="fill-on-surface-variant font-grotesk opacity-50"
           fontSize="8"
         >
-          BASE (FONDO)
+          {plate.plateBase}
         </text>
 
         {/* Metric scale bar */}

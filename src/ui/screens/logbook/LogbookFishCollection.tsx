@@ -150,7 +150,9 @@ export function LogbookFishCollection({ game, strings }: LogbookFishCollectionPr
 
                 <div className="flex items-center gap-space-xs">
                   <span className="text-secondary">{t.valueLabel}</span>
-                  <span className="font-bold text-primary">{species.baseValue} L.</span>
+                  <span className="font-bold text-primary">
+                    {species.baseValue} {strings.common.coins}
+                  </span>
                 </div>
               </div>
             </Card>

@@ -10,6 +10,7 @@ import { exportSaveJson, importSaveJson } from '../../app/save/manager.js'
 import type { SaveSlotId } from '../../app/save/types.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, Chip, ChipTone, Icon } from './kit.js'
+import { DangerConfirm } from './DangerConfirm.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
 
@@ -27,10 +28,12 @@ export function SaveModal(): JSX.Element | null {
   const deleteSave = useGameStore((s) => s.deleteSave)
   const getSlotMetas = useGameStore((s) => s.getSlotMetas)
   const returnToTitle = useGameStore((s) => s.returnToTitle)
-  const { strings } = useTranslation()
+  const { strings, t } = useTranslation()
 
   const [importError, setImportError] = useState<string | null>(null)
   const [, setRefreshKey] = useState<number>(0)
+  /** The slot whose delete warning is armed, if any. */
+  const [confirmingDelete, setConfirmingDelete] = useState<SaveSlotId | null>(null)
   const titleId = useId()
 
   if (!isOpen) {
@@ -40,25 +43,39 @@ export function SaveModal(): JSX.Element | null {
   const metas = getSlotMetas()
   const metaMap = new Map(metas.map((m) => [m.slotId, m]))
 
+  /**
+   * Any other change to a slot disarms its warning: one armed for a slot is a
+   * warning about the contents of that slot, and those are about to change.
+   * The modal keeps its state while closed, so closing has to disarm too.
+   */
+  const disarmDelete = (): void => {
+    setConfirmingDelete(null)
+  }
+
   const handleClose = (): void => {
+    disarmDelete()
     setSaveModal(DrawerVisibility.Closed)
   }
 
   const handleSave = (slotId: SaveSlotId, slotLabel: string): void => {
+    disarmDelete()
     saveGame(slotId, `${slotLabel} ${strings.save.saveNameSuffix}`)
     setRefreshKey((k) => k + 1)
   }
 
   const handleLoad = (slotId: SaveSlotId): void => {
+    disarmDelete()
     loadGame(slotId)
   }
 
   const handleDelete = (slotId: SaveSlotId): void => {
+    disarmDelete()
     deleteSave(slotId)
     setRefreshKey((k) => k + 1)
   }
 
   const handleExport = (slotId: SaveSlotId): void => {
+    disarmDelete()
     const jsonStr = exportSaveJson(defaultStorageDriver, slotId)
     if (!jsonStr) {
       return
@@ -85,6 +102,7 @@ export function SaveModal(): JSX.Element | null {
         const content = event.target?.result as string
         importSaveJson(defaultStorageDriver, content, slotId)
         setImportError(null)
+        disarmDelete()
         setRefreshKey((k) => k + 1)
       } catch (err) {
         setImportError(err instanceof Error ? err.message : strings.save.invalidJson)
@@ -179,18 +197,24 @@ export function SaveModal(): JSX.Element | null {
                         {strings.save.exportBtn}
                       </Button>
 
-                      <Button
-                        variant={ButtonVariant.Danger}
-                        size={ButtonSize.Small}
-                        icon="delete"
-                        onClick={() => {
-                          if (window.confirm(strings.save.confirmDelete)) {
-                            handleDelete(id)
-                          }
+                      <DangerConfirm
+                        armed={confirmingDelete === id}
+                        onArmedChange={(armed) => {
+                          setConfirmingDelete(armed ? id : null)
                         }}
-                      >
-                        {strings.save.deleteBtn}
-                      </Button>
+                        label={strings.save.deleteBtn}
+                        icon="delete"
+                        // Inside a wrapping button row: the warning takes a line
+                        // of its own instead of pushing the row around.
+                        className="basis-full"
+                        title={strings.save.deleteWarningTitle}
+                        body={t('save.deleteWarningBody', { slot: slotLabel })}
+                        confirmLabel={strings.save.deleteConfirmBtn}
+                        cancelLabel={strings.common.cancel}
+                        onConfirm={() => {
+                          handleDelete(id)
+                        }}
+                      />
                     </>
                   )}
 

@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { useGameStore } from '../../app/store.js'
+import { useTranslation } from '../../i18n/index.js'
 import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
 import {
   BriscolaWinner,
@@ -29,9 +30,9 @@ export interface OsteriaModalProps {
 }
 
 const BRISCOLA_SUIT = CardSuit.Coins
-const WIN_PRIZE_LIRAS = 50
+const WIN_PRIZE_COINS = 50
 const WIN_MORALE_BOOST = 5
-const LOSS_STAKE_LIRAS = -20
+const LOSS_STAKE_COINS = -20
 const LOSS_MORALE_PENALTY = -2
 const WINE_MORALE_BOOST = 2
 
@@ -50,6 +51,9 @@ const INITIAL_OPPONENT_HAND = [
 export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
   const game = useGameStore((s) => s.game)
   const spendTavern = useGameStore((s) => s.spendTavern)
+  const { strings, t } = useTranslation()
+  const common = strings.common
+  const ost = strings.osteria
 
   const [activeTab, setActiveTab] = useState<OsteriaTab>(OsteriaTab.Rumors)
   const [unlockedRumors, setUnlockedRumors] = useState<Record<string, boolean>>({})
@@ -65,7 +69,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
   const rumors: readonly TavernRumor[] = getDailyRumors(game.date.season, game.era)
 
   const handleUnlockRumor = (rumor: TavernRumor): void => {
-    if (game.cash < rumor.costLiras) {
+    if (game.cash < rumor.costCoins) {
       return
     }
 
@@ -73,7 +77,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
       return
     }
 
-    spendTavern(-rumor.costLiras, WINE_MORALE_BOOST)
+    spendTavern(-rumor.costCoins, WINE_MORALE_BOOST)
     setUnlockedRumors((prev) => ({ ...prev, [rumor.id]: true }))
     SoundDriver.get().play(SoundFx.Bell)
   }
@@ -91,10 +95,10 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
 
     if (trick.winnerIsLead) {
       nextPlayerScore += trick.points
-      setLastTrickMessage(`Hai vinto la mano! (+${trick.points} pt)`)
+      setLastTrickMessage(t('osteria.trickWin', { points: trick.points }))
     } else {
       nextOpponentScore += trick.points
-      setLastTrickMessage(`Il vecchio pescatore prende la mano! (+${trick.points} pt)`)
+      setLastTrickMessage(t('osteria.trickLoss', { points: trick.points }))
     }
 
     setPlayerScore(nextPlayerScore)
@@ -113,9 +117,9 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
       setMatchResult(winner)
 
       if (winner === BriscolaWinner.Player) {
-        spendTavern(WIN_PRIZE_LIRAS, WIN_MORALE_BOOST)
+        spendTavern(WIN_PRIZE_COINS, WIN_MORALE_BOOST)
       } else if (winner === BriscolaWinner.Opponent) {
-        spendTavern(LOSS_STAKE_LIRAS, LOSS_MORALE_PENALTY)
+        spendTavern(LOSS_STAKE_COINS, LOSS_MORALE_PENALTY)
       }
     }
   }
@@ -142,15 +146,13 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
         <div>
           <h2 id="osteria-title" className="heading-3 flex items-center gap-space-xs">
             <Icon name="local_bar" className="text-primary text-[18px]" />
-            Osteria dei Pescatori
+            {ost.title}
           </h2>
-          <p className="text-xs text-outline italic">
-            Borgo di Bellaria • Vino romagnolo & briscola
-          </p>
+          <p className="text-xs text-outline italic">{ost.subtitle}</p>
         </div>
 
         <Chip tone={ChipTone.Teal} className="font-mono text-xs">
-          Cassa: {game.cash} L.
+          {ost.cashLabel}: {game.cash} {common.coins}
         </Chip>
       </div>
 
@@ -161,24 +163,21 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
           variant={activeTab === OsteriaTab.Rumors ? ButtonVariant.Primary : ButtonVariant.Ghost}
           onClick={() => setActiveTab(OsteriaTab.Rumors)}
         >
-          Voci di Banchina
+          {ost.tabRumors}
         </Button>
         <Button
           size={ButtonSize.Small}
           variant={activeTab === OsteriaTab.Briscola ? ButtonVariant.Primary : ButtonVariant.Ghost}
           onClick={() => setActiveTab(OsteriaTab.Briscola)}
         >
-          Tavolo di Briscola
+          {ost.tabBriscola}
         </Button>
       </div>
 
       {/* Tab: Rumors */}
       {activeTab === OsteriaTab.Rumors && (
         <div className="stack gap-space-sm pt-space-xs">
-          <p className="text-xs text-secondary leading-relaxed">
-            I vecchi marinai seduti ai tavoli di pioppo conoscono ogni secca e ogni vento. Offri un
-            fiasco di Sangiovese per ascoltare i loro avvertimenti.
-          </p>
+          <p className="text-xs text-secondary leading-relaxed">{ost.rumorsIntro}</p>
 
           <div className="stack gap-space-xs">
             {rumors.map((rumor) => {
@@ -196,27 +195,25 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
                     </span>
                     {!unlocked && (
                       <span className="text-xs font-mono text-tertiary">
-                        {rumor.costLiras} L. (Fiasco)
+                        {rumor.costCoins} {common.coins} ({ost.fiascoLabel})
                       </span>
                     )}
                   </div>
 
                   {unlocked ? (
                     <p className="text-xs leading-relaxed text-on-surface font-serif italic">
-                      «{rumor.text}»
+                      «{t(rumor.textKey)}»
                     </p>
                   ) : (
                     <div className="flex items-center justify-between pt-space-xs">
-                      <span className="text-xs text-outline italic">
-                        I marinai bisbigliano fitto nel fumo delle pipe...
-                      </span>
+                      <span className="text-xs text-outline italic">{ost.lockedHint}</span>
                       <Button
                         size={ButtonSize.Small}
                         variant={ButtonVariant.Secondary}
                         onClick={() => handleUnlockRumor(rumor)}
-                        disabled={game.cash < rumor.costLiras}
+                        disabled={game.cash < rumor.costCoins}
                       >
-                        Offri Vino
+                        {ost.offerWineBtn}
                       </Button>
                     </div>
                   )}
@@ -232,11 +229,10 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
         <div className="stack gap-space-sm pt-space-xs">
           <div className="flex items-center justify-between text-xs font-mono bg-surface-container p-space-xs rounded">
             <span>
-              Briscola: <strong className="text-primary uppercase font-bold">DENARI (Oro)</strong>
+              {ost.trumpLabel}{' '}
+              <strong className="text-primary uppercase font-bold">{ost.trumpName}</strong>
             </span>
-            <span>
-              Tu: {playerScore} pt | Vecchio: {opponentScore} pt
-            </span>
+            <span>{t('osteria.scoreLine', { you: playerScore, opp: opponentScore })}</span>
           </div>
 
           {lastTrickMessage && (
@@ -245,7 +241,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
 
           {!matchDone ? (
             <div className="stack gap-space-xs">
-              <p className="text-xs text-secondary">Scegli una carta da giocare sul tavolo:</p>
+              <p className="text-xs text-secondary">{ost.chooseCard}</p>
               <div className="grid grid-cols-3 gap-space-xs">
                 {playerHand.map((c, idx) => (
                   <Button
@@ -265,16 +261,16 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
           ) : (
             <Card tone={CardTone.Raised} className="p-space-md text-center stack gap-space-xs">
               <h3 className="heading-4 font-bold text-primary">
-                {matchResult === BriscolaWinner.Player && 'Vittoria al Tavolo!'}
-                {matchResult === BriscolaWinner.Opponent && 'Sconfitta...'}
-                {matchResult === BriscolaWinner.Draw && 'Patta sul Fiume.'}
+                {matchResult === BriscolaWinner.Player && ost.winTitle}
+                {matchResult === BriscolaWinner.Opponent && ost.lossTitle}
+                {matchResult === BriscolaWinner.Draw && ost.drawTitle}
               </h3>
               <p className="text-xs text-secondary">
                 {matchResult === BriscolaWinner.Player &&
-                  `Hai riscosso ${WIN_PRIZE_LIRAS} Liras e guadagnato rispetto tra i pescatori.`}
+                  t('osteria.winNote', { coins: WIN_PRIZE_COINS })}
                 {matchResult === BriscolaWinner.Opponent &&
-                  `Il vecchio patrón intasca la posta di ${Math.abs(LOSS_STAKE_LIRAS)} Liras.`}
-                {matchResult === BriscolaWinner.Draw && 'Bicchieri alzati e conti pari.'}
+                  t('osteria.lossNote', { coins: Math.abs(LOSS_STAKE_COINS) })}
+                {matchResult === BriscolaWinner.Draw && ost.drawNote}
               </p>
               <div className="pt-space-xs flex justify-center">
                 <Button
@@ -282,7 +278,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
                   variant={ButtonVariant.Primary}
                   onClick={handleResetMatch}
                 >
-                  Gioca un'altra mano
+                  {ost.playAgainBtn}
                 </Button>
               </div>
             </Card>
@@ -293,7 +289,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
       {/* Footer */}
       <div className="flex justify-end pt-space-sm border-t border-outline-variant/30">
         <Button variant={ButtonVariant.Ghost} onClick={onClose}>
-          Esci dall'Osteria
+          {ost.exitBtn}
         </Button>
       </div>
     </DialogShell>

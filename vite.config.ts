@@ -11,8 +11,9 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    // The guide sets a 5 MB initial budget (§13.11). PixiJS is loaded per-era
-    // as a dynamic import from the scene component, never eagerly here.
+    // The guide sets a 5 MB initial budget (§13.11). The build is plain
+    // HTML/CSS/React: illustrations are served as static WebP plates and no
+    // canvas runtime ships, so this warning sits well above the real payload.
     chunkSizeWarningLimit: 2048,
   },
 })

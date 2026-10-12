@@ -211,7 +211,7 @@ function dateMatches(spec: object, date: GameDate): boolean {
  * Sep–Nov, winter Dec–Feb) and spreads the season's days across them by
  * chapter-year day count.
  */
-function dateFallsOn(date: GameDate, month: number, _dayOfMonth: number): boolean {
+export function dateFallsOn(date: GameDate, month: number, dayOfMonth: number): boolean {
   // §3.1's seasons are Mar–May, Jun–Aug, Sep–Nov, Dec–Feb; the winter that
   // straddles the year end is why December and the new year share a season.
   const months: Record<Season, [number, number, number]> = {
@@ -229,7 +229,20 @@ function dateFallsOn(date: GameDate, month: number, _dayOfMonth: number): boolea
   // would leave its last playable day in no month at all.
   const start = monthIndex * perMonth + 1
   const end = monthIndex === 2 ? daysInSeason : (monthIndex + 1) * perMonth
-  return date.day >= start && date.day <= end
+  if (date.day < start || date.day > end) return false
+
+  // A season is a handful of playable days, not a real 90-day month, so a key
+  // date cannot map one-to-one. Each playable day of the month owns an equal
+  // slice of the real month (1–30) and the trigger fires on the day whose slice
+  // holds `dayOfMonth`; the last day reaches the 30th so no date of the month is
+  // left unfireable. "9 February" therefore lands on the first playable day of
+  // the February window, which is where §5.15.2 built the calendar to put it.
+  const count = end - start + 1
+  const ordinal = date.day - start
+  const slice = 30 / count
+  const sliceStart = Math.floor(ordinal * slice) + 1
+  const sliceEnd = ordinal === count - 1 ? 30 : Math.floor((ordinal + 1) * slice)
+  return dayOfMonth >= sliceStart && dayOfMonth <= sliceEnd
 }
 
 /**
@@ -407,6 +420,23 @@ export function applyChoice(
     state.cash -= choice.cost.cash
   }
   for (const effect of choice.effects) applyEffect(state, effect, emitted)
+}
+
+/**
+ * Remember an event's occurrence without applying any effect.
+ *
+ * A pending event whose every choice costs more than the family holds has no
+ * answer but to be let pass. Passing still counts as the occurrence — the day
+ * happened, the family simply could not take part — so this mirrors
+ * `applyChoice`'s bookkeeping so the event does not fire again for the same
+ * occurrence. It applies nothing: no cost, no effects.
+ */
+export function skipEvent(state: GameState, event: GameEvent): void {
+  const fired = (state.flags.eventsFired ?? {}) as Record<string, number>
+  const key = firedKey(state, event)
+  fired[key] = (fired[key] ?? 0) + 1
+  state.flags.eventsFired = fired
+  state.flags.lastEventChoice = `${event.id}:pass`
 }
 
 function logOwnerForEra(era: EraId): 'bepi' | 'nina' | 'ivo' | 'marta' {

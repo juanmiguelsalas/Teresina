@@ -754,17 +754,38 @@ export interface GameState {
 /**
  * A workshop register entry persisted with the save.
  *
- * This mirrors the store's durable workshop log shape, including the legacy
- * string date the UI already writes today, so saves survive without conversion.
+ * The register holds no prose. `textKey`/`placeKey` are catalog keys resolved
+ * when it is drawn, and `season`/`year` are the play date, so a campaign rereads
+ * its own history in whichever language it is opened in rather than freezing the
+ * one it was written in.
+ *
+ * Saves written before v3 stored the rendered Italian line instead. Migration
+ * moves those fields into `legacy` untouched: they are history, and no key can
+ * reproduce prose that was never stored as one.
  */
 export interface WorkshopEntry {
   id: string
-  date: string
-  place: string
-  text: string
+  /** Catalog key of the work line (`squero.workshop.*`). */
+  textKey?: string
+  /** Values for that key's `%{...}` placeholders. */
+  params?: Record<string, string | number>
+  /** Catalog key of the yard that signed the work (`squero.yards.*`). */
+  placeKey?: string
+  /** Play date of the work; the label is built from the catalog's seasons. */
+  season?: Season
+  year?: number
+  /** Pre-v3 labels and prose, kept verbatim by `migrateV2ToV3`. */
+  legacy?: WorkshopLegacyEntry
   costCoins?: number
   creditCoins?: number
   hiLoss?: number
+}
+
+/** The label and line of a register entry written before the catalog carried it. */
+export interface WorkshopLegacyEntry {
+  date: string
+  place: string
+  text: string
 }
 
 /**

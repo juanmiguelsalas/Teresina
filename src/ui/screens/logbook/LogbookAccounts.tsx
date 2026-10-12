@@ -16,9 +16,9 @@ import {
   Icon,
 } from '../../components/kit.js'
 import type { Catalog } from '../../../i18n/types.js'
+import { lireRate } from '../../../core/balance.js'
 
 const MAX_NOTE_STRIKES = 3
-const LIRE_PER_COIN = 500
 const SEASONS_CYCLE: Season[] = ['spring', 'summer', 'autumn', 'winter']
 
 function getMaturity(note: Cambiale): { season: Season; year: number } {
@@ -101,7 +101,7 @@ export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsPro
         <div className="text-right">
           <span className="stat-label">{t.accounts.lireEquivalent}</span>
           <span className="font-grotesk text-sm font-semibold muted">
-            {(game.cash * LIRE_PER_COIN).toLocaleString()} {t.accounts.lire}
+            {(game.cash * lireRate(game.era)).toLocaleString()} {t.accounts.lire}
           </span>
         </div>
       </div>
@@ -159,7 +159,7 @@ export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsPro
 
                 <div className="row justify-between pt-space-xs">
                   <span className="muted text-xs">
-                    {(note.amount * LIRE_PER_COIN).toLocaleString()} {t.accounts.lire}
+                    {(note.amount * lireRate(game.era)).toLocaleString()} {t.accounts.lire}
                   </span>
                   <Button
                     size={ButtonSize.Small}

@@ -3,7 +3,13 @@
  * src/styles.css. Screens compose these; no screen sets its own colours.
  */
 
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react'
 
 export enum ButtonVariant {
   Primary = 'btn-primary',
@@ -31,23 +37,32 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: string
 }
 
-export function Button({
-  variant = ButtonVariant.Primary,
-  size = ButtonSize.Medium,
-  width = ButtonWidth.Auto,
-  icon,
-  className = '',
-  children,
-  type = 'button',
-  ...rest
-}: ButtonProps): JSX.Element {
+/** Forwarded ref so a caller can hand focus back to the button it unmounted. */
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = ButtonVariant.Primary,
+    size = ButtonSize.Medium,
+    width = ButtonWidth.Auto,
+    icon,
+    className = '',
+    children,
+    type = 'button',
+    ...rest
+  },
+  ref,
+): JSX.Element {
   return (
-    <button type={type} className={`${variant} ${size} ${width} ${className}`.trim()} {...rest}>
+    <button
+      ref={ref}
+      type={type}
+      className={`${variant} ${size} ${width} ${className}`.trim()}
+      {...rest}
+    >
       {icon && <Icon name={icon} className="text-[16px]" />}
       {children}
     </button>
   )
-}
+})
 
 export function Icon({ name, className = '' }: { name: string; className?: string }): JSX.Element {
   return (

@@ -33,7 +33,6 @@ import {
   type CanalHydrography,
 } from '../../core/harbor/canalBar.js'
 import { getMarketQuotes, PriceTrend, type MarketBulletin } from '../../core/harbor/marketQuotes.js'
-import { FamilyActivity } from '../../core/harbor/familyLife.js'
 
 interface Landmark {
   readonly id: string
@@ -67,6 +66,13 @@ function getTrendColor(trend: PriceTrend): string {
   }
 
   return 'text-on-surface-variant'
+}
+
+/** The household activity chosen at home, handled inline below. */
+enum FamilyActivity {
+  Meal = 'meal',
+  Mending = 'mending',
+  Community = 'community',
 }
 
 export function HarborScreen(): JSX.Element {
@@ -439,10 +445,10 @@ export function HarborScreen(): JSX.Element {
                         {getSpeciesName(language, q.species)}
                       </td>
                       <td className="py-space-xs px-space-xs text-right num text-on-surface-variant">
-                        {q.basePriceLiras}
+                        {q.basePriceCoins}
                       </td>
                       <td className="py-space-xs px-space-xs text-right num font-bold">
-                        {q.todayPriceLiras}
+                        {q.todayPriceCoins}
                       </td>
                       <td
                         className={`py-space-xs px-space-xs text-right text-xs ${getTrendColor(q.trend)}`}

@@ -38,7 +38,9 @@ export function TitleScreen(): JSX.Element {
   const [selectedEra, setSelectedEra] = useState<EraId>('e1')
   const [showNewGame, setShowNewGame] = useState<boolean>(false)
 
-  const metas = getSlotMetas()
+  // Read the slots once per mount: parsing every save on every render was
+  // pointless work the title screen never depends on.
+  const [metas] = useState(() => getSlotMetas())
   const latestSave = metas[0]
 
   const handleContinue = (): void => {

@@ -69,16 +69,20 @@ describe('§5.15: the table is data, and the engine reads it', () => {
     expect(fair.trigger.date?.month).toBe(2)
     expect(fair.trigger.date?.dayOfMonth).toBe(9)
     // A summer day cannot match the fair, whatever the day number, and the
-    // campaign's winter is 4 days: Dec(1) / Jan(2) / Feb(3–4), so 9 February
-    // is winter's last month — the last month absorbs the remainder, or a
-    // 4-day winter would leave its last day in no month at all.
+    // campaign's winter is 4 days: Dec(1) / Jan(2) / Feb(3–4). February's two
+    // playable days split the real month between them, so the 9th falls on the
+    // first of them; the season alone is no longer enough to fire the fair.
     const s = state()
     s.date = { year: 1948, season: 'summer', day: 1 }
     expect(eligibleEvents(s, 'land')).not.toContainEqual(expect.objectContaining({ id: fair.id }))
     s.date = { year: 1948, season: 'winter', day: 2 }
     expect(eligibleEvents(s, 'land')).not.toContainEqual(expect.objectContaining({ id: fair.id }))
-    s.date = { year: 1948, season: 'winter', day: 4 }
+    s.date = { year: 1948, season: 'winter', day: 3 }
     expect(eligibleEvents(s, 'land')).toContainEqual(expect.objectContaining({ id: fair.id }))
+    // The day of the month is honoured, not only the season: the 9th does not
+    // spill over onto February's other playable day.
+    s.date = { year: 1948, season: 'winter', day: 4 }
+    expect(eligibleEvents(s, 'land')).not.toContainEqual(expect.objectContaining({ id: fair.id }))
   })
 
   it('fires a season-scoped event once per occurrence, not once per day', () => {

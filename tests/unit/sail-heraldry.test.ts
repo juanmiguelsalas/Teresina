@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { useGameStore } from '../../src/app/store.js'
+import { formatWorkshopEntry } from '../../src/i18n/index.js'
+import { Language } from '../../src/i18n/types.js'
 import {
   calcRepaintCost,
   fromSailColor,
@@ -156,14 +158,16 @@ describe('Store updateSailDesign integration with yard fees', () => {
     expect(updatedGame.sail).toEqual(newSail)
     expect(updatedGame.cash).toBe(Math.max(0, initialCash - cost))
 
-    // The register lives in GameState and persists with the save.
+    // The register lives in GameState and persists with the save. It stores the
+    // key and the fee, not the prose: the line is rendered from the catalog.
     const latestLog = useGameStore.getState().game.workshopLog[0]
-    expect(latestLog).toBeDefined()
-    expect(latestLog?.place).toBe('Bottega Vele Chioggia')
-    expect(latestLog?.text).toContain('anchor')
-    expect(latestLog?.text).toContain('diagonal')
-    expect(latestLog?.text).toContain('Costo: 8 monete.')
+    expect(latestLog?.placeKey).toBe('squero.yards.sailLoft')
     expect(latestLog?.costCoins).toBe(8)
+
+    const line = latestLog ? formatWorkshopEntry(Language.EN, latestLog) : null
+    expect(line?.place).toBe('Chioggia Sail Loft')
+    expect(line?.text).toContain('anchor')
+    expect(line?.text).toContain('diagonal')
   })
 })
 

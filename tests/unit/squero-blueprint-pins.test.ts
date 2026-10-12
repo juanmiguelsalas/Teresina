@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { useGameStore } from '../../src/app/store.js'
+import { Language } from '../../src/i18n/types.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from '../../src/ui/screens/squero/SqueroDiagnostics.js'
 import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
@@ -9,6 +10,7 @@ import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
 describe('Squero Blueprint Hotspots & Boat Detail', () => {
   it('aligns diagnostic pins accurately without colliding with heraldic emblem and includes gear pin', () => {
     useGameStore.getState().initGame('test-pins', 'e1')
+    useGameStore.getState().setLanguage(Language.IT)
 
     const html = renderToString(
       React.createElement(SqueroBlueprint, {

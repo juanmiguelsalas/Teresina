@@ -34,11 +34,6 @@ const PART_TO_SHIP: Record<'hull' | 'sails' | 'rigging' | 'gear', ShipPart> = {
   gear: ShipPart.Gear,
 }
 
-const DEFAULT_HULL = 92
-const DEFAULT_SAILS = 90
-const DEFAULT_RIGGING = 85
-const DEFAULT_GEAR = 88
-
 export interface SqueroScreenProps {
   readonly initialTab?: SqueroTab
 }
@@ -69,10 +64,10 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const [activePin, setActivePin] = useState<number | null>(null)
   const [selectedIntervention, setSelectedIntervention] = useState<string | null>(null)
 
-  const hullCond = game.boat.condition.hull ?? DEFAULT_HULL
-  const sailCond = game.boat.condition.sails ?? DEFAULT_SAILS
-  const riggingCond = game.boat.condition.rigging ?? DEFAULT_RIGGING
-  const gearCond = game.boat.condition.gear ?? DEFAULT_GEAR
+  const hullCond = game.boat.condition.hull
+  const sailCond = game.boat.condition.sails
+  const riggingCond = game.boat.condition.rigging
+  const gearCond = game.boat.condition.gear
 
   const handleRepair = (part: keyof typeof PART_TO_SHIP, costCoins: number): void => {
     const success = repairPart(PART_TO_SHIP[part], costCoins)

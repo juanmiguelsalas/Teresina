@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
+import { eraEndYear, eraStartYear } from '../../core/balance.js'
 import { useTranslation } from '../../i18n/index.js'
+import { DangerConfirm } from '../components/DangerConfirm.js'
 import {
   Button,
   ButtonSize,
@@ -21,11 +23,14 @@ interface EraData {
   baseSpeedKnots: number
 }
 
+/** Era span read from balance.json, so the lab cannot drift from §6's table. */
+const eraPeriod = (id: EraData['id']): string => `${eraStartYear(id)} – ${eraEndYear(id, 3)}`
+
 const ERAS_META: EraData[] = [
-  { id: 'e1', period: '1948 – 1954', holdCrates: 32, baseSpeedKnots: 5.5 },
-  { id: 'e2', period: '1955 – 1965', holdCrates: 55, baseSpeedKnots: 7.5 },
-  { id: 'e3', period: '1966 – 2003', holdCrates: 110, baseSpeedKnots: 9.8 },
-  { id: 'e4', period: '1975 – 2003', holdCrates: 160, baseSpeedKnots: 10.5 },
+  { id: 'e1', period: eraPeriod('e1'), holdCrates: 32, baseSpeedKnots: 5.5 },
+  { id: 'e2', period: eraPeriod('e2'), holdCrates: 55, baseSpeedKnots: 7.5 },
+  { id: 'e3', period: eraPeriod('e3'), holdCrates: 110, baseSpeedKnots: 9.8 },
+  { id: 'e4', period: eraPeriod('e4'), holdCrates: 160, baseSpeedKnots: 10.5 },
 ]
 
 enum Weather {
@@ -50,11 +55,12 @@ const NET_YIELD: Record<Weather, string> = {
 }
 
 export function NavalLabScreen(): JSX.Element {
-  const initGame = useGameStore((s) => (s.game ? s.initGame : () => {}))
+  const initGame = useGameStore((s) => s.initGame)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
-  const activeEraId = useGameStore((s) => s.game.era)
-  const { strings } = useTranslation()
+  const game = useGameStore((s) => s.game)
+  const { strings, t } = useTranslation()
   const nl = strings.navalLab
+  const activeEraId = game.era
 
   const weatherLabel: Record<Weather, string> = {
     [Weather.Calm]: nl.weathers.calm,
@@ -64,9 +70,18 @@ export function NavalLabScreen(): JSX.Element {
 
   const [eraIndex, setEraIndex] = useState<number>(0)
   const [weather, setWeather] = useState<Weather>(Weather.Scirocco)
+  /**
+   * Launching does not add an era to the campaign: it builds a new one, so it
+   * discards the voyage in progress. That is what `DangerConfirm` is for, and
+   * why the state lives here: the warning names the era it would replace, so a
+   * selection change has to disarm it.
+   */
+  const [confirmingLaunch, setConfirmingLaunch] = useState<boolean>(false)
 
   const eraMeta = ERAS_META[eraIndex] ?? ERAS_META[0]!
   const eraText = nl.eras[eraMeta.id]
+  const activeEra = ERAS_META.find((e) => e.id === activeEraId)
+  const activeEraName = activeEra ? nl.eras[activeEra.id].title : activeEraId
   const windKnots = WIND_KNOTS[weather]
   const isBora = windKnots >= BORA_WIND_KNOTS
 
@@ -102,20 +117,19 @@ export function NavalLabScreen(): JSX.Element {
     return eIdx === 0 ? `0.5 (${nl.thrustStall})` : '7.0'
   }
 
+  /** Only ever reached from the warning's danger action, never from a card. */
   const handleLaunchEra = (): void => {
-    if (window.confirm(nl.resetConfirm)) {
-      initGame(`teresina-${eraMeta.id}`, eraMeta.id)
-      setActiveTab(AppTab.Game)
-    }
+    initGame(`teresina-${eraMeta.id}`, eraMeta.id)
+    setActiveTab(AppTab.Game)
   }
 
   const specs: [string, string][] = [
-    ['Propulsione', eraText.propulsion],
-    ['Velocità', eraText.speed],
-    ['Stiva', eraText.hold],
-    ['Equipaggio', eraText.crew],
-    ['Carburante', eraText.fuel],
-    ['Autonomia', eraText.autonomy],
+    [nl.propulsionLabel, eraText.propulsion],
+    [nl.speedLabel, eraText.speed],
+    [nl.holdLabel, eraText.hold],
+    [nl.crewLabel, eraText.crew],
+    [nl.fuelLabel, eraText.fuel],
+    [nl.autonomyLabel, eraText.autonomy],
   ]
 
   return (
@@ -133,6 +147,9 @@ export function NavalLabScreen(): JSX.Element {
               }`}
               onClick={() => {
                 setEraIndex(idx)
+                // The warning names the era it would replace: a selection change
+                // must not leave a confirmation armed for a different one.
+                setConfirmingLaunch(false)
               }}
             >
               <div className="row items-center justify-between">
@@ -173,9 +190,26 @@ export function NavalLabScreen(): JSX.Element {
             <p className="text-sm">{eraText.desc}</p>
           </Card>
 
-          <Button width={ButtonWidth.Block} icon="play_arrow" onClick={handleLaunchEra}>
-            {nl.launchEraBtn}
-          </Button>
+          <DangerConfirm
+            armed={confirmingLaunch}
+            onArmedChange={setConfirmingLaunch}
+            label={nl.launchEraBtn}
+            icon="play_arrow"
+            // Launching reads as the panel's main action; the danger styling
+            // belongs to the confirmation, not to the button that asks for it.
+            variant={ButtonVariant.Primary}
+            size={ButtonSize.Medium}
+            width={ButtonWidth.Block}
+            title={nl.resetWarningTitle}
+            body={t('navalLab.resetWarningBody', {
+              currentEra: activeEraName,
+              year: game.date.year,
+              targetEra: eraText.title,
+            })}
+            confirmLabel={nl.resetConfirmBtn}
+            cancelLabel={nl.resetCancelBtn}
+            onConfirm={handleLaunchEra}
+          />
         </Card>
 
         {/* Hydrodynamic sea simulator */}

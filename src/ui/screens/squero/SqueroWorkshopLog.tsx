@@ -14,7 +14,7 @@ import {
 } from '../../components/kit.js'
 import { useGameStore } from '../../../app/store.js'
 import { creditLimitFor, squeroCreditAvailable } from '../../../core/squero.js'
-import { useTranslation } from '../../../i18n/index.js'
+import { formatWorkshopEntry, useTranslation } from '../../../i18n/index.js'
 
 export interface SqueroWorkshopLogProps {
   selectedIntervention: string | null
@@ -32,7 +32,7 @@ export function SqueroWorkshopLog({
   const game = useGameStore((s) => s.game)
   // The register lives in GameState (and persists with the save); select it there.
   const workshopLog = useGameStore((s) => s.game.workshopLog)
-  const { strings } = useTranslation()
+  const { lang, strings } = useTranslation()
   const sqLog = strings.squero.log
   const common = strings.common
 
@@ -82,32 +82,38 @@ export function SqueroWorkshopLog({
       </Card>
 
       <div className="stack max-h-72 overflow-y-auto pr-space-xs">
-        {workshopLog.map((entry) => (
-          <Card key={entry.id} tone={CardTone.Inset} className="stack !gap-space-xs">
-            <div className="row justify-between text-xs">
-              <span className="kicker">{entry.date}</span>
-              <span className="section-label">{entry.place}</span>
-            </div>
-            <p className="text-sm">{entry.text}</p>
-            {(entry.costCoins !== undefined || entry.creditCoins !== undefined) && (
-              <div className="flex gap-space-xs pt-space-xs">
-                {entry.costCoins !== undefined && (
-                  <Chip tone={ChipTone.Neutral}>
-                    {sqLog.costBadge} {entry.costCoins} {common.coins}
-                  </Chip>
-                )}
-                {entry.creditCoins !== undefined && (
-                  <Chip tone={ChipTone.Info}>
-                    {sqLog.noteBadge} {entry.creditCoins} M.
-                  </Chip>
-                )}
-                {entry.hiLoss !== undefined && entry.hiLoss > 0 && (
-                  <Chip tone={ChipTone.Error}>HI -{entry.hiLoss}</Chip>
-                )}
+        {workshopLog.map((entry) => {
+          // The register stores keys, not prose: the line is built here so the
+          // history reads in the language the campaign is opened in.
+          const line = formatWorkshopEntry(lang, entry)
+
+          return (
+            <Card key={entry.id} tone={CardTone.Inset} className="stack !gap-space-xs">
+              <div className="row justify-between text-xs">
+                <span className="kicker">{line.date}</span>
+                <span className="section-label">{line.place}</span>
               </div>
-            )}
-          </Card>
-        ))}
+              <p className="text-sm">{line.text}</p>
+              {(entry.costCoins !== undefined || entry.creditCoins !== undefined) && (
+                <div className="flex gap-space-xs pt-space-xs">
+                  {entry.costCoins !== undefined && (
+                    <Chip tone={ChipTone.Neutral}>
+                      {sqLog.costBadge} {entry.costCoins} {common.coins}
+                    </Chip>
+                  )}
+                  {entry.creditCoins !== undefined && (
+                    <Chip tone={ChipTone.Info}>
+                      {sqLog.noteBadge} {entry.creditCoins} {common.coins}
+                    </Chip>
+                  )}
+                  {entry.hiLoss !== undefined && entry.hiLoss > 0 && (
+                    <Chip tone={ChipTone.Error}>HI -{entry.hiLoss}</Chip>
+                  )}
+                </div>
+              )}
+            </Card>
+          )
+        })}
       </div>
 
       <div className="stack !gap-space-sm pt-space-xs">

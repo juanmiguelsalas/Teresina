@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { useGameStore } from '../../src/app/store.js'
+import { Language } from '../../src/i18n/types.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
 import { TeresinaBoatSvg } from '../../src/ui/screens/squero/TeresinaBoatSvg.js'
 import {
@@ -15,6 +16,9 @@ import {
 describe('SqueroBlueprint SVG Heraldic Sail Integration', () => {
   it('renders dynamic SVG boat with active sail colors and emblem', () => {
     useGameStore.getState().initGame('test-blueprint-svg', 'e1')
+    // The blueprint's words now come from the catalog, so the probes below pin
+    // the language they were written against.
+    useGameStore.getState().setLanguage(Language.IT)
 
     useGameStore.getState().updateSailDesign({
       baseColor: 'salt_white',

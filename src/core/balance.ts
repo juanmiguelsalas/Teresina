@@ -123,6 +123,20 @@ export const hiredSailorWage = (era: EraId): number =>
   (HIRED_SAILOR_PER_SORTIE as Record<string, number | undefined>)[era] ?? 0
 
 /**
+ * §5.12's cosmetic Lire conversion: how many lire one coin is worth in an era.
+ *
+ * Coins keep constant purchasing power across eras; the lire rate is the
+ * display-only ratio that makes a price read like the year it is set in
+ * (500 in 1948, 4000 by 1983). It was in the balance file from the start and
+ * read by nobody, so the UI carried a hard-coded 500 that was wrong from Era II
+ * on. The prologue and epilogue have no row and take Era I's.
+ */
+export const lireRate = (era: EraId): number => {
+  const table = balance.economy.lireRate as Record<string, number | undefined>
+  return table[era] ?? table.e1 ?? 500
+}
+
+/**
  * §6, the era table: which eras a campaign can cross, what year each opens in,
  * how many of its years a run plays, and what comes after it.
  *

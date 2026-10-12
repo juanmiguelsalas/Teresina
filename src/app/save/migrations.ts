@@ -5,7 +5,7 @@
  */
 
 import { CURRENT_GAME_VERSION, CURRENT_SAVE_VERSION, type SaveEnvelope } from './types.js'
-import type { GameState } from '../../core/types.js'
+import type { GameState, WorkshopEntry } from '../../core/types.js'
 
 /**
  * v1 → v2: enriches a legacy game state with the fields GameState added for
@@ -23,6 +23,36 @@ function migrateV1ToV2(envelope: SaveEnvelope): SaveEnvelope {
   legacy.landLog = Array.isArray(state.landLog) ? state.landLog : []
 
   return { ...envelope, state: legacy }
+}
+
+/**
+ * v2 → v3: the register stopped storing prose and started storing catalog keys.
+ *
+ * A v2 entry's `date`/`place`/`text` were rendered Italian lines with no key
+ * behind them, so there is nothing to translate them *from*: they move to
+ * `legacy` verbatim and keep reading as the day they were written. An entry that
+ * already carries a key or a legacy block is passed through untouched, so this
+ * step is safe to run on a half-migrated or hand-edited log.
+ */
+function migrateV2ToV3(envelope: SaveEnvelope): SaveEnvelope {
+  const state = envelope.state as Partial<GameState>
+  const log: unknown[] = Array.isArray(state.workshopLog) ? state.workshopLog : []
+
+  const upgraded = log.map((raw): WorkshopEntry => {
+    const entry = (raw ?? {}) as WorkshopEntry & { date?: string; place?: string; text?: string }
+
+    if (entry.textKey || entry.legacy) {
+      return entry
+    }
+
+    const { date, place, text, ...rest } = entry
+    return {
+      ...rest,
+      legacy: { date: date ?? '', place: place ?? '', text: text ?? '' },
+    }
+  })
+
+  return { ...envelope, state: { ...envelope.state, workshopLog: upgraded } as GameState }
 }
 
 /**
@@ -63,6 +93,11 @@ export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
   if (envelope.saveVersion < 2) {
     envelope = migrateV1ToV2(envelope)
     envelope.saveVersion = 2
+  }
+
+  if (envelope.saveVersion < 3) {
+    envelope = migrateV2ToV3(envelope)
+    envelope.saveVersion = 3
   }
 
   envelope.saveVersion = CURRENT_SAVE_VERSION

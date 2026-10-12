@@ -56,11 +56,18 @@ export function DawnScreen(): JSX.Element {
             <p className="muted mb-space-md">{strings.dawn.subtitle}</p>
 
             <div className="grid-cards-3">
-              {forecast?.top3.map((cardId) => {
-                if (!forecast.revealed.includes(cardId)) {
+              {forecast?.top3.map((cardId, cardIndex) => {
+                // A forecast card is identified by its slot, not by its card
+                // id: the day deck deals fourteen cards with replacement, so
+                // the top three really can hold the same card twice. Keying
+                // and revealing by id would then collide and paint the copy
+                // that is meant to stay face down (see `Forecast.revealedAt`).
+                const slot = `${cardId}-${cardIndex}`
+
+                if (!forecast.revealedAt.includes(cardIndex)) {
                   return (
                     <div
-                      key={cardId}
+                      key={slot}
                       className="card-dashed flex flex-col items-center justify-center text-center"
                     >
                       <Icon name="visibility_off" className="text-[28px] text-outline" />
@@ -74,7 +81,7 @@ export function DawnScreen(): JSX.Element {
                 const tension = info.tension >= 0 ? `+${info.tension}` : String(info.tension)
 
                 return (
-                  <div key={cardId} className="card-raised card-up">
+                  <div key={slot} className="card-raised card-up">
                     <div className="row">
                       <strong className="font-grotesk text-lg capitalize">{info.wind}</strong>
                       <Chip tone={ChipTone.Info}>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ICE_SUPPLY_COST_LIRAS,
-  SALT_SUPPLY_COST_LIRAS,
+  ICE_SUPPLY_COST_COINS,
+  SALT_SUPPLY_COST_COINS,
   PriceTrend,
   getMarketQuotes,
 } from '../../src/core/harbor/marketQuotes.js'
@@ -11,13 +11,13 @@ describe('Bellaria Market Quotes', () => {
     const bulletin = getMarketQuotes('autumn', 1)
 
     expect(bulletin.quotes.length).toBeGreaterThanOrEqual(4)
-    expect(bulletin.iceCostLiras).toBe(ICE_SUPPLY_COST_LIRAS)
-    expect(bulletin.saltCostLiras).toBe(SALT_SUPPLY_COST_LIRAS)
+    expect(bulletin.iceCostCoins).toBe(ICE_SUPPLY_COST_COINS)
+    expect(bulletin.saltCostCoins).toBe(SALT_SUPPLY_COST_COINS)
 
     const validTrends = Object.values(PriceTrend)
     for (const quote of bulletin.quotes) {
-      expect(quote.basePriceLiras).toBeGreaterThan(0)
-      expect(quote.todayPriceLiras).toBeGreaterThan(0)
+      expect(quote.basePriceCoins).toBeGreaterThan(0)
+      expect(quote.todayPriceCoins).toBeGreaterThan(0)
       expect(validTrends).toContain(quote.trend)
     }
   })

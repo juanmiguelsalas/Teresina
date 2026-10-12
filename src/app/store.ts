@@ -51,6 +51,7 @@ import {
   applyChoice,
   eligibleConditionalEvents,
   eligibleEvents,
+  skipEvent,
   type GameEvent,
 } from '../core/events/engine.js'
 import { defaultStorageDriver } from './save/driver.js'
@@ -99,18 +100,27 @@ function withWorkshopEntry(game: GameState, entry: WorkshopEntry): GameState {
   return { ...game, workshopLog: [entry, ...game.workshopLog] }
 }
 
+/**
+ * The two entries a fresh register opens with.
+ *
+ * They carry keys and a play date rather than a rendered line: the register is
+ * read in the catalog's language, and the month each one names is the season the
+ * campaign's own calendar is built on (spring 1948, autumn 1952).
+ */
 const PROLOGUE_WORKSHOP_ENTRIES: readonly WorkshopEntry[] = [
   {
     id: 'init-1952',
-    date: 'Ottobre 1952',
-    place: 'Squero Bellaria',
-    text: "Ispezione periodica: calafatura a caldo della linea di galleggiamento. Pece d'Istria e stoppa.",
+    textKey: 'squero.workshop.prologue1952',
+    placeKey: 'squero.yards.bellaria',
+    season: 'autumn',
+    year: 1952,
   },
   {
     id: 'init-1948',
-    date: 'Aprile 1948',
-    place: 'Varo Murano',
-    text: 'Consegna del Bragozzo Teresina a Bepi Scarpa. Moneta votiva da 10 Lire incastonata sotto il madiere prodiero.',
+    textKey: 'squero.workshop.prologue1948',
+    placeKey: 'squero.yards.murano',
+    season: 'spring',
+    year: 1948,
   },
 ] as const
 
@@ -194,6 +204,7 @@ export interface GameStoreState {
   visitFamily: () => void
   updateSailDesign: (design: SailDesign, cost?: number) => void
   resolveEventChoice: (choiceId: string) => void
+  passEvent: () => void
   proceedToNight: () => void
   backToDawn: () => void
   saveGame: (slotId: SaveSlotId, name: string) => void
@@ -616,10 +627,10 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return false
       }
 
-      const curHull = game.boat.condition.hull ?? 92
-      const curSails = game.boat.condition.sails ?? 90
-      const curRigging = game.boat.condition.rigging ?? 85
-      const curGear = game.boat.condition.gear ?? 88
+      const curHull = game.boat.condition.hull
+      const curSails = game.boat.condition.sails
+      const curRigging = game.boat.condition.rigging
+      const curGear = game.boat.condition.gear
 
       const isNetReplacement = part === ShipPart.Gear && costCoins >= netCost(game.era)
       const nextGear = isNetReplacement ? 100 : Math.min(100, curGear + 10)
@@ -645,9 +656,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const entry: WorkshopEntry = {
         id: nextWorkshopEntryId(),
-        date: `${game.date.season} ${game.date.year}`,
-        place: 'Squero Bellaria',
-        text: `Lavorazione ordinaria: riparazione per ${part.toUpperCase()}.`,
+        textKey: 'squero.workshop.ordinaryRepair',
+        params: { part: part.toUpperCase() },
+        placeKey: 'squero.yards.bellaria',
+        season: game.date.season,
+        year: game.date.year,
         costCoins,
       }
 
@@ -672,7 +685,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return { success: false, message: 'Nessuna azione terrestre rimasta per oggi.' }
       }
 
-      const curCond = game.boat.condition[input.component] ?? 100
+      const curCond = game.boat.condition[input.component]
       const points = input.points ?? 10
 
       // Replacement check
@@ -696,9 +709,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
           const entry: WorkshopEntry = {
             id: nextWorkshopEntryId(),
-            date: `${game.date.season} ${game.date.year}`,
-            place: 'Squero Bellaria',
-            text: `Sostituzione su cambiale: ${input.component.toUpperCase()} rigenerato a 90%.`,
+            textKey: 'squero.workshop.replaceOnCredit',
+            params: { component: input.component.toUpperCase() },
+            placeKey: 'squero.yards.bellaria',
+            season: game.date.season,
+            year: game.date.year,
             creditCoins: res.credit,
             hiLoss: 6,
           }
@@ -725,9 +740,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
         const entry: WorkshopEntry = {
           id: nextWorkshopEntryId(),
-          date: `${game.date.season} ${game.date.year}`,
-          place: 'Squero Bellaria',
-          text: `Sostituzione completata: ${input.component.toUpperCase()} rinnovato a 90%.`,
+          textKey: 'squero.workshop.replace',
+          params: { component: input.component.toUpperCase() },
+          placeKey: 'squero.yards.bellaria',
+          season: game.date.season,
+          year: game.date.year,
           costCoins: res.coins,
           hiLoss: 6,
         }
@@ -771,9 +788,15 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
         const entry: WorkshopEntry = {
           id: nextWorkshopEntryId(),
-          date: `${game.date.season} ${game.date.year}`,
-          place: 'Squero Bellaria',
-          text: `Riparazione a credito (${repairMode}): +${res.points}% a ${input.component.toUpperCase()}.`,
+          textKey: 'squero.workshop.repairOnCredit',
+          params: {
+            mode: repairMode,
+            points: res.points,
+            component: input.component.toUpperCase(),
+          },
+          placeKey: 'squero.yards.bellaria',
+          season: game.date.season,
+          year: game.date.year,
           creditCoins: res.credit,
           hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
         }
@@ -805,9 +828,16 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const entry: WorkshopEntry = {
         id: nextWorkshopEntryId(),
-        date: `${game.date.season} ${game.date.year}`,
-        place: 'Squero Bellaria',
-        text: `Lavorazione ${repairMode}: +${res.points}% a ${input.component.toUpperCase()} (${res.days} gg fermo).`,
+        textKey: 'squero.workshop.repair',
+        params: {
+          mode: repairMode,
+          points: res.points,
+          component: input.component.toUpperCase(),
+          days: res.days,
+        },
+        placeKey: 'squero.yards.bellaria',
+        season: game.date.season,
+        year: game.date.year,
         costCoins: res.coins,
         hiLoss: repairMode === 'quick' ? Math.ceil(res.points / 10) : 0,
       }
@@ -842,9 +872,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const entry: WorkshopEntry = {
         id: nextWorkshopEntryId(),
-        date: `${game.date.season} ${game.date.year}`,
-        place: 'Officina Navale Bellaria',
-        text: `Installazione motore Ansaldo Diesel completata (${res.days} gg, -${res.hiLoss} HI sartie).`,
+        textKey: 'squero.workshop.installEngine',
+        params: { days: res.days, hiLoss: res.hiLoss },
+        placeKey: 'squero.yards.navalWorkshop',
+        season: game.date.season,
+        year: game.date.year,
         costCoins: res.coins,
         hiLoss: res.hiLoss,
       }
@@ -908,7 +940,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
-      const curGear = game.boat.condition.gear ?? 88
+      const curGear = game.boat.condition.gear
       const nextGame: GameState = {
         ...game,
         boat: {
@@ -935,7 +967,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
-      const currentRep = game.reputation.village ?? 50
+      const currentRep = game.reputation.village
       const nextGame: GameState = {
         ...game,
         reputation: {
@@ -960,9 +992,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const entry: WorkshopEntry = {
         id: nextWorkshopEntryId(),
-        date: `${game.date.season} ${game.date.year}`,
-        place: 'Bottega Vele Chioggia',
-        text: `Nuovo armo araldico dipinto su olona di canapa: ${design.symbol} (${design.pattern}).${cost > 0 ? ` Costo: ${cost} monete.` : ''}`,
+        textKey: 'squero.workshop.repaint',
+        params: { symbol: design.symbol, pattern: design.pattern },
+        placeKey: 'squero.yards.sailLoft',
+        season: game.date.season,
+        year: game.date.year,
+        // The fee is the `costCoins` chip below the line, so the line itself no
+        // longer repeats it in prose.
         costCoins: cost > 0 ? cost : undefined,
       }
 
@@ -988,6 +1024,19 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextGame = { ...game }
       applyChoice(nextGame, event, choice, [])
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Event)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame, pendingEvent: null })
+    },
+
+    passEvent: (): void => {
+      const { pendingEvent, game, actionsSinceDawn } = get()
+      if (!pendingEvent) {
+        return
+      }
+
+      const nextGame = { ...game }
+      skipEvent(nextGame, pendingEvent.event)
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Event)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, pendingEvent: null })

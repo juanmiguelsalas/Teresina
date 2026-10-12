@@ -14,19 +14,20 @@ export enum PriceTrend {
 
 export interface MarketSpeciesQuote {
   readonly species: SpeciesId
-  readonly basePriceLiras: number
-  readonly todayPriceLiras: number
+  /** Auction price in coins (§5.12): the lire is cosmetic and never prices a good. */
+  readonly basePriceCoins: number
+  readonly todayPriceCoins: number
   readonly trend: PriceTrend
 }
 
 export interface MarketBulletin {
   readonly quotes: readonly MarketSpeciesQuote[]
-  readonly iceCostLiras: number
-  readonly saltCostLiras: number
+  readonly iceCostCoins: number
+  readonly saltCostCoins: number
 }
 
-export const ICE_SUPPLY_COST_LIRAS = 35
-export const SALT_SUPPLY_COST_LIRAS = 20
+export const ICE_SUPPLY_COST_COINS = 35
+export const SALT_SUPPLY_COST_COINS = 20
 
 const BULLETIN_SPECIES: readonly SpeciesId[] = [
   'sardine',
@@ -48,7 +49,7 @@ export function getMarketQuotes(season: Season, day: number): MarketBulletin {
     // Deterministic cyclical fluctuation per species and calendar day
     const offset = Math.sin((day + index * 2) * 0.9) * 0.25
     const multiplier = Math.max(0.7, Math.min(1.4, 1.0 + offset))
-    const todayPriceLiras = Math.round(base * multiplier)
+    const todayPriceCoins = Math.round(base * multiplier)
 
     let trend = PriceTrend.Stable
     if (offset > 0.08) {
@@ -59,15 +60,15 @@ export function getMarketQuotes(season: Season, day: number): MarketBulletin {
 
     return {
       species: id,
-      basePriceLiras: base,
-      todayPriceLiras,
+      basePriceCoins: base,
+      todayPriceCoins,
       trend,
     }
   })
 
   return {
     quotes,
-    iceCostLiras: ICE_SUPPLY_COST_LIRAS,
-    saltCostLiras: SALT_SUPPLY_COST_LIRAS,
+    iceCostCoins: ICE_SUPPLY_COST_COINS,
+    saltCostCoins: SALT_SUPPLY_COST_COINS,
   }
 }

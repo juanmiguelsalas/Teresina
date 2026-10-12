@@ -1179,7 +1179,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Carte della Capitaneria',
       text: "Il delegato di spiaggia della Capitaneria di Porto richiede il rinnovo delle matricole e il bollino sul ruolo dell'equipaggio prima dell'estate.",
       choices: {
-        pay_the_registration: 'Paga la tassa di registro e regolarizza il ruolo (8 M.)',
+        pay_the_registration: 'Paga la tassa di registro e regolarizza il ruolo (8 monete)',
         delay: 'Chiedi una proroga e rimanda il pagamento',
       },
     },
@@ -1187,7 +1187,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Papeles de la Capitanía',
       text: 'El delegado de playa de la Capitanía de Puerto exige renovar las matrículas y sellar el rol de tripulación antes del verano.',
       choices: {
-        pay_the_registration: 'Pagar la tasa de registro y regularizar el rol (8 M.)',
+        pay_the_registration: 'Pagar la tasa de registro y regularizar el rol (8 monedas)',
         delay: 'Pedir una prórroga y aplazar el trámite',
       },
     },
@@ -1205,7 +1205,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Remo Cerca Imbarco',
       text: "Il giovane Remo, forte e svelto di braccia, si presenta sulla banchina chiedendo di andare a bordo per la stagione come marinaio d'aiuto.",
       choices: {
-        hire_remo: 'Ingaggia Remo come mozzo a salario (+1 equipaggio, 4 M./uscita)',
+        hire_remo: 'Ingaggia Remo come mozzo a salario (+1 equipaggio, 4 monete/uscita)',
         not_now: "Rifiuta per ora: l'equipaggio di famiglia è sufficiente",
       },
     },
@@ -1213,7 +1213,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Remo Busca Embarque',
       text: 'El joven Remo, robusto y diligente, se acerca al muelle pidiendo enrolarse en el bragozzo para la temporada como marinero de refuerzo.',
       choices: {
-        hire_remo: 'Contratar a Remo a salario (+1 tripulante, 4 M./salida)',
+        hire_remo: 'Contratar a Remo a salario (+1 tripulante, 4 monedas/salida)',
         not_now: 'Ahora no: la tripulación familiar es suficiente',
       },
     },
@@ -1231,7 +1231,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Prestito a Tonino',
       text: "Il compagno di paranza Tonino ha rotto l'albero maestro e chiede un anticipo di 20 monete per saldare il mastro calafato prima del fermo pesca.",
       choices: {
-        lend: "Presta 20 monete all'amico di paranza (20 M.)",
+        lend: "Presta 20 monete all'amico di paranza (20 monete)",
         refuse: 'Rifiuta: la cassa di famiglia serve per il bragozzo',
       },
     },
@@ -1239,7 +1239,7 @@ const EVENT_TEXTS: Record<string, Record<Language, EventNarrative>> = {
       title: 'Préstamo a Tonino',
       text: 'Tonino, el patrón de la paranza compañera, ha roto el palo mayor y pide 20 monedas de préstamo para pagar al calafate antes del cierre estacional.',
       choices: {
-        lend: 'Prestar 20 monedas al compañero de paranza (20 M.)',
+        lend: 'Prestar 20 monedas al compañero de paranza (20 monedas)',
         refuse: 'Rechazar: la caja familiar es sagrada para el bragozzo',
       },
     },

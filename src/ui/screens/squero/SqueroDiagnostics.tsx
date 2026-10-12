@@ -18,6 +18,7 @@ import {
   MeterTone,
 } from '../../components/kit.js'
 import { netCost, quoteRepair, squeroCreditAvailable } from '../../../core/squero.js'
+import { ENGINE } from '../../../core/balance.js'
 import type { ComponentId, EraId } from '../../../core/types.js'
 import { SqueroPaymentMethod, SqueroWorkMode, useGameStore } from '../../../app/store.js'
 import { useTranslation } from '../../../i18n/index.js'
@@ -112,6 +113,7 @@ export function SqueroDiagnostics({
   const [payment, setPayment] = useState<SqueroPaymentMethod>(SqueroPaymentMethod.Cash)
   const { strings } = useTranslation()
   const sq = strings.squero.diagnostics
+  const common = strings.common
 
   const creditAvail = squeroCreditAvailable(game)
   const isMotorEra = era !== 'prologue' && era !== 'e1'
@@ -130,6 +132,10 @@ export function SqueroDiagnostics({
 
   const gearTrad = quoteRepair(era, 'traditional', 'gear', REPAIR_POINTS, squeroRep)
   const gearNewCost = netCost(era)
+
+  // The label and the charge must read the same quote: the store recomputes the
+  // engine price from `quoteRepair`, so a hardcoded label would drift from it.
+  const engineMaint = quoteRepair(era, 'traditional', 'engine', REPAIR_POINTS, squeroRep)
 
   const handleAction = (part: ComponentId, mode: SqueroWorkMode, cost: number): void => {
     if (onSqueroWork) {
@@ -177,7 +183,7 @@ export function SqueroDiagnostics({
               setPayment(SqueroPaymentMethod.Cash)
             }}
           >
-            {sq.cashLabel} ({game.cash} M.)
+            {sq.cashLabel} ({game.cash} {common.coins})
           </Button>
           <Button
             size={ButtonSize.Small}
@@ -191,7 +197,7 @@ export function SqueroDiagnostics({
               setPayment(SqueroPaymentMethod.Credit)
             }}
           >
-            {sq.creditLabel} ({creditAvail} M.)
+            {sq.creditLabel} ({creditAvail} {common.coins})
           </Button>
         </div>
       </div>
@@ -209,14 +215,14 @@ export function SqueroDiagnostics({
         </Card>
       )}
 
-      {/* Punto 1: Scafo */}
+      {/* Point 1: Hull */}
       <PartCard
         pin={1}
         active={activePin === 1}
-        title="Scafo in Rovere & Fasciame"
-        subtitle="Legname di Murano con chiodatura in rame battuto"
+        title={sq.hullTitle}
+        subtitle={sq.hullSubtitle}
         value={hullCond}
-        note="Usura: +1.2%/uscita"
+        note={sq.wearRate}
         tone={MeterTone.Primary}
         pinColorClass="bg-primary-container text-white"
       >
@@ -228,7 +234,7 @@ export function SqueroDiagnostics({
               handleAction('hull', SqueroWorkMode.Traditional, hullTrad.coins)
             }}
           >
-            {sq.repairBtn} ({hullTrad.coins} M. • {hullTrad.days} gg)
+            {sq.repairBtn} ({hullTrad.coins} {common.coins} • {hullTrad.days} {sq.daysShort})
           </Button>
           <Button
             variant={ButtonVariant.Secondary}
@@ -238,7 +244,7 @@ export function SqueroDiagnostics({
               handleAction('hull', SqueroWorkMode.Quick, hullQuick.coins)
             }}
           >
-            {sq.patchBtn} ({hullQuick.coins} M. • 0 gg)
+            {sq.patchBtn} ({hullQuick.coins} {common.coins} • 0 {sq.daysShort})
           </Button>
         </div>
         <span className="text-xs text-on-surface-variant">
@@ -246,14 +252,14 @@ export function SqueroDiagnostics({
         </span>
       </PartCard>
 
-      {/* Punto 2: Vele */}
+      {/* Point 2: Sails */}
       <PartCard
         pin={2}
         active={activePin === 2}
-        title="Vele al Terzo (Olona di Canapa)"
-        subtitle="Trattamento terra rossa e scorza di pino"
+        title={sq.sailsTitle}
+        subtitle={sq.sailsSubtitle}
         value={sailCond}
-        note={sailCond < 70 ? 'Usura sensibile' : 'Nessuno strappo'}
+        note={sailCond < 70 ? sq.sailsNoteWorn : sq.sailsNoteOk}
         tone={MeterTone.Ochre}
         pinColorClass="bg-ochre text-surface"
       >
@@ -265,7 +271,7 @@ export function SqueroDiagnostics({
               handleAction('sails', SqueroWorkMode.Traditional, sailTrad.coins)
             }}
           >
-            {sq.rethreadBtn} ({sailTrad.coins} M. • {sailTrad.days} gg)
+            {sq.rethreadBtn} ({sailTrad.coins} {common.coins} • {sailTrad.days} {sq.daysShort})
           </Button>
           <Button
             variant={ButtonVariant.Secondary}
@@ -275,7 +281,7 @@ export function SqueroDiagnostics({
               handleAction('sails', SqueroWorkMode.Quick, sailQuick.coins)
             }}
           >
-            {sq.patchBtn} ({sailQuick.coins} M. • 0 gg)
+            {sq.patchBtn} ({sailQuick.coins} {common.coins} • 0 {sq.daysShort})
           </Button>
           <Button
             variant={ButtonVariant.Secondary}
@@ -291,14 +297,14 @@ export function SqueroDiagnostics({
         </span>
       </PartCard>
 
-      {/* Punto 3: Manovre e Timone */}
+      {/* Point 3: Rigging and rudder */}
       <PartCard
         pin={3}
         active={activePin === 3}
-        title="Manovre, Timone & Sartie"
-        subtitle="Timone mobile da laguna, canapa ritorta e bozzelli"
+        title={sq.riggingTitle}
+        subtitle={sq.riggingSubtitle}
         value={riggingCond}
-        note="Tensione salda"
+        note={sq.riggingNote}
         tone={MeterTone.Blue}
         pinColorClass="bg-tertiary-container text-white"
       >
@@ -310,7 +316,8 @@ export function SqueroDiagnostics({
               handleAction('rigging', SqueroWorkMode.Traditional, riggingTrad.coins)
             }}
           >
-            {sq.overhaulBtn} ({riggingTrad.coins} M. • {riggingTrad.days} gg)
+            {sq.overhaulBtn} ({riggingTrad.coins} {common.coins} • {riggingTrad.days} {sq.daysShort}
+            )
           </Button>
           <Button
             variant={ButtonVariant.Secondary}
@@ -320,7 +327,7 @@ export function SqueroDiagnostics({
               handleAction('rigging', SqueroWorkMode.Quick, riggingQuick.coins)
             }}
           >
-            {sq.bindBtn} ({riggingQuick.coins} M. • 0 gg)
+            {sq.bindBtn} ({riggingQuick.coins} {common.coins} • 0 {sq.daysShort})
           </Button>
         </div>
         <span className="text-xs text-on-surface-variant">
@@ -328,14 +335,14 @@ export function SqueroDiagnostics({
         </span>
       </PartCard>
 
-      {/* Punto 4: Attrezzi e Reti */}
+      {/* Point 4: Gear and nets */}
       <PartCard
         pin={4}
         active={activePin === 4}
-        title="Attrezzi & Rete da Pesca"
-        subtitle="Rete da posta / Coccia / Rapido"
+        title={sq.gearTitle}
+        subtitle={sq.gearSubtitle}
         value={gearCond}
-        note={gearCond < 20 ? 'Compromessa: richiede sostituzione' : 'Usura: 3 pt/calata'}
+        note={gearCond < 20 ? sq.gearNoteBad : sq.gearNoteOk}
         tone={gearCond < 20 ? MeterTone.Warn : MeterTone.Teal}
         pinColorClass="bg-tertiary text-white"
       >
@@ -347,14 +354,14 @@ export function SqueroDiagnostics({
               handleAction('gear', SqueroWorkMode.Traditional, gearTrad.coins)
             }}
           >
-            {sq.mendingBtn} ({gearTrad.coins} M.)
+            {sq.mendingBtn} ({gearTrad.coins} {common.coins})
           </Button>
           <Button
             variant={ButtonVariant.Secondary}
             size={ButtonSize.Small}
             onClick={handleNetReplace}
           >
-            {sq.newNetBtn} ({gearNewCost} M.)
+            {sq.newNetBtn} ({gearNewCost} {common.coins})
           </Button>
         </div>
         <span className="text-xs text-on-surface-variant">
@@ -388,10 +395,10 @@ export function SqueroDiagnostics({
                   size={ButtonSize.Small}
                   disabled={actualEngineCond >= 100}
                   onClick={() => {
-                    handleAction('engine', SqueroWorkMode.Traditional, 25)
+                    handleAction('engine', SqueroWorkMode.Traditional, engineMaint.coins)
                   }}
                 >
-                  {sq.engineMaintBtn} (25 M.)
+                  {sq.engineMaintBtn} ({engineMaint.coins} {common.coins})
                 </Button>
               </div>
             </>
@@ -406,7 +413,7 @@ export function SqueroDiagnostics({
                   }
                 }}
               >
-                {sq.engineInstallBtn} (180 M.)
+                {sq.engineInstallBtn} ({ENGINE.installCost} {common.coins})
               </Button>
             </div>
           )}

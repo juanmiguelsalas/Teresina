@@ -5,6 +5,7 @@
 
 import { useGameStore } from '../../../app/store.js'
 import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
+import { useTranslation } from '../../../i18n/index.js'
 import { sailColorLabel, sailSymbolLabel } from './heraldic.js'
 import { TeresinaBoatSvg } from './TeresinaBoatSvg.js'
 
@@ -17,77 +18,20 @@ export interface SqueroBlueprintProps {
   gearCond: number
 }
 
-interface Pin {
+/** Pin geometry and colour only; every user-facing word comes from the catalog. */
+interface PinPlacement {
   id: number
   left: string
   top: string
-  title: string
   colorClass: string
-  label: string
 }
 
-const PINS: readonly Pin[] = [
-  {
-    id: 1,
-    left: '50%',
-    top: '82%',
-    title: 'Punto 1: Scafo in Rovere & Fasciame',
-    colorClass: 'bg-primary-container text-white',
-    label: 'Scafo Legno',
-  },
-  {
-    id: 2,
-    left: '31%',
-    top: '25%',
-    title: 'Punto 2: Vele al Terzo',
-    colorClass: 'bg-ochre text-surface',
-    label: 'Armo Vele',
-  },
-  {
-    id: 3,
-    left: '14%',
-    top: '76%',
-    title: 'Punto 3: Manovre, Timone & Sartie',
-    colorClass: 'bg-tertiary-container text-white',
-    label: 'Timone & Cavi',
-  },
-  {
-    id: 4,
-    left: '58%',
-    top: '71%',
-    title: 'Punto 4: Attrezzi & Rete da Pesca',
-    colorClass: 'bg-tertiary text-white',
-    label: 'Attrezzatura',
-  },
+const PIN_PLACEMENTS: readonly PinPlacement[] = [
+  { id: 1, left: '50%', top: '82%', colorClass: 'bg-primary-container text-white' },
+  { id: 2, left: '31%', top: '25%', colorClass: 'bg-ochre text-surface' },
+  { id: 3, left: '14%', top: '76%', colorClass: 'bg-tertiary-container text-white' },
+  { id: 4, left: '58%', top: '71%', colorClass: 'bg-tertiary text-white' },
 ]
-
-const PIN_DETAILS: Record<number, { name: string; material: string; spec: string; note: string }> =
-  {
-    1: {
-      name: 'Scafo & Fasciame in Rovere',
-      material: 'Rovere di Murano curvato a fuoco, pece d’Istria e stoppa',
-      spec: 'Lunghezza 9.80 m • Baglio 2.65 m • Chiglia piatta lagunare',
-      note: 'Robusta struttura a costole serrate concepita per resistere alle mareggiate dell’Alto Adriatico.',
-    },
-    2: {
-      name: 'Armo Vele al Terzo (Olona di Canapa)',
-      material: 'Olona di canapa tessuta, concia a terra rossa e corteccia di pino',
-      spec: 'Superficie 58 m² • Randa e trinchetto • Terzaroli doppi',
-      note: 'Manovra veloce adatta a risalire il vento nei canali e farsi riconoscere tra i banchi di nebbia.',
-    },
-    3: {
-      name: 'Timone a Spada, Sartie & Manovre',
-      material: 'Pala in olmo massiccio, bozzelli in bosso, cavi canapa ritorta',
-      spec: 'Pescaggio variabile 0.45 m - 1.35 m rialzabile a paranco',
-      note: 'La pala funge da deriva mobile impedendo lo scarroccio su fondali sabbiosi bassi.',
-    },
-    4: {
-      name: 'Attrezzatura di Coperta & Reti',
-      material: 'Reti coccia/posta in canapa, sugheri d’olivo, piombi costieri',
-      spec: 'Verricello prodiero a leva • Stiva capienza 35-50 casse',
-      note: 'Manutenzione periodica necessaria per evitare che l’attrito dei fondali laceri le maglie.',
-    },
-  }
 
 export function SqueroBlueprint({
   activePin,
@@ -98,8 +42,58 @@ export function SqueroBlueprint({
   gearCond,
 }: SqueroBlueprintProps): JSX.Element {
   const game = useGameStore((s) => s.game)
+  const { strings, t } = useTranslation()
+  const bp = strings.squero.blueprint
+  const common = strings.common
   const sail = game.sail
   const hi = game.boat.hi
+
+  const pins = [
+    {
+      ...PIN_PLACEMENTS[0]!,
+      title: bp.pin1Title,
+      label: bp.pin1Label,
+      detail: {
+        name: bp.pin1Name,
+        material: bp.pin1Material,
+        spec: bp.pin1Spec,
+        note: bp.pin1Note,
+      },
+    },
+    {
+      ...PIN_PLACEMENTS[1]!,
+      title: bp.pin2Title,
+      label: bp.pin2Label,
+      detail: {
+        name: bp.pin2Name,
+        material: bp.pin2Material,
+        spec: bp.pin2Spec,
+        note: bp.pin2Note,
+      },
+    },
+    {
+      ...PIN_PLACEMENTS[2]!,
+      title: bp.pin3Title,
+      label: bp.pin3Label,
+      detail: {
+        name: bp.pin3Name,
+        material: bp.pin3Material,
+        spec: bp.pin3Spec,
+        note: bp.pin3Note,
+      },
+    },
+    {
+      ...PIN_PLACEMENTS[3]!,
+      title: bp.pin4Title,
+      label: bp.pin4Label,
+      detail: {
+        name: bp.pin4Name,
+        material: bp.pin4Material,
+        spec: bp.pin4Spec,
+        note: bp.pin4Note,
+      },
+    },
+  ]
 
   const hiHull = hi.hull ?? 100
   const hiSails = hi.sails ?? 100
@@ -116,9 +110,13 @@ export function SqueroBlueprint({
   const baseLabel = sailColorLabel(sail.baseColor)
   const stripeLabel = sailColorLabel(sail.patternColor)
   const symbolLabel = sailSymbolLabel(sail.symbol)
-  const sailDescription = `Vele al Terzo: ${baseLabel} & ${stripeLabel} • ${symbolLabel}`
+  const sailDescription = t('squero.blueprint.sailSummary', {
+    base: baseLabel,
+    stripe: stripeLabel,
+    symbol: symbolLabel,
+  })
 
-  const selectedDetail = activePin !== null ? PIN_DETAILS[activePin] : null
+  const activePinData = activePin !== null ? pins.find((p) => p.id === activePin) : undefined
 
   return (
     <div className="stack">
@@ -128,7 +126,7 @@ export function SqueroBlueprint({
             {sailDescription}
           </Chip>
           <Chip tone={ChipTone.Neutral} icon="straighten">
-            Scala 1:25
+            {bp.scaleLabel}
           </Chip>
         </div>
 
@@ -137,7 +135,7 @@ export function SqueroBlueprint({
           <div className="relative w-full max-w-4xl aspect-plate">
             <TeresinaBoatSvg sail={sail} activePin={activePin} />
 
-            {PINS.map((pin) => (
+            {pins.map((pin) => (
               <button
                 key={pin.id}
                 type="button"
@@ -159,7 +157,7 @@ export function SqueroBlueprint({
         {/* Component color legend */}
         <div className="flex flex-wrap items-center justify-between gap-space-xs pt-space-xs border-t border-outline-variant/30 text-xs">
           <div className="flex flex-wrap items-center gap-space-sm">
-            {PINS.map((pin) => (
+            {pins.map((pin) => (
               <button
                 key={pin.id}
                 type="button"
@@ -180,64 +178,70 @@ export function SqueroBlueprint({
 
           <p className="muted flex items-center gap-space-xs">
             <Icon name="location_on" className="text-[16px]" />
-            Squero San Rocco • Chioggia
+            {bp.yardLocation}
           </p>
         </div>
       </Card>
 
-      {selectedDetail && (
+      {activePinData && (
         <Card tone={CardTone.Plain} className="stack border border-primary-container/40">
           <div className="row items-start">
             <div className="flex items-center gap-space-sm">
               <span
-                className={`hotspot !static !translate-x-0 !translate-y-0 ${PINS.find((p) => p.id === activePin)?.colorClass}`}
+                className={`hotspot !static !translate-x-0 !translate-y-0 ${activePinData.colorClass}`}
               >
                 {activePin}
               </span>
               <div>
-                <span className="kicker">Perizia di Bottega • Mastro Gigi</span>
-                <h4 className="font-grotesk font-bold text-base">{selectedDetail.name}</h4>
+                <span className="kicker">{bp.appraisalKicker}</span>
+                <h4 className="font-grotesk font-bold text-base">{activePinData.detail.name}</h4>
               </div>
             </div>
             <Chip tone={ChipTone.Primary} icon="architecture">
-              Punto {activePin}
+              {t('squero.blueprint.pointLabel', { n: activePin ?? 0 })}
             </Chip>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-space-sm text-xs">
             <div className="p-space-xs rounded bg-surface-container-low">
-              <span className="muted block">Materiali & Lavorazione:</span>
-              <strong className="text-on-surface">{selectedDetail.material}</strong>
+              <span className="muted block">{bp.materialsHeading}</span>
+              <strong className="text-on-surface">{activePinData.detail.material}</strong>
             </div>
             <div className="p-space-xs rounded bg-surface-container-low">
-              <span className="muted block">Dimensioni & Specifiche:</span>
-              <strong className="text-on-surface">{selectedDetail.spec}</strong>
+              <span className="muted block">{bp.specsHeading}</span>
+              <strong className="text-on-surface">{activePinData.detail.spec}</strong>
             </div>
           </div>
 
-          <p className="quote text-xs text-on-surface-variant">&quot;{selectedDetail.note}&quot;</p>
+          <p className="quote text-xs text-on-surface-variant">
+            &quot;{activePinData.detail.note}&quot;
+          </p>
         </Card>
       )}
 
       <div className="grid-cards-2">
         <Card className="stack">
-          <MeterRow label="Scafo Legno" value={hullCond} tone={MeterTone.Primary} />
-          <MeterRow label="Armo Vele" value={sailCond} tone={MeterTone.Ochre} />
-          <MeterRow label="Timone & Cavi" value={riggingCond} tone={MeterTone.Blue} />
-          <MeterRow label="Attrezzatura" value={gearCond} tone={MeterTone.Teal} />
+          <MeterRow label={bp.pin1Label} value={hullCond} tone={MeterTone.Primary} />
+          <MeterRow label={bp.pin2Label} value={sailCond} tone={MeterTone.Ochre} />
+          <MeterRow label={bp.pin3Label} value={riggingCond} tone={MeterTone.Blue} />
+          <MeterRow label={bp.pin4Label} value={gearCond} tone={MeterTone.Teal} />
         </Card>
 
         <Card tone={CardTone.Inset} className="stack">
           <div className="row">
-            <h3 className="section-label">Barometro di Cantiere</h3>
-            <span className="num text-lg font-bold">{authPct}% Orig.</span>
+            <h3 className="section-label">{bp.yardBarometer}</h3>
+            <span className="num text-lg font-bold">
+              {authPct}% {bp.authenticityLabel}
+            </span>
           </div>
-          <MeterRow label="Autenticità" value={authPct} />
+          <MeterRow label={bp.authenticityLabel} value={authPct} />
           <div className="row text-xs text-on-surface-variant">
             <span>
-              Rischio: <strong>{authPct > 70 ? 'Minimo' : 'Attenzione'}</strong>
+              {bp.riskLabel} <strong>{authPct > 70 ? bp.riskMinimal : bp.riskCaution}</strong>
             </span>
-            <span className="font-bold">Valore: {shipValuation} L.</span>
+            <span className="font-bold">
+              {bp.valueLabel} {shipValuation} {common.coins}
+            </span>
           </div>
         </Card>
       </div>

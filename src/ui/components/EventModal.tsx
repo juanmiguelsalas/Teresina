@@ -32,6 +32,7 @@ const NO_DISMISS = (): void => {}
 export function EventModal(): JSX.Element | null {
   const pendingEvent = useGameStore((s) => s.pendingEvent)
   const resolveEventChoice = useGameStore((s) => s.resolveEventChoice)
+  const passEvent = useGameStore((s) => s.passEvent)
   const cash = useGameStore((s) => s.game.cash)
   const titleId = useId()
   const { lang, strings } = useTranslation()
@@ -116,8 +117,7 @@ export function EventModal(): JSX.Element | null {
               size={ButtonSize.Medium}
               width={ButtonWidth.Block}
               onClick={() => {
-                const fallbackChoiceId = event.choices[0]?.id ?? 'dismiss'
-                resolveEventChoice(fallbackChoiceId)
+                passEvent()
               }}
             >
               <span>{strings.eventModal.passChoice}</span>

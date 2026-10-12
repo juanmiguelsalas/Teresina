@@ -31,6 +31,7 @@ export interface TranslationDictionary {
     close: string
     back: string
     confirm: string
+    cancel: string
     load: string
     save: string
     delete: string
@@ -145,7 +146,9 @@ export interface TranslationDictionary {
     exportBtn: string
     importBtn: string
     returnTitle: string
-    confirmDelete: string
+    deleteWarningTitle: string
+    deleteWarningBody: string
+    deleteConfirmBtn: string
     slotLabel: string
     saveNameSuffix: string
     invalidJson: string
@@ -545,6 +548,42 @@ export interface TranslationDictionary {
       pin2Label: string
       pin3Label: string
       pin4Label: string
+      pin1Name: string
+      pin1Material: string
+      pin1Spec: string
+      pin1Note: string
+      pin2Name: string
+      pin2Material: string
+      pin2Spec: string
+      pin2Note: string
+      pin3Name: string
+      pin3Material: string
+      pin3Spec: string
+      pin3Note: string
+      pin4Name: string
+      pin4Material: string
+      pin4Spec: string
+      pin4Note: string
+      pointLabel: string
+      appraisalKicker: string
+      materialsHeading: string
+      specsHeading: string
+      scaleLabel: string
+      yardBarometer: string
+      authenticityLabel: string
+      riskLabel: string
+      riskMinimal: string
+      riskCaution: string
+      valueLabel: string
+      yardLocation: string
+      sailSummary: string
+      plateAria: string
+      plateTitleLine: string
+      plateVesselLine: string
+      plateLengthLine: string
+      plateDraftLine: string
+      plateNorth: string
+      plateBase: string
       plateAlt: string
     }
     diagnostics: {
@@ -556,6 +595,20 @@ export interface TranslationDictionary {
       creditNote: string
       historicalIntegrity: string
       wearRate: string
+      hullTitle: string
+      hullSubtitle: string
+      sailsTitle: string
+      sailsSubtitle: string
+      sailsNoteOk: string
+      sailsNoteWorn: string
+      riggingTitle: string
+      riggingSubtitle: string
+      riggingNote: string
+      gearTitle: string
+      gearSubtitle: string
+      gearNoteOk: string
+      gearNoteBad: string
+      daysShort: string
       repairBtn: string
       patchBtn: string
       rethreadBtn: string
@@ -593,6 +646,25 @@ export interface TranslationDictionary {
       returnHarbor: string
       costBadge: string
       noteBadge: string
+    }
+    /** Lines the squero register can hold; produced by the store, not the UI. */
+    workshop: {
+      prologue1952: string
+      prologue1948: string
+      ordinaryRepair: string
+      replaceOnCredit: string
+      replace: string
+      repairOnCredit: string
+      repair: string
+      installEngine: string
+      repaint: string
+    }
+    /** The yards that sign the register. */
+    yards: {
+      bellaria: string
+      navalWorkshop: string
+      sailLoft: string
+      murano: string
     }
   }
   sailEditor: {
@@ -639,7 +711,16 @@ export interface TranslationDictionary {
     thrustOptimal: string
     thrustRisk: string
     thrustStall: string
-    resetConfirm: string
+    propulsionLabel: string
+    speedLabel: string
+    holdLabel: string
+    crewLabel: string
+    fuelLabel: string
+    autonomyLabel: string
+    resetWarningTitle: string
+    resetWarningBody: string
+    resetConfirmBtn: string
+    resetCancelBtn: string
     launchEraBtn: string
     weathers: {
       calm: string
@@ -723,6 +804,43 @@ export interface TranslationDictionary {
     calendarKind: string
     storyKind: string
     conditionalKind: string
+  }
+  osteria: {
+    title: string
+    subtitle: string
+    cashLabel: string
+    tabRumors: string
+    tabBriscola: string
+    rumorsIntro: string
+    lockedHint: string
+    offerWineBtn: string
+    fiascoLabel: string
+    trumpLabel: string
+    trumpName: string
+    scoreLine: string
+    chooseCard: string
+    trickWin: string
+    trickLoss: string
+    winTitle: string
+    lossTitle: string
+    drawTitle: string
+    winNote: string
+    lossNote: string
+    drawNote: string
+    playAgainBtn: string
+    exitBtn: string
+    /** Rumors the tavern deals; the engine picks one per category per visit. */
+    rumors: {
+      weather_0: string
+      weather_1: string
+      weather_2: string
+      swarm_0: string
+      swarm_1: string
+      swarm_2: string
+      market_0: string
+      market_1: string
+      market_2: string
+    }
   }
   logbook: {
     title: string

@@ -1,6 +1,10 @@
 /**
  * Port-side tavern rumor engine for the Osteria dei Pescatori.
  * Offers weather warnings, fish school intelligence, and harbor trade hints.
+ *
+ * The engine deals *which* rumor, never *what* it says: each one is a key into
+ * `osteria.rumors`, resolved when the Osteria draws it, so the four-corner talk
+ * of the tavern reads in whichever language the campaign is played in.
  */
 
 import type { EraId, Season } from '../types.js'
@@ -12,52 +16,36 @@ export enum RumorCategory {
 }
 
 export interface TavernRumor {
+  /** `osteria.rumors` index — the id of the text, not of the visit. */
   id: string
   category: RumorCategory
-  text: string
-  costLiras: number
+  /** Catalog key the Osteria renders, e.g. `osteria.rumors.weather_1`. */
+  textKey: string
+  /** Price of the fiasco, in the game's coins — its only currency with purchasing power. */
+  costCoins: number
 }
 
-const WINE_JUG_COST_LIRAS = 35
+const WINE_JUG_COST_COINS = 35
 
-const RUMORS_BY_CATEGORY: Record<RumorCategory, readonly string[]> = {
-  [RumorCategory.Weather]: [
-    'I vecchi dicono che quando la Garbina soffia all’alba, il mare monta in furia prima di mezzogiorno.',
-    'Se le rondini di mare volano basse sui moli, la Bora sta calando dalla Dalmazia.',
-    'La nebbia di levante si alzerà stanotte: navigare a vista lungo i bassifondi sarà un azzardo.',
-  ],
-  [RumorCategory.Swarm]: [
-    'Una paranza di Cesenatico ha trovato banchi fittissimi di canocchie sui fanghi al largo.',
-    'Le seppie stanno accostando sui bassifondi sabbiosi: calare le reti verso riva porterà copiosi lotti.',
-    'I sardoni nuotano compatti a mezz’acqua verso la fossa d’alto mare.',
-  ],
-  [RumorCategory.Market]: [
-    'I grandi alberghi di Bellaria cercano rombi chiodati e triglie fresche; pagheranno fior di quattrini.',
-    'Il mercato all’asta di Rimini ha poco pescato oggi: chi sbarca prima otterrà il prezzo migliore.',
-    'Le pescherie del borgo chiedono fritto misto minuto per i turisti della domenica.',
-  ],
-}
+/** How many texts each category deals from; all of them live in the catalog. */
+export const RUMORS_PER_CATEGORY = 3
 
 /**
  * Generates available tavern rumors for current port visit.
  */
 export function getDailyRumors(season: Season, era: EraId): readonly TavernRumor[] {
-  const rumors: TavernRumor[] = []
   const categories = [RumorCategory.Weather, RumorCategory.Swarm, RumorCategory.Market]
 
-  for (let i = 0; i < categories.length; i++) {
-    const cat = categories[i]!
-    const pool = RUMORS_BY_CATEGORY[cat]
-    const idx = (season.length + era.length + i) % pool.length
-    const text = pool[idx] ?? pool[0]!
+  return categories.map((category, i) => {
+    // Deterministic pick: the same port visit always deals the same three, and
+    // the id is the text's, so unlocking one rumor cannot unlock another.
+    const idx = (season.length + era.length + i) % RUMORS_PER_CATEGORY
 
-    rumors.push({
-      id: `rumor_${cat}_${i}`,
-      category: cat,
-      text,
-      costLiras: WINE_JUG_COST_LIRAS,
-    })
-  }
-
-  return rumors
+    return {
+      id: `${category}_${idx}`,
+      category,
+      textKey: `osteria.rumors.${category}_${idx}`,
+      costCoins: WINE_JUG_COST_COINS,
+    }
+  })
 }

@@ -10,7 +10,7 @@ import { it } from './translations/it.js'
 import { es } from './translations/es.js'
 import { Language, type Catalog, type TranslationDictionary } from './types.js'
 import { useGameStore } from '../app/store.js'
-import type { EmittedEvent } from '../core/types.js'
+import type { EmittedEvent, WorkshopEntry } from '../core/types.js'
 
 export { Language, type Catalog, type TranslationDictionary }
 
@@ -106,6 +106,33 @@ export function useDocumentLang(): void {
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+}
+
+/**
+ * Renders one squero register entry in `lang`.
+ *
+ * The register stores keys, not prose, so the date label and the yard name are
+ * rebuilt here every time it is drawn. An entry saved before v3 carries its
+ * rendered line in `legacy` and is returned as it stands: rewriting history is
+ * worse than showing it in the language it was written in.
+ */
+export function formatWorkshopEntry(
+  lang: Language,
+  entry: WorkshopEntry,
+): { date: string; place: string; text: string } {
+  if (entry.legacy) {
+    return entry.legacy
+  }
+
+  const cat = getCatalog(lang)
+  const season = entry.season ? cat.common.seasons[entry.season] : ''
+  const date = entry.season && entry.year !== undefined ? `${season} ${entry.year}` : ''
+
+  return {
+    date,
+    place: entry.placeKey ? translate(lang, entry.placeKey) : '',
+    text: entry.textKey ? translate(lang, entry.textKey, entry.params) : '',
+  }
 }
 
 /**

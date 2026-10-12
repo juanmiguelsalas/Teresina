@@ -55,7 +55,7 @@ describe('Storage driver and migration pipeline', () => {
     expect(() => migrateSaveEnvelope({ noStateHere: true })).toThrow()
   })
 
-  it('migrates a v1 save without workshopLog/landLog to v2 with empty defaults', () => {
+  it('migrates a v1 save without workshopLog/landLog to the current version with empty defaults', () => {
     // A pre-v2 campaign state: no durable logs exist as fields yet.
     const legacyState = {
       ...createCampaignState({ seed: 'legacy', eras: ['e1'], bot: 'cautious', years: 3 }),
@@ -73,7 +73,7 @@ describe('Storage driver and migration pipeline', () => {
     expect(migrated.state.landLog).toEqual([])
   })
 
-  it('touches nothing in an already-current v2 save', () => {
+  it('touches nothing in an already-current save', () => {
     const rawState = createCampaignState({
       seed: 'current-version',
       eras: ['e1'],
@@ -83,9 +83,12 @@ describe('Storage driver and migration pipeline', () => {
     rawState.workshopLog = [
       {
         id: 'kept-entry',
-        date: 'Spring 1948',
-        place: 'Squero Bellaria',
-        text: 'Ricondizionamento totale su fido.',
+        textKey: 'squero.workshop.repairOnCredit',
+        params: { mode: 'traditional', points: 10, component: 'HULL' },
+        placeKey: 'squero.yards.bellaria',
+        season: 'spring',
+        year: 1948,
+        creditCoins: 15,
       },
     ]
 
@@ -96,6 +99,38 @@ describe('Storage driver and migration pipeline', () => {
 
     expect(migrated.state.workshopLog).toEqual(rawState.workshopLog)
     expect(migrated.state.landLog).toEqual([])
+  })
+
+  it('keeps a v2 register entry verbatim as legacy prose instead of dropping it', () => {
+    // A v2 entry was a rendered Italian line with no key behind it, so there is
+    // nothing to translate it from: the migration must preserve it as history.
+    const legacyState: Record<string, unknown> = {
+      ...createCampaignState({ seed: 'legacy-register', eras: ['e1'], bot: 'cautious', years: 3 }),
+      workshopLog: [
+        {
+          id: 'v2-entry',
+          date: 'spring 1948',
+          place: 'Squero Bellaria',
+          text: 'Riparazione a credito (traditional): +10% a HULL.',
+          creditCoins: 15,
+        },
+      ],
+    }
+
+    const migrated = migrateSaveEnvelope({ saveVersion: 2, state: legacyState })
+
+    expect(migrated.saveVersion).toBe(CURRENT_SAVE_VERSION)
+    expect(migrated.state.workshopLog).toEqual([
+      {
+        id: 'v2-entry',
+        creditCoins: 15,
+        legacy: {
+          date: 'spring 1948',
+          place: 'Squero Bellaria',
+          text: 'Riparazione a credito (traditional): +10% a HULL.',
+        },
+      },
+    ])
   })
 })
 
@@ -222,7 +257,7 @@ describe('GameStore autosave and mid-sortie resume', () => {
 
     const beforeSave = useGameStore.getState().game.workshopLog
     expect(beforeSave.length).toBe(3)
-    expect(beforeSave[0]?.place).toBe('Squero Bellaria')
+    expect(beforeSave[0]?.placeKey).toBe('squero.yards.bellaria')
     expect(beforeSave[0]?.costCoins).toBe(12)
 
     useGameStore.getState().saveGame('slot_1', 'Workshop Register Save')

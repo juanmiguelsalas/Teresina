@@ -10,13 +10,11 @@
 
 import { useRef } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
+import { lireRate } from '../../core/balance.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Icon } from './kit.js'
 import { SettingsMenu } from './SettingsMenu.js'
 import { useNavHeight } from '../useNavHeight.js'
-
-const LIRE_PER_COIN = 500
-const DEFAULT_FLEET_SCORE = 50
 
 enum NavMode {
   Minimal = 'minimal',
@@ -157,7 +155,7 @@ export function TopNav(): JSX.Element {
             <Kpi
               icon="payments"
               label={strings.nav.treasury}
-              value={`${game.cash} ${strings.common.coins} • ${(game.cash * LIRE_PER_COIN).toLocaleString()} L.`}
+              value={`${game.cash} ${strings.common.coins} • ${(game.cash * lireRate(game.era)).toLocaleString()} L.`}
               title={strings.nav.cashTooltip}
             />
             <Kpi
@@ -167,11 +165,7 @@ export function TopNav(): JSX.Element {
               title={strings.nav.notesTooltip}
             />
             <Kpi icon="favorite" label={strings.nav.morale} value={`${game.family.morale}%`} />
-            <Kpi
-              icon="sailing"
-              label={strings.nav.fleet}
-              value={String(game.reputation.fleet ?? DEFAULT_FLEET_SCORE)}
-            />
+            <Kpi icon="sailing" label={strings.nav.fleet} value={String(game.reputation.fleet)} />
           </div>
         )}
 
