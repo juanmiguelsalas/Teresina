@@ -28,6 +28,7 @@ const EXPECTED_ILLUSTRATIONS = [
   'portocanale_bellaria_1952.webp',
   'portocanale_bellaria_notte_1952.webp',
   'portocanale_bellaria_notte_ormeggio_1952.webp',
+  'portocanale_bellaria_notte_luna_1952.webp',
   'squero_murano_1948.webp',
   'squero_bellaria_calafato_1952.webp',
   'mending_nets_1952.webp',
@@ -119,6 +120,12 @@ describe('Public illustrations and branding', () => {
     }))
     const nightDay2Html = renderToString(React.createElement(NightScreen))
     expect(nightDay2Html).toContain('portocanale_bellaria_notte_ormeggio_1952.webp')
+
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 3 } },
+    }))
+    const nightDay3Html = renderToString(React.createElement(NightScreen))
+    expect(nightDay3Html).toContain('portocanale_bellaria_notte_luna_1952.webp')
   })
 
   it('renders squero calafato plate in squero repairs tab', () => {

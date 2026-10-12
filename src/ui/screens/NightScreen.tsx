@@ -21,6 +21,7 @@ import { PLATE_IMG_PROPS } from '../plateProps.js'
 const NIGHT_HARBOR_IMAGES = [
   '/assets/illustrations/portocanale_bellaria_notte_1952.webp',
   '/assets/illustrations/portocanale_bellaria_notte_ormeggio_1952.webp',
+  '/assets/illustrations/portocanale_bellaria_notte_luna_1952.webp',
 ] as const
 
 export function NightScreen(): JSX.Element {
