@@ -462,13 +462,14 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const currentDay = game.date.day
       const seasonLength = balanceSeasonDays(currentSeason)
 
-      // Within season: advance to next day.
+      // Within season: advance to next day. Clears daily land actions log.
       if (currentDay < seasonLength) {
         const nextGame: GameState = {
           ...game,
           date: { ...game.date, day: currentDay + 1 },
           phase: 'dawn',
           sortie: undefined,
+          landLog: [],
         }
         const dawn = setupDawn(nextGame)
 
@@ -500,6 +501,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         ...game,
         phase: 'settlement',
         sortie: undefined,
+        landLog: [],
       }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Settlement)', nextGame, [])
@@ -534,6 +536,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
             date: { year: eraStartYear(next), season: 'spring', day: 1 },
             phase: 'dawn',
             sortie: undefined,
+            landLog: [],
           }
           const dawn = setupDawn(nextGame)
           saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Handover)', nextGame, [])
@@ -562,6 +565,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         date: { year: nextYear, season: nextSeason, day: 1 },
         phase: 'dawn',
         sortie: undefined,
+        landLog: [],
       }
       const dawn = setupDawn(nextGame)
 

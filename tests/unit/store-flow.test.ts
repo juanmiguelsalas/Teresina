@@ -101,4 +101,13 @@ describe('GameStore Flow and Engine Parity', () => {
       })
     }).not.toThrow()
   })
+
+  it('resets landLog to empty array when finishDay advances day', () => {
+    useGameStore.getState().initGame('test-land-log-reset', 'e1')
+    useGameStore.getState().pushLandLog('Riposo in famiglia')
+    expect(useGameStore.getState().game.landLog).toEqual(['Riposo in famiglia'])
+
+    useGameStore.getState().finishDay()
+    expect(useGameStore.getState().game.landLog).toEqual([])
+  })
 })
