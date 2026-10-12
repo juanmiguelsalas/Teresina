@@ -37,6 +37,7 @@ const EXPECTED_ILLUSTRATIONS = [
   'teresina_elevation_profile.webp',
   'burrasca_di_bora_1952.webp',
   'pesca_a_coccia_assunta_1952.webp',
+  'pesca_a_coccia_manovra_1952.webp',
   'benedizione_barche_bellaria_1952.webp',
 ] as const
 
@@ -163,7 +164,7 @@ describe('Public illustrations and branding', () => {
     expect(html).toContain('burrasca_di_bora_1952.webp')
   })
 
-  it('renders pesca a coccia plate in sea table during paired sortie', () => {
+  it('renders and alternates pesca a coccia plates in sea table during paired sortie', () => {
     useGameStore.getState().initGame('test-sea-paired', 'e1')
     useGameStore.getState().decideDay(DayChoice.Sea)
     useGameStore.getState().prepSortie({
@@ -173,8 +174,14 @@ describe('Public illustrations and branding', () => {
       provisions: 'standard',
       fuel: 0,
     })
-    const html = renderToString(React.createElement(SeaTableScreen))
-    expect(html).toContain('pesca_a_coccia_assunta_1952.webp')
+    const htmlDay1 = renderToString(React.createElement(SeaTableScreen))
+    expect(htmlDay1).toContain('pesca_a_coccia_assunta_1952.webp')
+
+    useGameStore.setState((s) => ({
+      game: { ...s.game, date: { ...s.game.date, day: 2 } },
+    }))
+    const htmlDay2 = renderToString(React.createElement(SeaTableScreen))
+    expect(htmlDay2).toContain('pesca_a_coccia_manovra_1952.webp')
   })
 
   it('renders benedizione barche plate in event modal for blessing event', () => {

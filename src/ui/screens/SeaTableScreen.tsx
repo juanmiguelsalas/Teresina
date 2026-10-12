@@ -66,7 +66,10 @@ const TENSION_MAX = 10
 const TENSION_DANGER = 7
 const BOAT_SAILING_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp'
 const BOAT_STORM_IMAGE_SRC = '/assets/illustrations/burrasca_di_bora_1952.webp'
-const BOAT_PAIRED_IMAGE_SRC = '/assets/illustrations/pesca_a_coccia_assunta_1952.webp'
+const BOAT_PAIRED_IMAGES = [
+  '/assets/illustrations/pesca_a_coccia_assunta_1952.webp',
+  '/assets/illustrations/pesca_a_coccia_manovra_1952.webp',
+] as const
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -200,7 +203,8 @@ export function SeaTableScreen(): JSX.Element {
     seaPlateSrc = BOAT_STORM_IMAGE_SRC
     seaPlateAlt = strings.art.alts.seaStorm
   } else if (sortie.paired) {
-    seaPlateSrc = BOAT_PAIRED_IMAGE_SRC
+    const pairedPlateIndex = Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length
+    seaPlateSrc = BOAT_PAIRED_IMAGES[pairedPlateIndex]
     seaPlateAlt = strings.art.alts.seaPaired
   }
 
