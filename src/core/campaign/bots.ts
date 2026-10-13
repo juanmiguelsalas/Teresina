@@ -550,7 +550,8 @@ export function shouldPair(view: BotView, zone: ZoneId, weekPairDays: number): b
  * — so the plan has to survive the weather the day might spring, not the one it
  * hopes for. Budgeting on the forecast instead was tried and measured: it opens
  * the far ground on exactly the days whose weather is worsening, and it halves
- * the days sailed while tripling the sinkings. See `docs/CAMPAIGN.md`.
+ * the days sailed while tripling the sinkings — the run is in `BALANCE_LOG.md`,
+ * "Measured and reverted: budgeting the crossing on the forecast".
  *
  * The consequence is that only `sotto_costa` clears this on a sail-only boat,
  * which is a real constraint of §5.1 and §5.3.3 rather than a tuning knob, and

@@ -155,22 +155,22 @@ El más cercano por vocabulario es `logbook.boat.heirlooms.assunta_penelo.name` 
 **Por letras.** De las 2.098 parejas medidas, **27** líneas legítimas están a una letra de la inglesa y **50** a dos. Contadas así, esas 77 no se distinguen de 77 erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:
 
 - **El mínimo compartido** —2 palabras y 8 letras— deja fuera 67 de las 77: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (`Satisfaction` / `Satisfacción`, `Continue` / `Continua`).
-- **La forma** deja fuera las 10 restantes: son frases y en **0** de ellas la palabra inglesa está escrita otra vez.
+- **La forma** deja fuera las 10 restantes: están abajo, y en ninguna la palabra inglesa está escrita otra vez, que es lo que las hace traducciones y no deslices.
 
 Las 10 que quedan dentro de la ventana de distancia, pasan los mínimos y **no** son un desliz —y que esta medida, por tanto, no marca (todas)—:
 
 | idioma | letras | hoja | inglés | esa línea |
 | --- | --: | --- | --- | --- |
+| `it` | 1 | `logbook.accounts.lireEquivalent` | “Equivalent in Lire” | “Equivalente in Lire” |
+| `it` | 1 | `logbook.boat.scarRegion` | “Region %{region}” | “Regione %{region}” |
+| `it` | 1 | `save.importBtn` | “Import file” | “Importa file” |
+| `es` | 1 | `squero.diagnostics.riggingNote` | “Tension firm” | “Tensión firme” |
+| `it` | 1 | `weather.garbino_1` | “Garbino (SW) 1.” | “Garbino (SO) 1.” |
+| `it` | 2 | `market.buyerSpecs.bellaria.multiplier` | “x1.35 premium” | “x1.35 premio” |
 | `es` | 2 | `sailEditor.presets.scarpa.family` | “Scarpa of Pellestrina” | “Scarpa de Pellestrina” |
 | `it` | 2 | `sailEditor.presets.scarpa.family` | “Scarpa of Pellestrina” | “Scarpa di Pellestrina” |
 | `es` | 2 | `sailEditor.presets.vianello.family` | “Vianello of Sottomarina” | “Vianello de Sottomarina” |
 | `it` | 2 | `sailEditor.presets.vianello.family` | “Vianello of Sottomarina” | “Vianello di Sottomarina” |
-| `it` | 1 | `logbook.accounts.lireEquivalent` | “Equivalent in Lire” | “Equivalente in Lire” |
-| `it` | 1 | `logbook.boat.scarRegion` | “Region %{region}” | “Regione %{region}” |
-| `it` | 1 | `weather.garbino_1` | “Garbino (SW) 1.” | “Garbino (SO) 1.” |
-| `it` | 1 | `save.importBtn` | “Import file” | “Importa file” |
-| `it` | 2 | `market.buyerSpecs.bellaria.multiplier` | “x1.35 premium” | “x1.35 premio” |
-| `es` | 1 | `squero.diagnostics.riggingNote` | “Tension firm” | “Tensión firme” |
 
 La frase legítima más cercana que **no** pasa ninguna de las dos compuertas —y que esta medida, por tanto, no ve— está a **3** letras: `nav.densityCompact` en `it`, “density — compact” / “densità — compatta”, que es una terminación. Ese es el margen de las letras: no es una distancia sino una forma, y son las terminaciones añadidas o cambiadas y las palabras enteras intercambiadas (`Import file` / `Importa file`, `of` / `di`) las que quedan del lado seguro. Un borde conviene decir en voz alta: una errata en la **primera o en la última** letra de una palabra no se marca, porque ahí es exactamente donde viven las terminaciones legítimas.
 

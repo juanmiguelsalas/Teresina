@@ -21,6 +21,7 @@ import type { LanguageUsage } from '../../tools/i18n/language-usage.js'
 import {
   WORKLIST_PATH,
   renderWorklist,
+  tickedRows,
   worklistOf,
   type WorklistSource,
 } from '../../tools/i18n/translation-worklist.js'
@@ -93,8 +94,11 @@ describe('la lista de trabajo de la traductora', () => {
       '- [ ] `sailEditor.patterns.stripes.label` — **casi** en `it` (1 letra(s) cambiadas: la palabra inglesa escrita otra vez) · en “Diagonal Bands” · it “Diagomal Bands”',
     )
     expect(markdown.match(/^- \[ \]/gm)?.length, 'one line per pending item').toBe(3)
-    expect(worklistOf(withPending()).copies).toBe(1)
-    expect(worklistOf(withPending()).near).toBe(2)
+    expect(worklistOf(withPending()).pending.copies).toBe(1)
+    expect(worklistOf(withPending()).pending.near).toBe(2)
+    // Y lo que el escáner ve, tachado o no, que es de lo que habla el párrafo
+    // del principio.
+    expect(worklistOf(withPending()).found).toEqual({ copies: 1, near: 2 })
   })
 
   it('agrupa por espacio, con los que la guarda falla primero', () => {
@@ -160,6 +164,146 @@ describe('la lista de trabajo de la traductora', () => {
     expect(markdown).toContain('No hay nada pendiente')
     expect(markdown).not.toContain('- [ ]')
     expect(markdown).not.toContain('## `')
+  })
+
+  it('recuerda lo tachado entre regeneraciones, y nada más que eso', () => {
+    const copy = 'logbook.boat.heirlooms.penelo.name'
+    const reviewed = 'sailEditor.emblems.heart.origin'
+    const before = renderWorklist(worklistOf(withPending()))
+    const tick = (markdown: string, path: string): string =>
+      markdown.replace(`- [ ] \`${path}\``, `- [x] \`${path}\``)
+    const after = renderWorklist(worklistOf(withPending(), tickedRows(tick(before, reviewed))))
+    const worklist = worklistOf(withPending(), tickedRows(after))
+
+    // El tachado baja al final y no vuelve a proponerse: sigue en el documento
+    // —es la memoria— pero fuera de los espacios donde se trabaja.
+    expect(after).toContain(`## Ya tachado — 1 de la lista anterior`)
+    expect(after).not.toContain(`- [ ] \`${reviewed}\``)
+    expect(worklist.done.map((item) => item.path)).toEqual([reviewed])
+    expect(worklist.spaces.flatMap((space) => space.items.map((item) => item.path))).not.toContain(
+      reviewed,
+    )
+    expect(worklist.pending.copies).toBe(1)
+    expect(worklist.pending.near).toBe(1)
+    expect(worklist.found).toEqual({ copies: 1, near: 2 })
+
+    // Y el renglón del final es el de arriba con la casilla marcada, ni una letra
+    // distinta: sobre eso se reconoce al regenerar la vez siguiente.
+    const row =
+      '- [ ] `sailEditor.emblems.heart.origin` — **casi** en `es` (100 % del vocabulario, 100 % de la longitud) · en “Madonna della Navicella.” · es “Madonna della Navicella”'
+
+    expect(before).toContain(row)
+    expect(after).toContain(row.replace('- [ ] ', '- [x] '))
+
+    // Regenerar dos veces no mueve nada: la memoria se lee de lo que ella misma
+    // escribió.
+    expect(renderWorklist(worklistOf(withPending(), tickedRows(after)))).toBe(after)
+
+    // Destachar es la forma de pedir que vuelva, y un renglón tocado es otro
+    // pendiente: la memoria compara el renglón entero.
+    expect(renderWorklist(worklistOf(withPending(), tickedRows(before)))).toBe(before)
+    const touched = after.replace('es “Madonna della Navicella”', 'es “Madonna della Navicella!!”')
+    const touchedWorklist = worklistOf(withPending(), tickedRows(touched))
+
+    expect(touchedWorklist.done).toEqual([])
+    expect(touchedWorklist.pending.near).toBe(2)
+
+    // Un tachado que el escáner ya no ve —traducido o declarado— no se recuerda:
+    // no hay nada que recordar de lo que no está, y no deja una sección vacía.
+    const fixed: WorklistSource = {
+      ...withPending(),
+      language: { ...withPending().language, copies: [] },
+    }
+    const fixedMarkdown = renderWorklist(worklistOf(fixed, tickedRows(tick(before, copy))))
+
+    expect(worklistOf(fixed, tickedRows(tick(before, copy))).done).toEqual([])
+    expect(fixedMarkdown).not.toContain('## Ya tachado')
+  })
+
+  it('no deja que una copia tachada parezca resuelta', () => {
+    // Tachar una copia es lo que más fácil es hacer sin querer, y es lo que menos
+    // puede silenciarse: la guarda sigue en rojo con ella, así que la sección lo
+    // dice con el nombre y el idioma delante.
+    const copy = 'logbook.boat.heirlooms.penelo.name'
+    const before = renderWorklist(worklistOf(withPending()))
+    const after = renderWorklist(
+      worklistOf(
+        withPending(),
+        tickedRows(before.replace(`- [ ] \`${copy}\``, `- [x] \`${copy}\``)),
+      ),
+    )
+    const worklist = worklistOf(withPending(), tickedRows(after))
+
+    expect(worklist.doneCopies).toBe(1)
+    expect(after).toContain(
+      `De los tachados, **1** son copias, así que \`catalog-completeness.test.ts\` sigue en rojo con ella: \`${copy}\` (\`it\`). Tachar una copia no la traduce.`,
+    )
+    // Sigue contada como lo que es: fuera de los pendientes, pero dicha.
+    expect(worklist.pending.copies).toBe(0)
+    expect(worklist.pending.near).toBe(2)
+    expect(worklist.found.copies).toBe(1)
+  })
+
+  it('dice la verdad cuando todo lo que el escáner ve está tachado', () => {
+    // El estado que rompía el párrafo: el escáner sigue viendo una copia, y está
+    // tachada. El documento no puede llamarlo «nada pendiente» ni dar la guarda
+    // por verde —lo estuvo haciendo—: lo que tiene que decir es que no queda nada
+    // por proponer y cuánto sigue viendo.
+    const before = renderWorklist(worklistOf(withPending()))
+    const allTicked = before.replace(/- \[ \]/g, '- [x]')
+    const worklist = worklistOf(withPending(), tickedRows(allTicked))
+    const markdown = renderWorklist(worklist)
+
+    expect(worklist.pending).toEqual({ copies: 0, near: 0 })
+    expect(worklist.found).toEqual({ copies: 1, near: 2 })
+    expect(markdown).toContain(
+      '**No queda nada por proponer:** el escáner ve 3 línea(s) —1 copia(s) y 2 casi— y todas están tachadas abajo',
+    )
+    expect(markdown).not.toContain('No hay nada pendiente')
+    expect(markdown).not.toContain('la guarda de completitud está verde')
+    // Y el rojo sigue dicho, con el nombre de la copia, en la sección de abajo.
+    expect(markdown).toContain(
+      'así que `catalog-completeness.test.ts` sigue en rojo con ella: `logbook.boat.heirlooms.penelo.name` (`it`)',
+    )
+  })
+
+  it('no le echa la culpa a la guarda de una línea que sólo se le parece', () => {
+    // Una `casi` no es un fallo de la guarda de completitud: el escáner la mide y
+    // el build ni se entera. El párrafo del principio no puede decir que algo
+    // está en rojo cuando lo que hay es una línea parecida a la inglesa.
+    const base = withPending()
+    const nearOnly: WorklistSource = {
+      ...base,
+      language: { ...base.language, copies: [] },
+    }
+    const before = renderWorklist(worklistOf(nearOnly))
+    const markdown = renderWorklist(
+      worklistOf(nearOnly, tickedRows(before.replace(/- \[ \]/g, '- [x]'))),
+    )
+
+    expect(markdown).toContain(
+      '**No queda nada por proponer:** el escáner ve 2 línea(s) —0 copia(s) y 2 casi—',
+    )
+    expect(markdown).not.toContain('sigue en rojo')
+  })
+
+  it('sólo lee como memoria los renglones tachados de verdad', () => {
+    const markdown = [
+      '# Lista',
+      '',
+      '- [ ] `nav.eras.e1` — **copia** en `es` · en “Era I: Sail” · es “Era I: Sail”',
+      '- [x] `nav.eras.e2` — **copia** en `es` · en “Era II: Steam” · es “Era II: Steam”',
+      '- [X] `nav.eras.e3` — **copia** en `es` · en “Era III: Motor” · es “Era III: Motor”',
+      '[x] `nav.eras.e4` — sin casilla de lista, no es un renglón de la lista',
+      '### Ya tachado — 1 de la lista anterior',
+      'De los tachados, **1** son copias.',
+    ].join('\n')
+
+    expect([...tickedRows(markdown)].sort()).toEqual([
+      '`nav.eras.e2` — **copia** en `es` · en “Era II: Steam” · es “Era II: Steam”',
+      '`nav.eras.e3` — **copia** en `es` · en “Era III: Motor” · es “Era III: Motor”',
+    ])
+    expect(tickedRows('')).toEqual(new Set())
   })
 
   it('deja el archivo como documento de trabajo, fuera de git', () => {

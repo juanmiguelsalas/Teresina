@@ -1,5 +1,5 @@
 {
-  "$comment": "The closed 12-colour palette from §10.2 of TERESINA_DESIGN_GUIDE.md. Single source of truth for palette-snap.ts, era-grade.ts, render-svg.ts and text-composite.ts. Nothing else may hard-code a hex.",
+  "$comment": "The closed 12-colour palette from §10.2 of the design guide. Single source of truth for palette-snap.ts, era-grade.ts, render-svg.ts and text-composite.ts. Nothing else may hard-code a hex.",
   "version": 1,
   "colors": [
     { "name": "ochre", "hex": "#C8902E", "use": "Sails, UI accents", "minEra": "prologue" },

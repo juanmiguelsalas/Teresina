@@ -60,7 +60,6 @@ import {
 } from './computed-reads.js'
 import {
   NEAR_ENGLISH,
-  isSentence,
   languageUsage,
   type ComparedLine,
   type LanguageUsage,
@@ -385,6 +384,13 @@ function languageSection(coverage: CatalogCoverage): string[] {
  */
 const LETTER_WINDOW_CAP = 12
 
+/**
+ * How many rows the words window prints. The same idea as the cap above — a
+ * window is a reading, not a dump — and the same reason the numbers live here:
+ * how much to show is a decision of the document, never of the measure.
+ */
+const WORDS_MARGIN_ROWS = 5
+
 /** How a ratio reads to a person: `0.67` is `67 %`. Shared with the worklist. */
 export function percent(value: number): string {
   return `${(value * 100).toFixed(0)} %`
@@ -409,34 +415,26 @@ function evidence(by: readonly NearReason[]): string {
  * letter from the English and 50 at two, so the number alone separates nothing
  * and the reader has to see *which* lines the shape lets through. It is capped so
  * that the report cannot grow without bound, and the cap counts itself out loud.
+ *
+ * **None of that is composed here.** Both windows come counted and listed from
+ * `language.margin` ([language-usage.ts](tools/i18n/language-usage.ts)): the pairs
+ * that no evidence marks and their order, the distance window counted at one and
+ * two letters, which the shared minima leave out, which the shape lets through and
+ * where the nearest one outside every gate is. This section decides how they read — the order of the rows, the cap,
+ * the words — and nothing about what counts, so a change to the rule lands in one
+ * file and the report follows it instead of contradicting it.
  */
 function suspiciousSection(coverage: CatalogCoverage): string[] {
   const { language } = coverage
   const lines: string[] = []
   const suspicious = language.suspicious
-  const closest = language.compared.filter((line) => !line.near).slice(0, 5)
+  const { letters, legitimate } = language.margin
+  const closest = legitimate.slice(0, WORDS_MARGIN_ROWS)
   const byEvidence = (reason: NearReason): ComparedLine[] =>
     suspicious.filter((line) => line.by.includes(reason))
-  const legitimate = language.compared.filter((line) => !line.near)
-  const inWindow = (line: ComparedLine): boolean =>
-    line.letterDistance >= 1 && line.letterDistance <= NEAR_ENGLISH.letterChanges
-  // The same two gates the measure applies, in the same order it applies them:
-  // the distance window, then the shared minima, then the shape of the change.
-  const atLetters = legitimate.filter(inWindow)
-  const sentences = atLetters.filter((line) => isSentence(line.english))
-  const respelled = sentences.filter((line) => line.letterSlip)
-  const shown = sentences.slice(0, LETTER_WINDOW_CAP)
-  // A sentence, because that is all either evidence judges: a single-word label
-  // three letters away was never in play, and naming it would make the margin
-  // look narrower than it is.
-  const beyond = legitimate
-    .filter((line) => line.letterDistance > NEAR_ENGLISH.letterChanges && isSentence(line.english))
-    .sort(
-      (a, b) =>
-        a.letterDistance - b.letterDistance ||
-        a.path.localeCompare(b.path) ||
-        a.lang.localeCompare(b.lang),
-    )[0]
+  const atLetters = letters.atOne + letters.atTwo
+  const shown = letters.sentences.slice(0, LETTER_WINDOW_CAP)
+  const beyond = letters.beyond
 
   lines.push('## Traducciones sospechosas: qué línea casi es la inglesa')
   lines.push('')
@@ -528,40 +526,35 @@ function suspiciousSection(coverage: CatalogCoverage): string[] {
     }
   }
 
-  const oneLetter = atLetters.filter((line) => line.letterDistance === 1).length
-  const twoLetters = atLetters.filter(
-    (line) => line.letterDistance === NEAR_ENGLISH.letterChanges,
-  ).length
-
   lines.push(
     `**Por letras.** De las ${count(
       language.compared.length,
-    )} parejas medidas, **${count(oneLetter)}** líneas legítimas están a una letra de la inglesa y **${count(
-      twoLetters,
-    )}** a dos. Contadas así, esas ${count(atLetters.length)} no se distinguen de ${count(
-      atLetters.length,
+    )} parejas medidas, **${count(letters.atOne)}** líneas legítimas están a una letra de la inglesa y **${count(
+      letters.atTwo,
+    )}** a dos. Contadas así, esas ${count(atLetters)} no se distinguen de ${count(
+      atLetters,
     )} erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:`,
   )
   lines.push('')
   lines.push(
     `- **El mínimo compartido** —${NEAR_ENGLISH.minWords} palabras y ${NEAR_ENGLISH.minChars} letras— deja fuera ${count(
-      atLetters.length - sentences.length,
+      letters.cutByMinima,
     )} de las ${count(
-      atLetters.length,
+      atLetters,
     )}: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (\`Satisfaction\` / \`Satisfacción\`, \`Continue\` / \`Continua\`).`,
   )
   lines.push(
-    `- **La forma** deja fuera las ${count(sentences.length)} restantes: son frases y en **${count(
-      respelled.length,
-    )}** de ellas la palabra inglesa está escrita otra vez.`,
+    `- **La forma** deja fuera las ${count(
+      letters.sentences.length,
+    )} restantes: están abajo, y en ninguna la palabra inglesa está escrita otra vez, que es lo que las hace traducciones y no deslices.`,
   )
   lines.push('')
 
   if (shown.length > 0) {
     lines.push(
       `Las ${count(
-        sentences.length,
-      )} que quedan dentro de la ventana de distancia, pasan los mínimos y **no** son un desliz —y que esta medida, por tanto, no marca (${shown.length === sentences.length ? 'todas' : `las ${count(shown.length)} primeras`})—:`,
+        letters.sentences.length,
+      )} que quedan dentro de la ventana de distancia, pasan los mínimos y **no** son un desliz —y que esta medida, por tanto, no marca (${shown.length === letters.sentences.length ? 'todas' : `las ${count(shown.length)} primeras`})—:`,
     )
     lines.push('')
     lines.push('| idioma | letras | hoja | inglés | esa línea |')
@@ -571,16 +564,16 @@ function suspiciousSection(coverage: CatalogCoverage): string[] {
         `| \`${line.lang}\` | ${count(line.letterDistance)} | \`${line.path}\` | “${line.english}” | “${line.value}” |`,
       )
     }
-    if (shown.length < sentences.length) {
+    if (shown.length < letters.sentences.length) {
       lines.push('')
       lines.push(
-        `(${count(sentences.length - shown.length)} línea(s) más no caben aquí; el tope de esta tabla está en \`LETTER_WINDOW_CAP\`.)`,
+        `(${count(letters.sentences.length - shown.length)} línea(s) más no caben aquí; el tope de esta tabla está en \`LETTER_WINDOW_CAP\`.)`,
       )
     }
     lines.push('')
   }
 
-  if (beyond !== undefined) {
+  if (beyond !== null) {
     lines.push(
       `La frase legítima más cercana que **no** pasa ninguna de las dos compuertas —y que esta medida, por tanto, no ve— está a **${count(
         beyond.letterDistance,

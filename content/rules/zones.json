@@ -1,5 +1,5 @@
 {
-  "$comment": "Fishing zones, transcribed from §5.3.2 of TERESINA_DESIGN_GUIDE.md. The three fishing zones exist in every era; the clam beds are Era IV only (§5.19) and carry a `bed` field so the sea loop can reject them outside that era.",
+  "$comment": "Fishing zones, transcribed from §5.3.2 of the design guide. The three fishing zones exist in every era; the clam beds are Era IV only (§5.19) and carry a `bed` field so the sea loop can reject them outside that era.",
   "version": 1,
   "zones": {
     "sotto_costa": {

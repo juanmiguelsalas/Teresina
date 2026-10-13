@@ -1,7 +1,7 @@
 /**
  * Core type definitions for Teresina.
  *
- * Transcribed from §13.3 of TERESINA_DESIGN_GUIDE.md, plus the supporting
+ * Transcribed from §13.3 of the design guide, plus the supporting
  * types the excerpt names but does not spell out (SpeciesId, Scar, Cambiale,
  * RngStreams, EmittedEvent, …) which are defined here from their own sections.
  *

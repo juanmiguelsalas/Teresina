@@ -42,9 +42,10 @@
  * those 77 lines are indistinguishable from 77 typos. What separates them is that
  * a translation writes a *different* word — an ending added, changed or swapped —
  * while a slip spells again the word that was already there. `respells` holds
- * both shapes of that, and the report prints the lines that sit inside the
- * distance window and are let through, so the margin can be read and not
- * believed.
+ * both shapes of that, and `NearMargins` hands over the lines that sit inside the
+ * distance window and are let through — counted and listed from these same pieces
+ * —, so the margin can be read and not believed, and so the report that prints it
+ * does not keep a second copy of the rule to draw it with.
  *
  * Every measured pair is returned, not only the flagged ones (`compared`, closest
  * first), because "nothing is suspicious" and "nothing is close" are two
@@ -86,10 +87,10 @@ function wordsOf(line: string): string[] {
 /** The catalogs that are translations of the English one. */
 export type CatalogLanguage = 'it' | 'es'
 
-export const CATALOG_LANGUAGES: readonly CatalogLanguage[] = ['it', 'es']
+const CATALOG_LANGUAGES: readonly CatalogLanguage[] = ['it', 'es']
 
 /** One line that is the English one without an agreement behind it. */
-export interface LanguageCopy {
+interface LanguageCopy {
   /** The leaf's dotted path, the same key the guard uses. */
   path: string
   lang: CatalogLanguage
@@ -98,7 +99,7 @@ export interface LanguageCopy {
 }
 
 /** How close a line is to the English one, before any threshold is applied. */
-export interface LineSimilarity {
+interface LineSimilarity {
   /** Visible length: the shorter line over the longer, punctuation and case aside. */
   lengthRatio: number
   /** Shared words: those both lines have, over those either has. `1` is all of them. */
@@ -131,6 +132,45 @@ export interface ComparedLine extends LanguageCopy {
   near: boolean
 }
 
+/**
+ * The margin of one evidence: what sits close to its threshold without passing it.
+ *
+ * A count of hits says nothing on its own — "nothing is close" and "ten things are
+ * one step away" are different states of the catalog, and only the second one is a
+ * margin worth trusting — so the measure hands over the window itself and not only
+ * the count. It is measured *here* and not where it is printed: the rule is
+ * `isSentence` and the distance window and the shape of the change, and a report
+ * that recomposed those three conditions to draw the margin would be a second
+ * owner of them, telling its own story the day the rule changed.
+ */
+interface NearMargins {
+  /**
+   * The pairs no evidence marks: the universe both windows are read inside, and
+   * the words window itself — `compared`'s own order is closest vocabulary first,
+   * so the first rows of this list are the nearest thing the catalog has to the
+   * English without being it.
+   */
+  legitimate: ComparedLine[]
+  /** By letters: the distance window, counted and listed. */
+  letters: {
+    /** Legitimate lines one, and `NEAR_ENGLISH.letterChanges`, letters away. */
+    atOne: number
+    atTwo: number
+    /** Of those, the ones the shared minima leave outside: labels, not sentences. */
+    cutByMinima: number
+    /**
+     * The ones left: sentences, inside the window, not respelled — that is, the
+     * lines this evidence deliberately lets through, closest first.
+     */
+    sentences: ComparedLine[]
+    /**
+     * The nearest sentence outside every gate, which is the edge of the margin:
+     * a changed ending, one letter further than the window.
+     */
+    beyond: ComparedLine | null
+  }
+}
+
 export interface LanguageUsage {
   /** Every leaf of the English catalog, as dotted paths. */
   leaves: string[]
@@ -140,6 +180,8 @@ export interface LanguageUsage {
   compared: ComparedLine[]
   /** Of those, the ones `NEAR_ENGLISH` marks as suspicious. */
   suspicious: ComparedLine[]
+  /** What came close to either threshold without passing it. */
+  margin: NearMargins
   /** The agreed exceptions that are still doing their job. */
   shared: string[]
   /** Entries on the agreed list that no longer describe a real, shared leaf. */
@@ -223,6 +265,17 @@ export const NEAR_ENGLISH = {
 /** Which of the two independent evidences flagged a pair. */
 export type NearReason = 'words' | 'letters'
 
+/**
+ * Whether a letter distance is inside the window the letter evidence reads.
+ *
+ * The one owner of the window, used both to mark a pair (`nearEvidence`) and to
+ * count the margin (`languageUsage`): a margin drawn from a second copy of this
+ * condition would keep describing the old rule after a change here.
+ */
+function inLetterWindow(distance: number): boolean {
+  return distance >= 1 && distance <= NEAR_ENGLISH.letterChanges
+}
+
 /** One word as letters: lowercased, accents folded, digits and marks gone. */
 function foldedLetters(word: string): string {
   return word.normalize('NFD').replace(/\p{M}+/gu, '')
@@ -243,7 +296,7 @@ function lettersOf(line: string): string {
 }
 
 /** How many letters separate two folded lines: substitutions, insertions, deletions. */
-export function letterDistance(english: string, other: string): number {
+function letterDistance(english: string, other: string): number {
   const before = lettersOf(english)
   const after = lettersOf(other)
   let previous = Array.from({ length: after.length + 1 }, (_, index) => index)
@@ -302,7 +355,7 @@ function respells(english: string, other: string): boolean {
 }
 
 /** What a line's letters did to the English's, word by word. */
-export interface LetterChange {
+interface LetterChange {
   /** Letters the two lines are apart, accents and case aside. */
   distance: number
   /**
@@ -321,7 +374,7 @@ export interface LetterChange {
  * The letter evidence: how far the line is from the English in letters, and
  * whether those letters are the English's words respelled.
  */
-export function letterChange(english: string, other: string): LetterChange {
+function letterChange(english: string, other: string): LetterChange {
   const distance = letterDistance(english, other)
   const before = wordsOf(english).map(foldedLetters)
   const after = wordsOf(other).map(foldedLetters)
@@ -351,7 +404,7 @@ export function letterChange(english: string, other: string): LetterChange {
 }
 
 /** The three measured numbers of one pair, and the evidence they add up to. */
-export interface NearEvidence {
+interface NearEvidence {
   similarity: LineSimilarity
   change: LetterChange
   /** Empty when neither evidence fires; one or both of them otherwise. */
@@ -364,9 +417,11 @@ export interface NearEvidence {
  *
  * Below them the line is not a sentence anyone copied — `"Base"`, `"Sal"`, `"d"`
  * coincide because they are names, codes or units, and the place for those is the
- * agreed list in `shared-english.ts`, with a reason. Exported because the report
- * prints the lines these minima let through, and it has to ask the measure's own
- * question rather than a second one built to agree with it.
+ * agreed list in `shared-english.ts`, with a reason.
+ *
+ * Exported because the guards ask this question —which lines are sentences at
+ * all— and they have to ask the measure's own version of it rather than a second
+ * one built to agree with it.
  */
 export function isSentence(english: string): boolean {
   const words = wordsOf(english)
@@ -377,12 +432,12 @@ export function isSentence(english: string): boolean {
 /**
  * Measures a pair once and says which evidence flags it.
  *
- * The only place the thresholds are applied, so that the report, the worklist and
- * the guard cannot disagree about what "suspicious" means: `isNearEnglish` is
- * this with the reasons thrown away, and `nearReasons` is this without the
- * numbers.
+ * The only place the thresholds are applied, so that the report, the worklist, the
+ * margin and the guard cannot disagree about what "suspicious" means: every
+ * caller reads what this returns, and `isNearEnglish` is it with the reasons
+ * thrown away.
  */
-export function nearEvidence(english: string, other: string): NearEvidence {
+function nearEvidence(english: string, other: string): NearEvidence {
   const similarity = lineSimilarity(english, other)
   const change = letterChange(english, other)
   const by: NearReason[] = []
@@ -401,17 +456,12 @@ export function nearEvidence(english: string, other: string): NearEvidence {
       by.push('words')
     }
 
-    if (change.slip && change.distance >= 1 && change.distance <= NEAR_ENGLISH.letterChanges) {
+    if (change.slip && inLetterWindow(change.distance)) {
       by.push('letters')
     }
   }
 
   return { similarity, change, by }
-}
-
-/** Which evidence marks the pair, if any. */
-export function nearReasons(english: string, other: string): NearReason[] {
-  return nearEvidence(english, other).by
 }
 
 /**
@@ -520,11 +570,35 @@ export function languageUsage(): LanguageUsage {
     suspicious: suspicious.filter((line) => line.lang === lang).length,
   })
 
+  // The margin, composed from the same pieces the mark is composed from — the
+  // window, `isSentence`, the shape of the change — and measured once so that the
+  // report prints it instead of recomposing it.
+  const legitimate = compared.filter((line) => !line.near)
+  const window = legitimate.filter((line) => inLetterWindow(line.letterDistance))
+  const closestFirst = (a: ComparedLine, b: ComparedLine): number =>
+    a.letterDistance - b.letterDistance ||
+    a.path.localeCompare(b.path) ||
+    a.lang.localeCompare(b.lang)
+  const sentences = window.filter((line) => isSentence(line.english)).sort(closestFirst)
+  const beyond = legitimate
+    .filter((line) => line.letterDistance > NEAR_ENGLISH.letterChanges && isSentence(line.english))
+    .sort(closestFirst)
+
   return {
     leaves: [...english.keys()],
     copies: copies.sort((a, b) => a.path.localeCompare(b.path) || a.lang.localeCompare(b.lang)),
     compared,
     suspicious,
+    margin: {
+      legitimate,
+      letters: {
+        atOne: window.filter((line) => line.letterDistance === 1).length,
+        atTwo: window.filter((line) => line.letterDistance === NEAR_ENGLISH.letterChanges).length,
+        cutByMinima: window.length - sentences.length,
+        sentences,
+        beyond: beyond[0] ?? null,
+      },
+    },
     shared: [...shared].sort(),
     stale: stale.sort(),
     byLanguage: { it: countIn('it'), es: countIn('es') },

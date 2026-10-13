@@ -1,7 +1,3 @@
-# The design guide is the source of truth written by hand. Reformatting it would
-# fight the person maintaining it and bury real edits in whitespace noise.
-TERESINA_DESIGN_GUIDE.md
-
 # Generated: the manifest is emitted by tools/art/gen-manifest.ts and the prompt
 # dumps by tools/art/compose.ts. Formatting them would break the CI diff check
 # that proves the generator and its output agree.

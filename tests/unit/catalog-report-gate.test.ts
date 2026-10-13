@@ -9,8 +9,8 @@
  * a CI step dropped in a refactor leave every other file in the repository green.
  *
  * What it cannot do is prove the barrier *works* — that is what running the
- * commands does. It was verified by hand, in both directions, and the run is in
- * §23 of `AUDITORIA_2026-10-12.md`.
+ * commands does. It was verified by hand, in both directions: the check fails on
+ * a report edited by hand and passes again once the generator rewrites it.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'

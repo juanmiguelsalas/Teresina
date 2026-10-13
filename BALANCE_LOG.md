@@ -58,8 +58,7 @@ coins a day. So the gradient was real and unreachable.
 
 **Result.** `validate-rules` now fails the build if a further zone is worth less
 than a nearer one, so the gradient cannot be quietly undone. It is still
-unreachable in play, for the reason above — see `docs/CAMPAIGN.md`, "The far
-ground, measured".
+unreachable in play, for the reason above.
 
 ---
 
@@ -99,7 +98,7 @@ The reason is that the forecast shows the **top** of the day deck and the run
 home happens at the _end_ of it, on cards that were never revealed. A boat that
 budgets its return on what it was shown opens the far ground on exactly the days
 whose weather is worsening. Reverted; the reasoning now lives in the doc comment
-on `dayHoldsRoundTrip` and in `docs/CAMPAIGN.md`.
+on `dayHoldsRoundTrip`.
 
 ---
 
@@ -414,7 +413,7 @@ gear carries no history. It is not the reason, and the next entry has the
 measurement.
 
 **Not moved:** the band, the coefficient, or the target. Three findings, three
-readings, and `docs/CAMPAIGN.md` carries the tables.
+readings.
 
 ---
 

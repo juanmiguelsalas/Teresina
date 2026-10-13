@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Teresina - a generational fishing and sailing life-sim. See TERESINA_DESIGN_GUIDE.md.",
+  "description": "Teresina - a generational fishing and sailing life-sim.",
   "engines": {
     "node": ">=20"
   },

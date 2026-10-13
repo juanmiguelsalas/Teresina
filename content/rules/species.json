@@ -1,5 +1,5 @@
 {
-  "$comment": "Species, special catch cards and size tables, from §5.4 of TERESINA_DESIGN_GUIDE.md.",
+  "$comment": "Species, special catch cards and size tables, from §5.4 of the design guide.",
   "$weightGap": "§5.4.2 step 1 weights each species by baseWeight(zone) x seasonWeight x (0.3 + health/100), but the §5.4.1 table has no weight column. These base weights are therefore AUTHORED, not transcribed: ordered inversely to value and rarity so that the deck composition matches the design intent ('autumn has the best fish'), and marked [TUNE] because they are numbers the guide never committed to. Everything else in this file is a transcription.",
   "version": 1,
   "species": {

@@ -416,10 +416,15 @@ describe('the suspicious translations', () => {
     // like. What saves them is the shape of the change, and this is that claim
     // with the numbers under it instead of a promise: no legitimate line whose
     // words are the English's own spelled again, at either distance.
+    // The same window, re-derived here from the three catalogs' own rows rather
+    // than read from the module the report reads: the margin is the measure's, so
+    // the measure's answer has to match an independent count of it.
     const legitimate = coverage.language.compared.filter((line) => !line.near)
     const window = legitimate.filter(
       (line) => line.letterDistance >= 1 && line.letterDistance <= NEAR_ENGLISH.letterChanges,
     )
+    const sentences = window.filter((line) => isSentence(line.english))
+    const { letters } = coverage.language.margin
 
     expect(window.length, 'the letter window is empty, so it measures nothing').toBeGreaterThan(0)
     expect(
@@ -429,20 +434,41 @@ describe('the suspicious translations', () => {
 
     // And the two gates that empty it, each with its count: the shared minima let
     // the single-word labels through, and the shape is what is left over.
-    const sentences = window.filter((line) => isSentence(line.english))
     expect(sentences.filter((line) => line.letterSlip)).toEqual([])
     expect(sentences.length).toBeLessThan(window.length)
 
-    // The nearest legitimate line that this measure deliberately does not see.
-    const beyond = legitimate
-      .filter((line) => line.letterDistance > NEAR_ENGLISH.letterChanges)
-      .sort((a, b) => a.letterDistance - b.letterDistance)[0]
+    // The published margin is that count, and not a second reading of it.
+    expect(letters.atOne).toBe(window.filter((line) => line.letterDistance === 1).length)
+    expect(letters.atTwo).toBe(
+      window.filter((line) => line.letterDistance === NEAR_ENGLISH.letterChanges).length,
+    )
+    expect(letters.cutByMinima).toBe(window.length - sentences.length)
+
+    const key = (line: { lang: string; path: string }): string => `${line.lang} ${line.path}`
+
+    expect(letters.sentences.map(key).sort()).toEqual(sentences.map(key).sort())
+    expect(coverage.language.margin.legitimate.length).toBe(legitimate.length)
+
+    // The nearest sentence that this measure deliberately does not see: the edge
+    // of the margin, which the report names. Several lines can share the nearest
+    // distance — the published one is one of them, not a specific one of them.
+    const edge = legitimate.filter(
+      (line) => line.letterDistance > NEAR_ENGLISH.letterChanges && isSentence(line.english),
+    )
+    const nearest = Math.min(...edge.map((line) => line.letterDistance))
 
     expect(
-      beyond,
+      Number.isFinite(nearest),
       'no legitimate line outside the window to measure the margin against',
-    ).toBeDefined()
-    expect(beyond?.letterDistance).toBeGreaterThan(NEAR_ENGLISH.letterChanges)
+    ).toBe(true)
+    expect(nearest).toBeGreaterThan(NEAR_ENGLISH.letterChanges)
+    expect(letters.beyond?.letterDistance, 'the published edge is not the nearest one').toBe(
+      nearest,
+    )
+
+    if (letters.beyond !== null) {
+      expect(edge.map(key)).toContain(key(letters.beyond))
+    }
   })
 
   it('orders the measured pairs closest first', () => {
@@ -488,29 +514,27 @@ describe('the suspicious translations', () => {
     }
 
     // Y la ventana de letras, que es la que no puede resumirse en "las cinco más
-    // cercanas": las líneas legítimas que quedan dentro de la distancia y la
-    // forma deja pasar, nombradas una a una.
-    const window = coverage.language.compared.filter(
-      (line) =>
-        !line.near &&
-        line.letterDistance >= 1 &&
-        line.letterDistance <= NEAR_ENGLISH.letterChanges &&
-        isSentence(line.english),
-    )
+    // cercanas": las líneas que la medida deja pasar, tal y como ella las cuenta,
+    // nombradas una a una hasta el tope de la tabla.
+    const { letters } = coverage.language.margin
 
     expect(section).toContain('| idioma | letras | hoja | inglés | esa línea |')
-    for (const line of window.slice(0, 3)) {
+    for (const line of letters.sentences.slice(0, 3)) {
       expect(section, `la ventana no nombra ${line.lang} ${line.path}`).toContain(
         `\`${line.path}\``,
       )
     }
 
-    // La legítima de fuera, que es el borde del margen.
-    const beyond = coverage.language.compared
-      .filter((line) => !line.near && line.letterDistance > NEAR_ENGLISH.letterChanges)
-      .sort((a, b) => a.letterDistance - b.letterDistance)[0]
+    // Los dos recuentos de la ventana, impresos desde la medida.
+    expect(section).toContain(`**${letters.atOne}** líneas legítimas están a una letra`)
+    expect(section).toContain(
+      `deja fuera ${letters.cutByMinima} de las ${letters.atOne + letters.atTwo}`,
+    )
 
-    if (beyond !== undefined) {
+    // La legítima de fuera, que es el borde del margen.
+    const beyond = letters.beyond
+
+    if (beyond !== null) {
       expect(section).toContain(`**${beyond.letterDistance}** letras`)
     }
   })

@@ -134,7 +134,7 @@
     "damageBase": 10,
     "damagePerStrength": 5,
     "stamina": -3,
-    "$scarNote": "§5.2.4.8 says a component needs >= 10 damage in one storm to scar; §5.7.5 says >= 5. 5 is used, because §5.7.5 is the section that defines the Scar type. See docs/SEA_TABLE.md.",
+    "$scarNote": "§5.2.4.8 says a component needs >= 10 damage in one storm to scar; §5.7.5 says >= 5. 5 is used, because §5.7.5 is the section that defines the Scar type.",
     "scarThreshold": 5,
     "profiles": {
       "bora": {

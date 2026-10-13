@@ -1,5 +1,5 @@
 {
-  "$comment": "Prompt catalogue for TERESINA, derived from §10 of the design guide. See docs/ART_BIBLE.md. Every generative template composes STYLE + NEGATIVE verbatim; the ESLint rule teresina/no-generated-text enforces it.",
+  "$comment": "Prompt catalogue for TERESINA, derived from §10 of the design guide. Every generative template composes STYLE + NEGATIVE verbatim; the ESLint rule teresina/no-generated-text enforces it.",
   "version": 1,
 
   "blocks": {

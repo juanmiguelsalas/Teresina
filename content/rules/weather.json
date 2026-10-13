@@ -1,5 +1,5 @@
 {
-  "$comment": "Weather cards and season deck compositions, transcribed from §5.2.1 and §5.2.2 of TERESINA_DESIGN_GUIDE.md. This file is IDENTITY ONLY: which cards exist, what wind and tension each carries, and how many of each a season holds. Every coefficient these cards are read with — deck size, storm threshold, travel costs, damage profiles — lives in balance.json per §14.4. Each season deck must sum to 30; tools/rules/validate-rules.ts asserts it.",
+  "$comment": "Weather cards and season deck compositions, transcribed from §5.2.1 and §5.2.2 of the design guide. This file is IDENTITY ONLY: which cards exist, what wind and tension each carries, and how many of each a season holds. Every coefficient these cards are read with — deck size, storm threshold, travel costs, damage profiles — lives in balance.json per §14.4. Each season deck must sum to 30; tools/rules/validate-rules.ts asserts it.",
   "version": 1,
   "cards": {
     "maestrale_1": {
