@@ -4,8 +4,8 @@
  */
 
 import { useState } from 'react'
-import type { GameState, LogEntry, LogOwner } from '../../../core/types.js'
-import logbookData from '../../../../content/rules/logbook.json' with { type: 'json' }
+import type { GameState, LogOwner } from '../../../core/types.js'
+import { formatLogEntry, type Language } from '../../../i18n/index.js'
 import {
   Button,
   ButtonSize,
@@ -21,6 +21,7 @@ import type { Catalog } from '../../../i18n/types.js'
 export interface LogbookChronicleProps {
   game: GameState
   strings: Catalog
+  lang: Language
   onAddReflection: (text: string) => void
 }
 
@@ -37,30 +38,10 @@ const HAND_CLASS: Record<LogOwner, string> = {
   system: 'log-hand',
 }
 
-/** Formats template string using catalog and entry variables. */
-function formatLogText(entry: LogEntry, seasonName: string): string {
-  if (entry.vars && typeof entry.vars.text === 'string') {
-    return entry.vars.text
-  }
-
-  const templates = logbookData.templates as Record<string, string>
-  const template = templates[entry.templateKey] ?? entry.templateKey
-
-  let text = template
-  const formattedDate =
-    (entry.vars?.date as string) ?? `${seasonName} ${entry.date.day}, ${entry.date.year}`
-  text = text.replaceAll('{date}', formattedDate)
-
-  for (const [key, val] of Object.entries(entry.vars ?? {})) {
-    text = text.replaceAll(`{${key}}`, String(val))
-  }
-
-  return text
-}
-
 export function LogbookChronicle({
   game,
   strings,
+  lang,
   onAddReflection,
 }: LogbookChronicleProps): JSX.Element {
   const [selectedEra, setSelectedEra] = useState<string>('all')
@@ -223,7 +204,7 @@ export function LogbookChronicle({
                   </div>
                 </div>
 
-                <p className={HAND_CLASS[entry.owner]}>{formatLogText(entry, seasonName)}</p>
+                <p className={HAND_CLASS[entry.owner]}>{formatLogEntry(lang, entry)}</p>
               </div>
             )
           })}

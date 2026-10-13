@@ -138,6 +138,12 @@ interface BalanceFile {
     freshness: Record<string, Record<string, number>>
   }
   economy: { livingPerSeason: Record<string, number> }
+  tourism: {
+    fareCoins: Record<string, number>
+    ridesPerDay: number
+    slateStride: number
+    ridesToLearnTales: number
+  }
   era1: {
     cash: number
     notes: { count: number; amount: number; creditor: string; firstDue: string }
@@ -350,7 +356,37 @@ for (const era of ERAS) {
   if (!bal.fleet.size[era]) fail(`fleet size missing for era "${era}"`)
   if (!bal.bank.fleetPressure[era]) fail(`fleet pressure missing for era "${era}"`)
   if (!bal.economy.livingPerSeason[era]) fail(`living cost missing for era "${era}"`)
+  if (bal.tourism.fareCoins[era] === undefined) {
+    fail(`tourist ride fare missing for era "${era}"`)
+  }
   if (!bal.market.demand[era]) fail(`market demand missing for era "${era}"`)
+}
+
+// --- balance: the tourist quay (§5.17) -------------------------------------
+//
+// The desk's door is `fareCoins`: a row of 0 is an era nobody charters a boat
+// in, so a missing row is not a cheap era but a silent fallback to 0 (or, worse,
+// to a `?? e2` in the reader) and the coverage check above is what keeps the
+// era table whole.
+if (bal.tourism.ridesPerDay < 1) fail('tourism.ridesPerDay: a quay that offers nobody a ride')
+if (bal.tourism.ridesToLearnTales < 1) {
+  fail('tourism.ridesToLearnTales: Tourist Tales could never be earned')
+}
+
+const passengerCount = Object.keys(passengersFile.passengers).length
+if (bal.tourism.ridesPerDay > passengerCount) {
+  fail(
+    `tourism.ridesPerDay: ${bal.tourism.ridesPerDay} rides a day from a deck of ${passengerCount} cards`,
+  )
+}
+// The slate walks the deck with a fixed stride, so a stride that shares a
+// factor with the deck size visits only part of it: with 10 cards, a stride of 2
+// or 5 would meet 5 or 2 of them forever.
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
+if (gcd(bal.tourism.slateStride, passengerCount) !== 1) {
+  fail(
+    `tourism.slateStride: ${bal.tourism.slateStride} shares a factor with ${passengerCount} cards, so the slate never reaches the whole deck`,
+  )
 }
 checkBands('zones.hullHoldPenalty', bal.zones.hullHoldPenalty)
 

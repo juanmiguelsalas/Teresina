@@ -35,8 +35,8 @@ describe('i18n catalogs and translation engine', () => {
     const textEn = translate(Language.EN, 'prep.travelCost')
     expect(textEn).toBe('Travel cost:')
 
-    const custom = translate(Language.EN, 'nav.title', { foo: 'bar' })
-    expect(custom).toBe('Teresina')
+    const custom = translate(Language.EN, 'osteria.title', { foo: 'bar' })
+    expect(custom).toBe('Osteria dei Pescatori')
   })
 
   it('interpolates %{key} placeholders from the catalogs and leaves unknown ones intact', () => {
@@ -129,8 +129,10 @@ describe('i18n catalogs and translation engine', () => {
   })
 
   it('corrects Italian groundLabel away from fondotinta', () => {
-    expect(itCatalog.sea.groundLabel).not.toContain('Fondotinta')
-    expect(itCatalog.sea.groundLabel).toBe('Fondali:')
+    // The label lives in the lab the screen draws; the old `sea.groundLabel`
+    // it was written against had no reader and was removed.
+    expect(itCatalog.navalLab.groundLabel).not.toContain('Fondotinta')
+    expect(itCatalog.navalLab.groundLabel).toBe('Fondale')
   })
 
   it('corrects Spanish bepis_bank away from robo', () => {

@@ -12,6 +12,7 @@ import {
   CATCH,
   HEALTH_FLOOR,
   distanceWeight,
+  gearDrawMod,
   LOW_HEALTH_BONUS,
   BLOCKS_PER_DAY as balanceBlocksPerDay,
   holdCapacity as balanceHoldCapacity,
@@ -309,6 +310,31 @@ export function zoneIsAvailable(zone: ZoneId, era: EraId): boolean {
   if (!def) return false
   if (def.bed) return era === def.era
   return true
+}
+
+/**
+ * Cards one haul brings up (§5.3.4 step 1, §5.4.2): the ground's own draw, less
+ * the tired gear's penalty, plus the pair's bonus, less whatever fog the last
+ * card left behind. Never fewer than one: a haul that is worth making brings up
+ * something.
+ *
+ * The sea loop and the Naval Lab both read this, so the lab cannot report a
+ * number the haul itself would not produce — which is what a second copy of the
+ * formula in a screen would eventually do.
+ */
+export function haulDrawCount(input: {
+  zone: ZoneId
+  gear: number
+  paired: boolean
+  fogPenalty: number
+}): number {
+  return Math.max(
+    1,
+    ZONES[input.zone].drawPerHaul +
+      gearDrawMod(input.gear) +
+      (input.paired ? CATCH.drawPerHaulBonusPair : 0) -
+      input.fogPenalty,
+  )
 }
 
 /** Specimen weight scaling factors by catch size category. */

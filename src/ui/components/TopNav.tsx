@@ -34,6 +34,7 @@ const TAB_OF_SCREEN: Partial<Record<AppTab, TopTab>> = {
   [AppTab.Game]: TopTab.SeaTable,
   [AppTab.SeaTable]: TopTab.SeaTable,
   [AppTab.Harbor]: TopTab.Harbor,
+  [AppTab.Charter]: TopTab.Harbor,
   [AppTab.Squero]: TopTab.Squero,
   [AppTab.SailEditor]: TopTab.Squero,
   [AppTab.Lab]: TopTab.Squero,

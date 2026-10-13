@@ -15,6 +15,7 @@ import { EventModal } from './ui/components/EventModal.js'
 import { GameShell } from './ui/components/GameShell.js'
 import { SaveModal } from './ui/components/SaveModal.js'
 import { TopNav } from './ui/components/TopNav.js'
+import { CharterScreen } from './ui/screens/CharterScreen.js'
 import { HarborScreen } from './ui/screens/HarborScreen.js'
 import { LogbookScreen } from './ui/screens/LogbookScreen.js'
 import { HandoverScreen } from './ui/screens/HandoverScreen.js'
@@ -36,6 +37,8 @@ function renderScreen(tab: AppTab): JSX.Element {
       return <SqueroScreen />
     case AppTab.Harbor:
       return <HarborScreen />
+    case AppTab.Charter:
+      return <CharterScreen />
     case AppTab.Logbook:
       return <LogbookScreen />
     case AppTab.Settlement:

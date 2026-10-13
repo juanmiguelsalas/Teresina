@@ -15,8 +15,10 @@ import {
   ChipTone,
   Icon,
 } from '../../components/kit.js'
-import type { Catalog } from '../../../i18n/types.js'
+import type { Catalog, Language } from '../../../i18n/types.js'
+import { formatOutcome } from '../../../i18n/index.js'
 import { lireRate } from '../../../core/balance.js'
+import type { NoteOutcome } from '../../../app/store.js'
 
 const MAX_NOTE_STRIKES = 3
 const SEASONS_CYCLE: Season[] = ['spring', 'summer', 'autumn', 'winter']
@@ -38,15 +40,19 @@ function getMaturity(note: Cambiale): { season: Season; year: number } {
 export interface LogbookAccountsProps {
   game: GameState
   strings: Catalog
-  onPayNote: (noteId: string) => {
-    success: boolean
-    message: string
-    code?: 'not_found' | 'insufficient_funds' | 'paid_success'
-  }
+  lang: Language
+  onPayNote: (noteId: string) => NoteOutcome
 }
 
-export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsProps): JSX.Element {
-  const [feedback, setFeedback] = useState<string | null>(null)
+export function LogbookAccounts({
+  game,
+  strings,
+  lang,
+  onPayNote,
+}: LogbookAccountsProps): JSX.Element {
+  // The store names the line it just took (paid, short of funds, gone); the
+  // sentence it reads as is the catalog's, in whatever language is active.
+  const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null)
   const t = strings.logbook
   const common = strings.common
 
@@ -54,22 +60,7 @@ export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsPro
 
   const handlePay = (noteId: string): void => {
     const res = onPayNote(noteId)
-    if (res.code === 'not_found') {
-      setFeedback(t.accounts.notFound)
-      return
-    }
-
-    if (res.code === 'insufficient_funds') {
-      setFeedback(t.accounts.insufficientFunds)
-      return
-    }
-
-    if (res.code === 'paid_success') {
-      setFeedback(t.accounts.paidSuccess)
-      return
-    }
-
-    setFeedback(res.message)
+    setFeedback({ text: formatOutcome(lang, res), ok: res.success })
   }
 
   return (
@@ -85,8 +76,11 @@ export function LogbookAccounts({ game, strings, onPayNote }: LogbookAccountsPro
       </div>
 
       {feedback && (
-        <Chip tone={ChipTone.Teal} icon="check_circle">
-          {feedback}
+        <Chip
+          tone={feedback.ok ? ChipTone.Teal : ChipTone.Error}
+          icon={feedback.ok ? 'check_circle' : 'error'}
+        >
+          {feedback.text}
         </Chip>
       )}
 

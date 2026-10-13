@@ -8,11 +8,11 @@ import { useEffect } from 'react'
 import { en } from './translations/en.js'
 import { it } from './translations/it.js'
 import { es } from './translations/es.js'
-import { Language, type Catalog, type TranslationDictionary } from './types.js'
+import { Language, type ActionOutcome, type Catalog, type TranslationDictionary } from './types.js'
 import { useGameStore } from '../app/store.js'
-import type { EmittedEvent, WorkshopEntry } from '../core/types.js'
+import type { EmittedEvent, LogEntry, WorkshopEntry } from '../core/types.js'
 
-export { Language, type Catalog, type TranslationDictionary }
+export { Language, type ActionOutcome, type Catalog, type TranslationDictionary }
 
 const CATALOGS: Record<Language, TranslationDictionary> = {
   [Language.EN]: en,
@@ -109,6 +109,26 @@ export function useDocumentLang(): void {
 }
 
 /**
+ * `params` with the work-mode token resolved to the catalog's word for it.
+ *
+ * The store hands over the token (`traditional`, `quick`) rather than prose,
+ * because the same token reaches a result line and a register entry and only
+ * the catalog knows what either of them should say.
+ */
+function withModeWord(
+  lang: Language,
+  params?: Record<string, string | number>,
+): Record<string, string | number> | undefined {
+  const mode = params?.mode
+
+  if (mode !== 'traditional' && mode !== 'quick') {
+    return params
+  }
+
+  return { ...params, mode: getCatalog(lang).squero.workModes[mode] }
+}
+
+/**
  * Renders one squero register entry in `lang`.
  *
  * The register stores keys, not prose, so the date label and the yard name are
@@ -131,8 +151,58 @@ export function formatWorkshopEntry(
   return {
     date,
     place: entry.placeKey ? translate(lang, entry.placeKey) : '',
-    text: entry.textKey ? translate(lang, entry.textKey, entry.params) : '',
+    text: entry.textKey ? translate(lang, entry.textKey, withModeWord(lang, entry.params)) : '',
   }
+}
+
+/**
+ * Renders one chronicle entry in `lang`.
+ *
+ * A reflection the player typed is their own prose and is returned as it
+ * stands: translating a note meant for one skipper's hand would be rewriting
+ * it. Everything the game itself writes carries a `templateKey` and is
+ * resolved through the catalog, so the same memory reads in the active
+ * language instead of the one it was written in.
+ *
+ * The date is rebuilt here for the same reason the register's is: a saved
+ * entry stores the play date, and only the catalog knows how to say it.
+ */
+export function formatLogEntry(lang: Language, entry: LogEntry): string {
+  const reflection = entry.vars?.text
+
+  if (typeof reflection === 'string') {
+    return reflection
+  }
+
+  const cat = getCatalog(lang)
+  const template =
+    cat.logbook.templates[entry.templateKey] ??
+    getCatalog(Language.EN).logbook.templates[entry.templateKey] ??
+    entry.templateKey
+
+  const season = cat.common.seasons[entry.date.season] ?? entry.date.season
+  const params: Record<string, string | number> = {
+    date:
+      (entry.vars?.date as string | undefined) ?? `${season} ${entry.date.day}, ${entry.date.year}`,
+    ...entry.vars,
+  }
+
+  return Object.entries(params).reduce(
+    (text, [key, value]) => text.replaceAll(`%{${key}}`, String(value)),
+    template,
+  )
+}
+
+/**
+ * Renders the result of a store action in `lang`.
+ *
+ * The store names the line by key and hands over its parameters rather than a
+ * sentence, so the line the player reads follows the active language. What it
+ * passes is a token (`traditional`, `quick`) wherever a value is one of the
+ * game's own words: the word belongs to the catalog, not to the caller.
+ */
+export function formatOutcome(lang: Language, outcome: ActionOutcome): string {
+  return translate(lang, outcome.messageKey, withModeWord(lang, outcome.params))
 }
 
 /**

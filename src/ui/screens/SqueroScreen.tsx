@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { AppTab, ShipPart, useGameStore } from '../../app/store.js'
-import { useTranslation } from '../../i18n/index.js'
+import { formatOutcome, useTranslation } from '../../i18n/index.js'
 import { Button, ButtonSize, ButtonVariant, Card, Chip, ChipTone, Icon } from '../components/kit.js'
 import { NavalLabScreen } from './NavalLabScreen.js'
 import { SailEditorScreen } from './SailEditorScreen.js'
@@ -45,7 +45,7 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
   const repairPart = useGameStore((s) => s.repairPart)
   const applySqueroWork = useGameStore((s) => s.applySqueroWork)
   const installBoatEngine = useGameStore((s) => s.installBoatEngine)
-  const { strings } = useTranslation()
+  const { lang, strings } = useTranslation()
   const sq = strings.squero
 
   const boatTabs: { id: SqueroTab; label: string; icon: string }[] = [
@@ -86,12 +86,12 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
     points?: number
   }): void => {
     const res = applySqueroWork(input)
-    setSelectedIntervention(res.message)
+    setSelectedIntervention(formatOutcome(lang, res))
   }
 
   const handleInstallEngine = (mode: Parameters<typeof installBoatEngine>[0]): void => {
     const res = installBoatEngine(mode)
-    setSelectedIntervention(res.message)
+    setSelectedIntervention(formatOutcome(lang, res))
   }
 
   const handleSelectPin = (pin: number): void => {

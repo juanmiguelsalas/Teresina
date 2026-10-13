@@ -9,6 +9,12 @@ content/art/manifest.json
 assets/generated/
 public/assets/
 
+# Generated: the catalog coverage report is emitted by
+# tools/i18n/catalog-coverage.ts, and tests/unit/catalog-coverage.test.ts fails
+# when the file and the generator disagree. Prettier pads markdown tables, so
+# formatting this one would be a second author of the same numbers.
+COBERTURA_CATALOGO.md
+
 dist/
 node_modules/
 package-lock.json

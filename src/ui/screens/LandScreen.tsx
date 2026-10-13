@@ -7,6 +7,7 @@
 import { useCallback } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
+import { charterOpen, charterSlate } from '../../core/harbor/passengers.js'
 import {
   Button,
   ButtonSize,
@@ -29,9 +30,17 @@ export function LandScreen(): JSX.Element {
   const restFamily = useGameStore((s) => s.restFamily)
   const mendGear = useGameStore((s) => s.mendGear)
   const landActionsLeft = useGameStore((s) => s.landActionsLeft)
+  const charterTaken = useGameStore((s) => s.charterTaken)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
   const pushLandLog = useGameStore((s) => s.pushLandLog)
   const { strings } = useTranslation()
+
+  // §5.17's quay: the desk is only in the day's list once the summer visitors
+  // have found the village, and it shows what is still waiting there.
+  const charter = charterOpen(game)
+  const waiting = charter
+    ? charterSlate(game.date).filter((id) => !charterTaken.some((ride) => ride.id === id)).length
+    : 0
 
   const handleRest = useCallback((): void => {
     if (landActionsLeft <= 0) {
@@ -79,7 +88,7 @@ export function LandScreen(): JSX.Element {
             </div>
           </div>
 
-          <div className="grid-cards-3">
+          <div className={charter ? 'grid-cards-2' : 'grid-cards-3'}>
             <div className="card stack gap-space-sm">
               <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
                 <Icon name="home" className="text-primary" />
@@ -131,6 +140,28 @@ export function LandScreen(): JSX.Element {
                 {strings.nav.squero}
               </Button>
             </div>
+
+            {charter && (
+              <div className="card stack gap-space-sm">
+                <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
+                  <Icon name="groups" className="text-primary" />
+                  {strings.charter.title}
+                </h3>
+                <p className="muted flex-1">{strings.charter.landDesc}</p>
+                <p className="num text-xs mb-space-xs">
+                  {strings.charter.ridesToday}: {waiting}
+                </p>
+                <Button
+                  size={ButtonSize.Small}
+                  width={ButtonWidth.Block}
+                  variant={ButtonVariant.Secondary}
+                  disabled={landActionsLeft <= 0 || waiting === 0}
+                  onClick={() => setActiveTab(AppTab.Charter)}
+                >
+                  {strings.charter.landBtn}
+                </Button>
+              </div>
+            )}
           </div>
         </Card>
       </div>

@@ -46,6 +46,7 @@ import {
   baseValue,
   buildCatchDeck,
   drawHaul,
+  haulDrawCount,
   hullPenalty,
   staminaPool,
   zoneHealth,
@@ -76,9 +77,9 @@ import {
   BOAT as BOAT_BALANCE,
   CATCH as CATCH_BALANCE,
   FUEL_PER_BLOCK,
+  LOW_HEALTH_THRESHOLD,
   canSail as balanceCanSail,
   clamp,
-  gearDrawMod,
   sailPenaltyPer,
   wearPerSortie,
   wearPerStrength3,
@@ -232,7 +233,13 @@ function bankHealth(state: GameState, group: BankGroup): number {
 }
 
 /** Every bank group as a plain record, for the deck builder. */
-function allBanks(state: GameState): Record<BankGroup, number> {
+/**
+ * Bank health as the catch deck reads it: the three fish banks plus the beds'
+ * average, which is what §5.19's biomass stands in for. Exported because a view
+ * that builds a deck — the Naval Lab — has to hand it the same record the haul
+ * does, and a second copy of the bed average in a screen would drift.
+ */
+export function allBanks(state: GameState): Record<BankGroup, number> {
   return {
     coastal: state.banks.coastal,
     pelagic: state.banks.pelagic,
@@ -831,15 +838,12 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     return
   }
 
-  const gearMod = gearDrawMod(gear)
-  const fogPenalty = sortie.fogPenalty ?? 0
-  const count = Math.max(
-    1,
-    zone.drawPerHaul +
-      gearMod +
-      (sortie.paired ? CATCH_BALANCE.drawPerHaulBonusPair : 0) -
-      fogPenalty,
-  )
+  const count = haulDrawCount({
+    zone: sortie.zone,
+    gear,
+    paired: sortie.paired,
+    fogPenalty: sortie.fogPenalty ?? 0,
+  })
 
   const banks = allBanks(state)
   const groups = zone.banks as BankGroup[]
@@ -854,7 +858,7 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     count,
     era: state.era,
     banks,
-    lowHealth: zoneHealth(banks, groups) < 40,
+    lowHealth: zoneHealth(banks, groups) < LOW_HEALTH_THRESHOLD,
     keptCardIds: sortie.hold.map((c) => c.cardId),
     keptCrates: sortie.hold,
     gearCondition: gear,

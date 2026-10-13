@@ -551,6 +551,24 @@
     "$demandNote": "prologue runs on Era I numbers (it is 1948); the epilogue runs on Era IV. validate-rules asserts every EraId has a row, because a missing row means a silent fallback to e1 and the epilogue being balanced as if it were 1948.",
     "villageQuayDistrusted": 1.1
   },
+  "tourism": {
+    "$note": "§5.17's tourist rides: the ten passenger cards of content/rules/passengers.json, drawn on a land day once the summer visitors have found the quay. The guide writes the ten cards and their two decisions each, and no fare, no slate and no ride count, so everything in this section is declared rather than transcribed and each row says what it was calibrated against. `fareCoins` is also the desk's own door: a row of 0 is an era in which nobody steps onto the quay for a ride, because the northern pensions that book the boat do not exist before §6.2's first summer tourists (1959) and §6.4's vongolara is not a boat anyone charters. The desk opens in the rows that are not 0, on a season the events behind it (§9.4's e2_first_tourists and e2_tourist_ride_request) have already brought visitors ashore for.",
+    "$fareNote": "Declared, guide silent. A morning's ride is priced like a good crate (§5.6: species baseValue runs 6-12 coins) — 6 coins in 1959, 9 thirteen years later, which is the only inflation the game writes down, since §5.12's lire is cosmetic and never prices a good. It is deliberately well under a sortie's haul: the passenger loop is meant to be goodwill, morale and reputation, not a second income, so a day of rides cannot substitute for a day on the water.",
+    "fareCoins": {
+      "prologue": 0,
+      "e1": 0,
+      "e2": 6,
+      "e3": 9,
+      "e4": 0,
+      "epilogue": 0
+    },
+    "$slateNote": "How many visitors wait on the quay on a given day, and how far apart their cards sit in the deck. Two rides is a land day with one action left for the family (§4.3's three). The stride of 3 walks the ten cards instead of drawing neighbours twice running, and the walk starts at the calendar day (`dayIndex`), so a campaign meets the whole deck over its seasons rather than cycling the same pair every summer.",
+    "ridesPerDay": 2,
+    "slateStride": 3,
+    "$talesNote": "§9.3's Tourist Tales card, taken at its word: its `source` reads '3 tourist rides', and this is that number, kept here so the count is not two files' opinion. The card's own `modifiers.passengerSatisfactionDelta` (+1 a ride) is read from content/rules/knowledge.json, which is what gives the modifier its reader: after three rides the family tells the visitors' stories well, and every ride after that is worth a point more.",
+    "ridesToLearnTales": 3,
+    "$satisfactionNote": "The cards score a ride with `satisfaction` (+1, +2, or -1) and the guide spends it nowhere: no §5.17 line turns satisfaction into money, reputation or morale, and the cards already carry those effects explicitly — a councillor's approval is village rep 3, not a satisfaction point. So the number is the ride's own score, tallied for the quay and lifted a point by §9.3's Tourist Tales, and it is not a currency. A rule that paid for it would be the invention this file is supposed to hold, not hide."
+  },
   "engine": {
     "$note": "§5.16, Era II+. The travel and failure rules were already in the sea loop (engineRunning, travelCost's engine branch, §5.7.3's per-sortie failure chance), so what is missing is the purchase: an install the family can choose, and fuel it has to buy before every sortie. The engine is the design's own answer to the far ground, and the campaign measurement says it is needed: 8 blocks of day against 3 units each way (§5.1, §5.3.3) leaves a sail-only boat 2 blocks to fish at largo, which no hold can be filled with. `installDays` is what separates the careful squero option from the quick mechanic, and it is the same shape of trade as every other commission in §5.8.",
     "installCost": 180,

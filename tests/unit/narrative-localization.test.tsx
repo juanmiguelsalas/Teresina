@@ -11,10 +11,17 @@
  * disappears from one language fail here even if no producer writes it today.
  */
 import { describe, expect, it } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import { ShipPart, SqueroPaymentMethod, SqueroWorkMode, useGameStore } from '../../src/app/store.js'
-import type { EraId, Season, SailDesign } from '../../src/core/types.js'
+import type { EraId, LogEntry, Season, SailDesign } from '../../src/core/types.js'
 import { RUMORS_PER_CATEGORY, getDailyRumors } from '../../src/core/tavern/rumors.js'
-import { formatWorkshopEntry, getCatalog, Language } from '../../src/i18n/index.js'
+import { ERA2 } from '../../src/core/balance.js'
+import { collectToninoLoan, type ToninoLoanTally } from '../../src/core/campaign/campaign.js'
+import { capFleetReputation } from '../../src/core/campaign/handover.js'
+import { formatLogEntry, formatWorkshopEntry, getCatalog, Language } from '../../src/i18n/index.js'
+import { LogbookScreen, LogbookTab } from '../../src/ui/screens/LogbookScreen.js'
+import logbookData from '../../content/rules/logbook.json' with { type: 'json' }
+import { makeState } from '../helpers/state.js'
 
 const LANGUAGES = [Language.EN, Language.IT, Language.ES] as const
 const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter']
@@ -216,5 +223,164 @@ describe('squero register entries read from the catalog', () => {
       place: 'Squero Bellaria',
       text: 'Ispezione periodica: calafatura a caldo.',
     })
+  })
+})
+
+/**
+ * The chronicle's own prose is keyed by `templateKey` and lives in
+ * `logbook.templates`, but a `templateKey` is a flat string full of dots
+ * (`log.bepi.sortie.good`), so it cannot be read through the dotted-path
+ * helper above. This reads the map directly.
+ */
+function logTemplate(lang: Language, key: string): string | undefined {
+  return getCatalog(lang).logbook.templates[key]
+}
+
+/**
+ * `log.event.generic` is the envelope a player reflection is wrapped in — it is
+ * `%{date}. %{text}` and nothing else — so it has no authored word to translate
+ * and is the one template allowed to read the same in every language. Every
+ * other key must differ across languages, or it is a copy and not a translation.
+ */
+const SAME_BY_DESIGN = new Set(['log.event.generic'])
+
+/**
+ * The chronicle entries the game itself writes, produced through the real
+ * code rather than hand-built, so a producer that goes back to writing prose
+ * (or to a key no catalog carries) fails here.
+ *
+ * Four writers between them cover the three families in the scope: a note paid
+ * off early (the ledger), a reflection the player typed (prose, not a key),
+ * Tonino's loan settled both ways (a prologue-era event), and the fleet
+ * finally calling Nina captain (the handover's key memory).
+ */
+function driveChronicleProducers(): LogEntry[] {
+  const written: LogEntry[] = []
+
+  useGameStore.getState().initGame('narrative-chronicle', 'e1')
+  const note = useGameStore.getState().game.notes[0]!
+  useGameStore.setState({
+    game: { ...useGameStore.getState().game, cash: note.amount + 100 },
+  })
+  expect(useGameStore.getState().payNoteEarly(note.id).success).toBe(true)
+  written.push(useGameStore.getState().game.log.at(-1)!)
+
+  useGameStore.getState().addLogReflection('Bora scura all’orizzonte: rinforzate le sartie.')
+  written.push(useGameStore.getState().game.log.at(-1)!)
+
+  for (const repaid of [true, false]) {
+    const state = makeState({ era: 'e1', flags: { toninoOwed: 20 } })
+    const tally: ToninoLoanTally = { toninoLoans: 0, toninoLoansRepaid: 0 }
+    collectToninoLoan(state, { chance: () => repaid }, tally)
+    written.push(state.log.at(-1)!)
+  }
+
+  const held = makeState({ era: 'e2' })
+  held.flags.fleetPrejudice = true
+  held.reputation.fleet = ERA2.prejudice.fleetRepCap
+  for (let i = 0; i < ERA2.prejudice.seasonsAtCapToLift; i++) {
+    capFleetReputation(held)
+  }
+  written.push(held.log.at(-1)!)
+
+  return written
+}
+
+describe('logbook memories, notes and prologue entries read from the catalog', () => {
+  it('keeps every chronicle template translated in all three languages', () => {
+    const keys = Object.keys(logbookData.templates)
+    expect(keys.length).toBeGreaterThanOrEqual(20)
+
+    for (const key of keys) {
+      const variants = LANGUAGES.map((lang) => logTemplate(lang, key))
+
+      for (const [i, lang] of LANGUAGES.entries()) {
+        expect(variants[i], `${key} is missing from ${lang}`).toBeDefined()
+        expect(variants[i]!.trim().length, `${key} is empty in ${lang}`).toBeGreaterThan(0)
+      }
+
+      // A line that reads the same in two languages is a copy, not a
+      // translation, and would show the same text whatever language is active.
+      if (SAME_BY_DESIGN.has(key)) {
+        continue
+      }
+
+      expect(
+        new Set(variants).size,
+        `${key} reads the same in two languages: ${variants.join(' | ')}`,
+      ).toBe(LANGUAGES.length)
+    }
+  })
+
+  it('carries no catalog template the chronicle file does not name', () => {
+    const named = new Set(Object.keys(logbookData.templates))
+
+    for (const lang of LANGUAGES) {
+      for (const key of Object.keys(getCatalog(lang).logbook.templates)) {
+        expect(named.has(key), `${key} is in ${lang} but missing from logbook.json`).toBe(true)
+      }
+    }
+  })
+
+  it('writes entries as keys and renders each one in all three languages', () => {
+    const written = driveChronicleProducers()
+
+    // The only entry allowed to carry prose is the player's own reflection.
+    const keyed = written.filter((entry) => entry.vars?.text === undefined)
+    expect(keyed.length, 'no keyed chronicle entry was written').toBeGreaterThanOrEqual(4)
+
+    for (const entry of keyed) {
+      const variants = LANGUAGES.map((lang) => {
+        const line = formatLogEntry(lang, entry)
+
+        expect(line.length, `${entry.templateKey} in ${lang}`).toBeGreaterThan(0)
+        // Both a missing translation and an unfilled placeholder are visible.
+        expect(line, `${entry.templateKey} in ${lang}`).not.toContain('%{')
+        expect(line, `${entry.templateKey} in ${lang}`).not.toBe(entry.templateKey)
+
+        return line
+      })
+
+      expect(new Set(variants).size, `${entry.templateKey}: ${variants.join(' | ')}`).toBe(
+        LANGUAGES.length,
+      )
+    }
+
+    // A reflection is the skipper's hand, not the game's copy: it survives
+    // every language untouched.
+    const reflection = written.find((entry) => typeof entry.vars?.text === 'string')!
+    for (const lang of LANGUAGES) {
+      expect(formatLogEntry(lang, reflection)).toBe(reflection.vars!.text)
+    }
+  })
+
+  it('draws a chronicle memory in the language the player is reading', () => {
+    const entry: LogEntry = {
+      id: 'guard_memory',
+      owner: 'bepi',
+      date: { year: 1948, season: 'spring', day: 4 },
+      era: 'e1',
+      templateKey: 'log.event.e1_haul_out_reminder',
+      vars: {},
+      importance: 2,
+    }
+
+    for (const lang of LANGUAGES) {
+      useGameStore.getState().initGame('narrative-draw', 'e1')
+      useGameStore.getState().setLanguage(lang)
+      useGameStore.setState({ game: { ...useGameStore.getState().game, log: [entry] } })
+
+      const html = renderToString(<LogbookScreen initialTab={LogbookTab.Chronicle} />)
+
+      expect(html, `the memory in ${lang}`).toContain(formatLogEntry(lang, entry))
+
+      for (const other of LANGUAGES) {
+        if (other === lang) {
+          continue
+        }
+
+        expect(html, `${other} copy is still on screen`).not.toContain(formatLogEntry(other, entry))
+      }
+    }
   })
 })

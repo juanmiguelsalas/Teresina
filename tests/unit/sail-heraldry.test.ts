@@ -75,15 +75,18 @@ describe('Sail Heraldry Domain & Converters', () => {
     expect(calcRepaintCost('e4')).toBe(16)
   })
 
-  it('includes historical Chioggia lineage presets with required fields', () => {
+  it('includes historical Chioggia lineage presets, named by the catalog', () => {
     expect(HISTORICAL_PRESETS.length).toBeGreaterThanOrEqual(4)
 
     for (const preset of HISTORICAL_PRESETS) {
-      expect(preset.name).toBeDefined()
-      expect(preset.family).toBeDefined()
+      // The module carries geometry and colour only. The lineage's name and
+      // family are catalog entries keyed by `id`, and the i18n guard checks
+      // every one of them is translated (`i18n-screens.test.tsx`).
+      expect(preset.id.length).toBeGreaterThan(0)
       expect(preset.baseColor).toBeDefined()
       expect(preset.pattern).toBeDefined()
       expect(preset.symbol).toBeDefined()
+      expect(preset.symbolPosition).toBeDefined()
     }
   })
 })

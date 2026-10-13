@@ -8,6 +8,7 @@
 import { create } from 'zustand'
 import {
   BLOCKS_PER_DAY,
+  ENGINE,
   balanceSeasonDays,
   eraEndYear,
   eraStartYear,
@@ -46,14 +47,31 @@ import type {
   WorkshopEntry,
   ZoneId,
 } from '../core/types.js'
-import { Language } from '../i18n/types.js'
+import { Language, type ActionOutcome } from '../i18n/types.js'
 import {
   applyChoice,
+  applyEffects,
   eligibleConditionalEvents,
   eligibleEvents,
   skipEvent,
   type GameEvent,
 } from '../core/events/engine.js'
+import {
+  PASSENGER_CARRIED_FLAG,
+  PASSENGER_SATISFACTION_FLAG,
+  TOURIST_RIDES_FLAG,
+  charterOpen,
+  charterSlate,
+  knowledgeAfterRide,
+  passengerCard,
+  passengerCarried,
+  passengerSatisfaction,
+  rideEffects,
+  rideSatisfaction,
+  touristRides,
+  type PassengerId,
+  type PassengerVerdict,
+} from '../core/harbor/passengers.js'
 import { defaultStorageDriver } from './save/driver.js'
 import { deleteSlot, listAllSlots, loadFromSlot, saveToSlot } from './save/manager.js'
 import type { SaveMetadata, SaveSlotId } from './save/types.js'
@@ -84,6 +102,11 @@ export enum SqueroWorkMode {
 export enum SqueroPaymentMethod {
   Cash = 'cash',
   Credit = 'credit',
+}
+
+/** Paying a promissory note early, with the machine-readable reason it landed. */
+export type NoteOutcome = ActionOutcome & {
+  code: 'not_found' | 'insufficient_funds' | 'paid_success'
 }
 
 /**
@@ -138,6 +161,7 @@ export enum AppTab {
   Prologue = 'prologue',
   Squero = 'squero',
   Harbor = 'harbor',
+  Charter = 'charter',
   SeaTable = 'seatable',
   SailEditor = 'saileditor',
   Settlement = 'settlement',
@@ -169,6 +193,16 @@ export interface GameStoreState {
   actionsSinceDawn: Action[]
   language: Language
   landActionsLeft: number
+  /**
+   * The cards already carried off the quay today, with the call each one got,
+   * cleared with the land day.
+   *
+   * Transient on purpose, and for the same reason `landActionsLeft` is: §4.3's
+   * three actions are a property of the day being played, and a save loaded
+   * mid-afternoon restarts the day's actions rather than its clock. The rides
+   * themselves are not transient — they are tallied in `game.flags`.
+   */
+  charterTaken: { id: PassengerId; verdict: PassengerVerdict }[]
   pendingEvent: { event: GameEvent } | null
 
   /**
@@ -195,8 +229,9 @@ export interface GameStoreState {
     mode: SqueroWorkMode
     payment: SqueroPaymentMethod
     points?: number
-  }) => { success: boolean; message: string }
-  installBoatEngine: (mode: SqueroWorkMode) => { success: boolean; message: string }
+  }) => ActionOutcome
+  installBoatEngine: (mode: SqueroWorkMode) => ActionOutcome
+  takeCharterRide: (id: PassengerId, verdict: PassengerVerdict) => ActionOutcome
   restFamily: () => void
   shoreRest: () => void
   mendGear: () => void
@@ -211,11 +246,7 @@ export interface GameStoreState {
   loadGame: (slotId: SaveSlotId) => boolean
   deleteSave: (slotId: SaveSlotId) => void
   getSlotMetas: () => SaveMetadata[]
-  payNoteEarly: (noteId: string) => {
-    success: boolean
-    message: string
-    code?: 'not_found' | 'insufficient_funds' | 'paid_success'
-  }
+  payNoteEarly: (noteId: string) => NoteOutcome
   teachKnowledge: (cardId: string) => void
   addLogReflection: (text: string) => void
   spendTavern: (deltaCash: number, deltaMorale: number) => void
@@ -292,6 +323,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     actionsSinceDawn: [],
     language: getInitialLanguage(),
     landActionsLeft: LAND_ACTIONS_MAX,
+    charterTaken: [],
     pendingEvent: null,
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
@@ -317,6 +349,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         actionsSinceDawn: [],
         activeTab: AppTab.Game,
         landActionsLeft: LAND_ACTIONS_MAX,
+        charterTaken: [],
         pendingEvent: null,
       })
     },
@@ -338,6 +371,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         game: nextGame,
         actionsSinceDawn: nextActions,
         landActionsLeft: LAND_ACTIONS_MAX,
+        charterTaken: [],
       })
     },
 
@@ -501,6 +535,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           saleResult: null,
           actionsSinceDawn: [],
           landActionsLeft: LAND_ACTIONS_MAX,
+          charterTaken: [],
           pendingEvent,
         })
         return
@@ -523,6 +558,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         saleResult: null,
         actionsSinceDawn: [],
         landActionsLeft: LAND_ACTIONS_MAX,
+        charterTaken: [],
         pendingEvent: null,
         activeTab: AppTab.Settlement,
       })
@@ -678,11 +714,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       mode: SqueroWorkMode
       payment: SqueroPaymentMethod
       points?: number
-    }): { success: boolean; message: string } => {
+    }): ActionOutcome => {
       const { game, actionsSinceDawn, landActionsLeft } = get()
 
       if (game.phase === 'land' && landActionsLeft <= 0) {
-        return { success: false, message: 'Nessuna azione terrestre rimasta per oggi.' }
+        return { success: false, messageKey: 'squero.outcomes.noLandActions' }
       }
 
       const curCond = game.boat.condition[input.component]
@@ -696,7 +732,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         if (input.payment === SqueroPaymentMethod.Credit) {
           const res = replaceOnCredit(game, input.component)
           if (!res) {
-            return { success: false, message: 'Fido squero insufficiente per la sostituzione.' }
+            return { success: false, messageKey: 'squero.outcomes.replaceNoCredit' }
           }
 
           writeNote(game, {
@@ -729,13 +765,14 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
           return {
             success: true,
-            message: `Sostituzione a credito emessa (${res.credit} monete a cambiale).`,
+            messageKey: 'squero.outcomes.replaceOnCredit',
+            params: { coins: res.credit },
           }
         }
 
         const res = replaceComponent(game, input.component)
         if (!res) {
-          return { success: false, message: 'Fondi insufficienti per la sostituzione.' }
+          return { success: false, messageKey: 'squero.outcomes.replaceNoFunds' }
         }
 
         const entry: WorkshopEntry = {
@@ -758,7 +795,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           landActionsLeft: nextLand,
         })
 
-        return { success: true, message: `Sostituzione completata (${res.coins} monete).` }
+        return {
+          success: true,
+          messageKey: 'squero.outcomes.replaced',
+          params: { coins: res.coins },
+        }
       }
 
       // Repair path
@@ -772,10 +813,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         })
 
         if (!res) {
-          return {
-            success: false,
-            message: 'Fido squero insufficiente per finanziare la riparazione.',
-          }
+          return { success: false, messageKey: 'squero.outcomes.repairNoCredit' }
         }
 
         writeNote(game, {
@@ -810,7 +848,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           landActionsLeft: nextLand,
         })
 
-        return { success: true, message: `Riparazione a credito registrata (+${res.points}%).` }
+        return {
+          success: true,
+          messageKey: 'squero.outcomes.repairOnCredit',
+          params: { points: res.points },
+        }
       }
 
       const res = repair(game, {
@@ -820,10 +862,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       })
 
       if (!res) {
-        return {
-          success: false,
-          message: 'Fondi insufficienti nel forziere per questa lavorazione.',
-        }
+        return { success: false, messageKey: 'squero.outcomes.repairNoFunds' }
       }
 
       const entry: WorkshopEntry = {
@@ -851,23 +890,31 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         landActionsLeft: nextLand,
       })
 
-      return { success: true, message: `Lavorazione ${repairMode} eseguita (+${res.points}%).` }
+      return {
+        success: true,
+        messageKey: 'squero.outcomes.repaired',
+        params: { mode: repairMode, points: res.points },
+      }
     },
 
-    installBoatEngine: (mode: SqueroWorkMode): { success: boolean; message: string } => {
+    installBoatEngine: (mode: SqueroWorkMode): ActionOutcome => {
       const { game, actionsSinceDawn, landActionsLeft } = get()
 
       if (game.era === 'prologue' || game.era === 'e1') {
-        return { success: false, message: 'Installazione motore non disponibile in questa era.' }
+        return { success: false, messageKey: 'squero.outcomes.engineWrongEra' }
       }
 
       if (game.boat.hasEngine) {
-        return { success: false, message: 'La barca possiede già un motore entrobordo.' }
+        return { success: false, messageKey: 'squero.outcomes.engineAlreadyFitted' }
       }
 
       const res = installEngine(game, mode === SqueroWorkMode.Quick ? 'quick' : 'careful')
       if (!res) {
-        return { success: false, message: 'Fondi insufficienti (180 monete richieste).' }
+        return {
+          success: false,
+          messageKey: 'squero.outcomes.engineNoFunds',
+          params: { coins: ENGINE.installCost },
+        }
       }
 
       const entry: WorkshopEntry = {
@@ -890,7 +937,69 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         landActionsLeft: nextLand,
       })
 
-      return { success: true, message: 'Motore entrobordo installato con successo!' }
+      return { success: true, messageKey: 'squero.outcomes.engineFitted' }
+    },
+
+    /**
+     * Take one of §5.17's passenger cards out for the morning.
+     *
+     * The card supplies the consequences and `core/harbor/passengers` turns them
+     * into effects; this supplies the ride around them: the land day it costs,
+     * the tally of rides, the score the quay keeps, and the chronicle line — all
+     * of it applied through the event engine's own dispatch, so a ride and an
+     * event choice write the family's state the same way. The four guards are
+     * the four ways a ride can be asked for and not happen: a quay with no
+     * visitors, a card that is not waiting there today, one already carried, and
+     * a day with no action left in it.
+     */
+    takeCharterRide: (id: PassengerId, verdict: PassengerVerdict): ActionOutcome => {
+      const { game, actionsSinceDawn, landActionsLeft, charterTaken } = get()
+
+      if (!charterOpen(game)) {
+        return { success: false, messageKey: 'charter.outcomes.noVisitors' }
+      }
+
+      if (!charterSlate(game.date).includes(id)) {
+        return { success: false, messageKey: 'charter.outcomes.notOnQuay' }
+      }
+
+      if (charterTaken.some((ride) => ride.id === id)) {
+        return { success: false, messageKey: 'charter.outcomes.alreadyCarried' }
+      }
+
+      if (landActionsLeft <= 0) {
+        return { success: false, messageKey: 'charter.outcomes.noDayLeft' }
+      }
+
+      const card = passengerCard(id)
+      const knowledge = game.knowledge.owner
+      const rides = touristRides(game.flags)
+      // Scored with the knowledge this ride ends up being told with: the third
+      // ride is the one that earns §9.3's Tourist Tales, and it is also the one
+      // where the stories were told.
+      const satisfaction = rideSatisfaction(card, verdict, knowledgeAfterRide(knowledge, rides))
+      const carried = passengerCarried(game.flags)
+      const nextGame: GameState = { ...game, flags: { ...game.flags } }
+
+      applyEffects(nextGame, rideEffects({ card, verdict, era: game.era, rides, knowledge }))
+
+      nextGame.flags[TOURIST_RIDES_FLAG] = rides + 1
+      nextGame.flags[PASSENGER_SATISFACTION_FLAG] = passengerSatisfaction(game.flags) + satisfaction
+      nextGame.flags[PASSENGER_CARRIED_FLAG] = { ...carried, [id]: (carried[id] ?? 0) + 1 }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Charter)', nextGame, actionsSinceDawn)
+
+      set({
+        game: nextGame,
+        landActionsLeft: landActionsLeft - 1,
+        charterTaken: [...charterTaken, { id, verdict }],
+      })
+
+      return {
+        success: true,
+        messageKey: 'charter.outcomes.carried',
+        params: { satisfaction, rides: rides + 1 },
+      }
     },
 
     restFamily: (): void => {
@@ -1107,6 +1216,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         activeTab: AppTab.Game,
         saveModalOpen: false,
         landActionsLeft: LAND_ACTIONS_MAX,
+        charterTaken: [],
         pendingEvent: null,
       })
       return true
@@ -1127,23 +1237,17 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       })
     },
 
-    payNoteEarly: (
-      noteId: string,
-    ): {
-      success: boolean
-      message: string
-      code?: 'not_found' | 'insufficient_funds' | 'paid_success'
-    } => {
+    payNoteEarly: (noteId: string): NoteOutcome => {
       const { game, actionsSinceDawn } = get()
       const note = game.notes.find((n) => n.id === noteId)
       if (!note) {
-        return { success: false, message: 'Nota non trovata.', code: 'not_found' }
+        return { success: false, messageKey: 'logbook.accounts.notFound', code: 'not_found' }
       }
 
       if (game.cash < note.amount) {
         return {
           success: false,
-          message: 'Fondi insufficienti per saldare la cambiale.',
+          messageKey: 'logbook.accounts.insufficientFunds',
           code: 'insufficient_funds',
         }
       }
@@ -1174,11 +1278,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
-      return {
-        success: true,
-        message: 'Cambiale saldata con successo.',
-        code: 'paid_success',
-      }
+      return { success: true, messageKey: 'logbook.accounts.paidSuccess', code: 'paid_success' }
     },
 
     teachKnowledge: (cardId: string): void => {

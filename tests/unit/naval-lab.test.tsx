@@ -10,11 +10,17 @@
  *     campaign, discarding the voyage in progress and overwriting the dawn
  *     autosave. One click behind a native dialog made that easy to trigger by
  *     accident, so the reset is two steps that name the loss before it happens.
+ *  3. The hydrodynamic simulator ran on constants the screen wrote itself — a
+ *     top speed per era, a 40-knot scale, a trawl-efficiency percentage. What it
+ *     shows now is the sea table's own output, and these tests hold the render
+ *     to `travelCost` / `haulDrawCount` / `stormDamage` rather than to literals.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useGameStore } from '../../src/app/store.js'
-import { eraEndYear, eraStartYear } from '../../src/core/balance.js'
+import { BLOCKS_PER_DAY, eraEndYear, eraStartYear } from '../../src/core/balance.js'
+import { ZONES, haulDrawCount } from '../../src/core/sea/catch.js'
+import { stormDamage, travelCost } from '../../src/core/sea/weather.js'
 import { Language, translate } from '../../src/i18n/index.js'
 import { NavalLabScreen } from '../../src/ui/screens/NavalLabScreen.js'
 
@@ -118,5 +124,82 @@ describe('Naval Lab "Launch era" cannot discard the voyage in one click', () => 
 
     // ...and the only way back to the reset is the launch button again.
     expect(useGameStore.getState().game.era).toBe('e1')
+  })
+})
+
+describe('Naval Lab bench reads the sea table, not the screen', () => {
+  beforeEach(() => {
+    useGameStore.getState().initGame('naval-lab-bench', 'e1')
+    useGameStore.getState().setLanguage(Language.EN)
+  })
+
+  /**
+   * The text of the row carrying `label`.
+   *
+   * Read row by row rather than off the whole card: several of these figures
+   * appear twice on the screen (the reserve note names the same three blocks as
+   * the crossing row does), so a `toContain` over the card would pass while the
+   * row itself showed something else.
+   */
+  const rowWith = (root: HTMLElement, label: string): string => {
+    const row = [...root.querySelectorAll<HTMLElement>('.row-divided, .row')].find((el) =>
+      el.textContent?.includes(label),
+    )
+    return row?.textContent ?? ''
+  }
+
+  it('shows the blocks, the cards and the storm damage the core computes', () => {
+    const { container } = render(<NavalLabScreen />)
+
+    // The bench opens on bora 2 at the close ground, sails sound, no engine.
+    const opts = { engine: false, sailing: true, sailPenaltyBlocks: 0 }
+    const wind = { direction: 'bora', strength: 2 } as const
+    const distance = ZONES.sotto_costa.distance
+    const out = distance * travelCost(wind, 'out', opts).blocks
+    const back = distance * travelCost(wind, 'back', opts).blocks
+    const blocks = translate(Language.EN, 'common.blocks')
+
+    expect(rowWith(container, translate(Language.EN, 'navalLab.blocksPerUnitLabel'))).toContain(
+      `${out} / ${back}`,
+    )
+    expect(rowWith(container, translate(Language.EN, 'navalLab.crossingLabel'))).toContain(
+      `${out + back} ${blocks}`,
+    )
+    expect(rowWith(container, translate(Language.EN, 'navalLab.fishingLabel'))).toContain(
+      `${BLOCKS_PER_DAY - out - back} / ${BLOCKS_PER_DAY}`,
+    )
+    expect(rowWith(container, translate(Language.EN, 'navalLab.haulCardsLabel'))).toContain(
+      String(haulDrawCount({ zone: 'sotto_costa', gear: 90, paired: false, fogPenalty: 0 })),
+    )
+
+    const damage = stormDamage({ wind, lighten: false, escort: false, duringHaul: false })
+    expect(rowWith(container, translate(Language.EN, 'navalLab.safetyIndex'))).toContain(
+      String(damage.total),
+    )
+
+    // §5.3.3's blocks and §5.2.4's damage are the units the rules use; the
+    // screen used to report knots and a safety percentage instead.
+    expect(container.textContent ?? '').not.toMatch(/knots?|nodi|nudos/i)
+  })
+
+  it('follows the card the bench is set to', () => {
+    const { container } = render(<NavalLabScreen />)
+
+    // Reveal the strength-3 bora: one more block a unit and stormier weather.
+    // The button carries the deck's count of the card, hence the loose match.
+    fireEvent.click(screen.getByRole('button', { name: /^Bora 3/ }))
+
+    const wind = { direction: 'bora', strength: 3 } as const
+    const opts = { engine: false, sailing: true, sailPenaltyBlocks: 0 }
+    const distance = ZONES.sotto_costa.distance
+    const out = distance * travelCost(wind, 'out', opts).blocks
+    const back = distance * travelCost(wind, 'back', opts).blocks
+
+    expect(rowWith(container, translate(Language.EN, 'navalLab.blocksPerUnitLabel'))).toContain(
+      `${out} / ${back}`,
+    )
+    expect(rowWith(container, translate(Language.EN, 'navalLab.safetyIndex'))).toContain(
+      String(stormDamage({ wind, lighten: false, escort: false, duringHaul: false }).total),
+    )
   })
 })

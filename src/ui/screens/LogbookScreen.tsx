@@ -55,7 +55,7 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
   const addLogReflection = useGameStore((s) => s.addLogReflection)
 
   const [tab, setTab] = useState<LogbookTab>(initialTab)
-  const { strings } = useTranslation()
+  const { lang, strings } = useTranslation()
   const t = strings.logbook
 
   const tabLabels: Record<LogbookTab, string> = {
@@ -99,11 +99,16 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
           {tab === LogbookTab.Today && <LogbookToday game={game} strings={strings} />}
 
           {tab === LogbookTab.Chronicle && (
-            <LogbookChronicle game={game} strings={strings} onAddReflection={addLogReflection} />
+            <LogbookChronicle
+              game={game}
+              strings={strings}
+              lang={lang}
+              onAddReflection={addLogReflection}
+            />
           )}
 
           {tab === LogbookTab.Accounts && (
-            <LogbookAccounts game={game} strings={strings} onPayNote={payNoteEarly} />
+            <LogbookAccounts game={game} strings={strings} lang={lang} onPayNote={payNoteEarly} />
           )}
 
           {tab === LogbookTab.Boat && <LogbookBoat game={game} strings={strings} />}

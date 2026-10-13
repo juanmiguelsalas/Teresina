@@ -151,6 +151,18 @@ export const ERA_ORDER: readonly EraId[] = balance.eras.order as EraId[]
 export const ERA2 = balance.era2
 export const ERA3 = balance.era3
 
+/**
+ * §5.17, the tourist quay: the ride fare per era, how many visitors a day
+ * offers, how far apart their cards sit, and the rides §9.3's Tourist Tales
+ * takes to learn.
+ *
+ * `fareCoins` doubles as the desk's door — a row of 0 is an era that charters
+ * no boat at all — which is why `rules:check` insists the table has a row for
+ * every era: a missing one would read as "this era has no tourism" instead of
+ * as a table that was left half-written.
+ */
+export const TOURISM = balance.tourism
+
 /** §6: the year an era opens in, which is also where a run of it starts. */
 export const eraStartYear = (era: EraId): number => {
   const row = (ERAS as unknown as Record<string, { startYear: number } | undefined>)[era]

@@ -42,18 +42,27 @@ enum ViewTab {
   Boat = 'boat',
 }
 
-function Swatches({ value, onPick }: { value: string; onPick: (id: string) => void }): JSX.Element {
+function Swatches({
+  value,
+  onPick,
+  palette,
+}: {
+  value: string
+  onPick: (id: string) => void
+  palette: Record<string, { name: string; desc: string }>
+}): JSX.Element {
   return (
     <div className="grid grid-cols-5 gap-space-xs">
       {HERALDIC_PALETTE.map((c) => {
         const isPicked = value === c.id
+        const { name, desc } = palette[c.id] ?? { name: c.id, desc: '' }
 
         return (
           <button
             key={c.id}
             type="button"
-            title={`${c.name} (${c.desc})`}
-            aria-label={c.name}
+            title={`${name} (${desc})`}
+            aria-label={name}
             aria-pressed={isPicked}
             className={`h-9 rounded border border-outline-variant transition-transform hover:scale-105 ${c.swatch} ${
               isPicked ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''
@@ -119,7 +128,7 @@ export function SailEditorScreen(): JSX.Element {
   const [viewTab, setViewTab] = useState<ViewTab>(ViewTab.Mainsail)
   const [saved, setSaved] = useState<boolean>(false)
 
-  const activeEmblemMeta = HERALDIC_EMBLEMS.find((e) => e.id === emblem)
+  const activeEmblemMeta = se.emblems[emblem]
 
   const previewSail: SailDesign = {
     baseColor: toSailColor(baseId),
@@ -247,7 +256,9 @@ export function SailEditorScreen(): JSX.Element {
               <Icon name="visibility" className="text-[16px]" />
               {se.recognitionTitle}
             </span>
-            <Chip tone={ChipTone.Primary}>{recognition} pts</Chip>
+            <Chip tone={ChipTone.Primary}>
+              {recognition} {se.pointsUnit}
+            </Chip>
           </div>
           <div className="grid grid-cols-2 gap-space-sm">
             <div className="bg-surface p-space-xs rounded border border-outline-variant">
@@ -256,7 +267,7 @@ export function SailEditorScreen(): JSX.Element {
             </div>
             <div className="bg-surface p-space-xs rounded border border-outline-variant">
               <span className="muted block">{se.recognitionDecay}</span>
-              <strong className="text-sm font-mono">-2 / staz.</strong>
+              <strong className="text-sm font-mono">{se.recognitionDecayValue}</strong>
             </div>
           </div>
         </Card>
@@ -276,8 +287,8 @@ export function SailEditorScreen(): JSX.Element {
                 }}
               >
                 <div className="stack !gap-0">
-                  <span className="font-semibold text-xs">{p.name}</span>
-                  <span className="text-xs muted">{p.family}</span>
+                  <span className="font-semibold text-xs">{se.presets[p.id]?.name ?? p.id}</span>
+                  <span className="text-xs muted">{se.presets[p.id]?.family ?? ''}</span>
                 </div>
               </Button>
             ))}
@@ -290,7 +301,7 @@ export function SailEditorScreen(): JSX.Element {
         {/* Step 1: Base Cloth */}
         <Card className="stack !gap-space-sm">
           <h3 className="section-label">{se.step1Title}</h3>
-          <Swatches value={baseId} onPick={setBaseId} />
+          <Swatches value={baseId} onPick={setBaseId} palette={se.palette} />
         </Card>
 
         {/* Step 2: Geometric Pattern & Stripe */}
@@ -310,13 +321,13 @@ export function SailEditorScreen(): JSX.Element {
                     setPatternId(p.id)
                   }}
                 >
-                  {p.name}
+                  {se.patterns[p.id]?.name ?? p.id}
                 </Button>
               )
             })}
           </div>
           <span className="kicker pt-space-xs">{se.patternColorKicker}</span>
-          <Swatches value={stripeId} onPick={setStripeId} />
+          <Swatches value={stripeId} onPick={setStripeId} palette={se.palette} />
         </Card>
 
         {/* Step 3: Emblem & Charge */}
@@ -337,14 +348,14 @@ export function SailEditorScreen(): JSX.Element {
                     setEmblem(s.id)
                   }}
                 >
-                  <span className="truncate">{s.name}</span>
+                  <span className="truncate">{se.emblems[s.id]?.name ?? s.id}</span>
                   {isSelected && <Icon name="check" className="text-[14px]" />}
                 </Button>
               )
             })}
           </div>
           <span className="kicker pt-space-xs">{se.symbolColorKicker}</span>
-          <Swatches value={symbolColorId} onPick={setSymbolColorId} />
+          <Swatches value={symbolColorId} onPick={setSymbolColorId} palette={se.palette} />
         </Card>
 
         {/* Step 4: Placement & Monogram */}

@@ -6,7 +6,7 @@
 import { useGameStore } from '../../../app/store.js'
 import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../../components/kit.js'
 import { useTranslation } from '../../../i18n/index.js'
-import { sailColorLabel, sailSymbolLabel } from './heraldic.js'
+import { fromSailColor, fromSailSymbol } from './heraldic.js'
 import { TeresinaBoatSvg } from './TeresinaBoatSvg.js'
 
 export interface SqueroBlueprintProps {
@@ -44,6 +44,7 @@ export function SqueroBlueprint({
   const game = useGameStore((s) => s.game)
   const { strings, t } = useTranslation()
   const bp = strings.squero.blueprint
+  const sa = strings.sailEditor
   const common = strings.common
   const sail = game.sail
   const hi = game.boat.hi
@@ -107,9 +108,14 @@ export function SqueroBlueprint({
   const condAvg = (hullCond + sailCond + riggingCond + gearCond) / 400
   const shipValuation = Math.round(500 + 400 * condAvg * (authPct / 100))
 
-  const baseLabel = sailColorLabel(sail.baseColor)
-  const stripeLabel = sailColorLabel(sail.patternColor)
-  const symbolLabel = sailSymbolLabel(sail.symbol)
+  // The chip names the livery in the active language: the words live in
+  // `sailEditor`, keyed by the ids the heraldic module exposes.
+  const baseId = fromSailColor(sail.baseColor)
+  const stripeId = fromSailColor(sail.patternColor)
+  const symbolId = fromSailSymbol(sail.symbol)
+  const baseLabel = sa.palette[baseId]?.name ?? baseId
+  const stripeLabel = sa.palette[stripeId]?.name ?? stripeId
+  const symbolLabel = sa.emblems[symbolId]?.name ?? symbolId
   const sailDescription = t('squero.blueprint.sailSummary', {
     base: baseLabel,
     stripe: stripeLabel,

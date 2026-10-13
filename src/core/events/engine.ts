@@ -419,7 +419,24 @@ export function applyChoice(
     if (state.cash < choice.cost.cash) return
     state.cash -= choice.cost.cash
   }
-  for (const effect of choice.effects) applyEffect(state, effect, emitted)
+  applyEffects(state, choice.effects, emitted)
+}
+
+/**
+ * Apply a list of effects, in order — the same dispatch a choice goes through.
+ *
+ * Exported because a choice is not the only thing in the game with effects to
+ * apply: §5.17's tourist rides score a card and pay a fare, and that list is
+ * built from `content/rules/passengers.json` rather than from an event table.
+ * The alternative was a second `switch` over the effect union in the harbor
+ * module, which is the copy that drifts.
+ */
+export function applyEffects(
+  state: GameState,
+  effects: readonly EventEffect[],
+  emitted: EmittedEvent[] = [],
+): void {
+  for (const effect of effects) applyEffect(state, effect, emitted)
 }
 
 /**

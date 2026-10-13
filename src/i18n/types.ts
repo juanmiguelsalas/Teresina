@@ -12,6 +12,20 @@ export enum Language {
 
 export type Catalog = TranslationDictionary
 
+/**
+ * The result of a store action the player is shown.
+ *
+ * The store answers with a catalog key and its parameters rather than a
+ * sentence, so the line that reaches the screen follows the active language
+ * (§13.4) and the store stays language-free. `formatOutcome` renders it; no
+ * caller should read `messageKey` for anything else.
+ */
+export interface ActionOutcome {
+  success: boolean
+  messageKey: string
+  params?: Record<string, string | number>
+}
+
 export interface TranslationDictionary {
   common: {
     coins: string
@@ -21,7 +35,6 @@ export interface TranslationDictionary {
     hold: string
     crates: string
     day: string
-    season: string
     year: string
     phase: string
     unit: string
@@ -30,14 +43,8 @@ export interface TranslationDictionary {
     blocks: string
     close: string
     back: string
-    confirm: string
     cancel: string
     load: string
-    save: string
-    delete: string
-    export: string
-    import: string
-    none: string
     calm: string
     seasons: {
       spring: string
@@ -58,25 +65,18 @@ export interface TranslationDictionary {
     }
   }
   nav: {
-    title: string
-    openLogbook: string
     openSave: string
-    switchLab: string
     cashTooltip: string
     notesTooltip: string
-    boatTooltip: string
     dyslexiaOn: string
     dyslexiaOff: string
     densityCompact: string
     densityComfortable: string
     languageName: string
-    langTooltip: string
-    labButton: string
     returnTitle: string
     seaTable: string
     harbor: string
     squero: string
-    sailEditor: string
     prologue: string
     logbook: string
     settings: string
@@ -84,7 +84,6 @@ export interface TranslationDictionary {
     morale: string
     fleet: string
     noDebts: string
-    lab: string
     eras: {
       prologue: string
       e1: string
@@ -122,7 +121,6 @@ export interface TranslationDictionary {
     openingEra: string
     launchLineage: string
     savedLineages: string
-    m1Lab: string
     eras: {
       e1: string
       e2: string
@@ -137,8 +135,6 @@ export interface TranslationDictionary {
   }
   save: {
     modalTitle: string
-    exportAll: string
-    importJson: string
     emptySlot: string
     saveBtn: string
     loadBtn: string
@@ -156,9 +152,7 @@ export interface TranslationDictionary {
   dawn: {
     title: string
     subtitle: string
-    seasonBadge: string
     weatherForecast: string
-    forecastHint: string
     unrevealed: string
     str: string
     tension: string
@@ -182,7 +176,6 @@ export interface TranslationDictionary {
     backToDawn: string
     step1Title: string
     travelCost: string
-    step2Title: string
     timelineTitle: string
     dayLength: string
     travelUses: string
@@ -241,32 +234,20 @@ export interface TranslationDictionary {
   sea: {
     noActiveSortie: string
     sortieTitle: string
-    distanceToPort: string
-    staminaLabel: string
     holdLabel: string
     windAndWeather: string
     seaTension: string
     stormWarning: string
-    tensionHint: string
     triageTitle: string
     triageHint: string
     stowSelected: string
-    specialCardDebris: string
     specialLabel: string
-    keepLabel: string
-    releaseLabel: string
-    groundLabel: string
     sizeLabel: string
-    strengthLabel: string
-    staminaTooltip: string
-    holdTooltip: string
     vesselActions: string
-    vesselActionsHint: string
     haulNets: string
     returnToPort: string
     lightenHold: string
     holdStorm: string
-    sieveTitle: string
     sieveStrict: string
     sieveLoose: string
     logbookTicker: string
@@ -298,10 +279,6 @@ export interface TranslationDictionary {
       eventFired: string
       sailTrimmed: string
     }
-    strandedTitle: string
-    strandedHint: string
-    sunkTitle: string
-    sunkHint: string
     concludeSortie: string
     routePlanTitle: string
     routePlanCode: string
@@ -341,7 +318,6 @@ export interface TranslationDictionary {
       quarter: string
     }
     targetLabel: string
-    tensionLabel: string
   }
   market: {
     title: string
@@ -400,9 +376,7 @@ export interface TranslationDictionary {
     netBalance: string
     livingPaid: string
     notesSettled: string
-    outstandingNotes: string
     ledgerSteps: string
-    reconciliationProgress: string
     nextSeasonBtn: string
     adRegKicker: string
     catchRevenue: string
@@ -463,13 +437,8 @@ export interface TranslationDictionary {
     plateAlt: string
     canalConditions: string
     tideLabel: string
-    tideValue: string
     barAccessLabel: string
-    barAccessValue: string
     noLandActions: string
-    familyFeedback: string
-    priceFeedback: string
-    tavernFeedback: string
     tidePhases: {
       high: string
       low: string
@@ -515,7 +484,7 @@ export interface TranslationDictionary {
     landmarks: {
       market: { name: string; subtitle: string; desc: string; action: string }
       squero: { name: string; subtitle: string; desc: string; action: string }
-      home: { name: string; subtitle: string; desc: string; action: string }
+      home: { name: string; subtitle: string; desc: string }
       tavern: { name: string; subtitle: string; desc: string; action: string }
     }
   }
@@ -537,13 +506,9 @@ export interface TranslationDictionary {
     }
     blueprint: {
       pin1Title: string
-      pin1Desc: string
       pin2Title: string
-      pin2Desc: string
       pin3Title: string
-      pin3Desc: string
       pin4Title: string
-      pin4Desc: string
       pin1Label: string
       pin2Label: string
       pin3Label: string
@@ -659,6 +624,33 @@ export interface TranslationDictionary {
       installEngine: string
       repaint: string
     }
+    /**
+     * How the two work modes are named, for `%{mode}`.
+     *
+     * The store carries the token (`traditional`, `quick`) in both a result and
+     * a register entry, so the word is looked up here rather than stored: a
+     * register entry written in 1948 reads in the language of today.
+     */
+    workModes: {
+      traditional: string
+      quick: string
+    }
+    /** Lines the yard hands back; produced by the store, not the UI. */
+    outcomes: {
+      noLandActions: string
+      replaceNoCredit: string
+      replaceOnCredit: string
+      replaceNoFunds: string
+      replaced: string
+      repairNoCredit: string
+      repairOnCredit: string
+      repairNoFunds: string
+      repaired: string
+      engineWrongEra: string
+      engineAlreadyFitted: string
+      engineNoFunds: string
+      engineFitted: string
+    }
     /** The yards that sign the register. */
     yards: {
       bellaria: string
@@ -692,82 +684,78 @@ export interface TranslationDictionary {
     recognitionTitle: string
     recognitionMultiplier: string
     recognitionDecay: string
+    /** The decay figure the telemetry card prints, e.g. "-2 / season". */
+    recognitionDecayValue: string
+    /** The points abbreviation that follows the recognition score: "pts", "pti". */
+    pointsUnit: string
     workshopCost: string
     freePainting: string
     notEnoughCoins: string
     applyBtn: string
     svgAriaLabel: string
+    /**
+     * The studio's heraldic words, keyed by the ids `heraldic.tsx` exposes.
+     *
+     * The module was the last place that named pigments and charges in its own
+     * Italian, so the blueprint chip and the studio showed Italian in every
+     * language. The geometry stays in the module; the words live here and both
+     * screens read them by id.
+     */
+    palette: Record<string, { name: string; desc: string }>
+    emblems: Record<string, { name: string; origin: string }>
+    patterns: Record<string, { name: string; desc: string }>
+    presets: Record<string, { name: string; family: string; desc: string }>
   }
   navalLab: {
     simulatorTitle: string
     simulatorDesc: string
-    weatherCondition: string
-    windHeading: string
+    windLabel: string
+    strengthLabel: string
+    cardLabel: string
+    groundLabel: string
+    tensionLabel: string
+    engineLabel: string
+    engineMissing: string
+    pairedLabel: string
+    sailsLabel: string
+    gearLabel: string
+    hullLabel: string
     hydrodynamicsTitle: string
-    speedCalculated: string
-    driftAngle: string
-    safetyIndex: string
-    netEfficiency: string
-    thrustOptimal: string
-    thrustRisk: string
-    thrustStall: string
-    propulsionLabel: string
-    speedLabel: string
+    daySpecLabel: string
+    groundsSpecLabel: string
+    fleetSpecLabel: string
+    pressureSpecLabel: string
     holdLabel: string
-    crewLabel: string
     fuelLabel: string
-    autonomyLabel: string
+    safetyIndex: string
+    blocksPerUnitLabel: string
+    crossingLabel: string
+    fishingLabel: string
+    stalledNote: string
+    noFitNote: string
+    reserveNote: string
+    haulCardsLabel: string
+    haulsToFillLabel: string
+    haulValueLabel: string
+    fogNote: string
+    lowHealthNote: string
+    stormDamageLabel: string
+    scarNote: string
+    noScarNote: string
+    sinksNote: string
+    survivesNote: string
+    fleetSignalLabel: string
+    weatherQualityLabel: string
     resetWarningTitle: string
     resetWarningBody: string
     resetConfirmBtn: string
     resetCancelBtn: string
     launchEraBtn: string
-    weathers: {
-      calm: string
-      scirocco: string
-      bora: string
-    }
     eras: {
-      e1: {
-        title: string
-        propulsion: string
-        speed: string
-        hold: string
-        crew: string
-        fuel: string
-        autonomy: string
-        desc: string
-      }
-      e2: {
-        title: string
-        propulsion: string
-        speed: string
-        hold: string
-        crew: string
-        fuel: string
-        autonomy: string
-        desc: string
-      }
-      e3: {
-        title: string
-        propulsion: string
-        speed: string
-        hold: string
-        crew: string
-        fuel: string
-        autonomy: string
-        desc: string
-      }
-      e4: {
-        title: string
-        propulsion: string
-        speed: string
-        hold: string
-        crew: string
-        fuel: string
-        autonomy: string
-        desc: string
-      }
+      e1: { title: string; desc: string }
+      e2: { title: string; desc: string }
+      e3: { title: string; desc: string }
+      e4: { title: string; desc: string }
     }
   }
   handover: {
@@ -885,9 +873,7 @@ export interface TranslationDictionary {
       noDebts: string
       strikes: string
       due: string
-      dueSoon: string
       payEarlyBtn: string
-      strikeWarning: string
       seizureDanger: string
       totalDebt: string
       lireEquivalent: string
@@ -962,121 +948,76 @@ export interface TranslationDictionary {
       title: string
       subtitle: string
       zoneLabel: string
-      seasonLabel: string
       valueLabel: string
       statusCaught: string
       statusUnseen: string
       totalDiscovered: string
-      allSpecies: string
     }
+    /**
+     * The chronicle's own prose, keyed by the `templateKey` a saved `LogEntry`
+     * carries. These used to be English-only in `content/rules/logbook.json`,
+     * which meant a memory was frozen in the language it was written in; the
+     * templates now live in the catalog and `formatLogEntry` resolves them at
+     * draw time, so the same entry reads in the active language.
+     *
+     * A `Record<string, string>` (not a typed map) because the keys are the
+     * content file's, and the guard walks that file against every catalog.
+     */
+    templates: Record<string, string>
   }
   weather: Record<string, string>
   species: Record<string, { name: string; desc?: string }>
   knowledge: Record<string, { name: string; desc: string; effect: string }>
+  /**
+   * §5.17's charter quay: the screen that draws the passenger deck.
+   *
+   * The ten cards are `passengers` below — that is their own content file, and
+   * this section is the desk around them: what the quay is, what waits on it,
+   * and the names of the effects a ride leaves behind. The faction names a
+   * reputation chip prints are the logbook's (`logbook.reputation`), because a
+   * second copy of "Hoteliers" in a second namespace is the copy that drifts.
+   */
+  charter: {
+    title: string
+    subtitle: string
+    quayTitle: string
+    quayEmpty: string
+    closedTitle: string
+    closedDesc: string
+    deckTitle: string
+    deckSubtitle: string
+    carriedTimes: string
+    neverMet: string
+    ridesLabel: string
+    ridesToday: string
+    satisfactionLabel: string
+    earnedLabel: string
+    talesChip: string
+    landDesc: string
+    landBtn: string
+    effects: {
+      cash: string
+      morale: string
+      recognition: string
+    }
+    /**
+     * The store's answers to a ride, keyed as `ActionOutcome.messageKey`.
+     *
+     * `carried` counts rather than sentences: the catalogs carry no plural
+     * forms, so a line that read "%{rides} rides so far" would print "1 rides so
+     * far" on the first ride of a campaign. A label with the count after it
+     * ("Rides told: %{rides}") is the shape that survives one of anything.
+     */
+    outcomes: {
+      carried: string
+      noVisitors: string
+      notOnQuay: string
+      alreadyCarried: string
+      noDayLeft: string
+    }
+  }
   passengers: Record<
     string,
     { title: string; prompt: string; goodChoice: string; badChoice: string }
   >
-  lab: {
-    title: string
-    tagline: string
-    subTagline: string
-    configTitle: string
-    seed: string
-    era: string
-    season: string
-    zone: string
-    crew: string
-    pair: string
-    engine: string
-    fuel: string
-    oneBlock: string
-    playSortie: string
-    settleSeason: string
-    whichWriters: string
-    matrixEras: string
-    matrixZones: string
-    matrixHint: string
-    reset: string
-    unit: string
-    units: string
-    perHaul: string
-    zoneFactHint: string
-  }
-  panels: {
-    dayTitle: string
-    dayHint: string
-    nightSeaPastB7: string
-    deckTitle: string
-    deckHint: string
-    deckWrapped: string
-    faceUpForecast: string
-    faceDownForecast: string
-    keepsWind: string
-    tensionPoints: string
-    boatTitle: string
-    ashore: string
-    distFromPort: string
-    emptyHold: string
-    ashoreNoSky: string
-    banks: string
-    boatHint: string
-    saleTitle: string
-    saleLanded: string
-    saleSpoiled: string
-    saleUnsold: string
-    opinionsTitle: string
-    standing: string
-    opinionsHint: string
-    matrixTitle: string
-    matrixHeader: string
-    matrixHint: string
-    logTitle: string
-    ariaDayLog: string
-    stopped: string
-    dawnAction: string
-    nightMark: string
-    nightTooltip: string
-    dayTooltip: string
-    events: {
-      revealed: string
-      travel: string
-      haulDrawn: string
-      haulAborted: string
-      kept: string
-      released: string
-      discarded: string
-      storm: string
-      escortPaired: string
-      escortFleet: string
-      escortNone: string
-      tensionChanged: string
-      componentDamaged: string
-      gearWorn: string
-      scarCreated: string
-      leak: string
-      holdFull: string
-      nightAtSea: string
-      arrived: string
-      arrivedClosed: string
-      fuelSpent: string
-      boatSunk: string
-      forcedReturn: string
-      bankShift: string
-      eventFired: string
-      phaseChanged: string
-      memoryUnlocked: string
-      handoverComplete: string
-    }
-  }
-  instruments: {
-    windTitle: string
-    tensionTitle: string
-    banksTitle: string
-    bankGroups: {
-      coastal: string
-      pelagic: string
-      offshore: string
-    }
-  }
 }
