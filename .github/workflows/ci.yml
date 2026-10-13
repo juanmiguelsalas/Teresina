@@ -35,6 +35,15 @@ jobs:
           npx tsx tools/art/gen-manifest.ts
           git diff --exit-code -- content/art/manifest.json
 
+      - name: Catalog coverage report
+        # The report is committed too, and for the same reason as the manifest
+        # above: a leaf added to any space, a budget moved or a change to the
+        # tool that writes it has to bring the regenerated file with it. This
+        # is the same `--check` the report's test uses, so it is one answer and
+        # not two; what it adds is a name, which is what a pull request can
+        # require before it is merged.
+        run: npm run catalog:coverage:check
+
       - name: Type check
         run: npm run typecheck
 

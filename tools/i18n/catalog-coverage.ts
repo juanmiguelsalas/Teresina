@@ -32,6 +32,22 @@
  * with an agreed exception behind them, and how many copy the English with
  * nothing agreed at all — the second number is the one the guard fails on, and
  * the section below names those leaves one by one.
+ *
+ * A copy is an *exact* one, though, and the string comparison that finds it walks
+ * past the same English with its full stop removed. The language section ends
+ * with that third measure (`language-usage.ts`), which marks the line by either of
+ * two independent evidences — the line that keeps the English's words and loses
+ * its punctuation, and the line one or two letters from the English whose words
+ * are the English's own spelled again — shows the pairs that came close without
+ * reaching either threshold, and says what both thresholds are, because a measure
+ * that reports only its hits cannot be told apart from one that reports nothing.
+ *
+ * The letters window is the one that needs its margin printed most: the catalog
+ * legitimately holds 77 lines one or two letters from the English (`Import file` /
+ * `Importa file`), so the *distance* separates nothing at all and only the shape of
+ * the change does. The section prints how many of those the shared minima let go,
+ * how many the shape lets go, and where the nearest line outside both is, so the
+ * reader can see the margin is a shape and not a number.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -42,7 +58,15 @@ import {
   ROOT_BUDGETS,
   budgetFor,
 } from './computed-reads.js'
-import { languageUsage, type LanguageUsage } from './language-usage.js'
+import {
+  NEAR_ENGLISH,
+  isSentence,
+  languageUsage,
+  type ComparedLine,
+  type LanguageUsage,
+  type NearReason,
+} from './language-usage.js'
+import { DEFAULT_SPACE_BUDGET, SPACE_BUDGETS, spaceBudgetFor } from './space-budgets.js'
 
 /** How a leaf is reached. */
 export type LeafUsage = 'static' | 'computed' | 'reserved'
@@ -59,8 +83,19 @@ export interface SpaceCoverage {
   copiedIt: number
   /** The same in `es`. */
   copiedEs: number
+  /** Lines that read as the English one in `it` while not being the same string. */
+  nearIt: number
+  /** The same in `es`. */
+  nearEs: number
   /** Leaves of this space English shares with another language by agreement. */
   agreed: number
+  /**
+   * What the space may hold, from `space-budgets.ts`. First-level spaces only:
+   * a sub-space carries no cap of its own, so it leaves both of these unset.
+   */
+  budget?: number
+  /** Budget minus what it holds: negative is the alarm, `0` is no room left. */
+  headroom?: number
 }
 
 /** A computed lookup, and what its subtree actually carries. */
@@ -95,6 +130,8 @@ export interface CatalogCoverage {
   roots: RootCoverage[]
   /** The roots carrying more than their budget, worst first. */
   overBudget: RootCoverage[]
+  /** The spaces holding more than their budget, worst first. */
+  overSpaceBudget: SpaceCoverage[]
   /** The leaves in no bucket but the third. Empty unless the guard is failing. */
   reserved: string[]
   /** Computed lookups the scan found but nobody declared. */
@@ -115,8 +152,13 @@ export const REPORT_PATH = 'COBERTURA_CATALOGO.md'
  */
 const SUB_SPACE_MIN = 8
 
-/** Grouped thousands, without `toLocaleString`'s locale-dependent separators. */
-function count(value: number): string {
+/**
+ * Grouped thousands, without `toLocaleString`'s locale-dependent separators.
+ *
+ * Exported because the worklist writes the same numbers into the same document
+ * family: two formatters would be two ways to read `1.094`.
+ */
+export function count(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
@@ -142,10 +184,25 @@ function emptyRow(space: string): SpaceCoverage {
     static: 0,
     computed: 0,
     reserved: 0,
-    copiedIt: 0,
-    copiedEs: 0,
-    agreed: 0,
+    ...NO_LANGUAGE_CELLS,
   }
+}
+
+/** What the language half contributes to one space. */
+interface LanguageCells {
+  copiedIt: number
+  copiedEs: number
+  nearIt: number
+  nearEs: number
+  agreed: number
+}
+
+const NO_LANGUAGE_CELLS: LanguageCells = {
+  copiedIt: 0,
+  copiedEs: 0,
+  nearIt: 0,
+  nearEs: 0,
+  agreed: 0,
 }
 
 /**
@@ -155,13 +212,10 @@ function emptyRow(space: string): SpaceCoverage {
  * of the space that holds it: the two halves of the report cannot disagree about
  * where a leaf lives.
  */
-function languageBySpace(
-  language: LanguageUsage,
-  depth: number,
-): Map<string, { copiedIt: number; copiedEs: number; agreed: number }> {
-  const bySpace = new Map<string, { copiedIt: number; copiedEs: number; agreed: number }>()
-  const rowFor = (space: string): { copiedIt: number; copiedEs: number; agreed: number } => {
-    const row = bySpace.get(space) ?? { copiedIt: 0, copiedEs: 0, agreed: 0 }
+function languageBySpace(language: LanguageUsage, depth: number): Map<string, LanguageCells> {
+  const bySpace = new Map<string, LanguageCells>()
+  const rowFor = (space: string): LanguageCells => {
+    const row = bySpace.get(space) ?? { ...NO_LANGUAGE_CELLS }
     bySpace.set(space, row)
 
     return row
@@ -173,6 +227,15 @@ function languageBySpace(
       row.copiedIt += 1
     } else {
       row.copiedEs += 1
+    }
+  }
+
+  for (const line of language.suspicious) {
+    const row = rowFor(spaceOf(line.path, depth))
+    if (line.lang === 'it') {
+      row.nearIt += 1
+    } else {
+      row.nearEs += 1
     }
   }
 
@@ -205,12 +268,15 @@ function spacesAt(
   }
 
   for (const [space, row] of spaces) {
-    const languageRow = languageRows.get(space)
+    Object.assign(row, languageRows.get(space) ?? NO_LANGUAGE_CELLS)
 
-    if (languageRow !== undefined) {
-      row.copiedIt = languageRow.copiedIt
-      row.copiedEs = languageRow.copiedEs
-      row.agreed = languageRow.agreed
+    // Only the first level is capped: a second number for a sub-space would be a
+    // second agreement about leaves the top-level budget already counts.
+    if (depth === 1) {
+      const budget = spaceBudgetFor(space)
+
+      row.budget = budget
+      row.headroom = budget - row.leaves
     }
   }
 
@@ -242,6 +308,10 @@ function languageSection(coverage: CatalogCoverage): string[] {
     '`catalog-completeness.test.ts` exige que cada hoja italiana y española **difiera** de la inglesa salvo donde [shared-english.ts](tools/i18n/shared-english.ts) lo permite por escrito. Esto es esa misma medida leída como mapa: primero las copias —el inglés en `it` o `es` sin excepción— y después las excepciones que hoy están en vigor, con las que ya no describen nada aparte.',
   )
   lines.push('')
+  lines.push(
+    'Las copias son coincidencia **exacta de la cadena**. La sección que sigue a esta mide lo que esa comparación deja pasar: la misma línea inglesa con la puntuación, la caja o el espaciado cambiados.',
+  )
+  lines.push('')
 
   if (language.copies.length === 0) {
     lines.push(
@@ -250,7 +320,7 @@ function languageSection(coverage: CatalogCoverage): string[] {
     lines.push('')
   } else {
     lines.push(
-      `**${count(language.copies.length)} hoja(s) copian el inglés sin excepción acordada** — ${count(language.byLanguage.it)} en \`it\` y ${count(language.byLanguage.es)} en \`es\` — y \`catalog-completeness.test.ts\` está fallando:`,
+      `**${count(language.copies.length)} hoja(s) copian el inglés sin excepción acordada** — ${count(language.byLanguage.it.copies)} en \`it\` y ${count(language.byLanguage.es.copies)} en \`es\` — y \`catalog-completeness.test.ts\` está fallando:`,
     )
     lines.push('')
     lines.push('| idioma | hoja | línea copiada |')
@@ -297,6 +367,335 @@ function languageSection(coverage: CatalogCoverage): string[] {
     lines.push('')
   }
 
+  lines.push(
+    'Para trabajarlo: `npm run catalog:worklist` escribe esas líneas por espacio —la clave, el inglés y lo que el catálogo tiene hoy— en una lista que se puede ir tachando.',
+  )
+  lines.push('')
+
+  return lines
+}
+
+/**
+ * How many lines the letters window prints before it just counts the rest.
+ *
+ * The window is the margin, so it is printed whole — but it is also a list that
+ * grows with the catalog's copy, and a report that grows without bound stops
+ * being read. Ten is what the catalog holds today, plus room: past it the section
+ * says how many it left out rather than going quiet.
+ */
+const LETTER_WINDOW_CAP = 12
+
+/** How a ratio reads to a person: `0.67` is `67 %`. Shared with the worklist. */
+export function percent(value: number): string {
+  return `${(value * 100).toFixed(0)} %`
+}
+
+/** How the evidence reads in the report: `palabras`, `letras`, or both. */
+function evidence(by: readonly NearReason[]): string {
+  return by.map((reason) => (reason === 'words' ? 'palabras' : 'letras')).join(' y ')
+}
+
+/**
+ * The third language measure: the line that is *almost* the English one.
+ *
+ * A table of the flagged pairs alone would say "nothing here" in two very
+ * different situations — nothing close, and everything one step under the line —
+ * so the section always ends with the pairs that did *not* pass, one window per
+ * evidence. The margin is the part a reader can act on before it closes, and
+ * printing it is what makes a zero count information instead of silence.
+ *
+ * The letters window is printed in full rather than as "the closest five",
+ * because there the margin is not a distance: 27 legitimate lines sit at one
+ * letter from the English and 50 at two, so the number alone separates nothing
+ * and the reader has to see *which* lines the shape lets through. It is capped so
+ * that the report cannot grow without bound, and the cap counts itself out loud.
+ */
+function suspiciousSection(coverage: CatalogCoverage): string[] {
+  const { language } = coverage
+  const lines: string[] = []
+  const suspicious = language.suspicious
+  const closest = language.compared.filter((line) => !line.near).slice(0, 5)
+  const byEvidence = (reason: NearReason): ComparedLine[] =>
+    suspicious.filter((line) => line.by.includes(reason))
+  const legitimate = language.compared.filter((line) => !line.near)
+  const inWindow = (line: ComparedLine): boolean =>
+    line.letterDistance >= 1 && line.letterDistance <= NEAR_ENGLISH.letterChanges
+  // The same two gates the measure applies, in the same order it applies them:
+  // the distance window, then the shared minima, then the shape of the change.
+  const atLetters = legitimate.filter(inWindow)
+  const sentences = atLetters.filter((line) => isSentence(line.english))
+  const respelled = sentences.filter((line) => line.letterSlip)
+  const shown = sentences.slice(0, LETTER_WINDOW_CAP)
+  // A sentence, because that is all either evidence judges: a single-word label
+  // three letters away was never in play, and naming it would make the margin
+  // look narrower than it is.
+  const beyond = legitimate
+    .filter((line) => line.letterDistance > NEAR_ENGLISH.letterChanges && isSentence(line.english))
+    .sort(
+      (a, b) =>
+        a.letterDistance - b.letterDistance ||
+        a.path.localeCompare(b.path) ||
+        a.lang.localeCompare(b.lang),
+    )[0]
+
+  lines.push('## Traducciones sospechosas: qué línea casi es la inglesa')
+  lines.push('')
+  lines.push(
+    `La guarda compara cadenas, así que el inglés al que se le quita el punto final, se le bajan las mayúsculas o se le duplican los espacios **no** es una copia y pasa; y al que se le cambia una letra, tampoco: la cadena cambió. Esta medida es para ese hueco, y son **dos pruebas independientes**: la línea se marca si pasa cualquiera de las dos.`,
+  )
+  lines.push('')
+  lines.push(
+    `- **Las palabras.** Compara las palabras de las dos líneas —sin puntuación, sin mayúsculas y sin números, porque un año o una eslora se escriben igual en los tres idiomas— y marca cuando se comparte al menos el **${percent(
+      NEAR_ENGLISH.wordOverlap,
+    )}** del vocabulario del inglés y el **${percent(
+      NEAR_ENGLISH.lengthRatio,
+    )}** de la longitud visible: es el inglés con la puntuación, la caja o el espaciado cambiados.`,
+  )
+  lines.push(
+    `- **Las letras.** Compara las letras de las dos líneas —con la caja, los acentos, la puntuación y los números aparte, porque nada de eso es una letra— y marca cuando la línea está a **${NEAR_ENGLISH.letterChanges}** letras o menos de la inglesa y cada palabra que cambió es **la palabra inglesa escrita otra vez**: o conserva sus dos extremos (\`receive\` / \`recieve\`) o tiene las mismas letras en otro orden (\`campaign\` / \`campaing\`). Ese es el inglés con una errata encima, y es lo que la comparación de palabras no puede ver: cambiar una letra dentro de una palabra deja el vocabulario compartido en un tercio, muy por debajo de su umbral.`,
+  )
+  lines.push('')
+  lines.push(
+    `Las dos comparten los mínimos —**${NEAR_ENGLISH.minWords}** palabras y **${NEAR_ENGLISH.minChars}** letras— para que un nombre, un código o una unidad no cuenten, y los dos umbrales viven en [language-usage.ts](tools/i18n/language-usage.ts) y no aquí, para que haya un número y no dos.`,
+  )
+  lines.push('')
+
+  if (suspicious.length === 0) {
+    lines.push(
+      `**Ninguna línea pasa ninguno de los dos umbrales:** 0 en \`it\` y 0 en \`es\`, de las ${count(
+        language.compared.length,
+      )} líneas medidas.`,
+    )
+  } else {
+    lines.push(
+      `**${count(suspicious.length)} línea(s) pasan algún umbral** — ${count(
+        byEvidence('words').length,
+      )} por palabras y ${count(byEvidence('letters').length)} por letras, de las ${count(
+        language.compared.length,
+      )} medidas:`,
+    )
+    lines.push('')
+    lines.push(
+      '| idioma | hoja | inglés | esa línea | evidencia | vocabulario | longitud | letras |',
+    )
+    lines.push('| --- | --- | --- | --- | --- | --: | --: | --: |')
+    for (const line of suspicious) {
+      lines.push(
+        `| \`${line.lang}\` | \`${line.path}\` | “${line.english}” | “${line.value}” | ${evidence(
+          line.by,
+        )} | ${percent(line.wordOverlap)} | ${percent(line.lengthRatio)} | ${count(
+          line.letterDistance,
+        )} |`,
+      )
+    }
+  }
+  lines.push('')
+
+  lines.push('### El margen: qué queda dentro de cada ventana sin llegar a marcarse')
+  lines.push('')
+  lines.push(
+    'Un cero no dice nada por sí solo —«aquí no hay nada cerca» y «aquí hay diez cosas a un paso» son estados distintos del catálogo, y solo el segundo es un margen en el que se puede confiar—, así que cada ventana se imprime con lo que tiene dentro.',
+  )
+  lines.push('')
+
+  if (closest.length > 0) {
+    lines.push(
+      `**Por palabras.** Lo más cerca que está el catálogo sin pasar ese umbral —de las ${count(
+        language.compared.length,
+      )} parejas medidas, ${count(legitimate.length)} no las marca ninguna de las dos pruebas—:`,
+    )
+    lines.push('')
+    lines.push('| idioma | hoja | vocabulario | longitud | inglés | esa línea |')
+    lines.push('| --- | --- | --: | --: | --- | --- |')
+    for (const line of closest) {
+      lines.push(
+        `| \`${line.lang}\` | \`${line.path}\` | ${percent(line.wordOverlap)} | ${percent(
+          line.lengthRatio,
+        )} | “${line.english}” | “${line.value}” |`,
+      )
+    }
+    lines.push('')
+
+    const worst = closest[0]
+
+    if (worst !== undefined) {
+      lines.push(
+        `El más cercano por vocabulario es \`${worst.path}\` en \`${worst.lang}\`, con el **${percent(
+          worst.wordOverlap,
+        )}** del inglés: ${percent(NEAR_ENGLISH.wordOverlap - worst.wordOverlap)} por debajo del umbral. Ese es el margen que queda antes de que esta medida tenga algo que decir, y por eso se imprime aunque hoy no marque nada.`,
+      )
+      lines.push('')
+    }
+  }
+
+  const oneLetter = atLetters.filter((line) => line.letterDistance === 1).length
+  const twoLetters = atLetters.filter(
+    (line) => line.letterDistance === NEAR_ENGLISH.letterChanges,
+  ).length
+
+  lines.push(
+    `**Por letras.** De las ${count(
+      language.compared.length,
+    )} parejas medidas, **${count(oneLetter)}** líneas legítimas están a una letra de la inglesa y **${count(
+      twoLetters,
+    )}** a dos. Contadas así, esas ${count(atLetters.length)} no se distinguen de ${count(
+      atLetters.length,
+    )} erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:`,
+  )
+  lines.push('')
+  lines.push(
+    `- **El mínimo compartido** —${NEAR_ENGLISH.minWords} palabras y ${NEAR_ENGLISH.minChars} letras— deja fuera ${count(
+      atLetters.length - sentences.length,
+    )} de las ${count(
+      atLetters.length,
+    )}: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (\`Satisfaction\` / \`Satisfacción\`, \`Continue\` / \`Continua\`).`,
+  )
+  lines.push(
+    `- **La forma** deja fuera las ${count(sentences.length)} restantes: son frases y en **${count(
+      respelled.length,
+    )}** de ellas la palabra inglesa está escrita otra vez.`,
+  )
+  lines.push('')
+
+  if (shown.length > 0) {
+    lines.push(
+      `Las ${count(
+        sentences.length,
+      )} que quedan dentro de la ventana de distancia, pasan los mínimos y **no** son un desliz —y que esta medida, por tanto, no marca (${shown.length === sentences.length ? 'todas' : `las ${count(shown.length)} primeras`})—:`,
+    )
+    lines.push('')
+    lines.push('| idioma | letras | hoja | inglés | esa línea |')
+    lines.push('| --- | --: | --- | --- | --- |')
+    for (const line of shown) {
+      lines.push(
+        `| \`${line.lang}\` | ${count(line.letterDistance)} | \`${line.path}\` | “${line.english}” | “${line.value}” |`,
+      )
+    }
+    if (shown.length < sentences.length) {
+      lines.push('')
+      lines.push(
+        `(${count(sentences.length - shown.length)} línea(s) más no caben aquí; el tope de esta tabla está en \`LETTER_WINDOW_CAP\`.)`,
+      )
+    }
+    lines.push('')
+  }
+
+  if (beyond !== undefined) {
+    lines.push(
+      `La frase legítima más cercana que **no** pasa ninguna de las dos compuertas —y que esta medida, por tanto, no ve— está a **${count(
+        beyond.letterDistance,
+      )}** letras: \`${beyond.path}\` en \`${beyond.lang}\`, “${beyond.english}” / “${beyond.value}”, que es una terminación. Ese es el margen de las letras: no es una distancia sino una forma, y son las terminaciones añadidas o cambiadas y las palabras enteras intercambiadas (\`Import file\` / \`Importa file\`, \`of\` / \`di\`) las que quedan del lado seguro. Un borde conviene decir en voz alta: una errata en la **primera o en la última** letra de una palabra no se marca, porque ahí es exactamente donde viven las terminaciones legítimas.`,
+    )
+    lines.push('')
+  }
+
+  lines.push(
+    'Una línea marcada aquí no cierra ninguna puerta —la guarda es `catalog-completeness.test.ts`, y esto es una medida que puede equivocarse—, pero se queda en el informe hasta que alguien la traduzca o explique por qué se lee en inglés. Las marcadas y las copias salen juntas, por espacio, en la lista que escribe `npm run catalog:worklist`.',
+  )
+  lines.push('')
+
+  return lines
+}
+
+/**
+ * The cap on a namespace's size, space by space.
+ *
+ * The roots' budget answers "how many leaves may one line carry alone"; this one
+ * answers "how big may this namespace be", which is the question a leaf added to
+ * a space read statically raises and nothing else in the report asks. Both are
+ * printed with the same marks and both are measured against what the space or
+ * the root actually holds, so a reader moving between the two tables is reading
+ * the same grammar.
+ */
+function spaceBudgetSection(coverage: CatalogCoverage): string[] {
+  const lines: string[] = []
+  const budgeted = coverage.spaces.filter((row) => row.budget !== undefined)
+  const tightest = budgeted
+    .filter((row) => (row.headroom ?? 0) >= 0)
+    .sort((a, b) => (a.headroom ?? 0) - (b.headroom ?? 0) || b.leaves - a.leaves)
+    .slice(0, 5)
+
+  lines.push('## Presupuesto de los espacios')
+  lines.push('')
+  lines.push(
+    `Cada espacio de primer nivel puede sostener **${count(
+      DEFAULT_SPACE_BUDGET,
+    )}** hojas sin decirlo —el mismo número que el defecto de los lectores calculados, y por el mismo motivo: eso es lo que una pantalla nombra una a una—, salvo los que se nombran abajo porque el juego les pidió más. El tope se mide sobre las hojas del espacio (el primer número de su fila), no sobre la mitad calculada: una hoja son tres cadenas en los tres idiomas, y eso se paga igual si la nombra una pantalla o la sostiene una consulta. El umbral y sus excepciones viven en un solo sitio ([space-budgets.ts](tools/i18n/space-budgets.ts)) y \`tests/unit/catalog-coverage.test.ts\` falla si algún espacio lo pasa.`,
+  )
+  lines.push('')
+
+  if (coverage.overSpaceBudget.length > 0) {
+    lines.push(
+      `**⚠ ${count(coverage.overSpaceBudget.length)} espacio(s) por encima de su presupuesto** — copy que entró sin que nadie lo decidiera:`,
+    )
+    lines.push('')
+    for (const row of coverage.overSpaceBudget) {
+      lines.push(
+        `- \`${row.space}\`: ${count(row.leaves)} hojas y un presupuesto de ${count(
+          row.budget ?? 0,
+        )} (${count(-(row.headroom ?? 0))} de más). Quita esas hojas de ahí, o sube el presupuesto con su motivo en \`space-budgets.ts\`.`,
+      )
+    }
+    lines.push('')
+  }
+
+  lines.push(
+    `Los ${count(SPACE_BUDGETS.length)} espacios que sostienen más de ${count(
+      DEFAULT_SPACE_BUDGET,
+    )} hojas, y lo que cada uno tiene:`,
+  )
+  lines.push('')
+  for (const entry of SPACE_BUDGETS) {
+    lines.push(`- \`${entry.space}\` — ${count(entry.budget)} hojas. ${entry.reason}.`)
+  }
+  lines.push('')
+  lines.push(
+    `Los otros ${count(
+      coverage.spaces.length - SPACE_BUDGETS.length,
+    )} espacios del catálogo viven del defecto, sin nada escrito: su tope son las mismas ${count(
+      DEFAULT_SPACE_BUDGET,
+    )} hojas, y una hoja nueva en ellos avisa a partir de ahí.`,
+  )
+  lines.push('')
+
+  if (tightest.length > 0) {
+    lines.push(
+      `Los que se llenan antes: ${tightest
+        .map((row) => `\`${row.space}\` (${count(row.leaves)}/${count(row.budget ?? 0)})`)
+        .join(
+          ', ',
+        )}. Una hoja nueva dentro de cualquiera de ellos pone la guarda en rojo hasta que alguien suba ese número con su motivo.`,
+    )
+    lines.push('')
+  }
+
+  // The five above are all pinned at zero, so the next candidates never get
+  // printed there: this is the list of the spaces that are close without being at
+  // their cap yet, which is the one that says where the next failure lands.
+  const nearest = budgeted
+    .filter((row) => (row.headroom ?? 0) > 0)
+    .sort(
+      (a, b) =>
+        (a.headroom ?? 0) - (b.headroom ?? 0) ||
+        b.leaves - a.leaves ||
+        a.space.localeCompare(b.space),
+    )
+    .slice(0, 3)
+
+  if (nearest.length > 0) {
+    lines.push(
+      `Sin llegar a su tope, los que están más cerca de él: ${nearest
+        .map(
+          (row) =>
+            `\`${row.space}\` (${count(row.leaves)}/${count(row.budget ?? 0)}, ${count(
+              row.headroom ?? 0,
+            )} de holgura)`,
+        )
+        .join(', ')}. Una hoja nueva en cualquiera de ellos los deja a una o dos de la guarda.`,
+    )
+    lines.push('')
+  }
+
   return lines
 }
 
@@ -320,6 +719,8 @@ export function coverageOf(usage: CatalogUsage = catalogUsage()): CatalogCoverag
       reserved: total.reserved + row.reserved,
       copiedIt: total.copiedIt + row.copiedIt,
       copiedEs: total.copiedEs + row.copiedEs,
+      nearIt: total.nearIt + row.nearIt,
+      nearEs: total.nearEs + row.nearEs,
       agreed: total.agreed + row.agreed,
     }),
     emptyRow('total'),
@@ -357,6 +758,9 @@ export function coverageOf(usage: CatalogUsage = catalogUsage()): CatalogCoverag
     overBudget: rootRows
       .filter((row) => row.headroom < 0)
       .sort((a, b) => a.headroom - b.headroom || a.root.localeCompare(b.root)),
+    overSpaceBudget: spaces
+      .filter((row) => (row.headroom ?? 0) < 0)
+      .sort((a, b) => (a.headroom ?? 0) - (b.headroom ?? 0) || a.space.localeCompare(b.space)),
     reserved: usage.unread,
     undeclared: roots.filter((root) => !READ_BY_COMPUTED_KEY.has(root)),
   }
@@ -364,20 +768,46 @@ export function coverageOf(usage: CatalogUsage = catalogUsage()): CatalogCoverag
 
 /** The language cells of a space: how much of it is English on purpose, or not. */
 function languageCells(row: SpaceCoverage): string {
-  return `${count(row.copiedIt)} | ${count(row.copiedEs)} | ${count(row.agreed)}`
+  return [row.copiedIt, row.nearIt, row.copiedEs, row.nearEs, row.agreed].map(count).join(' | ')
+}
+
+/**
+ * The budget cells of a space, or two dashes where there is no cap to print.
+ *
+ * The total row has no budget — it is the sum, and what is capped is a space, not
+ * the catalog — and a reader who saw a number there would take it for one.
+ */
+function spaceBudgetCells(row: SpaceCoverage): string {
+  if (row.budget === undefined || row.headroom === undefined) {
+    return '— | —'
+  }
+
+  return `${count(row.budget)} | ${count(row.headroom)}`
+}
+
+/** The mark a budget row carries: none, none left, or already over. */
+function budgetMark(headroom: number | undefined): string {
+  if (headroom === undefined) {
+    return ''
+  }
+
+  return headroom < 0 ? '⚠⚠' : headroom === 0 ? '⚠' : ''
 }
 
 /** A markdown table row for one space. */
 function spaceRow(row: SpaceCoverage, share: number): string {
   const cells = [
     count(row.leaves),
+    spaceBudgetCells(row),
     count(row.leaves * 3),
     count(row.static),
     count(row.computed),
     count(row.reserved),
   ]
 
-  return `| \`${row.space}\` | ${cells.join(' | ')} | ${share.toFixed(1)} % | ${languageCells(row)} |`
+  return `| ${budgetMark(row.headroom)} | \`${row.space}\` | ${cells.join(' | ')} | ${share.toFixed(
+    1,
+  )} % | ${languageCells(row)} |`
 }
 
 /** The report as markdown, exactly as the file on disk holds it. */
@@ -420,7 +850,10 @@ export function renderCoverage(coverage: CatalogCoverage): string {
     `- Cubiertas por una clave calculada declarada: **${count(totals.computed)}** (${share(totals.computed).toFixed(1)} %), en ${count(coverage.roots.length)} raíces.`,
   )
   lines.push(
-    `- Raíces por encima de su presupuesto: **${count(coverage.overBudget.length)}** (el tope está en [computed-reads.ts](tools/i18n/computed-reads.ts)).`,
+    `- Raíces calculadas por encima de su presupuesto: **${count(coverage.overBudget.length)}** (el tope está en [computed-reads.ts](tools/i18n/computed-reads.ts)).`,
+  )
+  lines.push(
+    `- Espacios por encima de su presupuesto: **${count(coverage.overSpaceBudget.length)}** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).`,
   )
   lines.push(`- Reservadas con motivo: **${count(totals.reserved)}**.`)
   lines.push(
@@ -431,19 +864,32 @@ export function renderCoverage(coverage: CatalogCoverage): string {
       `(${count(totals.copiedIt)} en \`it\`, ${count(totals.copiedEs)} en \`es\`).`,
   )
   lines.push(
+    `- Traducciones sospechosas —casi el inglés sin acuerdo: **${count(
+      totals.nearIt + totals.nearEs,
+    )}** (${count(totals.nearIt)} en \`it\`, ${count(totals.nearEs)} en \`es\`), de ${count(
+      coverage.language.compared.length,
+    )} líneas medidas contra los dos umbrales: ${percent(
+      NEAR_ENGLISH.wordOverlap,
+    )} del vocabulario con ${percent(NEAR_ENGLISH.lengthRatio)} de la longitud, o ${count(
+      NEAR_ENGLISH.letterChanges,
+    )} letra(s) cambiadas con las palabras inglesas escritas otra vez.`,
+  )
+  lines.push(
     `- Comparten el inglés con una excepción escrita ([shared-english.ts](tools/i18n/shared-english.ts)): **${count(totals.agreed)}** hojas.`,
   )
   lines.push('')
   lines.push('## Por espacio')
   lines.push('')
   lines.push(
-    'Las tres últimas columnas son la mitad de idioma: `it = en` y `es = en` cuentan las hojas de ese espacio cuya línea italiana o española es **la inglesa** sin una excepción acordada detrás — lo que `catalog-completeness.test.ts` hace fallar — y `acordadas` cuenta las que sí están en [shared-english.ts](tools/i18n/shared-english.ts). Se miden sobre las hojas del espacio, así que una hoja copiada en los dos idiomas cuenta en las dos columnas.',
+    'La primera columna y las dos que siguen a `hojas` son el **presupuesto del espacio**: `⚠` marca el que ya está en su tope (`holgura` `0`) y `⚠⚠` el que lo pasó, y la fila `total` no lleva tope porque lo que se acuerda es un espacio, no el catálogo. El apartado *Presupuesto de los espacios* dice de dónde sale cada número. Las cinco últimas columnas son la mitad de idioma: `it = en` y `es = en` cuentan las hojas de ese espacio cuya línea italiana o española es **la inglesa** sin una excepción acordada detrás —lo que `catalog-completeness.test.ts` hace fallar—, `it ≈ en` y `es ≈ en` las que **casi** lo son (sección *Traducciones sospechosas*), y `acordadas` las que comparten el inglés en [shared-english.ts](tools/i18n/shared-english.ts) con el motivo escrito. Se miden sobre las hojas del espacio, así que una hoja copiada en los dos idiomas cuenta en las dos columnas.',
   )
   lines.push('')
   lines.push(
-    '| espacio | hojas | ×3 | estáticas | calculadas | reservadas | % estáticas | it = en | es = en | acordadas |',
+    '| | espacio | hojas | presupuesto | holgura | ×3 | estáticas | calculadas | reservadas | % estáticas | it = en | it ≈ en | es = en | es ≈ en | acordadas |',
   )
-  lines.push('| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |')
+  lines.push(
+    '| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |',
+  )
   for (const row of coverage.spaces) {
     lines.push(spaceRow(row, share(row.static)))
   }
@@ -452,9 +898,9 @@ export function renderCoverage(coverage: CatalogCoverage): string {
   lines.push(`## Por subespacio (los de ${count(SUB_SPACE_MIN)} hojas o más, de mayor a menor)`)
   lines.push('')
   lines.push(
-    '| subespacio | hojas | ×3 | estáticas | calculadas | reservadas | it = en | es = en | acordadas |',
+    '| subespacio | hojas | ×3 | estáticas | calculadas | reservadas | it = en | it ≈ en | es = en | es ≈ en | acordadas |',
   )
-  lines.push('| --- | --: | --: | --: | --: | --: | --: | --: | --: |')
+  lines.push('| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |')
   for (const row of coverage.subSpaces) {
     lines.push(
       `| \`${row.space}\` | ${count(row.leaves)} | ${count(row.leaves * 3)} | ${count(row.static)} | ${count(row.computed)} | ${count(row.reserved)} | ${languageCells(row)} |`,
@@ -462,6 +908,8 @@ export function renderCoverage(coverage: CatalogCoverage): string {
   }
   lines.push('')
   lines.push(...languageSection(coverage))
+  lines.push(...suspiciousSection(coverage))
+  lines.push(...spaceBudgetSection(coverage))
   lines.push('## Lectores calculados: qué carga cada uno')
   lines.push('')
   lines.push(
@@ -572,7 +1020,9 @@ function main(): void {
 
     console.log(
       `${REPORT_PATH} al día — ${count(coverage.totals.leaves)} hojas, ${count(coverage.totals.reserved)} reservadas, ` +
-        `${count(coverage.language.copies.length)} copias del inglés sin acuerdo`,
+        `${count(coverage.language.copies.length)} copias del inglés sin acuerdo, ` +
+        `${count(coverage.language.suspicious.length)} traducciones sospechosas, ` +
+        `${count(coverage.overSpaceBudget.length)} espacios por encima de su presupuesto`,
     )
     return
   }
@@ -581,7 +1031,8 @@ function main(): void {
   console.log(
     `escrito ${REPORT_PATH} — ${count(coverage.totals.leaves)} hojas (${count(coverage.totals.leaves * 3)} cadenas), ` +
       `${count(coverage.totals.static)} estáticas, ${count(coverage.totals.computed)} calculadas, ${count(coverage.totals.reserved)} reservadas, ` +
-      `${count(coverage.language.shared.length)} compartidas con el inglés por acuerdo`,
+      `${count(coverage.language.shared.length)} compartidas con el inglés por acuerdo, ` +
+      `${count(coverage.language.suspicious.length)} traducciones sospechosas`,
   )
 
   // Warnings, not failures: the file has to be written for the guards to be able
@@ -592,6 +1043,15 @@ function main(): void {
       `⚠ ${count(coverage.overBudget.length)} raíz(es) por encima de su presupuesto: ` +
         coverage.overBudget
           .map((root) => `${root.root} ${root.computedOnly}/${root.budget}`)
+          .join(', '),
+    )
+  }
+
+  if (coverage.overSpaceBudget.length > 0) {
+    console.warn(
+      `⚠ ${count(coverage.overSpaceBudget.length)} espacio(s) por encima de su presupuesto: ` +
+        coverage.overSpaceBudget
+          .map((row) => `${row.space} ${row.leaves}/${row.budget ?? 0}`)
           .join(', '),
     )
   }
@@ -607,6 +1067,21 @@ function main(): void {
     console.warn(
       `⚠ ${count(coverage.language.stale.length)} excepción(es) acordada(s) ya no describen una hoja compartida: ` +
         coverage.language.stale.join(', '),
+    )
+  }
+
+  if (coverage.language.suspicious.length > 0) {
+    console.warn(
+      `⚠ ${count(coverage.language.suspicious.length)} traducción(es) sospechosa(s): ` +
+        coverage.language.suspicious
+          .map(
+            (line) =>
+              `${line.lang}:${line.path} por ${evidence(line.by)} ` +
+              (line.by.includes('words')
+                ? `${percent(line.wordOverlap)} del vocabulario`
+                : `${count(line.letterDistance)} letra(s)`),
+          )
+          .join(', '),
     )
   }
 }
