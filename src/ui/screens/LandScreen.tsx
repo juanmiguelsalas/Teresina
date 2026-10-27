@@ -8,7 +8,6 @@
 import { useCallback } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { useTranslation } from '../../i18n/index.js'
-import type { TranslationDictionary } from '../../i18n/types.js'
 import { charterOpen, charterSlate } from '../../core/harbor/passengers.js'
 import { BALANCE } from '../../core/balance.js'
 import {
