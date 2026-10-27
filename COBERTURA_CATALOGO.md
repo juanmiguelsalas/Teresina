@@ -12,15 +12,15 @@ El **×3** es que cada hoja existe en tres idiomas: son las cadenas que hay que 
 
 ## Resumen
 
-- Hojas del catálogo: **1.114** (3.342 cadenas).
-- Leídas de forma estática: **705** (63.3 %).
-- Cubiertas por una clave calculada declarada: **409** (36.7 %), en 41 raíces.
+- Hojas del catálogo: **1.116** (3.348 cadenas).
+- Leídas de forma estática: **707** (63.4 %).
+- Cubiertas por una clave calculada declarada: **409** (36.6 %), en 41 raíces.
 - Raíces calculadas por encima de su presupuesto: **0** (el tope está en [computed-reads.ts](tools/i18n/computed-reads.ts)).
 - Espacios por encima de su presupuesto: **0** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).
 - Reservadas con motivo: **0**.
 - Sin lector y sin motivo: **0**
 - Copian el inglés sin excepción acordada: **0** (0 en `it`, 0 en `es`).
-- Traducciones sospechosas —casi el inglés sin acuerdo: **0** (0 en `it`, 0 en `es`), de 2.138 líneas medidas contra los dos umbrales: 80 % del vocabulario con 90 % de la longitud, o 2 letra(s) cambiadas con las palabras inglesas escritas otra vez.
+- Traducciones sospechosas —casi el inglés sin acuerdo: **0** (0 en `it`, 0 en `es`), de 2.142 líneas medidas contra los dos umbrales: 80 % del vocabulario con 90 % de la longitud, o 2 letra(s) cambiadas con las palabras inglesas escritas otra vez.
 - Comparten el inglés con una excepción escrita ([shared-english.ts](tools/i18n/shared-english.ts)): **45** hojas.
 
 ## Por espacio
@@ -32,8 +32,8 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 | ⚠ | `logbook` | 183 | 183 | 0 | 549 | 93 | 90 | 0 | 8.3 % | 0 | 0 | 0 | 0 | 8 |
 | ⚠ | `squero` | 141 | 141 | 0 | 423 | 139 | 2 | 0 | 12.5 % | 0 | 0 | 0 | 0 | 4 |
 | ⚠ | `sailEditor` | 87 | 87 | 0 | 261 | 31 | 56 | 0 | 2.8 % | 0 | 0 | 0 | 0 | 6 |
+| ⚠ | `sea` | 74 | 74 | 0 | 222 | 56 | 18 | 0 | 5.0 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `knowledge` | 72 | 72 | 0 | 216 | 0 | 72 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠ | `sea` | 72 | 72 | 0 | 216 | 54 | 18 | 0 | 4.8 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `harbor` | 55 | 55 | 0 | 165 | 45 | 10 | 0 | 4.0 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `navalLab` | 52 | 52 | 0 | 156 | 44 | 8 | 0 | 3.9 % | 0 | 0 | 0 | 0 | 0 |
 | ⚠ | `prep` | 47 | 47 | 0 | 141 | 17 | 30 | 0 | 1.5 % | 0 | 0 | 0 | 0 | 5 |
@@ -57,7 +57,7 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 |  | `night` | 6 | 24 | 18 | 18 | 6 | 0 | 0 | 0.5 % | 0 | 0 | 0 | 0 | 0 |
 |  | `eventModal` | 4 | 24 | 20 | 12 | 4 | 0 | 0 | 0.4 % | 0 | 0 | 0 | 0 | 0 |
 |  | `footer` | 2 | 24 | 22 | 6 | 2 | 0 | 0 | 0.2 % | 0 | 0 | 0 | 0 | 0 |
-|  | `total` | 1.114 | — | — | 3.342 | 705 | 409 | 0 | 63.3 % | 0 | 0 | 0 | 0 | 45 |
+|  | `total` | 1.116 | — | — | 3.348 | 707 | 409 | 0 | 63.4 % | 0 | 0 | 0 | 0 | 45 |
 
 ## Por subespacio (los de 8 hojas o más, de mayor a menor)
 
@@ -107,7 +107,7 @@ La lista acordada tiene **45** hojas compartidas. Por espacio —sobre el total 
 | `logbook` | 8 | 183 | `logbook.accounts.lire`, `logbook.creditors.pescheria`, `logbook.creditors.squero`, `logbook.reputation.capitaneria`, `logbook.reputation.pescheria`, `logbook.reputation.squero`, `logbook.tabs.species`, `logbook.templates.log.event.generic` |
 | `squero` | 4 | 141 | `squero.blueprint.yardLocation`, `squero.boatTitle`, `squero.diagnostics.daysShort`, `squero.yards.bellaria` |
 | `sailEditor` | 6 | 87 | `sailEditor.emblems.heart.origin`, `sailEditor.emblems.scarpa-sun.origin`, `sailEditor.pointsUnit`, `sailEditor.presets.boscolo.family`, `sailEditor.presets.tiozzo.family`, `sailEditor.presets.vianello.name` |
-| `sea` | 1 | 72 | `sea.routePlanCode` |
+| `sea` | 1 | 74 | `sea.routePlanCode` |
 | `harbor` | 1 | 55 | `harbor.marketBaseHeader` |
 | `prep` | 5 | 47 | `prep.crewRegisterCode`, `prep.crewRoster.bepi.name`, `prep.crewRoster.nina.name`, `prep.crewRoster.tonino.name`, `prep.provisionsStandard` |
 | `land` | 1 | 38 | `land.squeroTitle` |
@@ -134,13 +134,13 @@ La guarda compara cadenas, así que el inglés al que se le quita el punto final
 
 Las dos comparten los mínimos —**2** palabras y **8** letras— para que un nombre, un código o una unidad no cuenten, y los dos umbrales viven en [language-usage.ts](tools/i18n/language-usage.ts) y no aquí, para que haya un número y no dos.
 
-**Ninguna línea pasa ninguno de los dos umbrales:** 0 en `it` y 0 en `es`, de las 2.138 líneas medidas.
+**Ninguna línea pasa ninguno de los dos umbrales:** 0 en `it` y 0 en `es`, de las 2.142 líneas medidas.
 
 ### El margen: qué queda dentro de cada ventana sin llegar a marcarse
 
 Un cero no dice nada por sí solo —«aquí no hay nada cerca» y «aquí hay diez cosas a un paso» son estados distintos del catálogo, y solo el segundo es un margen en el que se puede confiar—, así que cada ventana se imprime con lo que tiene dentro.
 
-**Por palabras.** Lo más cerca que está el catálogo sin pasar ese umbral —de las 2.138 parejas medidas, 2.138 no las marca ninguna de las dos pruebas—:
+**Por palabras.** Lo más cerca que está el catálogo sin pasar ese umbral —de las 2.142 parejas medidas, 2.142 no las marca ninguna de las dos pruebas—:
 
 | idioma | hoja | vocabulario | longitud | inglés | esa línea |
 | --- | --- | --: | --: | --- | --- |
@@ -152,7 +152,7 @@ Un cero no dice nada por sí solo —«aquí no hay nada cerca» y «aquí hay d
 
 El más cercano por vocabulario es `logbook.boat.heirlooms.assunta_penelo.name` en `it`, con el **67 %** del inglés: 13 % por debajo del umbral. Ese es el margen que queda antes de que esta medida tenga algo que decir, y por eso se imprime aunque hoy no marque nada.
 
-**Por letras.** De las 2.138 parejas medidas, **29** líneas legítimas están a una letra de la inglesa y **50** a dos. Contadas así, esas 79 no se distinguen de 79 erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:
+**Por letras.** De las 2.142 parejas medidas, **29** líneas legítimas están a una letra de la inglesa y **50** a dos. Contadas así, esas 79 no se distinguen de 79 erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:
 
 - **El mínimo compartido** —2 palabras y 8 letras— deja fuera 69 de las 79: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (`Satisfaction` / `Satisfacción`, `Continue` / `Continua`).
 - **La forma** deja fuera las 10 restantes: están abajo, y en ninguna la palabra inglesa está escrita otra vez, que es lo que las hace traducciones y no deslices.
@@ -186,7 +186,7 @@ Los 16 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 - `squero` — 141 hojas. el astillero: el plano (45 rótulos), el diagnóstico (45), el diario de taller y los resultados de la obra.
 - `sailEditor` — 87 hojas. el editor de velas: cuatro listas por identificador —emblemas (20), patrones (14), presets (12) y paleta (10)— más sus rótulos.
 - `knowledge` — 72 hojas. §9.3: 24 cartas × nombre, descripción y efecto, leídas por `knowledge[cardId]`.
-- `sea` — 72 hojas. la tabla del mar: 26 eventos y los resúmenes por profundidad, rumbo y trimado en una pantalla de datos.
+- `sea` — 74 hojas. la tabla del mar: 26 eventos, selección de capturas y los resúmenes por profundidad, rumbo y trimado.
 - `harbor` — 55 hojas. el puerto: 15 hitos con sus opciones de hogar, más la hidrografía del canal (marea, tendencia y barra).
 - `navalLab` — 52 hojas. el laboratorio naval: las lecturas de cada era, viento y carta de tiempo.
 - `prep` — 47 hojas. la preparación de la salida: las 21 hojas de las zonas de pesca y el registro de tripulación.
@@ -201,7 +201,7 @@ Los 16 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 
 Los otros 12 espacios del catálogo viven del defecto, sin nada escrito: su tope son las mismas 24 hojas, y una hoja nueva en ellos avisa a partir de ahí.
 
-Los que se llenan antes: `logbook` (183/183), `squero` (141/141), `sailEditor` (87/87), `knowledge` (72/72), `sea` (72/72). Una hoja nueva dentro de cualquiera de ellos pone la guarda en rojo hasta que alguien suba ese número con su motivo.
+Los que se llenan antes: `logbook` (183/183), `squero` (141/141), `sailEditor` (87/87), `sea` (74/74), `knowledge` (72/72). Una hoja nueva dentro de cualquiera de ellos pone la guarda en rojo hasta que alguien suba ese número con su motivo.
 
 Sin llegar a su tope, los que están más cerca de él: `prologue` (22/24, 2 de holgura), `title` (18/24, 6 de holgura), `weather` (15/24, 9 de holgura). Una hoja nueva en cualquiera de ellos los deja a una o dos de la guarda.
 

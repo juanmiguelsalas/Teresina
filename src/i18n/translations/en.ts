@@ -242,6 +242,8 @@ export const en: TranslationDictionary = {
     triageTitle: 'Net Haul Triage (§5.4)',
     triageHint:
       'Select the crates you wish to keep in your hold. Released small fish help preserve the banks.',
+    selectAll: 'Select All',
+    deselectAll: 'Deselect All',
     stowSelected: 'Stow Selected in Hold',
     specialLabel: 'Special',
     sizeLabel: 'Size:',

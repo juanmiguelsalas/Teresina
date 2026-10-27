@@ -196,6 +196,21 @@ export function SeaTableScreen(): JSX.Element {
     setSelectedKeeps([...selectedKeeps, cardId])
   }
 
+  // Toggles selection of all fish cards in haul (§5.4)
+  const fishCardIds = currentHaul.filter((h) => h.card.kind === 'fish').map((h) => h.cardId)
+
+  const allFishSelected =
+    fishCardIds.length > 0 && fishCardIds.every((id) => selectedKeeps.includes(id))
+
+  const toggleSelectAll = (): void => {
+    if (allFishSelected) {
+      setSelectedKeeps([])
+      return
+    }
+
+    setSelectedKeeps(fishCardIds)
+  }
+
   const tensionSegments = Array.from({ length: TENSION_MAX }, (_, i) => i + 1)
 
   /* Select illustration matching sea conditions */
@@ -286,9 +301,22 @@ export function SeaTableScreen(): JSX.Element {
                 </h3>
                 <p className="muted">{strings.sea.triageHint}</p>
               </div>
-              <Chip tone={ChipTone.Info}>
-                {strings.sea.holdLabel}: {holdCount + selectedKeeps.length} / {holdMax}
-              </Chip>
+
+              <div className="flex items-center gap-space-sm">
+                {fishCardIds.length > 0 && (
+                  <Button
+                    variant={ButtonVariant.Secondary}
+                    size={ButtonSize.Small}
+                    icon={allFishSelected ? 'remove_done' : 'done_all'}
+                    onClick={toggleSelectAll}
+                  >
+                    {allFishSelected ? strings.sea.deselectAll : strings.sea.selectAll}
+                  </Button>
+                )}
+                <Chip tone={ChipTone.Info}>
+                  {strings.sea.holdLabel}: {holdCount + selectedKeeps.length} / {holdMax}
+                </Chip>
+              </div>
             </div>
 
             <div className="grid-cards-3">

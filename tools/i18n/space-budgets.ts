@@ -75,9 +75,9 @@ export const SPACE_BUDGETS: readonly SpaceBudget[] = [
   },
   {
     space: 'sea',
-    budget: 72,
+    budget: 74,
     reason:
-      'la tabla del mar: 26 eventos y los resúmenes por profundidad, rumbo y trimado en una pantalla de datos',
+      'la tabla del mar: 26 eventos, selección de capturas y los resúmenes por profundidad, rumbo y trimado',
   },
   {
     space: 'harbor',

@@ -240,6 +240,8 @@ export interface TranslationDictionary {
     stormWarning: string
     triageTitle: string
     triageHint: string
+    selectAll: string
+    deselectAll: string
     stowSelected: string
     specialLabel: string
     sizeLabel: string

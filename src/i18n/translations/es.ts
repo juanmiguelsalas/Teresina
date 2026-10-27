@@ -248,6 +248,8 @@ export const es: TranslationDictionary = {
     triageTitle: 'Cernido y Selección de Redes (§5.4)',
     triageHint:
       'Elige las cajas que deseas estibar. Liberar los peces pequeños protege los caladeros.',
+    selectAll: 'Seleccionar todo',
+    deselectAll: 'Deseleccionar todo',
     stowSelected: 'Estibar Selección en Bodega',
     specialLabel: 'Especial',
     sizeLabel: 'Talla:',

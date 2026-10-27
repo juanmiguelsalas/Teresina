@@ -247,6 +247,8 @@ export const it: TranslationDictionary = {
     triageTitle: 'Cernita delle Reti (§5.4)',
     triageHint:
       'Seleziona le casse da stivare. Il novellame liberato aiuta a preservare le secche.',
+    selectAll: 'Seleziona tutto',
+    deselectAll: 'Deseleziona tutto',
     stowSelected: 'Stiva il Pescato Scelto',
     specialLabel: 'Speciale',
     sizeLabel: 'Taglia:',
