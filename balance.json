@@ -852,7 +852,7 @@
         "min": 50
       },
       "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
-      },
+    },
     "era4": {
       "greedyCollapsesBed": {
         "min": 0.7
@@ -869,41 +869,41 @@
     }
   },
   "squero": {
-      "$note": "§5.8. The yard is the other half of the wear rule in §5.7.2: the gear loses 3 points a haul, so without somewhere to replace it a campaign is unwinnable from the second week on.",
-      "traditionalPerPoint": 1.5,
-      "quickPerPoint": 0.55,
-      "daysPerPoints": 15,
-      "$hiNote": "§5.7.4: 'Quick repair | -ceil(points repaired / 10)'. Stored as the divisor, not as a per-point coefficient, because that is the shape the guide writes it in and the ceiling is part of the rule: a 5-point mend costs 1, not 0. This read 1.5 per point until the §14.3 HI target was transcribed - that is `traditionalPerPoint`, the *coin* rate, mistaken for the history rate, and it made a 20-point mend cost 30 points of history instead of 2. See BALANCE_LOG.md.",
-      "hiLossPerPoints": 10,
-      "$replaceHiNote": "§5.7.4: 'Traditional replacement - 6'. The modern replacement's -20 is an Era III+ service and there is no caller for it, so only the squero's is transcribed. Gear is a consumable and paint has no row in `replaceCost`, so for those this is a no-op by construction, not by accident.",
-      "hiLossPerReplace": 6,
-      "newNet": 15,
-      "replaceThreshold": 20,
-      "replaceTo": 90,
-      "repairToThreshold": 72,
-      "$repairToNote": "The level a mend restores a component to. The guide prices the work (§5.8) and says a replacement goes 'to 90'; it never says what a mend goes to, so this number is ours. It was 70 - the bottom edge of §5.7.3's healthy band - and 70 is the wrong place to leave a boat: at 70 a hull is one point of wear from band 2, where §5.7.3 multiplies its storm damage by 1.5, so the yard kept handing back a hull that the next sortie immediately pushed over the line. The measured cost was a sinking rate no seed family could be made to hold inside §14.3's 30-50%: 7 families x 500 runs read 46.5-53.0% at 70 and 35.8-41.6% at 72; re-measured at 8 families x 2000 runs it is 50.0% +-0.6 at 70 and 39.7% +-0.6 at 72, 8 families of 8 inside the band at 72, 8.3 points clear of the nearer bound. The sinking rate is a band the yard is 100% of - it spends 1200-2700 coins a campaign against a 2400-3400 gross - so moving this moves all four §14.3 Era I targets at once, and it does: at 72 the cash gap also comes inside its band for the first time (7.5% +-0.6 against a 25 ceiling, 15.7 points clear) and `cautiousPaysAllNotes` rides up onto its 85 ceiling at 83.6% +-0.4 - inside, but on 1.3 points of margin, where it had 3.2 at 70. The sinking fix was paid for out of the notes band's headroom, and that is now what caps this knob: the same band reads 87.0% at 73. Those two are the same knob and cannot be separated by tuning. The window in which all four bands hold is about two points wide, 71 to 72.5, and 72 sits in the middle of it rather than on its edge: at 73 the coupling flips, greedy out-earns the careful household and the gap opens to 56.9%, and at 71 the gap is 23.6% with one family of eight at 26.5. BALANCE_LOG.md has the whole frontier at 2000 runs a family and the three runs of 10,000 seeds §14.4 asks for, where all four bands pass in all three pools.",
-      "typicalRepairPoints": 20,
-      "creditBase": 40,
-      "creditPerRep": 0.5,
-      "$creditLine": "The guide's line reads '40 + squeroRep/2', which at the opening squero reputation of 50 is 65 coins. Measured over 200 Era I runs that number breaks §14.3: greedySinksAtLeastOnce falls to 29.0% (band 30-50) and cautiousPaysAllNotes to 68.5% (band 70-85), because the wider line lets greedy survive seasons the narrower one closes down and lets cautious households leave note money unspent at the counter. `creditPerRep` 0.5 keeps the pre-existing 40 + rep/4 = 53 coins, which measured 74.5% / 40.0% / 0.433 on the same runs - inside both bands. Like era1.notes, this is a deliberate, measured departure from the guide's literal number; see BALANCE_LOG.md.",
-      "e4MaxPointsPerSeason": 40,
-      "eraMultiplier": {
-        "prologue": 1.0,
-        "e1": 1.0,
-        "e2": 1.1,
-        "e3": 1.5,
-        "e4": 2.0,
-        "epilogue": 2.0
-      },
-      "repaintCost": 10,
-      "$repaintNote": "§5.17: repaint costs 10 coins, grants +5 recognition and +2 heir sea call. Price chosen to be meaningful but not prohibitive in Era I.",
-      "replaceCost": {
-        "hull": 80,
-        "rigging": 40,
-        "sails": 30,
-        "gear": 15
-      },
-      "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient.",
-      "$quickNote": "§5.8's price is 0.8 a point against the traditional 1.5 — quick is half the price and spends history instead of the yard's day. At 0.8, and at Era I's real span (§6.1: 1948-1956, 36 seasons), that reading is a trap for the bot the row exists for: the reckless family repairs nothing, borrows at the yard, compounds §5.12.5's 10% and is seized. Measured over seven families of 100 seeds each (700 runs a cell), 0.55 against the guide's 0.8, the four §14.3 Era I bands read: `cautiousPaysAllNotes` 83.7% (70-85%), `greedySinksAtLeastOnce` 46.9% (30-50%), `cashGapCautiousVsGreedy` 22.6% (< 25%), `traditionalistHiVsGreedyHi` +52.7 (>= +40) — all four inside, where one was. The per-family spread is the real caveat: sinks 37-59% and the cash gap 4-40% across those same seven families, so a band read off one seed family is a coin flip and §14.4's 10,000-seed rule is not optional here. A measured departure from a transcribed price, in the same genre as zones.pair.valueShare."
+    "$note": "§5.8. The yard is the other half of the wear rule in §5.7.2: the gear loses 3 points a haul, so without somewhere to replace it a campaign is unwinnable from the second week on.",
+    "traditionalPerPoint": 1.5,
+    "quickPerPoint": 0.55,
+    "daysPerPoints": 15,
+    "$hiNote": "§5.7.4: 'Quick repair | -ceil(points repaired / 10)'. Stored as the divisor, not as a per-point coefficient, because that is the shape the guide writes it in and the ceiling is part of the rule: a 5-point mend costs 1, not 0. This read 1.5 per point until the §14.3 HI target was transcribed - that is `traditionalPerPoint`, the *coin* rate, mistaken for the history rate, and it made a 20-point mend cost 30 points of history instead of 2. See BALANCE_LOG.md.",
+    "hiLossPerPoints": 10,
+    "$replaceHiNote": "§5.7.4: 'Traditional replacement - 6'. The modern replacement's -20 is an Era III+ service and there is no caller for it, so only the squero's is transcribed. Gear is a consumable and paint has no row in `replaceCost`, so for those this is a no-op by construction, not by accident.",
+    "hiLossPerReplace": 6,
+    "newNet": 15,
+    "replaceThreshold": 20,
+    "replaceTo": 90,
+    "repairToThreshold": 72,
+    "$repairToNote": "The level a mend restores a component to. The guide prices the work (§5.8) and says a replacement goes 'to 90'; it never says what a mend goes to, so this number is ours. It was 70 - the bottom edge of §5.7.3's healthy band - and 70 is the wrong place to leave a boat: at 70 a hull is one point of wear from band 2, where §5.7.3 multiplies its storm damage by 1.5, so the yard kept handing back a hull that the next sortie immediately pushed over the line. The measured cost was a sinking rate no seed family could be made to hold inside §14.3's 30-50%: 7 families x 500 runs read 46.5-53.0% at 70 and 35.8-41.6% at 72; re-measured at 8 families x 2000 runs it is 50.0% +-0.6 at 70 and 39.7% +-0.6 at 72, 8 families of 8 inside the band at 72, 8.3 points clear of the nearer bound. The sinking rate is a band the yard is 100% of - it spends 1200-2700 coins a campaign against a 2400-3400 gross - so moving this moves all four §14.3 Era I targets at once, and it does: at 72 the cash gap also comes inside its band for the first time (7.5% +-0.6 against a 25 ceiling, 15.7 points clear) and `cautiousPaysAllNotes` rides up onto its 85 ceiling at 83.6% +-0.4 - inside, but on 1.3 points of margin, where it had 3.2 at 70. The sinking fix was paid for out of the notes band's headroom, and that is now what caps this knob: the same band reads 87.0% at 73. Those two are the same knob and cannot be separated by tuning. The window in which all four bands hold is about two points wide, 71 to 72.5, and 72 sits in the middle of it rather than on its edge: at 73 the coupling flips, greedy out-earns the careful household and the gap opens to 56.9%, and at 71 the gap is 23.6% with one family of eight at 26.5. BALANCE_LOG.md has the whole frontier at 2000 runs a family and the three runs of 10,000 seeds §14.4 asks for, where all four bands pass in all three pools.",
+    "typicalRepairPoints": 20,
+    "creditBase": 40,
+    "creditPerRep": 0.5,
+    "$creditLine": "The guide's line reads '40 + squeroRep/2', which at the opening squero reputation of 50 is 65 coins. Measured over 200 Era I runs that number breaks §14.3: greedySinksAtLeastOnce falls to 29.0% (band 30-50) and cautiousPaysAllNotes to 68.5% (band 70-85), because the wider line lets greedy survive seasons the narrower one closes down and lets cautious households leave note money unspent at the counter. `creditPerRep` 0.5 keeps the pre-existing 40 + rep/4 = 53 coins, which measured 74.5% / 40.0% / 0.433 on the same runs - inside both bands. Like era1.notes, this is a deliberate, measured departure from the guide's literal number; see BALANCE_LOG.md.",
+    "e4MaxPointsPerSeason": 40,
+    "eraMultiplier": {
+      "prologue": 1.0,
+      "e1": 1.0,
+      "e2": 1.1,
+      "e3": 1.5,
+      "e4": 2.0,
+      "epilogue": 2.0
+    },
+    "repaintCost": 10,
+    "$repaintNote": "§5.17: repaint costs 10 coins, grants +5 recognition and +2 heir sea call. Price chosen to be meaningful but not prohibitive in Era I.",
+    "replaceCost": {
+      "hull": 80,
+      "rigging": 40,
+      "sails": 30,
+      "gear": 15
+    },
+    "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient.",
+    "$quickNote": "§5.8's price is 0.8 a point against the traditional 1.5 — quick is half the price and spends history instead of the yard's day. At 0.8, and at Era I's real span (§6.1: 1948-1956, 36 seasons), that reading is a trap for the bot the row exists for: the reckless family repairs nothing, borrows at the yard, compounds §5.12.5's 10% and is seized. Measured over seven families of 100 seeds each (700 runs a cell), 0.55 against the guide's 0.8, the four §14.3 Era I bands read: `cautiousPaysAllNotes` 83.7% (70-85%), `greedySinksAtLeastOnce` 46.9% (30-50%), `cashGapCautiousVsGreedy` 22.6% (< 25%), `traditionalistHiVsGreedyHi` +52.7 (>= +40) — all four inside, where one was. The per-family spread is the real caveat: sinks 37-59% and the cash gap 4-40% across those same seven families, so a band read off one seed family is a coin flip and §14.4's 10,000-seed rule is not optional here. A measured departure from a transcribed price, in the same genre as zones.pair.valueShare."
   }
 }
