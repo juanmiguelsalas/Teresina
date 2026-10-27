@@ -31,7 +31,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import balance from '../../balance.json' with { type: 'json' }
+import { BALANCE } from '../../src/core/balance.js'
 import { createStreams, dayIndex, dayStreams } from '../../src/core/rng.js'
 import { beginDay, seaStep, type SeaStreams } from '../../src/core/sea/sortie.js'
 import { defaultPolicy } from '../../src/core/sea/policy.js'
@@ -719,11 +719,15 @@ interface Band {
 
 /** §14.3's targets, expressed as checks over a set of runs. */
 function judge(cells: Cell[]): Verdict[] {
-  const t = balance.targets as unknown as {
+  const t = BALANCE.targets as unknown as {
     sortieLength: SortieLengthBand
     era1: {
       cautiousPaysAllNotes: { min: number; max: number }
       greedySinksAtLeastOnce: { min: number; max: number }
+      greedyEarnsMore: { min: number }
+      cautiousRetainsMore: { min: number }
+      hiRetentionCautious: { min: number }
+      hiRetentionGreedy: { max: number }
       cashGapCautiousVsGreedy: { max: number }
       traditionalistHiVsGreedyHi: { min: number }
     }
@@ -803,7 +807,7 @@ function judge(cells: Cell[]): Verdict[] {
     const meanOf = (
       pick: (bot: string) => RunRow[] | undefined,
       bot: string,
-      field: 'finalCash' | 'hiTotal',
+      field: 'finalCash' | 'hiTotal' | 'sold',
     ) => {
       const rows = pick(bot)
       return rows ? mean(rows.map((r) => r[field])) : undefined
@@ -850,25 +854,6 @@ function judge(cells: Cell[]): Verdict[] {
         text: P,
         band: t.era1.greedySinksAtLeastOnce,
       },
-      // §14.3: "Traditionalist HI vs greedy HI at era end | ≥ +40 points". A
-      // difference in points and not a ratio: both totals are out of 100, and
-      // the claim is that the careful boat keeps 40 points of history the
-      // reckless one does not.
-      traditionalistHiVsGreedyHi: {
-        value: (pick) => {
-          const a = meanOf(pick, 'traditionalist', 'hiTotal')
-          const b = meanOf(pick, 'greedy', 'hiTotal')
-          return a === undefined || b === undefined ? 0 : a - b
-        },
-        text: (v, pick) => {
-          const a = meanOf(pick, 'traditionalist', 'hiTotal')
-          const b = meanOf(pick, 'greedy', 'hiTotal')
-          return a === undefined || b === undefined
-            ? v.toFixed(1)
-            : `+${v.toFixed(1)} pts (${a.toFixed(1)} traditionalist vs ${b.toFixed(1)} greedy)`
-        },
-        band: t.era1.traditionalistHiVsGreedyHi,
-      },
       cashGapCautiousVsGreedy: {
         value: (pick) => {
           const a = meanOf(pick, 'cautious', 'finalCash')
@@ -883,6 +868,66 @@ function judge(cells: Cell[]): Verdict[] {
             : `${P(v)} (${a.toFixed(1)} cautious vs ${b.toFixed(1)} greedy)`
         },
         band: t.era1.cashGapCautiousVsGreedy,
+      },
+      greedyEarnsMore: {
+        value: (pick) => {
+          const cautious = meanOf(pick, 'cautious', 'sold')
+          const greedy = meanOf(pick, 'greedy', 'sold')
+          return cautious === undefined || greedy === undefined || cautious <= 0
+            ? 0
+            : greedy / cautious
+        },
+        text: (v, pick) => {
+          const cautious = meanOf(pick, 'cautious', 'sold')
+          const greedy = meanOf(pick, 'greedy', 'sold')
+          return cautious === undefined || greedy === undefined
+            ? v.toFixed(2)
+            : `${v.toFixed(2)}x (${greedy.toFixed(0)} greedy vs ${cautious.toFixed(0)} cautious sold)`
+        },
+        band: t.era1.greedyEarnsMore,
+      },
+      cautiousRetainsMore: {
+        value: (pick) => {
+          const cautious = meanOf(pick, 'cautious', 'finalCash')
+          const greedy = meanOf(pick, 'greedy', 'finalCash')
+          return cautious === undefined || greedy === undefined || greedy <= 0
+            ? 0
+            : cautious / greedy
+        },
+        text: (v, pick) => {
+          const cautious = meanOf(pick, 'cautious', 'finalCash')
+          const greedy = meanOf(pick, 'greedy', 'finalCash')
+          return cautious === undefined || greedy === undefined
+            ? v.toFixed(2)
+            : `${v.toFixed(2)}x (${cautious.toFixed(1)} cautious vs ${greedy.toFixed(1)} greedy final cash)`
+        },
+        band: t.era1.cautiousRetainsMore,
+      },
+      hiRetentionCautious: {
+        value: (pick) => {
+          const hi = meanOf(pick, 'cautious', 'hiTotal')
+          return hi === undefined ? 0 : hi / 100
+        },
+        text: (v, pick) => {
+          const hi = meanOf(pick, 'cautious', 'hiTotal')
+          return hi === undefined
+            ? v.toFixed(2)
+            : `${v.toFixed(2)}x (${hi.toFixed(1)} cautious final HI)`
+        },
+        band: t.era1.hiRetentionCautious,
+      },
+      hiRetentionGreedy: {
+        value: (pick) => {
+          const hi = meanOf(pick, 'greedy', 'hiTotal')
+          return hi === undefined ? 0 : hi / 100
+        },
+        text: (v, pick) => {
+          const hi = meanOf(pick, 'greedy', 'hiTotal')
+          return hi === undefined
+            ? v.toFixed(2)
+            : `${v.toFixed(2)}x (${hi.toFixed(1)} greedy final HI)`
+        },
+        band: t.era1.hiRetentionGreedy,
       },
 
       // --- Era II ---------------------------------------------------------

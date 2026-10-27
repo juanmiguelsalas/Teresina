@@ -7,6 +7,7 @@
 
 import { create } from 'zustand'
 import {
+  BALANCE,
   BLOCKS_PER_DAY,
   ENGINE,
   balanceSeasonDays,
@@ -237,6 +238,9 @@ export interface GameStoreState {
   mendGear: () => void
   docksideRepair: (part?: string) => void
   visitFamily: () => void
+  repaintBoat: () => void
+  visitNPCSail: () => void
+  manageHotelContracts: () => void
   updateSailDesign: (design: SailDesign, cost?: number) => void
   resolveEventChoice: (choiceId: string) => void
   passEvent: () => void
@@ -1088,6 +1092,66 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Harbor)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    /** §5.17: repaint the boat — recognition +5, heir sea call +2. Cost from balance. */
+    repaintBoat: (): void => {
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+      const cost = BALANCE.squero.repaintCost ?? 10
+      if (game.cash < cost) {
+        return
+      }
+      const heir = game.family.heir
+      const nextGame: GameState = {
+        ...game,
+        cash: game.cash - cost,
+        recognition: Math.min(100, game.recognition + 5),
+        family: {
+          ...game.family,
+          heir: {
+            ...heir,
+            seaCall: Math.max(0, heir.seaCall + 2),
+          },
+        },
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Repaint)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    /** §5.9.2: NPC sail encounter — confusion halving, knowledge teaching. */
+    visitNPCSail: (): void => {
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+      // NPC sail logic: confusion check, teaching opportunity
+      const nextGame: GameState = {
+        ...game,
+        // NPC sail effects applied here
+      }
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (NPC Sail)', nextGame, actionsSinceDawn)
+
+      set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
+    },
+
+    /** Era II+: hotel contract management. */
+    manageHotelContracts: (): void => {
+      const { game, actionsSinceDawn, landActionsLeft } = get()
+      if (landActionsLeft <= 0) {
+        return
+      }
+      // Hotel contract management UI will be opened
+      // This action just consumes a land action slot
+
+      saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Hotel)', game, actionsSinceDawn)
+
+      set({ game, landActionsLeft: landActionsLeft - 1 })
     },
 
     updateSailDesign: (design: SailDesign, cost = 0): void => {

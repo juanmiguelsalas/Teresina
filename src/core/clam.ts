@@ -1,4 +1,4 @@
-import balance from '../../balance.json' with { type: 'json' }
+import { CLAM_BEDS } from './balance.js'
 import type { ClamBed, EraId, GameState, Season } from './types.js'
 
 /**
@@ -15,7 +15,7 @@ import type { ClamBed, EraId, GameState, Season } from './types.js'
  * save and a campaign that is closed and reopened resumes the same ground.
  */
 
-const CLAM = balance.clamBeds
+const CLAM = CLAM_BEDS
 
 export interface BedDef {
   biomass: number

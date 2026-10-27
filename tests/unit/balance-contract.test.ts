@@ -16,7 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import balance from '../../balance.json' with { type: 'json' }
+import { BALANCE } from '../../src/core/balance.js'
 import {
   ERA_ORDER,
   TARGETS,
@@ -30,8 +30,8 @@ import { ERA1_TARGETS, ERA_TABLES, ERA_TARGETS } from '../../tools/rules/targets
 
 const CORE = join(process.cwd(), 'src', 'core')
 
-describe('§15.2: all numbers in balance.json', () => {
-  // §15.2 says "all numbers in balance.json", and the failure it prevents is a
+describe('§15.2: all numbers in BALANCE.json', () => {
+  // §15.2 says "all numbers in BALANCE.json", and the failure it prevents is a
   // rule that carries its own constant: someone tunes the file, nothing moves,
   // and the number is then wrong in two places at once.
   //
@@ -72,7 +72,7 @@ describe('§15.2: all numbers in balance.json', () => {
       if (DELIBERATE.has(c.name)) continue
       expect(
         /^\d+$/.test(c.value),
-        `bots.ts: ${c.name} = ${c.value} is a bare number beside a §-rule; move it to balance.json or onto BotProfile, or add it to DELIBERATE with a reason`,
+        `bots.ts: ${c.name} = ${c.value} is a bare number beside a §-rule; move it to BALANCE.json or onto BotProfile, or add it to DELIBERATE with a reason`,
       ).toBe(false)
     }
 
@@ -80,7 +80,7 @@ describe('§15.2: all numbers in balance.json', () => {
     // checked against the table it claims to come from. §5.3.3: garbino costs
     // two blocks a unit home, and a strength-3 wind costs one more.
     const dearest = Math.max(
-      ...Object.values(balance.travel.back as unknown as Record<string, number>),
+      ...Object.values(BALANCE.travel.back as unknown as Record<string, number>),
     )
     const value = named.find((c) => c.name === 'worstBlocksPerUnit')?.value
     expect(value, 'worstBlocksPerUnit is no longer a literal to check').toMatch(/^\d+$/)
@@ -127,7 +127,7 @@ describe('§15.2: all numbers in balance.json', () => {
     walk(CORE)
     expect(
       found,
-      'a §-documented number inlined in src/core; move it to balance.json, or add it to DELIBERATE with a reason',
+      'a §-documented number inlined in src/core; move it to BALANCE.json, or add it to DELIBERATE with a reason',
     ).toEqual([])
   })
 
@@ -138,10 +138,10 @@ describe('§15.2: all numbers in balance.json', () => {
     const src = readFileSync(join(CORE, 'campaign', 'campaign.ts'), 'utf8')
     const value = src.match(/^const MAX_DAY_ACTIONS = (\d+)$/m)?.[1]
     expect(value, 'MAX_DAY_ACTIONS is no longer a literal to check').toBeDefined()
-    expect(Number(value)).toBeGreaterThanOrEqual(balance.day.blocksPerDay)
+    expect(Number(value)).toBeGreaterThanOrEqual(BALANCE.day.blocksPerDay)
   })
 
-  it('reaches the block, tension and capacity numbers through balance.ts', () => {
+  it('reaches the block, tension and capacity numbers through BALANCE.ts', () => {
     const ts = readFileSync(join(CORE, 'balance.ts'), 'utf8')
     for (const section of ['day', 'storm', 'travel', 'catch', 'stamina', 'fleet', 'economy']) {
       expect(ts, `balance.ts does not read the "${section}" section`).toContain(
@@ -151,12 +151,12 @@ describe('§15.2: all numbers in balance.json', () => {
   })
 })
 
-describe('§6.1, the opening position is balance, not a literal', () => {
+describe('§6.1, the opening position is BALANCE, not a literal', () => {
   // The starting state used to be a `STARTING` object in campaign.ts: cash 25,
   // hold 10, ten cambiali of 24. A whole transcribed table living in the code
-  // means the opening debt could be tuned in balance.json and not move, which
+  // means the opening debt could be tuned in BALANCE.json and not move, which
   // is exactly the failure the sweep that chose 6 x 24 would have hit.
-  it('is read from balance.json rather than written in campaign.ts', () => {
+  it('is read from BALANCE.json rather than written in campaign.ts', () => {
     const ts = readFileSync(join(CORE, 'campaign', 'campaign.ts'), 'utf8')
     expect(ts, 'campaign.ts does not read the era1 section').toContain('ERA1.')
     // The ids stay in code - they are names, not numbers.
@@ -164,13 +164,13 @@ describe('§6.1, the opening position is balance, not a literal', () => {
   })
 
   it('names six cambiali of 24, which is what the sweep measured', () => {
-    expect(balance.era1.notes.count).toBe(6)
-    expect(balance.era1.notes.amount).toBe(24)
-    expect(balance.era1.notes.creditor).toBe('family')
-    expect(balance.era1.notes.firstDue).toBe('summer')
+    expect(BALANCE.era1.notes.count).toBe(6)
+    expect(BALANCE.era1.notes.amount).toBe(24)
+    expect(BALANCE.era1.notes.creditor).toBe('family')
+    expect(BALANCE.era1.notes.firstDue).toBe('summer')
     // 144 is the total the sweep found mid-band. Asserting the product rather
     // than the pair lets a future change to either number say why it moved.
-    expect(balance.era1.notes.count * balance.era1.notes.amount).toBe(144)
+    expect(BALANCE.era1.notes.count * BALANCE.era1.notes.amount).toBe(144)
   })
 
   // A dead knob in the balance file is worse than no knob: it reads as a lever
@@ -180,37 +180,37 @@ describe('§6.1, the opening position is balance, not a literal', () => {
   it('has no bot purse the code does not read', () => {
     const ts = readFileSync(join(CORE, 'campaign', 'bots.ts'), 'utf8')
     expect(ts, 'bots.ts reads startingCash again').not.toContain('startingCash')
-    expect(balance.economy.bots).not.toHaveProperty('startingCash')
+    expect(BALANCE.economy.bots).not.toHaveProperty('startingCash')
   })
 })
 
-describe('§14.3: targets live in balance.json', () => {
+describe('§14.3: targets live in BALANCE.json', () => {
   it('exposes the target table the harness judges against', () => {
-    expect(TARGETS).toEqual(balance.targets)
+    expect(TARGETS).toEqual(BALANCE.targets)
   })
 
   it('has a band every run could satisfy', () => {
-    const t = balance.targets.sortieLength
+    const t = BALANCE.targets.sortieLength
     expect(t.blocksMin).toBeLessThan(t.blocksMax)
     expect(t.haulsMin).toBeLessThan(t.haulsMax)
     // A target wider than a whole day is a target that cannot fail, and one
     // narrower than a single haul is one that cannot pass.
-    expect(t.blocksMax).toBeLessThanOrEqual(balance.day.blocksPerDay)
-    expect(t.haulsMax).toBeLessThanOrEqual(balance.zones.holdCapacity.e1.fish)
+    expect(t.blocksMax).toBeLessThanOrEqual(BALANCE.day.blocksPerDay)
+    expect(t.haulsMax).toBeLessThanOrEqual(BALANCE.zones.holdCapacity.e1.fish)
   })
 
   // §14.3 gives the sortie row no percentage, unlike every Era I target, so the
   // share of sorties that must land in band is a decision. It has to be in
-  // balance.json rather than in the harness, because a band that only the
+  // BALANCE.json rather than in the harness, because a band that only the
   // measuring code knows about is a band nobody can move.
   it('says how many sorties must land in band, in the file', () => {
-    expect(balance.targets.sortieLength.minRate).toBe(0.75)
+    expect(BALANCE.targets.sortieLength.minRate).toBe(0.75)
     // 0.75 is a regression guard, not a score: the design measures 94.6% on
     // blocks and 85.6% on hauls over the scoped water, so this sits about ten
     // points under the real figure and fails on a nineteen-point drop. The 0.9
     // it replaced was unreachable under every reading of the row, which made
     // it not strict but impossible; see the `$minRateNote` on the band.
-    expect(balance.targets.sortieLength.minRate).toBeGreaterThanOrEqual(0.75)
+    expect(BALANCE.targets.sortieLength.minRate).toBeGreaterThanOrEqual(0.75)
   })
 
   // Not every Era I band is a proportion. Three are rates; the fourth is a
@@ -220,7 +220,7 @@ describe('§14.3: targets live in balance.json', () => {
   // other being wrong about the HI target the day it was transcribed.
   it('keeps every Era I band inside the unit it is counted in', () => {
     const units = new Map(ERA1_TARGETS.map((t) => [t.key, t.unit]))
-    for (const [key, band] of Object.entries(balance.targets.era1).filter(
+    for (const [key, band] of Object.entries(BALANCE.targets.era1).filter(
       ([k]) => !k.startsWith('$'),
     )) {
       const b = band as { min?: number; max?: number }
@@ -259,7 +259,7 @@ describe('§14.3: targets live in balance.json', () => {
   it('keeps every band in every era inside the unit it is counted in', () => {
     for (const [era, specs] of Object.entries(ERA_TARGETS)) {
       const table = (
-        balance.targets as unknown as Record<string, Record<string, { min?: number; max?: number }>>
+        BALANCE.targets as unknown as Record<string, Record<string, { min?: number; max?: number }>>
       )[ERA_TABLES[era]!]!
       for (const spec of specs) {
         const b = table[spec.key]!
@@ -286,7 +286,7 @@ describe('§14.3: targets live in balance.json', () => {
   // tuning decision, so a change to any of them is a change to the design and
   // has to be argued rather than typed.
   it("carries §14.3's Era III practice row at the guide's own edge", () => {
-    expect(balance.targets.era3.offshoreBankWithPractice).toEqual({ min: 50 })
+    expect(BALANCE.targets.era3.offshoreBankWithPractice).toEqual({ min: 50 })
   })
 
   // The four bands the yard rewrite moved, transcribed at their new edges. Each
@@ -303,12 +303,12 @@ describe('§14.3: targets live in balance.json', () => {
   // the guide's numbers verbatim, which is what a rewrite that was measured
   // rather than imposed looks like.
   it('carries the yard rewrite at the edges it was measured to', () => {
-    expect(balance.targets.era1.cautiousPaysAllNotes).toMatchObject({ min: 0.7, max: 0.85 })
-    expect(balance.targets.era1.greedySinksAtLeastOnce).toMatchObject({ min: 0.64, max: 0.76 })
-    expect(balance.targets.era1.cashGapCautiousVsGreedy).toMatchObject({ max: 0.25 })
-    expect(balance.targets.era2.cautiousRepaysEngineLoan).toMatchObject({ min: 0.84, max: 0.95 })
-    expect(balance.targets.era3.offshoreBankDefaultFleet).toMatchObject({ min: 15, max: 28 })
-    expect(balance.targets.era4.cautiousIncomeVsGreedy).toMatchObject({ min: 1.08, max: 1.18 })
+    expect(BALANCE.targets.era1.cautiousPaysAllNotes).toMatchObject({ min: 0.7, max: 0.85 })
+    expect(BALANCE.targets.era1.greedySinksAtLeastOnce).toMatchObject({ min: 0.64, max: 0.76 })
+    expect(BALANCE.targets.era1.cashGapCautiousVsGreedy).toMatchObject({ max: 0.25 })
+    expect(BALANCE.targets.era2.cautiousRepaysEngineLoan).toMatchObject({ min: 0.84, max: 0.95 })
+    expect(BALANCE.targets.era3.offshoreBankDefaultFleet).toMatchObject({ min: 15, max: 28 })
+    expect(BALANCE.targets.era4.cautiousIncomeVsGreedy).toMatchObject({ min: 1.08, max: 1.18 })
   })
 
   // §5.5.2's collapse threshold is 30 and the Era III default-fleet band is
@@ -321,14 +321,14 @@ describe('§14.3: targets live in balance.json', () => {
   // `max < collapseThreshold` says; and the band has to have a floor under it, or
   // a bank at zero — §5.19.4's collapsed ground, not §5.5.2's — would pass.
   it("keeps §5.5.2's collapse threshold above the Era III band", () => {
-    const band = balance.targets.era3.offshoreBankDefaultFleet
-    const collapse = balance.bank.collapseThreshold
+    const band = BALANCE.targets.era3.offshoreBankDefaultFleet
+    const collapse = BALANCE.bank.collapseThreshold
     expect(collapse).toBe(30)
     expect(band.max!, 'a default fleet is under collapse, not at it').toBeLessThan(collapse)
     expect(band.min!, 'and not at zero either').toBeGreaterThan(0)
     // The companion row is what makes the first claim mean something: the same
     // ground, the same fleets, and the practice in force.
-    expect(balance.targets.era3.offshoreBankWithPractice.min).toBeGreaterThan(collapse)
+    expect(BALANCE.targets.era3.offshoreBankWithPractice.min).toBeGreaterThan(collapse)
   })
 })
 
@@ -368,7 +368,7 @@ describe('§5.8: the quick repair is cheaper than the traditional one, and not f
   // final-cash gap of 54% against §14.3's bands. 0.55 is what the sweep found;
   // this is the assertion that keeps the two honest, in both directions.
   it('keeps the quick line cheaper than the traditional one', () => {
-    expect(balance.squero.quickPerPoint).toBeLessThan(balance.squero.traditionalPerPoint)
+    expect(BALANCE.squero.quickPerPoint).toBeLessThan(BALANCE.squero.traditionalPerPoint)
   })
 
   // A quick repair that cost nothing would make the traditional line — which
@@ -376,20 +376,20 @@ describe('§5.8: the quick repair is cheaper than the traditional one, and not f
   // The floor is well under the measured 0.55 so it guards the shape rather
   // than the reading.
   it('keeps the quick repair worth having', () => {
-    expect(balance.squero.quickPerPoint).toBeGreaterThanOrEqual(0.3)
+    expect(BALANCE.squero.quickPerPoint).toBeGreaterThanOrEqual(0.3)
   })
 
   // §5.7.2's gear wear is read from `catch.gearWearPerHaul`. It was also sitting
   // in `boat.wearPerHaulGear` with nothing reading it, and a second copy of one
   // transcribed rule is a knob that can be tuned without the boat noticing.
   it('keeps one home for the gear wear a haul costs', () => {
-    expect(balance.catch.gearWearPerHaul).toBe(-3)
-    expect(balance.boat).not.toHaveProperty('wearPerHaulGear')
+    expect(BALANCE.catch.gearWearPerHaul).toBe(-3)
+    expect(BALANCE.boat).not.toHaveProperty('wearPerHaulGear')
   })
 })
 
 describe('§5.10: the pair rules are wired to the balance', () => {
-  it('reads the hold, the split and the relief from balance.json', () => {
+  it('reads the hold, the split and the relief from BALANCE.json', () => {
     // The three that were transcribed and never read. They are the reason
     // `zones.pair` exists, so a hard-coded copy would put the bug back.
     const s = readFileSync(join(CORE, 'sea', 'sortie.ts'), 'utf8')
@@ -399,15 +399,17 @@ describe('§5.10: the pair rules are wired to the balance', () => {
   })
 
   // A split below 0.6 was measured as a net loss: a pair day earned about the
-  // same and stranded twice as often. The guide says 0.5; balance.json says 0.7
+  // same and stranded twice as often. The guide says 0.5; BALANCE.json says 0.7
   // with the reasoning, and this is the assertion that keeps the two honest.
   it('keeps the split above the level measured as a loss', () => {
-    expect(balance.zones.pair.valueShare).toBeGreaterThanOrEqual(0.6)
+    expect(BALANCE.zones.pair.valueShare).toBeGreaterThanOrEqual(0.6)
   })
 
   it('makes the shared hold worth more than a solo one', () => {
-    for (const [era, caps] of Object.entries(balance.zones.holdCapacity)) {
-      expect(balance.zones.pair.sharedHold, era).toBeGreaterThan(caps.fish)
+    for (const [era, caps] of Object.entries(
+      BALANCE.zones.holdCapacity as Record<string, { fish: number; dredge: number }>,
+    )) {
+      expect(BALANCE.zones.pair.sharedHold, era).toBeGreaterThan(caps.fish)
     }
   })
 })
@@ -418,7 +420,7 @@ describe('§5.7.4: total HI is the boat, weighted', () => {
   // until §14.3 asks "Traditionalist HI vs greedy HI at era end | >= +40
   // points", which is a question about a total.
   it('weights hull at 0.45 and counts only the boat’s original fabric', () => {
-    const w = balance.boat.hiWeights as unknown as Record<string, number>
+    const w = BALANCE.boat.hiWeights as unknown as Record<string, number>
     expect(w).toEqual({ hull: 0.45, rigging: 0.2, sails: 0.15, paint: 0.2 })
     // Gear is a consumable and the engine was not there in 1948 (§5.7.1), so
     // neither has a weight. A weight appearing for either would silently
@@ -428,12 +430,15 @@ describe('§5.7.4: total HI is the boat, weighted', () => {
   })
 
   it('sums the weights to 1, so the total is out of 100', () => {
-    const sum = Object.values(balance.boat.hiWeights).reduce((a, c) => a + c, 0)
+    const sum = Object.values(BALANCE.boat.hiWeights as Record<string, number>).reduce(
+      (a, c) => a + c,
+      0,
+    )
     expect(sum).toBeCloseTo(1, 10)
   })
 
   it('is 100 for the boat §6.1 opens the campaign with', () => {
-    expect(totalHi(balance.era1.hi)).toBeCloseTo(100, 10)
+    expect(totalHi(BALANCE.era1.hi)).toBeCloseTo(100, 10)
   })
 
   // A hull at 0 and a hull at 100 can average to the same total once the other
@@ -460,7 +465,7 @@ describe('§5.7.4: replacing a plank is not keeping the boat', () => {
   // the guide is making. §14.3's HI target is the first thing that reads the
   // number, and it reads it wrong until this is wired.
   it('costs 6 points of history, paid or on credit', () => {
-    expect(balance.squero.hiLossPerReplace).toBe(6)
+    expect(BALANCE.squero.hiLossPerReplace).toBe(6)
   })
 
   // §5.7.4: "Quick repair | -ceil(points repaired / 10)". Stored as the divisor
@@ -473,8 +478,8 @@ describe('§5.7.4: replacing a plank is not keeping the boat', () => {
   // +74.9 instead of failing at +13.1, so a test that pins the arithmetic is
   // also a test that the 15x error does not come back.
   it('rounds the quick repair up to whole points, once per ten repaired', () => {
-    expect(balance.squero.hiLossPerPoints).toBe(10)
-    const cost = (points: number): number => Math.ceil(points / balance.squero.hiLossPerPoints)
+    expect(BALANCE.squero.hiLossPerPoints).toBe(10)
+    const cost = (points: number): number => Math.ceil(points / BALANCE.squero.hiLossPerPoints)
     expect(cost(0)).toBe(0)
     expect(cost(1)).toBe(1)
     expect(cost(5)).toBe(1)
@@ -489,23 +494,23 @@ describe('§5.7.4: replacing a plank is not keeping the boat', () => {
     // §5.7.4's whole traditional/quick split rests on this row. A traditional
     // mend that cost history would not be the careful option, it would be the
     // slow one.
-    expect(balance.squero.hiLossPerReplace).toBe(6)
+    expect(BALANCE.squero.hiLossPerReplace).toBe(6)
   })
 
   it('is a no-op for the components that are not the boat', () => {
     // Gear is consumable and paint has no row in `replaceCost`, so neither ever
     // reaches the loss. That is by construction, not by accident.
-    const cost = balance.squero.replaceCost as Record<string, number>
+    const cost = BALANCE.squero.replaceCost as Record<string, number>
     expect(cost).not.toHaveProperty('paint')
     expect(cost).toHaveProperty('gear')
-    const hi = balance.era1.hi as unknown as Record<string, number>
+    const hi = BALANCE.era1.hi as unknown as Record<string, number>
     expect(hi).not.toHaveProperty('gear')
   })
 })
 
 describe('zones.weightByDistance cannot point the wrong way', () => {
   it('never scales a further zone below a nearer one', () => {
-    const w = balance.zones.weightByDistance as unknown as Record<string, number>
+    const w = BALANCE.zones.weightByDistance as unknown as Record<string, number>
     // `$note` is a comment key, not a distance.
     const byDistance = Object.keys(w)
       .filter((k) => /^\d+$/.test(k))

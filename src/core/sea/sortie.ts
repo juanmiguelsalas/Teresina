@@ -55,10 +55,7 @@ import {
 } from './catch.js'
 import { escortChance, simulateFleet, type FleetDay } from './fleet.js'
 import { BED_DEFS, applySieve, bedCollapsed, bedYield, clamSupply } from '../clam.js'
-import balance from '../../../balance.json' with { type: 'json' }
-
-/** §5.19's table, read here for the two numbers the sortie spends. */
-const CLAM_BEDS = balance.clamBeds
+import { CLAM_BEDS } from '../balance.js'
 
 /** Tactical sail trim and point of sail modifiers. */
 const REEF_STAMINA_COST = 1

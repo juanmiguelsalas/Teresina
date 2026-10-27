@@ -370,7 +370,7 @@ export const en: TranslationDictionary = {
   land: {
     title: 'Il Borgo — Ashore in Bellaria',
     subtitle:
-      'The sails are furled. Spend the daylight hours resting, maintaining gear, and checking with neighbors.',
+      'The sails are furled. Spend the daylight hours resting, maintaining gear, visiting family, repainting the boat, and checking with neighbors.',
     dayLabel: 'Day:',
     homeTitle: 'Home (Casa)',
     homeDesc:
@@ -380,10 +380,33 @@ export const en: TranslationDictionary = {
     quayDesc:
       'Spread the cotton nets along the stone quay to mend torn meshes and dry them in the sun.',
     quayBtn: 'Mend Nets (+15 Gear)',
+    visitFamilyTitle: 'Visit Family',
+    visitFamilyDesc: 'Spend time with relatives in Bellaria. Improves village reputation.',
+    visitFamilyBtn: 'Visit Family (+1 Village Rep)',
+    visitFamilyLog: 'Visited family: village reputation increased (+1).',
     squeroTitle: 'Squero',
     squeroDesc: "Inspect the caulking, pitch, and timbers with the maestro d'ascia.",
     hullLabel: 'Hull:',
     gearLabel: 'Gear:',
+    repaintTitle: 'Repaint the Boat',
+    repaintDesc:
+      "A fresh coat of paint on the hull and sails. Increases fleet recognition and the heir's call to the sea.",
+    repaintBtn: 'Repaint (+5 Recognition, +2 Sea Call)',
+    repaintCost: 'Cost',
+    repaintLog: 'Boat repainted: recognition +5, heir sea call +2.',
+    npcSailTitle: 'Other Sails',
+    npcSailDesc: 'Meet captains of other paranze. Exchange knowledge and clear up sail confusion.',
+    npcSailBtn: 'Talk to Captains',
+    npcSailLog: 'Met with captains: knowledge exchanged.',
+    trattoriaTitle: 'Harbor Trattoria',
+    trattoriaDesc:
+      'Sell catch directly to the trattoria. 15% premium price for those with good village standing.',
+    trattoriaBtn: 'Sell to Trattoria (x1.15)',
+    hotelContractsTitle: 'Hotel Contracts',
+    hotelContractsDesc:
+      "Manage weekly supply contracts with Bellaria's grand hotels. Hoteliers' reputation at stake.",
+    hotelContractsBtn: 'Manage Contracts',
+    hotelContractsLog: 'Hotel contracts reviewed.',
     actionsLogTitle: 'Actions Performed Today',
     noActivities: 'No activities logged today yet.',
     restLog: 'Rest at home: family morale increased (+5).',

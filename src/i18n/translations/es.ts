@@ -376,7 +376,7 @@ export const es: TranslationDictionary = {
   land: {
     title: 'Il Borgo — Día en Tierra en Bellaria',
     subtitle:
-      'Velas aferradas. Aprovecha las horas de sol para descansar, coser redes y charlar con los vecinos.',
+      'Velas aferradas. Aprovecha las horas de sol para descansar, coser redes, visitar a la familia, repintar la barca y charlar con los vecinos.',
     dayLabel: 'Día:',
     homeTitle: 'Casa',
     homeDesc:
@@ -385,10 +385,35 @@ export const es: TranslationDictionary = {
     quayTitle: 'Muelle (Banchina)',
     quayDesc: 'Extiende las redes de cáñamo en la piedra para coser las roturas y secarlas al sol.',
     quayBtn: 'Remendar Redes (+15 Aparejos)',
+    visitFamilyTitle: 'Visitar a la Familia',
+    visitFamilyDesc:
+      'Pasa tiempo con los parientes en Bellaria. Mejora la reputación en el pueblo.',
+    visitFamilyBtn: 'Visitar a la Familia (+1 Reputación Pueblo)',
+    visitFamilyLog: 'Visitada a la familia: reputación del pueblo subió (+1).',
     squeroTitle: 'Varadero (Squero)',
     squeroDesc: 'Inspecciona el calafateo, brea y cuadernas con el maestro carpintero de ribera.',
     hullLabel: 'Casco:',
     gearLabel: 'Aparejos:',
+    repaintTitle: 'Repintar la Barca',
+    repaintDesc:
+      'Una mano de pintura fresca en el casco y las velas. Aumenta el reconocimiento en la flota y la llamada al mar del heredero.',
+    repaintBtn: 'Repintar (+5 Reconocimiento, +2 Llamada al Mar)',
+    repaintCost: 'Coste',
+    repaintLog: 'Barca repintada: reconocimiento +5, llamada al mar del heredero +2.',
+    npcSailTitle: 'Velas de los Otros',
+    npcSailDesc:
+      'Encuentra a los capitanes de otras paranzas. Intercambia conocimientos y aclara confusiones sobre las insignias.',
+    npcSailBtn: 'Hablar con los Capitanes',
+    npcSailLog: 'Encuentro con capitanes: conocimientos intercambiados.',
+    trattoriaTitle: 'Trattoria del Puerto',
+    trattoriaDesc:
+      'Vende la captura directamente a la trattoria. Precio un 15% mayor para quien tiene buena fama en el pueblo.',
+    trattoriaBtn: 'Vender a Trattoria (x1.15)',
+    hotelContractsTitle: 'Contratos Hoteles',
+    hotelContractsDesc:
+      'Gestiona los contratos de suministro semanales con los grandes hoteles de Bellaria. Reputación hotelera en juego.',
+    hotelContractsBtn: 'Gestionar Contratos',
+    hotelContractsLog: 'Contratos hoteleros revisados.',
     actionsLogTitle: 'Acciones Realizadas Hoy',
     noActivities: 'No hay actividades registradas hoy todavía.',
     restLog: 'Descanso en el hogar: el ánimo familiar aumentó (+5).',

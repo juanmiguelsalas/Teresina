@@ -359,10 +359,30 @@ export interface TranslationDictionary {
     quayTitle: string
     quayDesc: string
     quayBtn: string
+    visitFamilyTitle: string
+    visitFamilyDesc: string
+    visitFamilyBtn: string
+    visitFamilyLog: string
     squeroTitle: string
     squeroDesc: string
     hullLabel: string
     gearLabel: string
+    repaintTitle: string
+    repaintDesc: string
+    repaintBtn: string
+    repaintCost: string
+    repaintLog: string
+    npcSailTitle: string
+    npcSailDesc: string
+    npcSailBtn: string
+    npcSailLog: string
+    trattoriaTitle: string
+    trattoriaDesc: string
+    trattoriaBtn: string
+    hotelContractsTitle: string
+    hotelContractsDesc: string
+    hotelContractsBtn: string
+    hotelContractsLog: string
     actionsLogTitle: string
     noActivities: string
     restLog: string
