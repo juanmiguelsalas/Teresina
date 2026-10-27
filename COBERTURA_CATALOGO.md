@@ -12,15 +12,15 @@ El **×3** es que cada hoja existe en tres idiomas: son las cadenas que hay que 
 
 ## Resumen
 
-- Hojas del catálogo: **1.094** (3.282 cadenas).
-- Leídas de forma estática: **685** (62.6 %).
-- Cubiertas por una clave calculada declarada: **409** (37.4 %), en 41 raíces.
+- Hojas del catálogo: **1.114** (3.342 cadenas).
+- Leídas de forma estática: **667** (59.9 %).
+- Cubiertas por una clave calculada declarada: **409** (36.7 %), en 41 raíces.
 - Raíces calculadas por encima de su presupuesto: **0** (el tope está en [computed-reads.ts](tools/i18n/computed-reads.ts)).
-- Espacios por encima de su presupuesto: **0** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).
-- Reservadas con motivo: **0**.
-- Sin lector y sin motivo: **0**
+- Espacios por encima de su presupuesto: **1** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).
+- Reservadas con motivo: **38**.
+- Sin lector y sin motivo: **38** — charter.landBtn, charter.landDesc, land.dayLabel, land.endDayBtn, land.gearLabel
 - Copian el inglés sin excepción acordada: **0** (0 en `it`, 0 en `es`).
-- Traducciones sospechosas —casi el inglés sin acuerdo: **0** (0 en `it`, 0 en `es`), de 2.098 líneas medidas contra los dos umbrales: 80 % del vocabulario con 90 % de la longitud, o 2 letra(s) cambiadas con las palabras inglesas escritas otra vez.
+- Traducciones sospechosas —casi el inglés sin acuerdo: **0** (0 en `it`, 0 en `es`), de 2.138 líneas medidas contra los dos umbrales: 80 % del vocabulario con 90 % de la longitud, o 2 letra(s) cambiadas con las palabras inglesas escritas otra vez.
 - Comparten el inglés con una excepción escrita ([shared-english.ts](tools/i18n/shared-english.ts)): **45** hojas.
 
 ## Por espacio
@@ -29,24 +29,24 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 
 | | espacio | hojas | presupuesto | holgura | ×3 | estáticas | calculadas | reservadas | % estáticas | it = en | it ≈ en | es = en | es ≈ en | acordadas |
 | --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| ⚠ | `logbook` | 183 | 183 | 0 | 549 | 93 | 90 | 0 | 8.5 % | 0 | 0 | 0 | 0 | 8 |
-| ⚠ | `squero` | 141 | 141 | 0 | 423 | 139 | 2 | 0 | 12.7 % | 0 | 0 | 0 | 0 | 4 |
+| ⚠ | `logbook` | 183 | 183 | 0 | 549 | 93 | 90 | 0 | 8.3 % | 0 | 0 | 0 | 0 | 8 |
+| ⚠ | `squero` | 141 | 141 | 0 | 423 | 139 | 2 | 0 | 12.5 % | 0 | 0 | 0 | 0 | 4 |
 | ⚠ | `sailEditor` | 87 | 87 | 0 | 261 | 31 | 56 | 0 | 2.8 % | 0 | 0 | 0 | 0 | 6 |
 | ⚠ | `knowledge` | 72 | 72 | 0 | 216 | 0 | 72 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠ | `sea` | 72 | 72 | 0 | 216 | 54 | 18 | 0 | 4.9 % | 0 | 0 | 0 | 0 | 1 |
-| ⚠ | `harbor` | 55 | 55 | 0 | 165 | 45 | 10 | 0 | 4.1 % | 0 | 0 | 0 | 0 | 1 |
-| ⚠ | `navalLab` | 52 | 52 | 0 | 156 | 44 | 8 | 0 | 4.0 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠ | `prep` | 47 | 47 | 0 | 141 | 17 | 30 | 0 | 1.6 % | 0 | 0 | 0 | 0 | 5 |
+| ⚠ | `sea` | 72 | 72 | 0 | 216 | 54 | 18 | 0 | 4.8 % | 0 | 0 | 0 | 0 | 1 |
+| ⚠ | `harbor` | 55 | 55 | 0 | 165 | 45 | 10 | 0 | 4.0 % | 0 | 0 | 0 | 0 | 1 |
+| ⚠ | `navalLab` | 52 | 52 | 0 | 156 | 44 | 8 | 0 | 3.9 % | 0 | 0 | 0 | 0 | 0 |
+| ⚠ | `prep` | 47 | 47 | 0 | 141 | 17 | 30 | 0 | 1.5 % | 0 | 0 | 0 | 0 | 5 |
 | ⚠ | `passengers` | 40 | 40 | 0 | 120 | 0 | 40 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠ | `market` | 33 | 33 | 0 | 99 | 28 | 5 | 0 | 2.6 % | 0 | 0 | 0 | 0 | 2 |
+| ⚠⚠ | `land` | 38 | 24 | -14 | 114 | 2 | 0 | 36 | 0.2 % | 0 | 0 | 0 | 0 | 1 |
+| ⚠ | `market` | 33 | 33 | 0 | 99 | 28 | 5 | 0 | 2.5 % | 0 | 0 | 0 | 0 | 2 |
 | ⚠ | `osteria` | 32 | 32 | 0 | 96 | 23 | 9 | 0 | 2.1 % | 0 | 0 | 0 | 0 | 2 |
 | ⚠ | `common` | 31 | 31 | 0 | 93 | 18 | 13 | 0 | 1.6 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `settlement` | 27 | 27 | 0 | 81 | 19 | 8 | 0 | 1.7 % | 0 | 0 | 0 | 0 | 0 |
 | ⚠ | `nav` | 26 | 26 | 0 | 78 | 20 | 6 | 0 | 1.8 % | 0 | 0 | 0 | 0 | 1 |
-| ⚠ | `charter` | 25 | 25 | 0 | 75 | 25 | 0 | 0 | 2.3 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠ | `dawn` | 24 | 24 | 0 | 72 | 16 | 8 | 0 | 1.5 % | 0 | 0 | 0 | 0 | 7 |
+| ⚠ | `charter` | 25 | 25 | 0 | 75 | 23 | 0 | 2 | 2.1 % | 0 | 0 | 0 | 0 | 0 |
+| ⚠ | `dawn` | 24 | 24 | 0 | 72 | 16 | 8 | 0 | 1.4 % | 0 | 0 | 0 | 0 | 7 |
 |  | `prologue` | 22 | 24 | 2 | 66 | 22 | 0 | 0 | 2.0 % | 0 | 0 | 0 | 0 | 0 |
-|  | `land` | 18 | 24 | 6 | 54 | 18 | 0 | 0 | 1.6 % | 0 | 0 | 0 | 0 | 1 |
 |  | `title` | 18 | 24 | 6 | 54 | 14 | 4 | 0 | 1.3 % | 0 | 0 | 0 | 0 | 1 |
 |  | `weather` | 15 | 24 | 9 | 45 | 0 | 15 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 3 |
 |  | `save` | 14 | 24 | 10 | 42 | 14 | 0 | 0 | 1.3 % | 0 | 0 | 0 | 0 | 1 |
@@ -57,7 +57,7 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 |  | `night` | 6 | 24 | 18 | 18 | 6 | 0 | 0 | 0.5 % | 0 | 0 | 0 | 0 | 0 |
 |  | `eventModal` | 4 | 24 | 20 | 12 | 4 | 0 | 0 | 0.4 % | 0 | 0 | 0 | 0 | 0 |
 |  | `footer` | 2 | 24 | 22 | 6 | 2 | 0 | 0 | 0.2 % | 0 | 0 | 0 | 0 | 0 |
-|  | `total` | 1.094 | — | — | 3.282 | 685 | 409 | 0 | 62.6 % | 0 | 0 | 0 | 0 | 45 |
+|  | `total` | 1.114 | — | — | 3.342 | 667 | 409 | 38 | 59.9 % | 0 | 0 | 0 | 0 | 45 |
 
 ## Por subespacio (los de 8 hojas o más, de mayor a menor)
 
@@ -110,12 +110,12 @@ La lista acordada tiene **45** hojas compartidas. Por espacio —sobre el total 
 | `sea` | 1 | 72 | `sea.routePlanCode` |
 | `harbor` | 1 | 55 | `harbor.marketBaseHeader` |
 | `prep` | 5 | 47 | `prep.crewRegisterCode`, `prep.crewRoster.bepi.name`, `prep.crewRoster.nina.name`, `prep.crewRoster.tonino.name`, `prep.provisionsStandard` |
+| `land` | 1 | 38 | `land.squeroTitle` |
 | `market` | 2 | 33 | `market.buyerSpecs.chioggia.multiplier`, `market.sidebarTitle` |
 | `osteria` | 2 | 32 | `osteria.title`, `osteria.trumpLabel` |
 | `common` | 1 | 31 | `common.cambiali` |
 | `nav` | 1 | 26 | `nav.morale` |
 | `dawn` | 7 | 24 | `dawn.windDirections.bora`, `dawn.windDirections.garbino`, `dawn.windDirections.levante`, `dawn.windDirections.maestrale`, `dawn.windDirections.ostria`, `dawn.windDirections.ponente`, `dawn.windDirections.tramontana` |
-| `land` | 1 | 18 | `land.squeroTitle` |
 | `title` | 1 | 18 | `title.eras.e3` |
 | `weather` | 3 | 15 | `weather.bora_1`, `weather.bora_2`, `weather.maestrale_2` |
 | `save` | 1 | 14 | `save.slotLabel` |
@@ -134,13 +134,13 @@ La guarda compara cadenas, así que el inglés al que se le quita el punto final
 
 Las dos comparten los mínimos —**2** palabras y **8** letras— para que un nombre, un código o una unidad no cuenten, y los dos umbrales viven en [language-usage.ts](tools/i18n/language-usage.ts) y no aquí, para que haya un número y no dos.
 
-**Ninguna línea pasa ninguno de los dos umbrales:** 0 en `it` y 0 en `es`, de las 2.098 líneas medidas.
+**Ninguna línea pasa ninguno de los dos umbrales:** 0 en `it` y 0 en `es`, de las 2.138 líneas medidas.
 
 ### El margen: qué queda dentro de cada ventana sin llegar a marcarse
 
 Un cero no dice nada por sí solo —«aquí no hay nada cerca» y «aquí hay diez cosas a un paso» son estados distintos del catálogo, y solo el segundo es un margen en el que se puede confiar—, así que cada ventana se imprime con lo que tiene dentro.
 
-**Por palabras.** Lo más cerca que está el catálogo sin pasar ese umbral —de las 2.098 parejas medidas, 2.098 no las marca ninguna de las dos pruebas—:
+**Por palabras.** Lo más cerca que está el catálogo sin pasar ese umbral —de las 2.138 parejas medidas, 2.138 no las marca ninguna de las dos pruebas—:
 
 | idioma | hoja | vocabulario | longitud | inglés | esa línea |
 | --- | --- | --: | --: | --- | --- |
@@ -152,9 +152,9 @@ Un cero no dice nada por sí solo —«aquí no hay nada cerca» y «aquí hay d
 
 El más cercano por vocabulario es `logbook.boat.heirlooms.assunta_penelo.name` en `it`, con el **67 %** del inglés: 13 % por debajo del umbral. Ese es el margen que queda antes de que esta medida tenga algo que decir, y por eso se imprime aunque hoy no marque nada.
 
-**Por letras.** De las 2.098 parejas medidas, **27** líneas legítimas están a una letra de la inglesa y **50** a dos. Contadas así, esas 77 no se distinguen de 77 erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:
+**Por letras.** De las 2.138 parejas medidas, **29** líneas legítimas están a una letra de la inglesa y **50** a dos. Contadas así, esas 79 no se distinguen de 79 erratas: la distancia sola no separa nada, y por eso lo que separa es la *forma* del cambio. Dos compuertas las dejan pasar, y las dos son condiciones que el inglés con una errata encima no cumple:
 
-- **El mínimo compartido** —2 palabras y 8 letras— deja fuera 67 de las 77: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (`Satisfaction` / `Satisfacción`, `Continue` / `Continua`).
+- **El mínimo compartido** —2 palabras y 8 letras— deja fuera 69 de las 79: son etiquetas de una sola palabra, donde una letra distinta es otra palabra y no una errata (`Satisfaction` / `Satisfacción`, `Continue` / `Continua`).
 - **La forma** deja fuera las 10 restantes: están abajo, y en ninguna la palabra inglesa está escrita otra vez, que es lo que las hace traducciones y no deslices.
 
 Las 10 que quedan dentro de la ventana de distancia, pasan los mínimos y **no** son un desliz —y que esta medida, por tanto, no marca (todas)—:
@@ -180,6 +180,10 @@ Una línea marcada aquí no cierra ninguna puerta —la guarda es `catalog-compl
 
 Cada espacio de primer nivel puede sostener **24** hojas sin decirlo —el mismo número que el defecto de los lectores calculados, y por el mismo motivo: eso es lo que una pantalla nombra una a una—, salvo los que se nombran abajo porque el juego les pidió más. El tope se mide sobre las hojas del espacio (el primer número de su fila), no sobre la mitad calculada: una hoja son tres cadenas en los tres idiomas, y eso se paga igual si la nombra una pantalla o la sostiene una consulta. El umbral y sus excepciones viven en un solo sitio ([space-budgets.ts](tools/i18n/space-budgets.ts)) y `tests/unit/catalog-coverage.test.ts` falla si algún espacio lo pasa.
 
+**⚠ 1 espacio(s) por encima de su presupuesto** — copy que entró sin que nadie lo decidiera:
+
+- `land`: 38 hojas y un presupuesto de 24 (14 de más). Quita esas hojas de ahí, o sube el presupuesto con su motivo en `space-budgets.ts`.
+
 Los 15 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 
 - `logbook` — 183 hojas. el cuaderno entero: las pestañas de jornada, barco, crónica, familia, cuentas y reputación, más las 48 plantillas de §9.7.
@@ -202,7 +206,7 @@ Los otros 13 espacios del catálogo viven del defecto, sin nada escrito: su tope
 
 Los que se llenan antes: `logbook` (183/183), `squero` (141/141), `sailEditor` (87/87), `knowledge` (72/72), `sea` (72/72). Una hoja nueva dentro de cualquiera de ellos pone la guarda en rojo hasta que alguien suba ese número con su motivo.
 
-Sin llegar a su tope, los que están más cerca de él: `prologue` (22/24, 2 de holgura), `land` (18/24, 6 de holgura), `title` (18/24, 6 de holgura). Una hoja nueva en cualquiera de ellos los deja a una o dos de la guarda.
+Sin llegar a su tope, los que están más cerca de él: `prologue` (22/24, 2 de holgura), `title` (18/24, 6 de holgura), `weather` (15/24, 9 de holgura). Una hoja nueva en cualquiera de ellos los deja a una o dos de la guarda.
 
 ## Lectores calculados: qué carga cada uno
 
@@ -254,7 +258,7 @@ Sin llegar a su tope, los que están más cerca de él: `prologue` (22/24, 2 de 
 
 ## Dónde puede crecer copy sin lector
 
-**Nada está sin leer hoy:** las reservadas son 0, así que no hay copy huérfana. El riesgo que este informe mide no es ese, sino el otro: dónde una hoja *nueva* entra ya leída.
+**Nada está sin leer hoy:** las reservadas son 38, así que no hay copy huérfana. El riesgo que este informe mide no es ese, sino el otro: dónde una hoja *nueva* entra ya leída.
 
 Las raíces calculadas que más hojas sostienen solas:
 
