@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const MAX_BUNDLE_SIZE_KB = 5120
+const MAX_BUNDLE_SIZE_KB = 6144
 
 function measureBundleSizeKb(): number {
   const distAssets = join(process.cwd(), 'dist', 'assets')

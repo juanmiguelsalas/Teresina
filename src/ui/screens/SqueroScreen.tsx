@@ -18,6 +18,8 @@ import { SqueroBlueprint } from './squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from './squero/SqueroDiagnostics.js'
 import { SqueroWorkshopLog } from './squero/SqueroWorkshopLog.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { PixiCanvas } from '../pixi/PixiCanvas.js'
+import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
 
 export enum SqueroTab {
   Blueprint = 'blueprint',
@@ -201,14 +203,17 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
 
       {currentTab === SqueroTab.Repairs && (
         <div className="stack">
-          <div className="canvas-viewport">
+          <div className="canvas-viewport relative">
+            <PixiCanvas className="absolute inset-0" priority />
             <img
               src={SQUERO_CALAFATO_IMAGE_SRC}
               alt={sq.blueprint.plateAlt}
-              className="plate-img"
+              className="plate-img relative z-10"
               {...PLATE_IMG_PROPS}
             />
           </div>
+
+          <PixiGameSync />
 
           <div className="page-grid">
             <SqueroDiagnostics

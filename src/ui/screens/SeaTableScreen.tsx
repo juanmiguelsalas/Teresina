@@ -29,6 +29,8 @@ import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
 import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
 import { BarometerSvg } from '../components/svg/BarometerSvg.js'
+import { PixiCanvas } from '../pixi/PixiCanvas.js'
+import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -286,9 +288,17 @@ export function SeaTableScreen(): JSX.Element {
           </div>
         </RegisterCard>
 
-        <div className="canvas-viewport">
-          <img src={seaPlateSrc} alt={seaPlateAlt} className="plate-img" {...PLATE_IMG_PROPS} />
+        <div className="canvas-viewport relative">
+          <PixiCanvas className="absolute inset-0" priority />
+          <img
+            src={seaPlateSrc}
+            alt={seaPlateAlt}
+            className="plate-img relative z-10"
+            {...PLATE_IMG_PROPS}
+          />
         </div>
+
+        <PixiGameSync />
 
         {/* Haul triage */}
         {hasPendingHaul && (

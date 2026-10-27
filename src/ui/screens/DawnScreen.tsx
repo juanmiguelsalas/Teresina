@@ -20,6 +20,8 @@ import {
   SectionLabel,
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { PixiCanvas } from '../pixi/PixiCanvas.js'
+import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
 
 const BOAT_ELEVATION_IMAGE_SRC = '/assets/illustrations/teresina_elevation_profile.webp'
 
@@ -161,17 +163,19 @@ export function DawnScreen(): JSX.Element {
             <SectionLabel icon="directions_boat">
               {strings.logbook.boat.conditionTitle}
             </SectionLabel>
-            <div className="canvas-viewport">
+            <div className="canvas-viewport relative">
+              <PixiCanvas className="absolute inset-0" priority />
               <img
                 src={BOAT_ELEVATION_IMAGE_SRC}
                 alt={strings.dawn.boatElevationAlt}
-                className="plate-img"
+                className="plate-img relative z-10"
                 {...PLATE_IMG_PROPS}
               />
             </div>
           </Card>
         </aside>
       </div>
+      <PixiGameSync />
     </div>
   )
 }

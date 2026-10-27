@@ -24,6 +24,8 @@ import {
 } from '../components/kit.js'
 import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
+import { PixiCanvas } from '../pixi/PixiCanvas.js'
+import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
 
 const MARKET_IMAGES = [
   '/assets/illustrations/pescheria_asta_banchina_1952.webp',
@@ -100,14 +102,17 @@ export function MarketScreen(): JSX.Element {
   return (
     <div className="page-grid">
       <div className="stack">
-        <div className="canvas-viewport">
+        <div className="canvas-viewport relative">
+          <PixiCanvas className="absolute inset-0" priority />
           <img
             src={marketImageSrc}
             alt={strings.market.title}
-            className="plate-img"
+            className="plate-img relative z-10"
             {...PLATE_IMG_PROPS}
           />
         </div>
+
+        <PixiGameSync />
 
         <RegisterCard
           regTitle={strings.market.title}
