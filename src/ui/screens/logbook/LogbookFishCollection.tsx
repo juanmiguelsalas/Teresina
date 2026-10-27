@@ -92,7 +92,7 @@ export function LogbookFishCollection({ game, strings }: LogbookFishCollectionPr
             <Card
               key={species.id}
               tone={isCaught ? CardTone.Raised : CardTone.Plain}
-              className="flex flex-col justify-between p-space-md transition-all hover:border-primary/50"
+              className="flex flex-col justify-between p-space-md transition-colors hover:border-primary/50"
             >
               <div className="stack gap-space-sm">
                 {/* Header row: Species names and Status */}
@@ -106,7 +106,7 @@ export function LogbookFishCollection({ game, strings }: LogbookFishCollectionPr
 
                   <Chip
                     tone={isCaught ? ChipTone.Teal : ChipTone.Neutral}
-                    className="text-xs font-bold uppercase tracking-wider"
+                    className="text-xs font-semibold"
                   >
                     {isCaught ? t.statusCaught : t.statusUnseen}
                   </Chip>

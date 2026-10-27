@@ -5,7 +5,16 @@ import { noGeneratedText } from './tools/eslint/no-generated-text.js'
 import { noNondeterminism } from './tools/eslint/no-nondeterminism.js'
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'assets/generated', 'public/assets'] },
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'assets/generated',
+      'public/assets',
+      '.agents',
+      '.taste-skill',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,

@@ -128,7 +128,7 @@ export function MarketScreen(): JSX.Element {
             <>
               {/* Pescheria Quotation Board */}
               <div className="card-inset mb-space-md">
-                <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <div className="row mb-space-xs font-serif text-sm font-semibold text-on-surface-variant">
                   <span>{strings.market.quotationBoard}</span>
                   <Stamp tone={StampTone.Primary}>{strings.market.officialListStamp}</Stamp>
                 </div>

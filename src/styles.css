@@ -112,7 +112,7 @@
   }
 
   .topnav {
-    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low/95 shadow-card backdrop-blur-md;
+    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low;
   }
 
   .topnav-inner {
@@ -124,7 +124,7 @@
   }
 
   .topnav-title {
-    @apply font-grotesk text-2xl font-bold tracking-tight text-primary;
+    @apply font-serif text-2xl font-bold tracking-tight text-primary;
   }
 
   .topnav-kpis {
@@ -136,11 +136,11 @@
   }
 
   .kpi-label {
-    @apply font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
+    @apply font-serif text-xs font-semibold text-outline;
   }
 
   .kpi-value {
-    @apply font-grotesk text-xs font-bold text-on-surface;
+    @apply font-serif text-xs font-bold text-on-surface;
   }
 
   .topnav-tabs {
@@ -148,7 +148,7 @@
   }
 
   .topnav-tab {
-    @apply whitespace-nowrap rounded px-space-md py-space-sm font-grotesk text-sm font-semibold text-on-surface-variant transition-colors;
+    @apply whitespace-nowrap rounded px-space-md py-space-sm font-serif text-sm font-semibold text-on-surface-variant transition-colors;
   }
 
   .topnav-tab:hover:not(:disabled) {
@@ -160,12 +160,7 @@
   }
 
   .topnav-tab[aria-current='page'] {
-    @apply bg-primary-container font-bold text-on-primary;
-    transform: translateY(-1px);
-    box-shadow:
-      0 2px 4px rgb(46 114 209 / 0.3),
-      0 6px 12px rgb(46 114 209 / 0.18),
-      inset 0 1px 0 0 rgb(255 255 255 / 0.2);
+    @apply border-b-2 border-primary bg-primary-container font-bold text-on-primary;
   }
 
   .icon-btn {
@@ -198,20 +193,14 @@
    * ---------------------------------------------------------------- */
   .card {
     @apply rounded-xl border border-outline-variant/60 bg-surface-container-low p-space-md;
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.5);
   }
 
   .card-raised {
-    @apply card bg-surface-container-lowest shadow-card;
-    box-shadow:
-      0 1px 3px rgb(30 27 24 / 0.04),
-      0 4px 14px rgb(30 27 24 / 0.06),
-      inset 0 1px 0 0 rgb(255 255 255 / 0.8);
+    @apply card bg-surface-container-lowest;
   }
 
   .card-inset {
     @apply rounded-lg border border-outline-variant/40 bg-surface-container p-space-md;
-    box-shadow: inset 0 1px 2px 0 rgb(30 27 24 / 0.04);
   }
 
   .card-interactive {
@@ -225,9 +214,6 @@
   .card-interactive[aria-pressed='true'],
   .card-interactive.is-selected {
     @apply border-primary-container bg-surface-container ring-1 ring-primary-container;
-    transform: translateY(-2px);
-    transition-property: border-color, background-color, box-shadow, transform;
-    box-shadow: 0 4px 10px rgb(30 27 24 / 0.1);
   }
 
   .card-interactive:disabled {
@@ -239,61 +225,54 @@
   }
 
   .card-register {
-    @apply relative rounded-xl border-2 border-outline/30 bg-surface-container-lowest p-space-md shadow-card;
-    box-shadow:
-      0 1px 3px rgb(30 27 24 / 0.04),
-      0 4px 14px rgb(30 27 24 / 0.06),
-      inset 0 1px 0 0 rgb(255 255 255 / 0.8);
+    @apply relative rounded-xl border-2 border-outline/30 bg-surface-container-lowest p-space-md;
   }
 
   .card-register-header {
-    @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/80 bg-surface-container px-space-md py-space-xs font-grotesk text-xs font-bold uppercase tracking-wider text-on-surface-variant;
-    box-shadow: inset 0 -1px 0 0 rgb(30 27 24 / 0.04);
+    @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/80 bg-surface-container px-space-md py-space-xs font-serif text-sm font-semibold text-on-surface-variant;
   }
 
   .stamp-badge {
-    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-primary px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-primary;
-    box-shadow: inset 0 0 0 1px rgb(46 114 209 / 0.1);
+    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-primary px-space-sm py-0.5 font-serif text-xs font-semibold text-primary;
   }
 
   .stamp-badge-ochre {
-    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-ochre px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider text-ochre;
-    box-shadow: inset 0 0 0 1px rgb(200 144 46 / 0.1);
+    @apply inline-flex items-center gap-space-xs rounded border border-dashed border-ochre px-space-sm py-0.5 font-serif text-xs font-semibold text-ochre;
   }
 
   /* ---------------------------------------------------------------- *
    * Type
    * ---------------------------------------------------------------- */
   .kicker {
-    @apply font-grotesk text-xs font-bold uppercase tracking-widest text-primary;
+    @apply font-serif text-sm font-semibold text-primary;
   }
 
   .heading-1 {
-    @apply font-grotesk text-3xl font-bold;
+    @apply font-serif text-3xl font-bold;
   }
 
   .heading-2 {
-    @apply font-grotesk text-2xl font-bold;
+    @apply font-serif text-2xl font-bold;
   }
 
   .heading-3 {
-    @apply font-grotesk text-xl font-bold;
+    @apply font-serif text-xl font-bold;
   }
 
   .heading-4 {
-    @apply font-grotesk text-lg font-bold;
+    @apply font-serif text-lg font-bold;
   }
 
   .section-label {
-    @apply font-grotesk text-xs font-bold uppercase tracking-widest text-on-surface-variant;
+    @apply font-serif text-sm font-semibold text-on-surface-variant;
   }
 
   .section-heading {
-    @apply flex items-center gap-space-sm border-b border-outline-variant/60 pb-space-sm font-grotesk text-xl font-bold text-on-surface;
+    @apply flex items-center gap-space-sm border-b border-outline-variant/60 pb-space-sm font-serif text-xl font-bold text-on-surface;
   }
 
   .display {
-    @apply font-grotesk text-6xl font-bold tracking-tight text-on-surface md:text-7xl;
+    @apply font-serif text-6xl font-bold tracking-tight text-on-surface md:text-7xl;
   }
 
   .lead {
@@ -352,7 +331,7 @@
    * Buttons
    * ---------------------------------------------------------------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-space-xs rounded px-space-md py-space-sm text-center font-grotesk text-xs font-bold uppercase tracking-wider transition-colors;
+    @apply inline-flex items-center justify-center gap-space-xs rounded px-space-md py-space-sm text-center font-serif text-sm font-semibold transition-colors;
   }
 
   .btn:active:not(:disabled) {
@@ -364,24 +343,15 @@
   }
 
   .btn-primary {
-    @apply btn bg-primary-container text-on-primary shadow-button;
-    box-shadow:
-      0 1px 2px rgb(46 114 209 / 0.2),
-      0 3px 8px rgb(46 114 209 / 0.28),
-      inset 0 1px 0 0 rgb(255 255 255 / 0.2);
+    @apply btn bg-primary-container text-on-primary;
   }
 
   .btn-primary:hover:not(:disabled) {
     @apply bg-primary;
-    box-shadow:
-      0 2px 4px rgb(29 87 165 / 0.25),
-      0 4px 12px rgb(29 87 165 / 0.35),
-      inset 0 1px 0 0 rgb(255 255 255 / 0.25);
   }
 
   .btn-secondary {
     @apply btn border border-outline-variant bg-surface-container-lowest text-on-surface;
-    box-shadow: 0 1px 2px rgb(30 27 24 / 0.04);
   }
 
   .btn-secondary:hover:not(:disabled) {
@@ -428,7 +398,7 @@
    * Chips
    * ---------------------------------------------------------------- */
   .chip {
-    @apply inline-flex items-center gap-space-xs rounded px-space-sm py-0.5 font-grotesk text-xs font-bold uppercase tracking-wider;
+    @apply inline-flex items-center gap-space-xs rounded px-space-sm py-0.5 font-serif text-xs font-semibold;
   }
 
   .chip-primary {
@@ -545,7 +515,7 @@
   }
 
   .field-label {
-    @apply mb-space-xs block font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
+    @apply mb-space-xs block font-serif text-sm font-semibold text-outline;
   }
 
   /* ---------------------------------------------------------------- *
@@ -568,11 +538,11 @@
   }
 
   .stat-label {
-    @apply block font-grotesk text-xs font-bold uppercase tracking-wider text-outline;
+    @apply block font-serif text-xs font-semibold text-outline;
   }
 
   .stat-value {
-    @apply block font-grotesk text-sm font-bold text-on-surface;
+    @apply block font-serif text-sm font-bold text-on-surface;
   }
 
   .grid-cards-2 {
@@ -647,7 +617,7 @@
    * Overlays
    * ---------------------------------------------------------------- */
   .overlay {
-    @apply fixed inset-0 z-[60] flex items-center justify-center bg-on-surface/40 p-space-md backdrop-blur-sm;
+    @apply fixed inset-0 z-[60] flex items-center justify-center bg-on-surface/60 p-space-md;
   }
 
   .modal {

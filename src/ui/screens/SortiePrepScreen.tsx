@@ -226,7 +226,7 @@ export function SortiePrepScreen(): JSX.Element {
           <div className="stack">
             {/* Crew Roster */}
             <div className="card-inset">
-              <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              <div className="row mb-space-xs font-serif text-sm font-semibold text-on-surface-variant">
                 <span>{strings.prep.crewRegisterTitle}</span>
                 <Stamp tone={StampTone.Ochre}>OK</Stamp>
               </div>

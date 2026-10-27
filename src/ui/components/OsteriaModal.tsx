@@ -190,11 +190,11 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
                   className="p-space-sm flex flex-col justify-between gap-space-xs border border-outline-variant/30"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-outline font-mono">
+                    <span className="text-xs font-semibold text-outline font-serif">
                       {rumor.category}
                     </span>
                     {!unlocked && (
-                      <span className="text-xs font-mono text-tertiary">
+                      <span className="text-xs font-serif text-tertiary">
                         {rumor.costCoins} {common.coins} ({ost.fiascoLabel})
                       </span>
                     )}

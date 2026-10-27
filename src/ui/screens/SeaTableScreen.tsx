@@ -249,7 +249,7 @@ export function SeaTableScreen(): JSX.Element {
               return (
                 <div
                   key={b}
-                  className={`flex flex-col items-center rounded-lg p-space-sm text-center transition-all ${tone}`}
+                  className={`flex flex-col items-center rounded-lg p-space-sm text-center transition-colors ${tone}`}
                 >
                   <span className="font-grotesk text-sm font-bold">B{b}</span>
                   <span className="num text-xs opacity-80">{blockClock(b)}</span>
@@ -447,7 +447,7 @@ export function SeaTableScreen(): JSX.Element {
               <>
                 {canHaul && (
                   <div className="card-inset mb-space-sm">
-                    <div className="row mb-space-xs text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                    <div className="row mb-space-xs font-serif text-sm font-semibold text-on-surface-variant">
                       <span>{strings.sea.tacticTitle}</span>
                       <Stamp tone={StampTone.Ochre}>{strings.sea.tacticStamp}</Stamp>
                     </div>

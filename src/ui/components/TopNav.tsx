@@ -144,7 +144,7 @@ export function TopNav(): JSX.Element {
                   <span className="hidden text-outline-variant sm:inline">•</span>
                 </>
               )}
-              <span className="hidden font-grotesk text-xs font-semibold uppercase tracking-wider text-outline sm:inline">
+              <span className="hidden font-serif text-xs font-semibold text-outline sm:inline">
                 {strings.nav.region}
               </span>
             </div>
