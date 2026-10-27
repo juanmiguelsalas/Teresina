@@ -22,7 +22,6 @@ import {
   FIRST_DUE_SEASON,
   FUEL_PER_BLOCK,
   MAX_CAMPAIGN_STEPS,
-  MAX_DAY_ACTIONS,
   PROVISIONS,
   RECOGNITION,
   REPUTATION,
@@ -116,8 +115,8 @@ const STARTING = {
  * A day is at most BLOCKS_PER_DAY actions plus prep and the arrival, so this
  * only ever bites when a bot has a bug — and a bug must be a failure, not a
  * hang, because the harness runs 10,000 campaigns.
- * Read from balance.json (limits.maxDayActions) per §14.4.
  */
+const MAX_DAY_ACTIONS = 24
 
 export interface CampaignOptions {
   seed: string

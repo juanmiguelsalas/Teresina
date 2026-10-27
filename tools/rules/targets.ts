@@ -259,28 +259,16 @@ export const ERA1_TARGETS: readonly Era1Target[] = [
     unit: 'rate',
   },
   {
-    key: 'greedyEarnsMore',
+    key: 'cashGapCautiousVsGreedy',
     bots: ['cautious', 'greedy'],
-    metric: 'greedy sales / cautious sales ≥ 1.3',
-    unit: 'ratio',
+    metric: '< 25%',
+    unit: 'rate',
   },
   {
-    key: 'cautiousRetainsMore',
-    bots: ['cautious', 'greedy'],
-    metric: 'cautious final cash / greedy final cash ≥ 2.0',
-    unit: 'ratio',
-  },
-  {
-    key: 'hiRetentionCautious',
-    bots: ['cautious'],
-    metric: 'cautious final HI / starting HI ≥ 0.95',
-    unit: 'ratio',
-  },
-  {
-    key: 'hiRetentionGreedy',
-    bots: ['greedy'],
-    metric: 'greedy final HI / starting HI ≤ 0.90',
-    unit: 'ratio',
+    key: 'traditionalistHiVsGreedyHi',
+    bots: ['traditionalist', 'greedy'],
+    metric: '≥ +40 points',
+    unit: 'points',
   },
 ]
 

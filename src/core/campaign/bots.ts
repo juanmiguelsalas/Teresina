@@ -34,7 +34,6 @@ import {
   PAIR_FARTHEST,
   PARTNERSHIP_TO_OFFER,
   TRAVEL_OUT_PER_UNIT,
-  WORST_BLOCKS_PER_UNIT,
   holdCapacity,
 } from '../balance.js'
 import type { Action, CatchCard, GameState, SeizureLoss, ZoneId } from '../types.js'
@@ -416,8 +415,8 @@ export function fuelToBuy(view: BotView, zone: ZoneId): number {
  * The dearest a return block can be: a garbino (2 a unit) at strength 3 (+1).
  * A zone that cannot be afforded home at this rate is not a bolder option, it
  * is the one that ends the day at sea.
- * Read from balance.json (travel.worstBlocksPerUnit) per §14.4.
  */
+const worstBlocksPerUnit = 3
 
 /** Which of the drawn cards to keep. Small fish first when the bot releases. */
 export function chooseKeep(view: BotView): string[] {
@@ -569,6 +568,6 @@ function dayHoldsRoundTrip(zone: ZoneId, hasEngine: boolean): boolean {
   // home = 8, which fits the day exactly. At the sail rate it is 14 and no day
   // is long enough. The engine does not make the far ground safe, it makes it
   // possible, and it costs 1 coin a block to run.
-  const back = hasEngine ? ENGINE_PER_UNIT : WORST_BLOCKS_PER_UNIT
+  const back = hasEngine ? ENGINE_PER_UNIT : worstBlocksPerUnit
   return distance * TRAVEL_OUT_PER_UNIT + MIN_FISHING_BLOCKS + distance * back <= BLOCKS_PER_DAY
 }

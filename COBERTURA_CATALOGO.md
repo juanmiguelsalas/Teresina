@@ -13,12 +13,12 @@ El **×3** es que cada hoja existe en tres idiomas: son las cadenas que hay que 
 ## Resumen
 
 - Hojas del catálogo: **1.114** (3.342 cadenas).
-- Leídas de forma estática: **667** (59.9 %).
+- Leídas de forma estática: **705** (63.3 %).
 - Cubiertas por una clave calculada declarada: **409** (36.7 %), en 41 raíces.
 - Raíces calculadas por encima de su presupuesto: **0** (el tope está en [computed-reads.ts](tools/i18n/computed-reads.ts)).
-- Espacios por encima de su presupuesto: **1** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).
-- Reservadas con motivo: **38**.
-- Sin lector y sin motivo: **38** — charter.landBtn, charter.landDesc, land.dayLabel, land.endDayBtn, land.gearLabel
+- Espacios por encima de su presupuesto: **0** (el tope está en [space-budgets.ts](tools/i18n/space-budgets.ts)).
+- Reservadas con motivo: **0**.
+- Sin lector y sin motivo: **0**
 - Copian el inglés sin excepción acordada: **0** (0 en `it`, 0 en `es`).
 - Traducciones sospechosas —casi el inglés sin acuerdo: **0** (0 en `it`, 0 en `es`), de 2.138 líneas medidas contra los dos umbrales: 80 % del vocabulario con 90 % de la longitud, o 2 letra(s) cambiadas con las palabras inglesas escritas otra vez.
 - Comparten el inglés con una excepción escrita ([shared-english.ts](tools/i18n/shared-english.ts)): **45** hojas.
@@ -38,13 +38,13 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 | ⚠ | `navalLab` | 52 | 52 | 0 | 156 | 44 | 8 | 0 | 3.9 % | 0 | 0 | 0 | 0 | 0 |
 | ⚠ | `prep` | 47 | 47 | 0 | 141 | 17 | 30 | 0 | 1.5 % | 0 | 0 | 0 | 0 | 5 |
 | ⚠ | `passengers` | 40 | 40 | 0 | 120 | 0 | 40 | 0 | 0.0 % | 0 | 0 | 0 | 0 | 0 |
-| ⚠⚠ | `land` | 38 | 24 | -14 | 114 | 2 | 0 | 36 | 0.2 % | 0 | 0 | 0 | 0 | 1 |
+| ⚠ | `land` | 38 | 38 | 0 | 114 | 38 | 0 | 0 | 3.4 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `market` | 33 | 33 | 0 | 99 | 28 | 5 | 0 | 2.5 % | 0 | 0 | 0 | 0 | 2 |
 | ⚠ | `osteria` | 32 | 32 | 0 | 96 | 23 | 9 | 0 | 2.1 % | 0 | 0 | 0 | 0 | 2 |
 | ⚠ | `common` | 31 | 31 | 0 | 93 | 18 | 13 | 0 | 1.6 % | 0 | 0 | 0 | 0 | 1 |
 | ⚠ | `settlement` | 27 | 27 | 0 | 81 | 19 | 8 | 0 | 1.7 % | 0 | 0 | 0 | 0 | 0 |
 | ⚠ | `nav` | 26 | 26 | 0 | 78 | 20 | 6 | 0 | 1.8 % | 0 | 0 | 0 | 0 | 1 |
-| ⚠ | `charter` | 25 | 25 | 0 | 75 | 23 | 0 | 2 | 2.1 % | 0 | 0 | 0 | 0 | 0 |
+| ⚠ | `charter` | 25 | 25 | 0 | 75 | 25 | 0 | 0 | 2.2 % | 0 | 0 | 0 | 0 | 0 |
 | ⚠ | `dawn` | 24 | 24 | 0 | 72 | 16 | 8 | 0 | 1.4 % | 0 | 0 | 0 | 0 | 7 |
 |  | `prologue` | 22 | 24 | 2 | 66 | 22 | 0 | 0 | 2.0 % | 0 | 0 | 0 | 0 | 0 |
 |  | `title` | 18 | 24 | 6 | 54 | 14 | 4 | 0 | 1.3 % | 0 | 0 | 0 | 0 | 1 |
@@ -57,7 +57,7 @@ La primera columna y las dos que siguen a `hojas` son el **presupuesto del espac
 |  | `night` | 6 | 24 | 18 | 18 | 6 | 0 | 0 | 0.5 % | 0 | 0 | 0 | 0 | 0 |
 |  | `eventModal` | 4 | 24 | 20 | 12 | 4 | 0 | 0 | 0.4 % | 0 | 0 | 0 | 0 | 0 |
 |  | `footer` | 2 | 24 | 22 | 6 | 2 | 0 | 0 | 0.2 % | 0 | 0 | 0 | 0 | 0 |
-|  | `total` | 1.114 | — | — | 3.342 | 667 | 409 | 38 | 59.9 % | 0 | 0 | 0 | 0 | 45 |
+|  | `total` | 1.114 | — | — | 3.342 | 705 | 409 | 0 | 63.3 % | 0 | 0 | 0 | 0 | 45 |
 
 ## Por subespacio (los de 8 hojas o más, de mayor a menor)
 
@@ -180,11 +180,7 @@ Una línea marcada aquí no cierra ninguna puerta —la guarda es `catalog-compl
 
 Cada espacio de primer nivel puede sostener **24** hojas sin decirlo —el mismo número que el defecto de los lectores calculados, y por el mismo motivo: eso es lo que una pantalla nombra una a una—, salvo los que se nombran abajo porque el juego les pidió más. El tope se mide sobre las hojas del espacio (el primer número de su fila), no sobre la mitad calculada: una hoja son tres cadenas en los tres idiomas, y eso se paga igual si la nombra una pantalla o la sostiene una consulta. El umbral y sus excepciones viven en un solo sitio ([space-budgets.ts](tools/i18n/space-budgets.ts)) y `tests/unit/catalog-coverage.test.ts` falla si algún espacio lo pasa.
 
-**⚠ 1 espacio(s) por encima de su presupuesto** — copy que entró sin que nadie lo decidiera:
-
-- `land`: 38 hojas y un presupuesto de 24 (14 de más). Quita esas hojas de ahí, o sube el presupuesto con su motivo en `space-budgets.ts`.
-
-Los 15 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
+Los 16 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 
 - `logbook` — 183 hojas. el cuaderno entero: las pestañas de jornada, barco, crónica, familia, cuentas y reputación, más las 48 plantillas de §9.7.
 - `squero` — 141 hojas. el astillero: el plano (45 rótulos), el diagnóstico (45), el diario de taller y los resultados de la obra.
@@ -195,6 +191,7 @@ Los 15 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 - `navalLab` — 52 hojas. el laboratorio naval: las lecturas de cada era, viento y carta de tiempo.
 - `prep` — 47 hojas. la preparación de la salida: las 21 hojas de las zonas de pesca y el registro de tripulación.
 - `passengers` — 40 hojas. §5.17: las diez fichas del muelle de fletamento × título, prompt y las dos decisiones.
+- `land` — 38 hojas. el borgo: descanso, banchina, familia, squero, repintado, velas de otros, trattoria y contratos de hotel.
 - `market` — 33 hojas. la lonja: los compradores con sus especificaciones por puerto y el lado de la pizarra.
 - `osteria` — 32 hojas. la taberna: las nueve habladurías y las etiquetas de la briscola.
 - `common` — 31 hojas. las palabras que no son de ninguna pantalla: fases, estaciones y unidades, compartidas.
@@ -202,7 +199,7 @@ Los 15 espacios que sostienen más de 24 hojas, y lo que cada uno tiene:
 - `nav` — 26 hojas. el marco de navegación: pestañas, eras y moral, presentes en todas las pantallas.
 - `charter` — 25 hojas. el muelle de fletamento: sus propios rótulos de §5.17, aparte del mazo de pasajeros.
 
-Los otros 13 espacios del catálogo viven del defecto, sin nada escrito: su tope son las mismas 24 hojas, y una hoja nueva en ellos avisa a partir de ahí.
+Los otros 12 espacios del catálogo viven del defecto, sin nada escrito: su tope son las mismas 24 hojas, y una hoja nueva en ellos avisa a partir de ahí.
 
 Los que se llenan antes: `logbook` (183/183), `squero` (141/141), `sailEditor` (87/87), `knowledge` (72/72), `sea` (72/72). Una hoja nueva dentro de cualquiera de ellos pone la guarda en rojo hasta que alguien suba ese número con su motivo.
 
@@ -258,7 +255,7 @@ Sin llegar a su tope, los que están más cerca de él: `prologue` (22/24, 2 de 
 
 ## Dónde puede crecer copy sin lector
 
-**Nada está sin leer hoy:** las reservadas son 38, así que no hay copy huérfana. El riesgo que este informe mide no es ese, sino el otro: dónde una hoja *nueva* entra ya leída.
+**Nada está sin leer hoy:** las reservadas son 0, así que no hay copy huérfana. El riesgo que este informe mide no es ese, sino el otro: dónde una hoja *nueva* entra ya leída.
 
 Las raíces calculadas que más hojas sostienen solas:
 

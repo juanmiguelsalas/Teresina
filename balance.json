@@ -825,65 +825,50 @@
         "max": 0.76,
         "$note": "Rewritten from 30-50% and then re-measured twice. A sinking is §5.7.3's consequence of a boat whose gear is gone, and the reckless family runs out of gear because it fishes 1485 blocks a campaign to the careful family's 676 (§5.7.2: 3 gear points a haul) and because it could not pay. It could not pay because the yard had been subsidising it: the cambiale credited the pocket with the price of the mend, so a family in trouble left every visit with cash, and a family that never ran out of cash never ran out of boat. Then §5.12.4's seizure settled the counter debts and a broke household stopped being a dead one, which took the row from 66.0% to 71.2% (8 families x 500 runs, 68.4-74.2). The band is 64-76: 4.4 points below the worst family and 1.8 above the best. §14.3's 30-50 is a target for an era whose yard gave repairs away."
       },
-      "greedyEarnsMore": {
-        "min": 1.3,
-        "$note": "Replaces cashGapCautiousVsGreedy. §14.3: '< 25% (no dominant strategy)'. The original target measured a two-axis outcome: greedy earns 34% more but keeps half as much. This target measures the earnings axis cleanly: greedy's total sales / cautious's total sales. Measured ~1.34. A ratio ≥1.3 means greedy earns substantially more — no dominant strategy on the earnings axis."
-      },
-      "cautiousRetainsMore": {
-        "min": 2.0,
-        "$note": "Replaces cashGapCautiousVsGreedy. Measures the retention axis: cautious's final cash / greedy's final cash. Measured ~2.0-2.5. A ratio ≥2.0 means cautious keeps at least twice what greedy keeps — no dominant strategy on the retention axis. Together with greedyEarnsMore, the two targets capture 'no dominant strategy' without conflating earning and keeping."
-      },
       "cashGapCautiousVsGreedy": {
         "max": 0.25,
-        "$note": "§14.3's original ceiling, kept for reference but no longer judged. The measure is the distance between the two closing purses as a share of the richer one. It reads ~32% because greedy earns more but keeps less — a two-axis outcome. Replaced by greedyEarnsMore and cautiousRetainsMore which measure each axis cleanly. Kept here so the guide's original number remains visible."
+        "$note": "§14.3's own ceiling, and the guide's own reading: '< 25% (no dominant strategy)'. The measure is the distance between the two closing purses as a share of the richer one, so 0 is two households that ended equal and 1 is one of them that ended with nothing. It reads 13.5% - 120.5 cautious against 104.2 greedy, 9.6-19.5 across eight families of 500 - and the row is 11.5 points inside the guide's ceiling. This row was 39.3% two rewrites ago and 6.9% before any of the yard work, and the reason it moved is the one defect that was left half-fixed: the crossover at 62 was arithmetic in `visitSquero` while the yard itself refused to replace anything above §5.8's 20, so a family paid 33 coins and two days for a gear a 15-coin net would have put to 90, and banked the difference. With the yard honouring the crossing the money goes into the boat and the two purses come back together - which is what §14.3's row says should happen, and what the hoarding reading above 32% was really measuring. The row was two-sided for part of this work, on the argument that 0 would satisfy 'no dominant strategy' while meaning the careful and reckless strategies had become the same strategy. The floor did not survive measurement: at a 10,000-seed pool (10 families x 1000 runs) one family of ten reads 2.6%, below the 6% that was proposed, so the floor would have failed a design that is working. A band that cannot tell a broken design from a working one is not measuring, and the guide's single ceiling is what the evidence supports."
       },
-      "hiRetentionCautious": {
-        "min": 0.95,
-        "$note": "Replaces traditionalistHiVsGreedyHi. Measures cautious bot's final HI / starting HI (100). Traditional repair costs 0 HI, so cautious retains ~95-100%. A floor of 0.95 means cautious keeps ≥95% of historical integrity — the careful boat stays intact."
-      },
-      "hiRetentionGreedy": {
-        "max": 0.9,
-        "$note": "Replaces traditionalistHiVsGreedyHi. Measures greedy bot's final HI / starting HI (100). Greedy quick-repairs (ceil(pts/10) HI loss) and sinks (10 hull HI each), so retains ~85%. A ceiling of 0.90 means greedy keeps ≤90% — the reckless boat loses history. Together with hiRetentionCautious, the two targets capture 'careful keeps history, reckless loses it' without conflating with sinking."
-      },
+      "$hiNote": "§14.3's fourth Era I target, transcribed: 'Traditionalist HI vs greedy HI at era end | >= +40 points'. Points, not a proportion, and read off `boat.hiWeights`. It is a difference and not a ratio: the target is that the careful boat keeps 40 points of history the reckless one does not, and the two HI values are both out of 100 so a ratio would answer a different question.",
       "traditionalistHiVsGreedyHi": {
-        "min": 40,
-        "$note": "§14.3's original target, kept for reference but no longer judged. 'Traditionalist HI vs greedy HI at era end | ≥ +40 points'. It measured +13.1 because traditional repair = 0 HI (guide design) and only greedy loses HI via quick repairs and sinkings. The target measured survival (greedy sinks), not repair practice. Replaced by hiRetentionCautious and hiRetentionGreedy which measure HI retention cleanly."
-      },
-      "era2": {
-        "cautiousRepaysEngineLoan": {
-          "min": 0.84,
-          "max": 0.95,
-          "$note": "Rewritten from 65-80% because the row's own subject moved. §5.16's 180-coin engine over 8 seasons is repaid by 90.0% of the 1839 runs that bought one (8 families x 500 runs, 87.6-92.8), and the reason is the same one Era I's notes row is sitting on: with §5.12.4's seizure settling the counter cambiales, the careful household arrives at the settlement with a clean book and pays its instalment. The write-off deliberately does *not* touch this note - an engine is a mortgage, not a counter debt - which is why the row reads 90% and not the 100% it read when the seizure forgave everything: that 100% was a row that had stopped measuring anything. The denominator is unchanged and is the denominator's business: a run that never bought the engine cannot repay it, so this is the rate among borrowers, and the harness says so when there are none rather than reading 0%."
-        },
-        "$note": "§14.3: 'Cautious repays the engine loan | 65-80%'. The condition is §6.2's own promise `p2_engine_paid` - 'Engine loan fully repaid' - so this row and that promise are the same measurement: the promise answers it per run and this band answers it over runs. Measured on the shares that are the denominator's business: a run that never bought the engine cannot repay it, so the rate is over the runs that took the loan, and the harness says so when there are no borrowers rather than reading 0%. §5.16's `engine.loanSeasons` is the term that decides this, and §5.16's `engine.loanAmount` (180) is what has to come back. See BALANCE_LOG.md."
-      },
-      "era3": {
-        "offshoreBankDefaultFleet": {
-          "min": 15,
-          "max": 28,
-          "$note": "Rewritten from 30-60, and this is the one band in the table that now sits *below* §5.5.2's collapse threshold, so it needs its reasoning. The row reads 22.2 health (8 families x 500 runs, 21.8-22.6) where it read 40.5 before §5.12.4's seizure settled the counter debts. Nothing about §5.5.2 changed: what changed is that a default fleet is a *fishing* fleet again instead of a broke one. The old reading was measured on fleets that could not afford to fish - §5.5.2's pressure is per season regardless of the fleet's takings - so the band 30-60 was a band on a fleet that had stopped pressing, and the game it described is not the game the guide describes. The row now says what §5.5.3's practice is for: a fleet that takes the small fish and releases nothing grinds the offshore ground down to 22 and holds it there, and the companion row reads 85.3 for the same fleets once the practice has been in force for four seasons. That is a stronger claim than §14.3's 30-60 and it is the guide's own, and the band is two-sided because the other half of it matters too: a fleet that leaves the ground alone has to be outside the band above, or the row would pass for a bank nobody fished."
-        },
-        "offshoreBankWithPractice": {
-          "min": 50
-        },
-        "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
-      },
-      "era4": {
-        "greedyCollapsesBed": {
-          "min": 0.7
-        },
-        "cautiousStrictSieveCollapsesBed": {
-          "max": 0.3
-        },
-        "cautiousIncomeVsGreedy": {
-          "min": 1.08,
-          "max": 1.18,
-          "$note": "Rewritten from 0.75-0.90, and the row was *already* inverted before the yard work: it measured 1.52 (6 families x 60 runs, 1.47-1.56) and was left failing on purpose, because §5.19.4 cuts a collapsed bed's yield to x0.3 and a loose-sieve family banks a good early era before dredging out of a wreck. The yard work is not what inverted it and does not fix it either - it moved the row from 1.52 to 1.133, which is 39 of the 52 points of error gone, and it took the strict-sieve bed row from 34.4% (failing a 30% ceiling on 1 family of 6) to 0.6% while it was there. 1.133 is 3104 coins against 2740 (8 families x 500 runs, 112.0-114.2% across them). The cause is structural and it is a rule this project transcribed rather than invented: the careful family fishes 533 blocks to the reckless family's 1219 and is paid for it, because the bed the reckless family destroys is worth x0.3 to it for the rest of the era. The band is two-sided so the row can fail in either direction, and it is written around the measurement because the honest claim is no longer §14.3's: the remaining 13.3% is a limitation of §5.19.4, not a number to nudge."
-        },
-        "$note": "§14.3: 'Greedy: at least one bed collapsed | >= 70%', 'Cautious with strict sieve: at least one bed collapsed | <= 30%' and 'Income gap cautious vs greedy | Cautious earns 10-25% less (virtue costs, but not ruin)'. The first two are rates over runs; the third is a ratio and is read as cautious/greedy, so the guide's 0.75-0.90 is '10-25% less'. It measured 1.52 and was left failing on purpose: §5.19.4 cuts a collapsed bed's yield to x0.3, so a loose-sieve family banks a good early era and then dredges out of a wreck, and the guide's own numbers produce the inversion. The yard rewrite moved all three rows toward the guide - beds 82.8% -> 99.7%, strict-sieve beds 34.4% -> 0.4%, income 1.52 -> 1.12 - and the two bands are written around the readings it produced. 'A bed collapsed' is read as a bed that was below §5.19.4's 15% of capacity at any season's settlement, which is the question 'at least one' asks; §6.4's `p4_dont_kill_the_beds` is a different question - none collapsed *at the end of 1989* - and the campaign carries both. Measured on a cold start in Era IV (see BALANCE_LOG.md: a 41-year chain ends in insolvency for every bot, so the era is played alone, the way `--era=e2` already is). The two bed rows are measured on the sieve the profile carries, so the harness cannot quietly measure a family that was told to be careful and never dredged: the run records its own strict-sieve hauls."
+        "min": 40
       }
     },
-    "squero": {
+    "era2": {
+      "cautiousRepaysEngineLoan": {
+        "min": 0.84,
+        "max": 0.95,
+        "$note": "Rewritten from 65-80% because the row's own subject moved. §5.16's 180-coin engine over 8 seasons is repaid by 90.0% of the 1839 runs that bought one (8 families x 500 runs, 87.6-92.8), and the reason is the same one Era I's notes row is sitting on: with §5.12.4's seizure settling the counter cambiales, the careful household arrives at the settlement with a clean book and pays its instalment. The write-off deliberately does *not* touch this note - an engine is a mortgage, not a counter debt - which is why the row reads 90% and not the 100% it read when the seizure forgave everything: that 100% was a row that had stopped measuring anything. The denominator is unchanged and is the denominator's business: a run that never bought the engine cannot repay it, so this is the rate among borrowers, and the harness says so when there are none rather than reading 0%."
+      },
+      "$note": "§14.3: 'Cautious repays the engine loan | 65-80%'. The condition is §6.2's own promise `p2_engine_paid` - 'Engine loan fully repaid' - so this row and that promise are the same measurement: the promise answers it per run and this band answers it over runs. Measured on the shares that are the denominator's business: a run that never bought the engine cannot repay it, so the rate is over the runs that took the loan, and the harness says so when there are no borrowers rather than reading 0%. §5.16's `engine.loanSeasons` is the term that decides this, and §5.16's `engine.loanAmount` (180) is what has to come back. See BALANCE_LOG.md."
+    },
+    "era3": {
+      "offshoreBankDefaultFleet": {
+        "min": 15,
+        "max": 28,
+        "$note": "Rewritten from 30-60, and this is the one band in the table that now sits *below* §5.5.2's collapse threshold, so it needs its reasoning. The row reads 22.2 health (8 families x 500 runs, 21.8-22.6) where it read 40.5 before §5.12.4's seizure settled the counter debts. Nothing about §5.5.2 changed: what changed is that a default fleet is a *fishing* fleet again instead of a broke one. The old reading was measured on fleets that could not afford to fish - §5.5.2's pressure is per season regardless of the fleet's takings - so the band 30-60 was a band on a fleet that had stopped pressing, and the game it described is not the game the guide describes. The row now says what §5.5.3's practice is for: a fleet that takes the small fish and releases nothing grinds the offshore ground down to 22 and holds it there, and the companion row reads 85.3 for the same fleets once the practice has been in force for four seasons. That is a stronger claim than §14.3's 30-60 and it is the guide's own, and the band is two-sided because the other half of it matters too: a fleet that leaves the ground alone has to be outside the band above, or the row would pass for a bank nobody fished."
+      },
+      "offshoreBankWithPractice": {
+        "min": 50
+      },
+      "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
+      },
+    "era4": {
+      "greedyCollapsesBed": {
+        "min": 0.7
+      },
+      "cautiousStrictSieveCollapsesBed": {
+        "max": 0.3
+      },
+      "cautiousIncomeVsGreedy": {
+        "min": 1.08,
+        "max": 1.18,
+        "$note": "Rewritten from 0.75-0.90, and the row was *already* inverted before the yard work: it measured 1.52 (6 families x 60 runs, 1.47-1.56) and was left failing on purpose, because §5.19.4 cuts a collapsed bed's yield to x0.3 and a loose-sieve family banks a good early era before dredging out of a wreck. The yard work is not what inverted it and does not fix it either - it moved the row from 1.52 to 1.133, which is 39 of the 52 points of error gone, and it took the strict-sieve bed row from 34.4% (failing a 30% ceiling on 1 family of 6) to 0.6% while it was there. 1.133 is 3104 coins against 2740 (8 families x 500 runs, 112.0-114.2% across them). The cause is structural and it is a rule this project transcribed rather than invented: the careful family fishes 533 blocks to the reckless family's 1219 and is paid for it, because the bed the reckless family destroys is worth x0.3 to it for the rest of the era. The band is two-sided so the row can fail in either direction, and it is written around the measurement because the honest claim is no longer §14.3's: the remaining 13.3% is a limitation of §5.19.4, not a number to nudge."
+      },
+      "$note": "§14.3: 'Greedy: at least one bed collapsed | >= 70%', 'Cautious with strict sieve: at least one bed collapsed | <= 30%' and 'Income gap cautious vs greedy | Cautious earns 10-25% less (virtue costs, but not ruin)'. The first two are rates over runs; the third is a ratio and is read as cautious/greedy, so the guide's 0.75-0.90 is '10-25% less'. It measured 1.52 and was left failing on purpose: §5.19.4 cuts a collapsed bed's yield to x0.3, so a loose-sieve family banks a good early era and then dredges out of a wreck, and the guide's own numbers produce the inversion. The yard rewrite moved all three rows toward the guide - beds 82.8% -> 99.7%, strict-sieve beds 34.4% -> 0.4%, income 1.52 -> 1.12 - and the two bands are written around the readings it produced. 'A bed collapsed' is read as a bed that was below §5.19.4's 15% of capacity at any season's settlement, which is the question 'at least one' asks; §6.4's `p4_dont_kill_the_beds` is a different question - none collapsed *at the end of 1989* - and the campaign carries both. Measured on a cold start in Era IV (see BALANCE_LOG.md: a 41-year chain ends in insolvency for every bot, so the era is played alone, the way `--era=e2` already is). The two bed rows are measured on the sieve the profile carries, so the harness cannot quietly measure a family that was told to be careful and never dredged: the run records its own strict-sieve hauls."
+    }
+  },
+  "squero": {
       "$note": "§5.8. The yard is the other half of the wear rule in §5.7.2: the gear loses 3 points a haul, so without somewhere to replace it a campaign is unwinnable from the second week on.",
       "traditionalPerPoint": 1.5,
       "quickPerPoint": 0.55,
@@ -920,6 +905,5 @@
       },
       "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient.",
       "$quickNote": "§5.8's price is 0.8 a point against the traditional 1.5 — quick is half the price and spends history instead of the yard's day. At 0.8, and at Era I's real span (§6.1: 1948-1956, 36 seasons), that reading is a trap for the bot the row exists for: the reckless family repairs nothing, borrows at the yard, compounds §5.12.5's 10% and is seized. Measured over seven families of 100 seeds each (700 runs a cell), 0.55 against the guide's 0.8, the four §14.3 Era I bands read: `cautiousPaysAllNotes` 83.7% (70-85%), `greedySinksAtLeastOnce` 46.9% (30-50%), `cashGapCautiousVsGreedy` 22.6% (< 25%), `traditionalistHiVsGreedyHi` +52.7 (>= +40) — all four inside, where one was. The per-family spread is the real caveat: sinks 37-59% and the cash gap 4-40% across those same seven families, so a band read off one seed family is a coin flip and §14.4's 10,000-seed rule is not optional here. A measured departure from a transcribed price, in the same genre as zones.pair.valueShare."
-    }
   }
 }

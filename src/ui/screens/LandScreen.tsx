@@ -32,23 +32,13 @@ const REPAINT_COST = BALANCE.squero.repaintCost ?? 10
 interface LandAction {
   id: string
   icon: string
-  titleKey: string
-  descKey: string
-  btnKey: string
+  title: string
+  desc: string
+  btnLabel: string
   handler: () => void
   disabled?: boolean
   variant?: ButtonVariant
   extraInfo?: React.ReactNode
-  namespace?: 'land' | 'charter' | 'nav'
-}
-
-function t(
-  strings: TranslationDictionary,
-  key: string,
-  namespace: 'land' | 'charter' | 'nav' = 'land',
-): string {
-  const ns = strings[namespace] as Record<string, string> | undefined
-  return ns?.[key] ?? key
 }
 
 export function LandScreen(): JSX.Element {
@@ -81,38 +71,38 @@ export function LandScreen(): JSX.Element {
   const handleRest = useCallback((): void => {
     if (landActionsLeft <= 0) return
     restFamily()
-    pushLandLog(t(strings, 'restLog'))
-  }, [landActionsLeft, restFamily, pushLandLog, strings])
+    pushLandLog(strings.land.restLog)
+  }, [landActionsLeft, restFamily, pushLandLog, strings.land.restLog])
 
   const handleMend = useCallback((): void => {
     if (landActionsLeft <= 0) return
     mendGear()
-    pushLandLog(t(strings, 'mendLog'))
-  }, [landActionsLeft, mendGear, pushLandLog, strings])
+    pushLandLog(strings.land.mendLog)
+  }, [landActionsLeft, mendGear, pushLandLog, strings.land.mendLog])
 
   const handleVisitFamily = useCallback((): void => {
     if (landActionsLeft <= 0) return
     visitFamily()
-    pushLandLog(t(strings, 'visitFamilyLog'))
-  }, [landActionsLeft, visitFamily, pushLandLog, strings])
+    pushLandLog(strings.land.visitFamilyLog)
+  }, [landActionsLeft, visitFamily, pushLandLog, strings.land.visitFamilyLog])
 
   const handleRepaint = useCallback((): void => {
     if (!canRepaint) return
     repaintBoat()
-    pushLandLog(t(strings, 'repaintLog'))
-  }, [canRepaint, repaintBoat, pushLandLog, strings])
+    pushLandLog(strings.land.repaintLog)
+  }, [canRepaint, repaintBoat, pushLandLog, strings.land.repaintLog])
 
   const handleNPCSail = useCallback((): void => {
     if (!canNPCSail) return
     visitNPCSail()
-    pushLandLog(t(strings, 'npcSailLog'))
-  }, [canNPCSail, visitNPCSail, pushLandLog, strings])
+    pushLandLog(strings.land.npcSailLog)
+  }, [canNPCSail, visitNPCSail, pushLandLog, strings.land.npcSailLog])
 
   const handleHotelContracts = useCallback((): void => {
     if (!canHotelContracts) return
     manageHotelContracts()
-    pushLandLog(t(strings, 'hotelContractsLog'))
-  }, [canHotelContracts, manageHotelContracts, pushLandLog, strings])
+    pushLandLog(strings.land.hotelContractsLog)
+  }, [canHotelContracts, manageHotelContracts, pushLandLog, strings.land.hotelContractsLog])
 
   const seasonName = strings.common.seasons[game.date.season] ?? game.date.season
 
@@ -121,39 +111,38 @@ export function LandScreen(): JSX.Element {
     {
       id: 'home',
       icon: 'home',
-      titleKey: 'homeTitle',
-      descKey: 'homeDesc',
-      btnKey: 'homeBtn',
+      title: strings.land.homeTitle,
+      desc: strings.land.homeDesc,
+      btnLabel: strings.land.homeBtn,
       handler: handleRest,
     },
     {
       id: 'quay',
       icon: 'anchor',
-      titleKey: 'quayTitle',
-      descKey: 'quayDesc',
-      btnKey: 'quayBtn',
+      title: strings.land.quayTitle,
+      desc: strings.land.quayDesc,
+      btnLabel: strings.land.quayBtn,
       handler: handleMend,
     },
     {
       id: 'family',
       icon: 'family_restroom',
-      titleKey: 'visitFamilyTitle',
-      descKey: 'visitFamilyDesc',
-      btnKey: 'visitFamilyBtn',
+      title: strings.land.visitFamilyTitle,
+      desc: strings.land.visitFamilyDesc,
+      btnLabel: strings.land.visitFamilyBtn,
       handler: handleVisitFamily,
     },
     {
       id: 'squero',
       icon: 'construction',
-      titleKey: 'squeroTitle',
-      descKey: 'squeroDesc',
-      btnKey: 'squero',
-      namespace: 'nav',
+      title: strings.land.squeroTitle,
+      desc: strings.land.squeroDesc,
+      btnLabel: strings.nav.squero,
       handler: () => setActiveTab(AppTab.Squero),
       variant: ButtonVariant.Secondary,
       extraInfo: (
         <p className="num text-xs mb-space-xs">
-          {t(strings, 'hullLabel')} {game.boat.condition.hull}% · {t(strings, 'gearLabel')}{' '}
+          {strings.land.hullLabel} {game.boat.condition.hull}% · {strings.land.gearLabel}{' '}
           {game.boat.condition.gear}%
         </p>
       ),
@@ -161,23 +150,23 @@ export function LandScreen(): JSX.Element {
     {
       id: 'repaint',
       icon: 'format_paint',
-      titleKey: 'repaintTitle',
-      descKey: 'repaintDesc',
-      btnKey: 'repaintBtn',
+      title: strings.land.repaintTitle,
+      desc: strings.land.repaintDesc,
+      btnLabel: strings.land.repaintBtn,
       handler: handleRepaint,
       disabled: !canRepaint,
       extraInfo: (
         <p className="num text-xs mb-space-xs text-primary">
-          {t(strings, 'repaintCost')}: {REPAINT_COST} {strings.common.coins}
+          {strings.land.repaintCost}: {REPAINT_COST} {strings.common.coins}
         </p>
       ),
     },
     {
       id: 'npcSail',
       icon: 'sailing',
-      titleKey: 'npcSailTitle',
-      descKey: 'npcSailDesc',
-      btnKey: 'npcSailBtn',
+      title: strings.land.npcSailTitle,
+      desc: strings.land.npcSailDesc,
+      btnLabel: strings.land.npcSailBtn,
       handler: handleNPCSail,
       disabled: !canNPCSail,
     },
@@ -188,15 +177,14 @@ export function LandScreen(): JSX.Element {
     actions.push({
       id: 'charter',
       icon: 'groups',
-      titleKey: 'title',
-      descKey: 'landDesc',
-      btnKey: 'landBtn',
-      namespace: 'charter',
+      title: strings.charter.title,
+      desc: strings.charter.landDesc,
+      btnLabel: strings.charter.landBtn,
       handler: () => setActiveTab(AppTab.Charter),
       variant: ButtonVariant.Secondary,
       extraInfo: (
         <p className="num text-xs mb-space-xs">
-          {t(strings, 'ridesToday', 'charter')}: {waiting}
+          {strings.charter.ridesToday}: {waiting}
         </p>
       ),
     })
@@ -206,10 +194,10 @@ export function LandScreen(): JSX.Element {
     actions.push({
       id: 'trattoria',
       icon: 'restaurant',
-      titleKey: 'trattoriaTitle',
-      descKey: 'trattoriaDesc',
-      btnKey: 'trattoriaBtn',
-      handler: () => setActiveTab(AppTab.Harbor), // Trattoria is part of Harbor tab
+      title: strings.land.trattoriaTitle,
+      desc: strings.land.trattoriaDesc,
+      btnLabel: strings.land.trattoriaBtn,
+      handler: () => setActiveTab(AppTab.Harbor),
       variant: ButtonVariant.Secondary,
     })
   }
@@ -218,9 +206,9 @@ export function LandScreen(): JSX.Element {
     actions.push({
       id: 'hotelContracts',
       icon: 'hotel',
-      titleKey: 'hotelContractsTitle',
-      descKey: 'hotelContractsDesc',
-      btnKey: 'hotelContractsBtn',
+      title: strings.land.hotelContractsTitle,
+      desc: strings.land.hotelContractsDesc,
+      btnLabel: strings.land.hotelContractsBtn,
       handler: handleHotelContracts,
       disabled: !canHotelContracts,
     })
@@ -241,15 +229,15 @@ export function LandScreen(): JSX.Element {
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
-              <h1 className="heading-2">{t(strings, 'title')}</h1>
-              <p className="muted">{t(strings, 'subtitle')}</p>
+              <h1 className="heading-2">{strings.land.title}</h1>
+              <p className="muted">{strings.land.subtitle}</p>
             </div>
             <div className="flex gap-space-xs">
               <Chip tone={landActionsLeft > 0 ? ChipTone.Teal : ChipTone.Neutral} icon="schedule">
-                {landActionsLeft} / 3 {t(strings, 'actionsLogTitle')}
+                {landActionsLeft} / 3 {strings.land.actionsLogTitle}
               </Chip>
               <Chip tone={ChipTone.Neutral} icon="calendar_today">
-                {t(strings, 'dayLabel')} {seasonName} {game.date.day}
+                {strings.land.dayLabel} {seasonName} {game.date.day}
               </Chip>
             </div>
           </div>
@@ -259,9 +247,9 @@ export function LandScreen(): JSX.Element {
               <div key={action.id} className="card stack gap-space-sm">
                 <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
                   <Icon name={action.icon} className="text-primary" />
-                  {t(strings, action.titleKey, action.namespace)}
+                  {action.title}
                 </h3>
-                <p className="muted flex-1">{t(strings, action.descKey, action.namespace)}</p>
+                <p className="muted flex-1">{action.desc}</p>
                 {action.extraInfo}
                 <Button
                   size={ButtonSize.Small}
@@ -270,7 +258,7 @@ export function LandScreen(): JSX.Element {
                   disabled={action.disabled ?? landActionsLeft <= 0}
                   onClick={action.handler}
                 >
-                  {t(strings, action.btnKey, action.namespace)}
+                  {action.btnLabel}
                 </Button>
               </div>
             ))}
@@ -280,10 +268,10 @@ export function LandScreen(): JSX.Element {
 
       <aside className="stack">
         <Card tone={CardTone.Raised}>
-          <SectionLabel icon="checklist">{t(strings, 'actionsLogTitle')}</SectionLabel>
+          <SectionLabel icon="checklist">{strings.land.actionsLogTitle}</SectionLabel>
 
           {game.landLog.length === 0 ? (
-            <p className="muted mb-space-md">{t(strings, 'noActivities')}</p>
+            <p className="muted mb-space-md">{strings.land.noActivities}</p>
           ) : (
             <div className="card-inset mb-space-md">
               {game.landLog.map((item, idx) => (
@@ -300,7 +288,7 @@ export function LandScreen(): JSX.Element {
             icon="bedtime"
             onClick={finishDay}
           >
-            {t(strings, 'endDayBtn')}
+            {strings.land.endDayBtn}
           </Button>
         </Card>
       </aside>

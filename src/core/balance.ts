@@ -51,15 +51,15 @@ export interface HealthBand {
   [key: string]: number
 }
 
-export const DAY = BALANCE.day
-export const SEASON = BALANCE.season
-export const STORM = BALANCE.storm
-export const TRAVEL = BALANCE.travel
-export const CATCH = BALANCE.catch
-export const ZONE_TUNING = BALANCE.zones
-export const STAMINA = BALANCE.stamina
-export const PROVISIONS = BALANCE.provisions
-export const FLEET = BALANCE.fleet
+export const DAY = balance.day
+export const SEASON = balance.season
+export const STORM = balance.storm
+export const TRAVEL = balance.travel
+export const CATCH = balance.catch
+export const ZONE_TUNING = balance.zones
+export const STAMINA = balance.stamina
+export const PROVISIONS = balance.provisions
+export const FLEET = balance.fleet
 
 /**
  * §5.9.3: what a sortie is worth to the fleet's memory of you, and what the
@@ -85,7 +85,7 @@ export const RECOGNITION = BALANCE.recognition
 export const REPUTATION = BALANCE.reputation
 
 export const MARKET = BALANCE.market
-export const ECONOMY = BALANCE.economy
+export const ECONOMY = balance.economy
 export const BANK = BALANCE.bank
 export const BOAT = BALANCE.boat
 export const LIMITS = BALANCE.limits

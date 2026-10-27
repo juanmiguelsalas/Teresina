@@ -102,6 +102,12 @@ export const SPACE_BUDGETS: readonly SpaceBudget[] = [
     reason: '§5.17: las diez fichas del muelle de fletamento × título, prompt y las dos decisiones',
   },
   {
+    space: 'land',
+    budget: 38,
+    reason:
+      'el borgo: descanso, banchina, familia, squero, repintado, velas de otros, trattoria y contratos de hotel',
+  },
+  {
     space: 'market',
     budget: 33,
     reason: 'la lonja: los compradores con sus especificaciones por puerto y el lado de la pizarra',
