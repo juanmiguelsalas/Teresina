@@ -10,13 +10,10 @@ import { getEventNarrative } from '../../i18n/eventTexts.js'
 import { Button, ButtonSize, ButtonVariant, ButtonWidth, Chip, ChipTone, Icon } from './kit.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { BlessingOfBoatsSvg } from './vector/BlessingOfBoatsSvg.js'
 
-const EVENT_ILLUSTRATIONS: Record<string, { src: string; alt: 'blessing' }> = {
-  e1_blessing_of_boats: {
-    src: '/assets/illustrations/benedizione_barche_bellaria_1952.webp',
-    alt: 'blessing',
-  },
+const EVENT_ILLUSTRATIONS: Record<string, 'blessing'> = {
+  e1_blessing_of_boats: 'blessing',
 }
 
 function formatEventText(key: string): string {
@@ -69,13 +66,11 @@ export function EventModal(): JSX.Element | null {
           </Chip>
         </div>
 
-        {illustration ? (
-          <div className="canvas-viewport mb-space-md">
-            <img
-              src={illustration.src}
-              alt={strings.art.alts[illustration.alt]}
-              className="plate-img"
-              {...PLATE_IMG_PROPS}
+        {illustration === 'blessing' ? (
+          <div className="mb-space-md overflow-hidden rounded-xl border border-outline-variant/60">
+            <BlessingOfBoatsSvg
+              className="block h-full w-full"
+              title={strings.art.alts.blessing}
             />
           </div>
         ) : null}

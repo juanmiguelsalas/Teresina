@@ -20,12 +20,9 @@ import {
   Icon,
   Select,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
-import { PixiCanvas } from '../pixi/PixiCanvas.js'
-import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
+import { GameStage } from '../../game/GameStage.js'
 
 const DEFAULT_SEED = 'teresina-1948'
-const TITLE_HERO_IMAGE_SRC = '/assets/illustrations/bragozzo_teresina_alba_1952.webp'
 
 const ERA_IDS: Exclude<EraId, 'prologue' | 'epilogue'>[] = ['e1', 'e2', 'e3', 'e4']
 
@@ -66,20 +63,10 @@ export function TitleScreen(): JSX.Element {
     <div className="stack gap-space-xl">
       {/* Hero */}
       <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="canvas-viewport relative">
-          <PixiCanvas className="absolute inset-0" priority />
-          <figure className="plate m-0 max-w-2xl aspect-plate w-full mx-auto relative z-10">
-            <img
-              src={TITLE_HERO_IMAGE_SRC}
-              alt={strings.art.alts.titleHero}
-              className="plate-img"
-              {...PLATE_IMG_PROPS}
-            />
-            <figcaption className="plate-caption">{strings.title.caption}</figcaption>
-          </figure>
-        </div>
-
-        <PixiGameSync />
+        <figure className="relative m-0 mx-auto w-full max-w-4xl">
+          <GameStage />
+          <figcaption className="plate-caption">{strings.title.caption}</figcaption>
+        </figure>
 
         <div className="stack gap-space-lg">
           <p className="kicker flex items-center gap-space-xs">

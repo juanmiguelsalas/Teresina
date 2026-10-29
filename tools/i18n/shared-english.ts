@@ -26,7 +26,6 @@
  */
 export const SHARED_WITH_ENGLISH: ReadonlySet<string> = new Set<string>([
   // — Names: the people, boats, places and lineages of the game.
-  'art.alts.titleHero', // "Bragozzo Teresina, Chioggia 1952"
   'osteria.title', // the tavern's name
   'squero.blueprint.yardLocation', // "Squero San Rocco • Chioggia"
   'squero.boatTitle', // 'Bragozzo "Teresina"'

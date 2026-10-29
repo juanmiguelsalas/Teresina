@@ -25,12 +25,8 @@ import {
   Stamp,
   StampTone,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
-import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
-import { BarometerSvg } from '../components/svg/BarometerSvg.js'
-import { PixiCanvas } from '../pixi/PixiCanvas.js'
-import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
+import { GameStage } from '../../game/GameStage.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -66,15 +62,6 @@ const SUNSET_BLOCK = 6
 const LAST_HAUL_BLOCK = 7
 const TENSION_MAX = 10
 const TENSION_DANGER = 7
-const BOAT_SAILING_IMAGES = [
-  '/assets/illustrations/bragozzo_teresina_pesca_mare_1952.webp',
-  '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp',
-] as const
-const BOAT_STORM_IMAGE_SRC = '/assets/illustrations/burrasca_di_bora_1952.webp'
-const BOAT_PAIRED_IMAGES = [
-  '/assets/illustrations/pesca_a_coccia_assunta_1952.webp',
-  '/assets/illustrations/pesca_a_coccia_manovra_1952.webp',
-] as const
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -213,22 +200,6 @@ export function SeaTableScreen(): JSX.Element {
     setSelectedKeeps(fishCardIds)
   }
 
-  const tensionSegments = Array.from({ length: TENSION_MAX }, (_, i) => i + 1)
-
-  /* Select illustration matching sea conditions */
-  const soloPlateIndex = Math.abs(game.date.day - 1) % BOAT_SAILING_IMAGES.length
-  let seaPlateSrc: string = BOAT_SAILING_IMAGES[soloPlateIndex] ?? BOAT_SAILING_IMAGES[0]
-  let seaPlateAlt = strings.art.alts.seaSailing
-
-  if (isStorm) {
-    seaPlateSrc = BOAT_STORM_IMAGE_SRC
-    seaPlateAlt = strings.art.alts.seaStorm
-  } else if (sortie.paired) {
-    const pairedPlateIndex = Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length
-    seaPlateSrc = BOAT_PAIRED_IMAGES[pairedPlateIndex] ?? BOAT_PAIRED_IMAGES[0]
-    seaPlateAlt = strings.art.alts.seaPaired
-  }
-
   return (
     <div className="page-grid">
       <div className="stack">
@@ -288,18 +259,12 @@ export function SeaTableScreen(): JSX.Element {
           </div>
         </RegisterCard>
 
-        <div className="canvas-viewport relative">
-          <PixiCanvas className="absolute inset-0" priority />
-          <img
-            src={seaPlateSrc}
-            alt={seaPlateAlt}
-            className="plate-img relative z-10"
-            {...PLATE_IMG_PROPS}
-          />
-        </div>
+        <figure className="relative m-0 mx-auto w-full max-w-4xl">
+          <GameStage caption={strings.art.alts.seaSailing} />
+          <figcaption className="plate-caption">{strings.art.alts.seaSailing}</figcaption>
+        </figure>
 
-        <PixiGameSync />
-
+  
         {/* Haul triage */}
         {hasPendingHaul && (
           <Card tone={CardTone.Raised}>
@@ -394,28 +359,12 @@ export function SeaTableScreen(): JSX.Element {
             {strings.sea.seaTension}
           </SectionLabel>
 
-          {/* Nautical Instruments Dial Display */}
-          <div className="my-space-sm flex items-center justify-around rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-space-xs">
-            <BarometerSvg tension={sortie.tension} maxTension={TENSION_MAX} size={110} />
-            <NauticalCompassSvg
-              direction={currentWind.direction}
-              strength={currentWind.strength}
-              size={110}
-            />
-          </div>
-
-          <div className="segments mb-space-md" aria-label={strings.sea.seaTension}>
-            {tensionSegments.map((n) => {
-              let tone = ''
-              if (n <= sortie.tension) {
-                tone = n >= TENSION_DANGER ? 'is-hot' : 'is-on'
-              }
-
-              return <div key={n} className={`segment ${tone}`} />
-            })}
-          </div>
-
-          <div className="stat-grid">
+          {/*
+            The barometer and the compass are drawn in the canvas now, where
+            they can move. This is the text mirror of them, for anyone who is
+            not reading the picture.
+          */}
+          <div className="stat-grid mb-space-md">
             <div className="stat">
               <span className="stat-label">{strings.sea.windAndWeather}</span>
               <span className="stat-value uppercase">

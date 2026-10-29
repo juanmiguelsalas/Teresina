@@ -17,7 +17,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { GameStage } from '../../game/GameStage.js'
 
 export function PrologueScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
@@ -53,13 +53,8 @@ export function PrologueScreen(): JSX.Element {
 
       <div className="page-grid">
         <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-          <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto rounded-none border-0">
-            <img
-              src="/assets/illustrations/squero_murano_1948.webp"
-              alt={p.plateAlt}
-              className="plate-img rounded-none"
-              {...PLATE_IMG_PROPS}
-            />
+          <figure className="m-0 w-full">
+            <GameStage caption={p.plateAlt} />
             <figcaption className="plate-caption">{p.plateCaption}</figcaption>
           </figure>
 

@@ -92,9 +92,9 @@ export const SPACE_BUDGETS: readonly SpaceBudget[] = [
   },
   {
     space: 'prep',
-    budget: 47,
+    budget: 48,
     reason:
-      'la preparación de la salida: las 21 hojas de las zonas de pesca y el registro de tripulación',
+      'la preparación de la salida: las 21 hojas de las zonas de pesca, el registro de tripulación y la leyenda del escenario',
   },
   {
     space: 'passengers',
@@ -103,14 +103,15 @@ export const SPACE_BUDGETS: readonly SpaceBudget[] = [
   },
   {
     space: 'land',
-    budget: 38,
+    budget: 39,
     reason:
-      'el borgo: descanso, banchina, familia, squero, repintado, velas de otros, trattoria y contratos de hotel',
+      'el borgo: descanso, banchina, familia, squero, repintado, velas de otros, trattoria, contratos de hotel y la leyenda del escenario',
   },
   {
     space: 'market',
-    budget: 33,
-    reason: 'la lonja: los compradores con sus especificaciones por puerto y el lado de la pizarra',
+    budget: 34,
+    reason:
+      'la lonja: los compradores con sus especificaciones por puerto, el lado de la pizarra y la leyenda del escenario',
   },
   {
     space: 'osteria',

@@ -1,59 +1,69 @@
 /**
- * Tests for public illustration assets and unified branding.
- * Asserts static assets exist for Vite and components use new design plates.
+ * Tests for the art direction.
+ *
+ * The game is drawn, not photographed: every place is vector art on the one
+ * canvas, and there is no raster plate anywhere behind the animation. These
+ * tests hold that line — they assert that each screen mounts the stage, that
+ * no screen falls back to a bitmap, and that the places the scenes draw are
+ * all vector.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AppTab, DayChoice, useGameStore } from '../../src/app/store.js'
+import { sceneForState } from '../../src/game/bridge/sceneMap.js'
 import { TopNav } from '../../src/ui/components/TopNav.js'
 import { DawnScreen } from '../../src/ui/screens/DawnScreen.js'
+import { EpilogueScreen } from '../../src/ui/screens/EpilogueScreen.js'
+import { HarborScreen } from '../../src/ui/screens/HarborScreen.js'
 import { LandScreen } from '../../src/ui/screens/LandScreen.js'
 import { MarketScreen } from '../../src/ui/screens/MarketScreen.js'
 import { NightScreen } from '../../src/ui/screens/NightScreen.js'
+import { PrologueScreen } from '../../src/ui/screens/PrologueScreen.js'
 import { SeaTableScreen } from '../../src/ui/screens/SeaTableScreen.js'
 import { SortiePrepScreen } from '../../src/ui/screens/SortiePrepScreen.js'
-import { EventModal } from '../../src/ui/components/EventModal.js'
 import { SqueroScreen, SqueroTab } from '../../src/ui/screens/SqueroScreen.js'
 import { SqueroBlueprint } from '../../src/ui/screens/squero/SqueroBlueprint.js'
+import { EventModal } from '../../src/ui/components/EventModal.js'
 import { TitleScreen } from '../../src/ui/screens/TitleScreen.js'
 
 const PUBLIC_ILLUSTRATIONS_DIR = join(process.cwd(), 'public', 'assets', 'illustrations')
 
-const EXPECTED_ILLUSTRATIONS = [
-  'logo_emblem.svg',
-  'bragozzo_teresina_chioggia_1952.webp',
-  'bragozzo_teresina_alba_1952.webp',
-  'bragozzo_teresina_pesca_mare_1952.webp',
-  'uscita_alba_portocanale_1952.webp',
-  'portocanale_bellaria_1952.webp',
-  'portocanale_bellaria_notte_1952.webp',
-  'portocanale_bellaria_notte_ormeggio_1952.webp',
-  'portocanale_bellaria_notte_luna_1952.webp',
-  'squero_murano_1948.webp',
-  'squero_bellaria_calafato_1952.webp',
-  'mending_nets_1952.webp',
-  'pescheria_asta_banchina_1952.webp',
-  'pescheria_scarico_autunno_1952.webp',
-  'teresina_elevation_profile.webp',
-  'burrasca_di_bora_1952.webp',
-  'pesca_a_coccia_assunta_1952.webp',
-  'pesca_a_coccia_manovra_1952.webp',
-  'benedizione_barche_bellaria_1952.webp',
+const PLACE_MODULES = [
+  'src/game/art/places/openSea.ts',
+  'src/game/art/places/portCanal.ts',
+  'src/game/art/places/pescheria.ts',
+  'src/game/art/places/squero.ts',
+  'src/game/art/places/village.ts',
+  'src/game/art/places/netLoft.ts',
+  'src/game/art/places/chartTable.ts',
+  'src/game/art/places/boatProfile.ts',
 ] as const
 
-describe('Public illustrations and branding', () => {
-  it('has all illustration assets in public directory for Vite', () => {
-    for (const filename of EXPECTED_ILLUSTRATIONS) {
-      const filePath = join(PUBLIC_ILLUSTRATIONS_DIR, filename)
-      expect(existsSync(filePath)).toBe(true)
-    }
+const SCREEN_MODULES = [
+  'src/ui/screens/TitleScreen.tsx',
+  'src/ui/screens/DawnScreen.tsx',
+  'src/ui/screens/SortiePrepScreen.tsx',
+  'src/ui/screens/SeaTableScreen.tsx',
+  'src/ui/screens/MarketScreen.tsx',
+  'src/ui/screens/LandScreen.tsx',
+  'src/ui/screens/NightScreen.tsx',
+  'src/ui/screens/HarborScreen.tsx',
+  'src/ui/screens/SqueroScreen.tsx',
+  'src/ui/screens/PrologueScreen.tsx',
+  'src/ui/screens/EpilogueScreen.tsx',
+] as const
+
+describe('The art direction', () => {
+  it('keeps only the emblem in the illustration directory', () => {
+    const files = readdirSync(PUBLIC_ILLUSTRATIONS_DIR)
+    expect(files).toEqual(['logo_emblem.svg'])
   })
 
-  it('renders logo on title screen minimal topnav', () => {
+  it('has the emblem on the title screen', () => {
     useGameStore.setState({ activeTab: AppTab.Title })
 
     const html = renderToString(React.createElement(TopNav))
@@ -62,9 +72,68 @@ describe('Public illustrations and branding', () => {
     expect(html).toContain('TERESINA')
   })
 
-  it('renders dawn departure hero plate in title screen', () => {
-    const html = renderToString(React.createElement(TitleScreen))
-    expect(html).toContain('bragozzo_teresina_alba_1952.webp')
+  it('mounts the live stage on every scene screen', () => {
+    useGameStore.getState().initGame('test-stage', 'e1')
+    useGameStore.getState().decideDay(DayChoice.Sea)
+    useGameStore.getState().prepSortie({
+      zone: 'sotto_costa',
+      crew: ['bepi', 'nina'],
+      paired: false,
+      provisions: 'standard',
+      fuel: 0,
+    })
+
+    const screens: Array<[string, () => JSX.Element]> = [
+      ['title', () => React.createElement(TitleScreen)],
+      ['dawn', () => React.createElement(DawnScreen)],
+      ['prep', () => React.createElement(SortiePrepScreen)],
+      ['sea', () => React.createElement(SeaTableScreen)],
+      ['market', () => React.createElement(MarketScreen)],
+      ['land', () => React.createElement(LandScreen)],
+      ['night', () => React.createElement(NightScreen)],
+      ['harbor', () => React.createElement(HarborScreen)],
+      ['squero', () => React.createElement(SqueroScreen, { initialTab: SqueroTab.Repairs })],
+      ['prologue', () => React.createElement(PrologueScreen)],
+      ['epilogue', () => React.createElement(EpilogueScreen)],
+    ]
+
+    for (const [name, make] of screens) {
+      const html = renderToString(make())
+      expect(html, `${name} should mount the stage`).toContain('game-stage')
+      expect(html, `${name} should not show a raster plate`).not.toContain('plate-img')
+    }
+  })
+
+  it('never asks the DOM for a bitmap illustration', () => {
+    for (const file of SCREEN_MODULES) {
+      const source = readFileSync(join(process.cwd(), file), 'utf-8')
+      expect(source, `${file} should not reference a bitmap`).not.toMatch(
+        /\/assets\/illustrations\/[a-z0-9_]+\.webp/,
+      )
+    }
+  })
+
+  it('draws every place in vector code', () => {
+    for (const file of PLACE_MODULES) {
+      const path = join(process.cwd(), file)
+      expect(existsSync(path), `${file} should exist`).toBe(true)
+      const source = readFileSync(path, 'utf-8')
+      expect(source, `${file} should not load a texture`).not.toMatch(/assets\.load\(/)
+      expect(source, `${file} should not reference an illustration file`).not.toMatch(
+        /\/assets\/illustrations\//,
+      )
+    }
+  })
+
+  it('gives every tab a scene, or none on purpose', () => {
+    expect(sceneForState(AppTab.Title, 'dawn')).toBe('title')
+    expect(sceneForState(AppTab.Harbor, 'land')).toBe('harbor')
+    expect(sceneForState(AppTab.Squero, 'land')).toBe('squero')
+    expect(sceneForState(AppTab.Settlement, 'land')).toBe('settlement')
+    expect(sceneForState(AppTab.Epilogue, 'land')).toBe('epilogue')
+    expect(sceneForState(AppTab.Prologue, 'dawn')).toBe('squero')
+    expect(sceneForState(AppTab.Charter, 'dawn')).toBeNull()
+    expect(sceneForState(AppTab.Logbook, 'dawn')).toBeNull()
   })
 
   it('renders technical svg elevation drawing in squero blueprint with dynamic sails', () => {
@@ -79,133 +148,11 @@ describe('Public illustrations and branding', () => {
       }),
     )
 
-    // Must use technical blueprint SVG
     expect(html).toContain('teresina-blueprint-svg')
-
-    // Must not contain the old hardcoded SVG boat line drawing viewBox
     expect(html).not.toContain('80 40 760 460')
   })
 
-  it('renders elevation plate in dawn screen boat condition', () => {
-    useGameStore.getState().initGame('test-dawn', 'e1')
-    const html = renderToString(React.createElement(DawnScreen))
-    expect(html).toContain('teresina_elevation_profile.webp')
-  })
-
-  it('renders and alternates sailing plates in sortie prep screen across calendar days', () => {
-    useGameStore.getState().initGame('test-prep', 'e1')
-    const htmlDay1 = renderToString(React.createElement(SortiePrepScreen))
-    expect(htmlDay1).toContain('uscita_alba_portocanale_1952.webp')
-
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 2 } },
-    }))
-    const htmlDay2 = renderToString(React.createElement(SortiePrepScreen))
-    expect(htmlDay2).toContain('bragozzo_teresina_chioggia_1952.webp')
-  })
-
-  it('renders and alternates sailing and fishing plates in sea table screen', () => {
-    useGameStore.getState().initGame('test-sea', 'e1')
-    useGameStore.getState().decideDay(DayChoice.Sea)
-    useGameStore.getState().prepSortie({
-      zone: 'sotto_costa',
-      crew: ['bepi', 'nina'],
-      paired: false,
-      provisions: 'standard',
-      fuel: 0,
-    })
-    const htmlDay1 = renderToString(React.createElement(SeaTableScreen))
-    expect(htmlDay1).toContain('bragozzo_teresina_pesca_mare_1952.webp')
-
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 2 } },
-    }))
-    const htmlDay2 = renderToString(React.createElement(SeaTableScreen))
-    expect(htmlDay2).toContain('bragozzo_teresina_chioggia_1952.webp')
-  })
-
-  it('renders harbor plate in land screen and alternates pescheria plates in market screen', () => {
-    useGameStore.getState().initGame('test-land', 'e1')
-    const landHtml = renderToString(React.createElement(LandScreen))
-    expect(landHtml).toContain('portocanale_bellaria_1952.webp')
-
-    const marketDay1Html = renderToString(React.createElement(MarketScreen))
-    expect(marketDay1Html).toContain('pescheria_asta_banchina_1952.webp')
-
-    // Advance calendar day to verify market plate alternation
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 2 } },
-    }))
-    const marketDay2Html = renderToString(React.createElement(MarketScreen))
-    expect(marketDay2Html).toContain('pescheria_scarico_autunno_1952.webp')
-  })
-
-  it('renders and alternates night harbor plates across calendar days in night screen', () => {
-    useGameStore.getState().initGame('test-night', 'e1')
-    const nightDay1Html = renderToString(React.createElement(NightScreen))
-    expect(nightDay1Html).toContain('portocanale_bellaria_notte_1952.webp')
-
-    // Advance calendar day to verify plate alternation
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 2 } },
-    }))
-    const nightDay2Html = renderToString(React.createElement(NightScreen))
-    expect(nightDay2Html).toContain('portocanale_bellaria_notte_ormeggio_1952.webp')
-
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 3 } },
-    }))
-    const nightDay3Html = renderToString(React.createElement(NightScreen))
-    expect(nightDay3Html).toContain('portocanale_bellaria_notte_luna_1952.webp')
-  })
-
-  it('renders squero calafato plate in squero repairs tab', () => {
-    useGameStore.getState().initGame('test-squero', 'e1')
-    const html = renderToString(
-      React.createElement(SqueroScreen, { initialTab: SqueroTab.Repairs }),
-    )
-    expect(html).toContain('squero_bellaria_calafato_1952.webp')
-  })
-
-  it('renders burrasca di bora plate in sea table during high tension storm', () => {
-    useGameStore.getState().initGame('test-sea-storm', 'e1')
-    useGameStore.getState().decideDay(DayChoice.Sea)
-    useGameStore.getState().prepSortie({
-      zone: 'sotto_costa',
-      crew: ['bepi', 'nina'],
-      paired: false,
-      provisions: 'standard',
-      fuel: 0,
-    })
-    const store = useGameStore.getState()
-    if (store.game.sortie) {
-      store.game.sortie.tension = 8
-    }
-    const html = renderToString(React.createElement(SeaTableScreen))
-    expect(html).toContain('burrasca_di_bora_1952.webp')
-  })
-
-  it('renders and alternates pesca a coccia plates in sea table during paired sortie', () => {
-    useGameStore.getState().initGame('test-sea-paired', 'e1')
-    useGameStore.getState().decideDay(DayChoice.Sea)
-    useGameStore.getState().prepSortie({
-      zone: 'mezzo',
-      crew: ['bepi', 'nina', 'tonino'],
-      paired: true,
-      provisions: 'standard',
-      fuel: 0,
-    })
-    const htmlDay1 = renderToString(React.createElement(SeaTableScreen))
-    expect(htmlDay1).toContain('pesca_a_coccia_assunta_1952.webp')
-
-    useGameStore.setState((s) => ({
-      game: { ...s.game, date: { ...s.game.date, day: 2 } },
-    }))
-    const htmlDay2 = renderToString(React.createElement(SeaTableScreen))
-    expect(htmlDay2).toContain('pesca_a_coccia_manovra_1952.webp')
-  })
-
-  it('renders benedizione barche plate in event modal for blessing event', () => {
+  it('draws the blessing of the boats as vector art', () => {
     useGameStore.getState().initGame('test-event', 'e1')
     useGameStore.setState({
       pendingEvent: {
@@ -226,37 +173,16 @@ describe('Public illustrations and branding', () => {
       },
     })
     const html = renderToString(React.createElement(EventModal))
-    expect(html).toContain('benedizione_barche_bellaria_1952.webp')
+    expect(html).toContain('<svg')
+    expect(html).not.toContain('benedizione_barche_bellaria_1952.webp')
   })
 
-  it('has high-resolution illustration assets larger than 1000px', async () => {
-    const sharp = (await import('sharp')).default
-    for (const filename of EXPECTED_ILLUSTRATIONS) {
-      if (filename.endsWith('.svg')) continue
-      const filePath = join(PUBLIC_ILLUSTRATIONS_DIR, filename)
-      const meta = await sharp(filePath).metadata()
-      expect(meta.width).toBeGreaterThanOrEqual(1000)
-      expect(meta.height).toBeGreaterThanOrEqual(600)
-    }
-  })
-
-  it('prevents image degradation and cropping with aspect ratio and object-contain', () => {
+  it('keeps the stage clipped to its frame', () => {
     const cssPath = join(process.cwd(), 'src', 'styles.css')
     const css = readFileSync(cssPath, 'utf-8')
 
-    // 1. .plate-img must use object-contain to avoid cutting off image edges
-    expect(css).toMatch(/\.plate-img\s*\{[^}]*object-contain/)
-    expect(css).not.toMatch(/\.plate-img\s*\{[^}]*object-cover/)
-
-    // 2. .canvas-viewport must allow large display with max-w-4xl and native 1376/768 aspect ratio
-    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*max-w-4xl/)
-    expect(css).toMatch(/\.canvas-viewport\s*\{[^}]*aspect-plate/)
-
-    // 3. Rendered screens must not override with object-cover
-    const nightHtml = renderToString(React.createElement(NightScreen))
-    expect(nightHtml).not.toContain('object-cover')
-
-    const seaHtml = renderToString(React.createElement(SeaTableScreen))
-    expect(seaHtml).not.toContain('object-cover')
+    expect(css).toMatch(/\.game-stage\s*\{[^}]*aspect-ratio/)
+    expect(css).toMatch(/\.game-stage\s*\{[^}]*overflow-hidden/)
+    expect(css).toMatch(/\.game-stage__canvas\s*\{[^}]*absolute inset-0/)
   })
 })

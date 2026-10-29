@@ -17,17 +17,13 @@ import { SailEditorScreen } from './SailEditorScreen.js'
 import { SqueroBlueprint } from './squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from './squero/SqueroDiagnostics.js'
 import { SqueroWorkshopLog } from './squero/SqueroWorkshopLog.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
-import { PixiCanvas } from '../pixi/PixiCanvas.js'
-import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
+import { GameStage } from '../../game/GameStage.js'
 
 export enum SqueroTab {
   Blueprint = 'blueprint',
   Repairs = 'repairs',
   Log = 'log',
 }
-
-const SQUERO_CALAFATO_IMAGE_SRC = '/assets/illustrations/squero_bellaria_calafato_1952.webp'
 
 const PART_TO_SHIP: Record<'hull' | 'sails' | 'rigging' | 'gear', ShipPart> = {
   hull: ShipPart.Hull,
@@ -203,18 +199,12 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
 
       {currentTab === SqueroTab.Repairs && (
         <div className="stack">
-          <div className="canvas-viewport relative">
-            <PixiCanvas className="absolute inset-0" priority />
-            <img
-              src={SQUERO_CALAFATO_IMAGE_SRC}
-              alt={sq.blueprint.plateAlt}
-              className="plate-img relative z-10"
-              {...PLATE_IMG_PROPS}
-            />
-          </div>
+          <figure className="relative m-0 mx-auto w-full max-w-4xl">
+            <GameStage caption={sq.blueprint.plateAlt} />
+            <figcaption className="plate-caption">{sq.blueprint.plateAlt}</figcaption>
+          </figure>
 
-          <PixiGameSync />
-
+    
           <div className="page-grid">
             <SqueroDiagnostics
               activePin={activePin}

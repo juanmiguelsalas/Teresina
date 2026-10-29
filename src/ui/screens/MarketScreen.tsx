@@ -22,15 +22,8 @@ import {
   Stamp,
   StampTone,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
-import { PixiCanvas } from '../pixi/PixiCanvas.js'
-import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
-
-const MARKET_IMAGES = [
-  '/assets/illustrations/pescheria_asta_banchina_1952.webp',
-  '/assets/illustrations/pescheria_scarico_autunno_1952.webp',
-] as const
+import { GameStage } from '../../game/GameStage.js'
 
 interface MarketBuyerSpec {
   name: string
@@ -69,10 +62,6 @@ export function MarketScreen(): JSX.Element {
   const saleResult = useGameStore((s) => s.saleResult)
   const { lang, strings } = useTranslation()
 
-  // Alternates pescheria plates across calendar days to prevent visual repetition.
-  const plateIndex = Math.abs(game.date.day - 1) % MARKET_IMAGES.length
-  const marketImageSrc = MARKET_IMAGES[plateIndex] ?? MARKET_IMAGES[0]
-
   const marketBuyers: readonly MarketBuyerSpec[] = [
     {
       name: strings.market.buyerSpecs.chioggia.name,
@@ -102,18 +91,12 @@ export function MarketScreen(): JSX.Element {
   return (
     <div className="page-grid">
       <div className="stack">
-        <div className="canvas-viewport relative">
-          <PixiCanvas className="absolute inset-0" priority />
-          <img
-            src={marketImageSrc}
-            alt={strings.market.title}
-            className="plate-img relative z-10"
-            {...PLATE_IMG_PROPS}
-          />
-        </div>
+        <figure className="relative m-0 mx-auto w-full max-w-4xl">
+          <GameStage caption={strings.market.sceneAlt} />
+          <figcaption className="plate-caption">{strings.market.title}</figcaption>
+        </figure>
 
-        <PixiGameSync />
-
+  
         <RegisterCard
           regTitle={strings.market.title}
           regCode="REG. ASTA // N. 204"

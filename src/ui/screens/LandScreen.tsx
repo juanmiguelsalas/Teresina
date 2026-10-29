@@ -22,9 +22,8 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { GameStage } from '../../game/GameStage.js'
 
-const HARBOR_IMAGE_SRC = '/assets/illustrations/portocanale_bellaria_1952.webp'
 
 const REPAINT_COST = BALANCE.squero.repaintCost ?? 10
 
@@ -216,14 +215,7 @@ export function LandScreen(): JSX.Element {
   return (
     <div className="page-grid">
       <div className="stack">
-        <div className="canvas-viewport">
-          <img
-            src={HARBOR_IMAGE_SRC}
-            alt={strings.art.alts.harbor}
-            className="plate-img"
-            {...PLATE_IMG_PROPS}
-          />
-        </div>
+        <GameStage caption={strings.land.sceneAlt} />
 
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">

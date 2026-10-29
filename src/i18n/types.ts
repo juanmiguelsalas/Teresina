@@ -60,8 +60,8 @@ export interface TranslationDictionary {
       sea: string
       market: string
       land: string
-      settlement: string
       night: string
+      settlement: string
     }
   }
   nav: {
@@ -100,15 +100,8 @@ export interface TranslationDictionary {
   }
   art: {
     alts: {
-      titleHero: string
-      prepSailing: string
-      prepPaired: string
-      night: string
       blessing: string
-      harbor: string
       seaSailing: string
-      seaStorm: string
-      seaPaired: string
     }
   }
   title: {
@@ -171,6 +164,7 @@ export interface TranslationDictionary {
     windDirections: Record<string, string>
   }
   prep: {
+    sceneAlt: string
     title: string
     subtitle: string
     backToDawn: string
@@ -322,6 +316,7 @@ export interface TranslationDictionary {
     targetLabel: string
   }
   market: {
+    sceneAlt: string
     title: string
     subtitle: string
     sidebarTitle: string
@@ -352,6 +347,7 @@ export interface TranslationDictionary {
     }
   }
   land: {
+    sceneAlt: string
     title: string
     subtitle: string
     dayLabel: string
@@ -419,6 +415,7 @@ export interface TranslationDictionary {
     }
   }
   night: {
+    sceneAlt: string
     title: string
     subtitle: string
     treasuryNightfall: string

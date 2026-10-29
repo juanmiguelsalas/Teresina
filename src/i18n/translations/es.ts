@@ -81,16 +81,9 @@ export const es: TranslationDictionary = {
   },
   art: {
     alts: {
-      titleHero: 'Bragozzo Teresina, Chioggia 1952',
-      prepSailing: 'Bragozzo Teresina a vela (1952)',
-      prepPaired: 'Bragozzo Teresina y Assunta en la pesca en pareja (1952)',
-      night: 'Canal portuario de Bellaria de noche (1952)',
       blessing:
         'Fiesta de la Madonna della Marina y Bendición de las barcas (Bellaria, verano de 1952)',
-      harbor: 'Puerto-canal de Bellaria y muelle de la lonja',
       seaSailing: 'Bragozzo Teresina navegando en mar abierto',
-      seaStorm: 'Bragozzo Teresina capeando el temporal en el mar',
-      seaPaired: 'Bragozzo Teresina faenando en pareja de paranza',
     },
   },
   title: {
@@ -165,6 +158,7 @@ export const es: TranslationDictionary = {
     },
   },
   prep: {
+    sceneAlt: 'La carta de la laguna, con las zonas de pesca marcadas',
     title: 'Preparativos — Planificación de la Marea',
     subtitle: 'Calcula los tiempos y provisiones antes de largar amarras del muelle.',
     backToDawn: 'Volver al Alba',
@@ -330,6 +324,7 @@ export const es: TranslationDictionary = {
     targetLabel: 'Objetivo:',
   },
   market: {
+    sceneAlt: 'La pescheria de Bellaria, el pescado en las mesas',
     title: 'La Pescheria — La Lonja del Pescado',
     subtitle:
       'Bancos de subasta en la desembocadura del canal. Las cajas se tasan por especie, tamaño y frescura.',
@@ -376,6 +371,7 @@ export const es: TranslationDictionary = {
     },
   },
   land: {
+    sceneAlt: 'La plaza del pueblo de Bellaria al anochecer',
     title: 'Il Borgo — Día en Tierra en Bellaria',
     subtitle:
       'Velas aferradas. Aprovecha las horas de sol para descansar, coser redes, visitar a la familia, repintar la barca y charlar con los vecinos.',
@@ -464,6 +460,7 @@ export const es: TranslationDictionary = {
     },
   },
   night: {
+    sceneAlt: 'El canal portuario de Bellaria de noche, los faroles en el muelle',
     title: 'Notte al Porto — Noche en el Puerto',
     subtitle:
       'Las amarras aguantan firmes en el canal. La tripulación duerme, el candil se apaga y las cuentas descansan.',

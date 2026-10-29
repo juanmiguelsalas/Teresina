@@ -17,7 +17,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { GameStage } from '../../game/GameStage.js'
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -104,13 +104,8 @@ export function SettlementScreen(): JSX.Element {
 
         <div className="stack">
           <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-            <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto rounded-none border-0">
-              <img
-                src="/assets/illustrations/mending_nets_1952.webp"
-                alt={strings.settlement.interludePlateAlt}
-                className="plate-img rounded-none"
-                {...PLATE_IMG_PROPS}
-              />
+            <figure className="m-0 w-full">
+              <GameStage caption={strings.settlement.interludePlateAlt} />
               <figcaption className="plate-caption">
                 {strings.settlement.interludePlateCaption}
               </figcaption>

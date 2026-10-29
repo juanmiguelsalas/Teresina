@@ -20,7 +20,6 @@
  * covered subtree is read the day it is born.
  */
 export const READ_BY_COMPUTED_KEY: ReadonlyMap<string, string> = new Map<string, string>([
-  ['art.alts', 'EventModal: art.alts[event.kind]'],
   ['common.phases', 'LogbookToday: common.phases[game.phase]'],
   ['common.seasons', 'LogbookToday: common.seasons[game.date.season]'],
   ['dawn.windDirections', 'NavalLabScreen: dawn.windDirections[wind]'],

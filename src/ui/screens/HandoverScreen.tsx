@@ -14,7 +14,7 @@ import {
   ChipTone,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { GameStage } from '../../game/GameStage.js'
 
 export function HandoverScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -43,14 +43,7 @@ export function HandoverScreen(): JSX.Element {
           </Chip>
         </div>
 
-        <div className="canvas-viewport">
-          <img
-            src="/assets/illustrations/bragozzo_teresina_chioggia_1952.webp"
-            alt={strings.handover.altImage}
-            className="plate-img"
-            {...PLATE_IMG_PROPS}
-          />
-        </div>
+        <GameStage caption={strings.handover.altImage} />
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>

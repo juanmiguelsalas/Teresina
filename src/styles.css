@@ -587,6 +587,24 @@
     @apply relative w-full max-w-4xl aspect-plate mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-space-xs;
   }
 
+  /* The animated game's stage.
+     The canvas is created once for the whole session and moved into whichever
+     stage is on screen, so there is exactly one WebGL context however many
+     screens the player visits. */
+  .game-stage {
+    @apply relative w-full overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest;
+    aspect-ratio: 1376 / 768;
+  }
+
+  .game-stage__canvas {
+    @apply absolute inset-0 block h-full w-full;
+    touch-action: none;
+  }
+
+  .game-stage[data-failed='true'] {
+    @apply bg-surface-container;
+  }
+
   /* Same box without the plate clipping: SVG previews that size themselves. */
   .canvas-viewport--flat {
     @apply relative mx-auto flex w-full justify-center rounded-lg bg-surface-container-low p-space-md;

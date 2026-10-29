@@ -22,7 +22,6 @@ import {
   MeterTone,
   SectionLabel,
 } from '../components/kit.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
 import { OsteriaModal } from '../components/OsteriaModal.js'
 import { DialogShell } from '../components/DialogShell.js'
 import { DialogDismiss } from '../useDialog.js'
@@ -33,8 +32,7 @@ import {
   type CanalHydrography,
 } from '../../core/harbor/canalBar.js'
 import { getMarketQuotes, PriceTrend, type MarketBulletin } from '../../core/harbor/marketQuotes.js'
-import { PixiCanvas } from '../pixi/PixiCanvas.js'
-import { PixiGameSync } from '../pixi/sync/GameStateSync.js'
+import { GameStage } from '../../game/GameStage.js'
 
 interface Landmark {
   readonly id: string
@@ -183,14 +181,8 @@ export function HarborScreen(): JSX.Element {
         </div>
 
         <div className="canvas-viewport relative">
-          <PixiCanvas className="absolute inset-0" priority />
           <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto relative z-10">
-            <img
-              src="/assets/illustrations/portocanale_bellaria_1952.webp"
-              alt={strings.harbor.plateAlt}
-              className="plate-img"
-              {...PLATE_IMG_PROPS}
-            />
+            <GameStage caption={strings.harbor.plateAlt} />
             {landmarks.map((l, index) => (
               <button
                 key={l.id}
@@ -208,8 +200,6 @@ export function HarborScreen(): JSX.Element {
             <figcaption className="plate-caption">{strings.harbor.plateCaption}</figcaption>
           </figure>
         </div>
-
-        <PixiGameSync />
 
         <div className="grid-cards-2">
           {landmarks.map((l, index) => (

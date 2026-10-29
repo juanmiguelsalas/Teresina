@@ -81,16 +81,9 @@ export const it: TranslationDictionary = {
   },
   art: {
     alts: {
-      titleHero: 'Bragozzo Teresina, Chioggia 1952',
-      prepSailing: 'Bragozzo Teresina a vela (1952)',
-      prepPaired: 'Bragozzo Teresina e Assunta alla pesca a coccia (1952)',
-      night: 'Portocanale di Bellaria di Notte (1952)',
       blessing:
         'Festa della Madonna della Marina e Benedizione delle Barche (Bellaria, Estate 1952)',
-      harbor: 'Portocanale di Bellaria e banchina del mercato ittico',
       seaSailing: 'Bragozzo Teresina in navigazione in mare aperto',
-      seaStorm: 'Bragozzo Teresina nella tempesta in mare',
-      seaPaired: 'Bragozzo Teresina in coppia di paranza',
     },
   },
   title: {
@@ -164,6 +157,7 @@ export const it: TranslationDictionary = {
     },
   },
   prep: {
+    sceneAlt: 'La carta della laguna, con le zone di pesca segnate',
     title: 'Preparativi — Armamento per la Battuta',
     subtitle: 'Calcola il tempo e le risorse prima di mollare gli ormeggi dalla banchina.',
     backToDawn: 'Torna all’Alba',
@@ -329,6 +323,7 @@ export const it: TranslationDictionary = {
     targetLabel: 'Obiettivo:',
   },
   market: {
+    sceneAlt: 'La pescheria di Bellaria, il pesce sui banchi',
     title: 'La Pescheria — Il Mercato Ittico',
     subtitle:
       'I banchi d’asta all’imbocco del porto canale. Le casse sono periziate per specie, calibro e freschezza.',
@@ -375,6 +370,7 @@ export const it: TranslationDictionary = {
     },
   },
   land: {
+    sceneAlt: 'La piazza del borgo di Bellaria al crepuscolo',
     title: 'Il Borgo — Giornata a Terra a Bellaria',
     subtitle:
       'Vele ammainate. Impiega la luce del giorno per riposare, rammendare le reti, visitare la famiglia, ridipingere la barca e parlare coi paesani.',
@@ -464,6 +460,7 @@ export const it: TranslationDictionary = {
     },
   },
   night: {
+    sceneAlt: 'Il portocanale di Bellaria di notte, i lampioni sulla banchina',
     title: 'Notte al Porto — Silenzio nel Canale',
     subtitle:
       'Le gomene reggono salde lungo il molo. L’equipaggio dorme, la lanterna è spenta, i conti riposano.',

@@ -224,15 +224,8 @@ describe('shared chrome strings (audit #11)', () => {
     'title.erasHeading',
     'title.eraSelected',
     'title.eraAvailable',
-    'art.alts.titleHero',
-    'art.alts.prepSailing',
-    'art.alts.prepPaired',
-    'art.alts.night',
     'art.alts.blessing',
-    'art.alts.harbor',
     'art.alts.seaSailing',
-    'art.alts.seaStorm',
-    'art.alts.seaPaired',
   ]
 
   it.each(CHROME_PATHS)('%s exists in every language', (path) => {

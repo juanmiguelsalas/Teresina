@@ -78,16 +78,9 @@ export const en: TranslationDictionary = {
   },
   art: {
     alts: {
-      titleHero: 'Bragozzo Teresina, Chioggia 1952',
-      prepSailing: 'Bragozzo Teresina under sail (1952)',
-      prepPaired: 'Bragozzo Teresina and Assunta pair-trawling (1952)',
-      night: 'Bellaria port canal at night (1952)',
       blessing:
         'Feast of the Madonna della Marina and Blessing of the Boats (Bellaria, Summer 1952)',
-      harbor: 'Bellaria port canal and fish market quay',
       seaSailing: 'Bragozzo Teresina sailing the open Adriatic waters',
-      seaStorm: 'Bragozzo Teresina battling a storm at sea',
-      seaPaired: 'Bragozzo Teresina in pair-trawling formation',
     },
   },
   title: {
@@ -160,6 +153,7 @@ export const en: TranslationDictionary = {
     },
   },
   prep: {
+    sceneAlt: 'The chart of the lagoon, with the fishing grounds marked',
     title: 'Preparativi — Outbound Sortie Prep',
     subtitle: "Calculate your day's budget before untying from the quay.",
     backToDawn: 'Back to Dawn',
@@ -324,6 +318,7 @@ export const en: TranslationDictionary = {
     targetLabel: 'Target:',
   },
   market: {
+    sceneAlt: 'The pescheria of Bellaria, the catch on the boards',
     title: 'La Pescheria — The Fish Market',
     subtitle:
       'The auction tables at the canal mouth. Crates are inspected and priced by species, size and freshness.',
@@ -370,6 +365,7 @@ export const en: TranslationDictionary = {
     },
   },
   land: {
+    sceneAlt: 'The village square of Bellaria at dusk',
     title: 'Il Borgo — Ashore in Bellaria',
     subtitle:
       'The sails are furled. Spend the daylight hours resting, maintaining gear, visiting family, repainting the boat, and checking with neighbors.',
@@ -456,6 +452,7 @@ export const en: TranslationDictionary = {
     },
   },
   night: {
+    sceneAlt: 'Bellaria port canal at night, the lamps along the quay',
     title: 'Notte al Porto — Night in Harbor',
     subtitle:
       'The moorings hold steady in the canal. The crew sleeps, the oil lamp is extinguished, and the ledger rests.',

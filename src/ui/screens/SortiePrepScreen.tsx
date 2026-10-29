@@ -26,17 +26,8 @@ import {
 import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 
-const BOAT_PREP_SOLO_IMAGES = [
-  '/assets/illustrations/uscita_alba_portocanale_1952.webp',
-  '/assets/illustrations/bragozzo_teresina_chioggia_1952.webp',
-] as const
-const BOAT_PAIRED_IMAGES = [
-  '/assets/illustrations/pesca_a_coccia_assunta_1952.webp',
-  '/assets/illustrations/pesca_a_coccia_manovra_1952.webp',
-] as const
-
 import { ZONES } from '../../core/sea/catch.js'
-import { PLATE_IMG_PROPS } from '../plateProps.js'
+import { GameStage } from '../../game/GameStage.js'
 
 /** Worst-case round-trip block cost for a zone, sail-only.
  *
@@ -139,6 +130,11 @@ export function SortiePrepScreen(): JSX.Element {
           </Button>
         </div>
 
+        <figure className="relative m-0 mx-auto w-full max-w-4xl">
+          <GameStage caption={strings.prep.sceneAlt} />
+          <figcaption className="plate-caption">{strings.prep.sceneAlt}</figcaption>
+        </figure>
+
         <div className="grid-cards-3">
           {availableZones.map((zone) => {
             const isSelected = zone.id === selectedZone
@@ -202,22 +198,6 @@ export function SortiePrepScreen(): JSX.Element {
       </div>
 
       <aside className="stack">
-        <div className="canvas-viewport">
-          <img
-            src={
-              paired
-                ? (BOAT_PAIRED_IMAGES[Math.abs(game.date.day - 1) % BOAT_PAIRED_IMAGES.length] ??
-                  BOAT_PAIRED_IMAGES[0])
-                : (BOAT_PREP_SOLO_IMAGES[
-                    Math.abs(game.date.day - 1) % BOAT_PREP_SOLO_IMAGES.length
-                  ] ?? BOAT_PREP_SOLO_IMAGES[0])
-            }
-            alt={paired ? strings.art.alts.prepPaired : strings.art.alts.prepSailing}
-            className="plate-img"
-            {...PLATE_IMG_PROPS}
-          />
-        </div>
-
         <RegisterCard
           regTitle={strings.prep.crewRegisterTitle}
           regCode={strings.prep.crewRegisterCode}
