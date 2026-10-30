@@ -319,12 +319,13 @@ export function scanStylesheet(label: string, source: string, opts: ScanOptions 
 
 /**
  * Scan a TypeScript/TSX file for raw hex colours.
- * Game files must use constants from palette.ts — no raw hex allowed.
- * Returns errors for any raw hex found.
+ * Game files must use colours from the gameInkWash palette in palette.json.
+ * Returns errors for any hex not in the gameInkWash palette.
  */
 export function scanGameFile(label: string, source: string): string[] {
   const errors: string[] = []
   const lines = source.split('\n')
+  const paletteHexes = GAME_INK_WASH_HEXES
 
   for (let i = 0; i < lines.length; i++) {
     const lineNo = i + 1
@@ -333,10 +334,16 @@ export function scanGameFile(label: string, source: string): string[] {
     if (line.trim().startsWith('//') || line.trim().startsWith('/*')) continue
 
     for (const match of line.matchAll(/0x[0-9A-Fa-f]{6}/g)) {
-      const hex = match[0]
+      const hex = match[0].toUpperCase()
       // Allow palette.ts itself (it's the source of truth)
       if (label.endsWith('palette.ts')) continue
-      errors.push(`${label}:${lineNo} raw hex "${hex}" found — use a named constant from palette.ts`)
+      // Normalize 0xRRGGBB to #RRGGBB for comparison with palette.json
+      const normalizedHex = '#' + hex.slice(2)
+      if (!paletteHexes.has(normalizedHex)) {
+        errors.push(
+          `${label}:${lineNo} raw hex "${hex}" not in gameInkWash palette — add to content/art/palette.json or use a named constant from palette.ts`,
+        )
+      }
     }
   }
   return errors
