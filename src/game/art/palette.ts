@@ -83,15 +83,3 @@ export const CLOTH_OCHRE = 0xb08a45
  * hotel-era is bright and polished, the dredger-era is cold and industrial.
  * The scenes apply these as a tint over the whole picture.
  */
-export interface EraWash {
-  tint: number
-  alpha: number
-  contrast: number
-}
-
-export const ERA_WASHES: Record<string, EraWash> = {
-  e1: { tint: 0xffd9a0, alpha: 0.1, contrast: 1 },
-  e2: { tint: 0xd8d4c4, alpha: 0.08, contrast: 1.04 },
-  e3: { tint: 0xfff0d0, alpha: 0.12, contrast: 1.08 },
-  e4: { tint: 0xc4d4dc, alpha: 0.14, contrast: 1.12 },
-}

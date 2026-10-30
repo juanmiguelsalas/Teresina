@@ -8,10 +8,12 @@ import type { TranslationDictionary } from '../../../i18n/types.js'
 import { SPECIES } from '../../../core/sea/catch.js'
 import { FishArtSvg, FishSvgSize } from '../../components/svg/FishArtSvg.js'
 import { Card, CardTone, Chip, ChipTone, Icon } from '../../components/kit.js'
+import { getSpeciesName, type Language } from '../../../i18n/index.js'
 
 export interface LogbookFishCollectionProps {
   readonly game: GameState
   readonly strings: TranslationDictionary
+  readonly language: Language
 }
 
 const TRIVIA_MAP: Record<SpeciesId, string> = {
@@ -41,7 +43,11 @@ const TRIVIA_MAP: Record<SpeciesId, string> = {
   smooth_clam: 'Fasolari dei banchi profondi; valve lisce e pesanti, sapore intenso e salmastro.',
 }
 
-export function LogbookFishCollection({ game, strings }: LogbookFishCollectionProps): JSX.Element {
+export function LogbookFishCollection({
+  game,
+  strings,
+  language,
+}: LogbookFishCollectionProps): JSX.Element {
   const t = strings.logbook.speciesCollection
 
   // Set of species currently caught or held
@@ -99,7 +105,7 @@ export function LogbookFishCollection({ game, strings }: LogbookFishCollectionPr
                 <div className="flex items-start justify-between gap-space-xs">
                   <div>
                     <h3 className="heading-4 font-bold text-on-surface capitalize">
-                      {species.nameIt}
+                      {getSpeciesName(language, species.id)}
                     </h3>
                     <p className="text-xs text-outline italic">{species.nameEn}</p>
                   </div>

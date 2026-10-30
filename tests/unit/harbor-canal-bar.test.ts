@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BOAT_DRAFT_METERS,
   BarPassageStatus,
   TidePhase,
   getCanalHydro,
 } from '../../src/core/harbor/canalBar.js'
+import { CANAL } from '../../src/core/balance.js'
 
 describe('Canal Uso Hydrography and Bar Passage', () => {
   it('calculates deterministic tide and bar water depth', () => {
@@ -14,7 +14,7 @@ describe('Canal Uso Hydrography and Bar Passage', () => {
     expect(hydroDay1.tideHeightMeters).toBe(hydroDay1Repeat.tideHeightMeters)
     expect(hydroDay1.barDepthMeters).toBe(hydroDay1Repeat.barDepthMeters)
     expect(hydroDay1.keelClearanceMeters).toBe(
-      Math.round((hydroDay1.barDepthMeters - BOAT_DRAFT_METERS) * 100) / 100,
+      Math.round((hydroDay1.barDepthMeters - CANAL.boatDraftMeters) * 100) / 100,
     )
   })
 

@@ -72,7 +72,7 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
     <div className="stack">
       {/* Top title and section navigation */}
       <div className="row flex-wrap">
-        <h1 className="heading-2 flex items-center gap-space-sm uppercase tracking-wide text-primary">
+        <h1 className="heading-2 flex items-center gap-space-sm text-primary">
           <Icon name="menu_book" className="text-[28px]" />
           {t.title}
         </h1>
@@ -119,7 +119,9 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
 
           {tab === LogbookTab.Reputation && <LogbookReputation game={game} strings={strings} />}
 
-          {tab === LogbookTab.Species && <LogbookFishCollection game={game} strings={strings} />}
+          {tab === LogbookTab.Species && (
+            <LogbookFishCollection game={game} strings={strings} language={lang} />
+          )}
         </div>
 
         <LogbookKnowledgeAside game={game} strings={strings} onTeachKnowledge={teachKnowledge} />

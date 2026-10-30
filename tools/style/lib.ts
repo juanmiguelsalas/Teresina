@@ -29,9 +29,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 export interface PaletteColor {
   name: string
   hex: string
+  use?: string
+  minEra?: string
 }
 export interface PaletteFile {
   colors: PaletteColor[]
+  gameInkWash?: PaletteColor[]
+  gameInkWashEraRules?: Record<string, string[]>
 }
 
 const palettePath = join(HERE, '..', '..', 'content', 'art', 'palette.json')
@@ -44,6 +48,11 @@ export const DEFAULT_RAW_VARS: string[] = palette.colors.map(
 /** Hexes the raw tier may name: the palette's own. */
 export const DEFAULT_PALETTE_HEXES: ReadonlySet<string> = new Set(
   palette.colors.map((c) => c.hex.toUpperCase()),
+)
+
+/** Game ink-wash palette hexes from palette.json gameInkWash. */
+export const GAME_INK_WASH_HEXES: ReadonlySet<string> = new Set(
+  (palette.gameInkWash ?? []).map((c: PaletteColor) => c.hex.toUpperCase()),
 )
 
 /** A colour value: 3/6/8-digit hex, optionally with leading `#`. */
@@ -305,5 +314,30 @@ export function scanStylesheet(label: string, source: string, opts: ScanOptions 
     }
   }
 
+  return errors
+}
+
+/**
+ * Scan a TypeScript/TSX file for raw hex colours.
+ * Game files must use constants from palette.ts — no raw hex allowed.
+ * Returns errors for any raw hex found.
+ */
+export function scanGameFile(label: string, source: string): string[] {
+  const errors: string[] = []
+  const lines = source.split('\n')
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineNo = i + 1
+    const line = lines[i]!
+    // Skip comments
+    if (line.trim().startsWith('//') || line.trim().startsWith('/*')) continue
+
+    for (const match of line.matchAll(/0x[0-9A-Fa-f]{6}/g)) {
+      const hex = match[0]
+      // Allow palette.ts itself (it's the source of truth)
+      if (label.endsWith('palette.ts')) continue
+      errors.push(`${label}:${lineNo} raw hex "${hex}" found — use a named constant from palette.ts`)
+    }
+  }
   return errors
 }

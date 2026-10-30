@@ -110,8 +110,8 @@ export function HoldCrossSectionSvg({
   return (
     <div className={`flex flex-col items-center gap-space-xs ${className}`}>
       {/* Header telemetry */}
-      <div className="flex w-full items-center justify-between px-space-xs font-mono text-xs">
-        <span className="text-secondary uppercase tracking-wider">Stiva di Carico (Bragozzo)</span>
+      <div className="flex w-full items-center justify-between px-space-xs text-xs">
+        <span className="text-secondary">Stiva di Carico (Bragozzo)</span>
         <div className="flex items-center gap-space-xs">
           {isFull && (
             <span className="rounded bg-error/15 px-space-xs py-space-xs text-xs font-bold text-error">
@@ -162,7 +162,7 @@ export function HoldCrossSectionSvg({
           strokeDasharray="6 4"
           className="text-secondary/40"
         />
-        <text x="10" y="32" fontSize={7} className="fill-secondary/60 font-mono">
+        <text x="10" y="32" fontSize={7} className="fill-secondary/60">
           LINEA DI GALLEGGIAMENTO
         </text>
 
@@ -204,7 +204,7 @@ export function HoldCrossSectionSvg({
           strokeWidth="2"
           className="text-primary"
         />
-        <text x="120" y="28" textAnchor="middle" fontSize={7} className="fill-outline font-mono">
+        <text x="120" y="28" textAnchor="middle" fontSize={7} className="fill-outline">
           BOCCAPORTO
         </text>
 
@@ -251,7 +251,7 @@ export function HoldCrossSectionSvg({
                     y={height / 2 + 3}
                     textAnchor="middle"
                     fontSize={width < CRATE_STANDARD_W ? 7 : 7.5}
-                    className="fill-outline-variant font-mono"
+                    className="fill-outline-variant"
                   >
                     VUO
                   </text>
@@ -327,7 +327,7 @@ export function HoldCrossSectionSvg({
                   y={height < CRATE_STANDARD_H ? 7 : 7.5}
                   textAnchor="middle"
                   fontSize={isCompact ? 5.5 : 6}
-                  className="fill-primary font-mono font-bold"
+                  className="fill-primary font-bold"
                 >
                   {crate.size}
                 </text>

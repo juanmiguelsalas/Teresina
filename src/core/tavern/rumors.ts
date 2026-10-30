@@ -8,6 +8,7 @@
  */
 
 import type { EraId, Season } from '../types.js'
+import { OSTERIA } from '../balance.js'
 
 export enum RumorCategory {
   Weather = 'weather',
@@ -25,7 +26,8 @@ export interface TavernRumor {
   costCoins: number
 }
 
-const WINE_JUG_COST_COINS = 35
+// Use OSTERIA balance constant for wine jug cost
+const WINE_JUG_COST_COINS = OSTERIA.wine.wineJugCostCoins
 
 /** How many texts each category deals from; all of them live in the catalog. */
 export const RUMORS_PER_CATEGORY = 3

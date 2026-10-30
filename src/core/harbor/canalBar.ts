@@ -4,10 +4,7 @@
  * and keel safety clearance for the Bragozzo Teresina.
  */
 
-export const BOAT_DRAFT_METERS = 0.85
-export const BAR_BASE_DEPTH_METERS = 0.95
-export const TIDE_AMPLITUDE_METERS = 0.45
-export const KEEL_SAFETY_MARGIN_METERS = 0.2
+import { CANAL } from '../balance.js'
 
 export enum BarPassageStatus {
   Navigable = 'navigable',
@@ -35,11 +32,11 @@ export interface CanalHydrography {
  */
 export function getCanalHydro(day: number): CanalHydrography {
   const tideCycle = (day * 1.75) % (Math.PI * 2)
-  const rawTide = Math.sin(tideCycle) * TIDE_AMPLITUDE_METERS
+  const rawTide = Math.sin(tideCycle) * CANAL.tideAmplitudeMeters
   const tideHeightMeters = Math.round(rawTide * 100) / 100
 
-  const barDepthMeters = Math.round((BAR_BASE_DEPTH_METERS + tideHeightMeters) * 100) / 100
-  const keelClearanceMeters = Math.round((barDepthMeters - BOAT_DRAFT_METERS) * 100) / 100
+  const barDepthMeters = Math.round((CANAL.barBaseDepthMeters + tideHeightMeters) * 100) / 100
+  const keelClearanceMeters = Math.round((barDepthMeters - CANAL.boatDraftMeters) * 100) / 100
 
   let tidePhase = TidePhase.Flowing
   const tideDerivative = Math.cos(tideCycle)
@@ -55,7 +52,7 @@ export function getCanalHydro(day: number): CanalHydrography {
   let status = BarPassageStatus.Navigable
   if (keelClearanceMeters < 0.05) {
     status = BarPassageStatus.Obstructed
-  } else if (keelClearanceMeters < KEEL_SAFETY_MARGIN_METERS) {
+  } else if (keelClearanceMeters < CANAL.keelSafetyMarginMeters) {
     status = BarPassageStatus.Caution
   }
 

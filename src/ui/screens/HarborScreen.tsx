@@ -5,9 +5,11 @@
  * live hydrography for Canal Uso bar passage, and interactive shore actions.
  */
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { AppTab, useGameStore } from '../../app/store.js'
 import { getSpeciesName, useTranslation } from '../../i18n/index.js'
+import { getCanalHydro } from '../../core/harbor/canalBar.js'
+import { getMarketQuotes } from '../../core/harbor/marketQuotes.js'
 import {
   Button,
   ButtonSize,
@@ -26,13 +28,9 @@ import { OsteriaModal } from '../components/OsteriaModal.js'
 import { DialogShell } from '../components/DialogShell.js'
 import { DialogDismiss } from '../useDialog.js'
 import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
-import {
-  BarPassageStatus,
-  getCanalHydro,
-  type CanalHydrography,
-} from '../../core/harbor/canalBar.js'
-import { getMarketQuotes, PriceTrend, type MarketBulletin } from '../../core/harbor/marketQuotes.js'
 import { GameStage } from '../../game/GameStage.js'
+import { BarPassageStatus } from '../../core/harbor/canalBar.js'
+import { PriceTrend } from '../../core/harbor/marketQuotes.js'
 
 interface Landmark {
   readonly id: string
@@ -90,8 +88,8 @@ export function HarborScreen(): JSX.Element {
   const [showOsteria, setShowOsteria] = useState<boolean>(false)
   const [showMarketModal, setShowMarketModal] = useState<boolean>(false)
 
-  const hydro: CanalHydrography = getCanalHydro(game.date.day)
-  const marketBulletin: MarketBulletin = getMarketQuotes(game.date.season, game.date.day)
+  const hydro = useMemo(() => getCanalHydro(game.date.day), [game.date.day])
+  const marketBulletin = useMemo(() => getMarketQuotes(game.date.season, game.date.day), [game.date.season, game.date.day])
 
   const landmarks: readonly Landmark[] = [
     {

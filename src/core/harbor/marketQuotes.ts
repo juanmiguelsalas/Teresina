@@ -5,6 +5,7 @@
 
 import { SPECIES } from '../sea/catch.js'
 import type { Season, SpeciesId } from '../types.js'
+import { MARKET_SUPPLY } from '../balance.js'
 
 export enum PriceTrend {
   Rising = 'rising',
@@ -26,9 +27,6 @@ export interface MarketBulletin {
   readonly saltCostCoins: number
 }
 
-export const ICE_SUPPLY_COST_COINS = 35
-export const SALT_SUPPLY_COST_COINS = 20
-
 const BULLETIN_SPECIES: readonly SpeciesId[] = [
   'sardine',
   'anchovy',
@@ -44,11 +42,11 @@ const BULLETIN_SPECIES: readonly SpeciesId[] = [
 export function getMarketQuotes(season: Season, day: number): MarketBulletin {
   const quotes: MarketSpeciesQuote[] = BULLETIN_SPECIES.map((id, index) => {
     const spec = SPECIES[id]
-    const base = spec?.baseValue ?? 50
+    const base = spec?.baseValue ?? MARKET_SUPPLY.baseFallback
 
     // Deterministic cyclical fluctuation per species and calendar day
-    const offset = Math.sin((day + index * 2) * 0.9) * 0.25
-    const multiplier = Math.max(0.7, Math.min(1.4, 1.0 + offset))
+    const offset = Math.sin((day + index * 2) * 0.9) * MARKET_SUPPLY.fluctuation
+    const multiplier = Math.max(MARKET_SUPPLY.clampMin, Math.min(MARKET_SUPPLY.clampMax, 1.0 + offset))
     const todayPriceCoins = Math.round(base * multiplier)
 
     let trend = PriceTrend.Stable
@@ -68,7 +66,7 @@ export function getMarketQuotes(season: Season, day: number): MarketBulletin {
 
   return {
     quotes,
-    iceCostCoins: ICE_SUPPLY_COST_COINS,
-    saltCostCoins: SALT_SUPPLY_COST_COINS,
+    iceCostCoins: MARKET_SUPPLY.iceSupplyCostCoins,
+    saltCostCoins: MARKET_SUPPLY.saltSupplyCostCoins,
   }
 }

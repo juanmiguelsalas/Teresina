@@ -79,7 +79,7 @@ export function LogbookBoat({ game, strings }: LogbookBoatProps): JSX.Element {
               return (
                 <div key={scar.id} className="card-inset row text-xs">
                   <div className="flex flex-col">
-                    <span className="font-bold uppercase text-primary">
+                    <span className="font-bold text-primary">
                       {compLabel} · {causeText}
                     </span>
                     <span className="muted">

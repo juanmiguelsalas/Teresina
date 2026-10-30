@@ -19,6 +19,7 @@ import { getDailyRumors, type TavernRumor } from '../../core/tavern/rumors.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
 import { Button, ButtonSize, ButtonVariant, Card, CardTone, Chip, ChipTone, Icon } from './kit.js'
+import { OSTERIA } from '../../core/balance.js'
 
 export enum OsteriaTab {
   Rumors = 'rumors',
@@ -30,11 +31,11 @@ export interface OsteriaModalProps {
 }
 
 const BRISCOLA_SUIT = CardSuit.Coins
-const WIN_PRIZE_COINS = 50
-const WIN_MORALE_BOOST = 5
-const LOSS_STAKE_COINS = -20
-const LOSS_MORALE_PENALTY = -2
-const WINE_MORALE_BOOST = 2
+const WIN_PRIZE_COINS = OSTERIA.briscola.winPrizeCoins
+const WIN_MORALE_BOOST = OSTERIA.briscola.winMoraleBoost
+const LOSS_STAKE_COINS = OSTERIA.briscola.lossStakeCoins
+const LOSS_MORALE_PENALTY = OSTERIA.briscola.lossMoralePenalty
+const WINE_MORALE_BOOST = OSTERIA.wine.wineMoraleBoost
 
 const INITIAL_PLAYER_HAND = [
   createCard(CardSuit.Coins, 1),
@@ -151,7 +152,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
           <p className="text-xs text-outline italic">{ost.subtitle}</p>
         </div>
 
-        <Chip tone={ChipTone.Teal} className="font-mono text-xs">
+        <Chip tone={ChipTone.Teal} className="text-xs tabular-nums">
           {ost.cashLabel}: {game.cash} {common.coins}
         </Chip>
       </div>
@@ -227,7 +228,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
       {/* Tab: Briscola */}
       {activeTab === OsteriaTab.Briscola && (
         <div className="stack gap-space-sm pt-space-xs">
-          <div className="flex items-center justify-between text-xs font-mono bg-surface-container p-space-xs rounded">
+          <div className="flex items-center justify-between text-xs bg-surface-container p-space-xs rounded">
             <span>
               {ost.trumpLabel}{' '}
               <strong className="text-primary uppercase font-bold">{ost.trumpName}</strong>
@@ -252,7 +253,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
                     className="flex flex-col items-center py-space-sm gap-space-xs"
                   >
                     <span className="font-bold text-sm">{c.rank}</span>
-                    <span className="text-xs uppercase font-mono">{c.suit}</span>
+                    <span className="text-xs uppercase">{c.suit}</span>
                     <span className="text-xs text-tertiary font-bold">{c.points} pt</span>
                   </Button>
                 ))}

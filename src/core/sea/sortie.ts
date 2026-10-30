@@ -55,16 +55,8 @@ import {
 } from './catch.js'
 import { escortChance, simulateFleet, type FleetDay } from './fleet.js'
 import { BED_DEFS, applySieve, bedCollapsed, bedYield, clamSupply } from '../clam.js'
-import { CLAM_BEDS } from '../balance.js'
+import { CLAM_BEDS, SORTIE } from '../balance.js'
 
-/** Tactical sail trim and point of sail modifiers. */
-const REEF_STAMINA_COST = 1
-const REEF_SQUALL_TENSION_RELIEF = 2
-const REEF_BASE_TENSION_RELIEF = 1
-const FULL_SAIL_WIND_THRESHOLD = 2
-const FULL_SAIL_RIGGING_WEAR = 1
-const BOW_TACK_TENSION_PENALTY = 2
-const QUARTER_TACK_TENSION_RELIEF = -1
 import {
   MAX_SEA_BLOCKS,
   POST_STORM_TENSION,
@@ -374,18 +366,18 @@ function spendBlock(
   let delta = result.delta
   if (sortie.sailTrim === 'reefed' && delta > 0) {
     const card = cardOf(cardId)
-    const mitigation = card.squall === true ? REEF_SQUALL_TENSION_RELIEF : REEF_BASE_TENSION_RELIEF
+    const mitigation = card.squall === true ? SORTIE.reefSquallTensionRelief : SORTIE.reefBaseTensionRelief
     const nextTension = Math.max(TENSION_FLOOR, sortie.tension + Math.max(0, delta - mitigation))
     delta = nextTension - sortie.tension
     result.tension = nextTension
   }
 
-  if (sortie.sailTrim === 'full' && sortie.prevailingWind.strength >= FULL_SAIL_WIND_THRESHOLD) {
-    wear(state.boat, 'rigging', -FULL_SAIL_RIGGING_WEAR)
+  if (sortie.sailTrim === 'full' && sortie.prevailingWind.strength >= SORTIE.fullSailWindThreshold) {
+    wear(state.boat, 'rigging', -SORTIE.fullSailRiggingWear)
     emitted.push({
       type: 'COMPONENT_DAMAGED',
       component: 'rigging',
-      amount: FULL_SAIL_RIGGING_WEAR,
+      amount: SORTIE.fullSailRiggingWear,
     })
   }
 
@@ -904,9 +896,9 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
 
   const heading = sortie.tackHeading ?? 'beam'
   if (heading === 'bow') {
-    addTension(sortie, BOW_TACK_TENSION_PENALTY, emitted)
+    addTension(sortie, SORTIE.bowTackTensionPenalty, emitted)
   } else if (heading === 'quarter') {
-    addTension(sortie, QUARTER_TACK_TENSION_RELIEF, emitted)
+    addTension(sortie, SORTIE.quarterTackTensionRelief, emitted)
   }
 
   sortie.stamina = Math.max(0, sortie.stamina + STAMINA.haul)
@@ -1155,7 +1147,7 @@ function setSailTrim(
 
   const isReefing = action.trim === 'reefed' && sortie.sailTrim !== 'reefed'
   if (isReefing) {
-    sortie.stamina = Math.max(0, sortie.stamina - REEF_STAMINA_COST)
+    sortie.stamina = Math.max(0, sortie.stamina - SORTIE.reefStaminaCost)
     if (sortie.stamina === 0) {
       forcedReturn(state, 'exhaustion from reefing sails', emitted)
     }

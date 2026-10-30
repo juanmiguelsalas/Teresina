@@ -11,6 +11,7 @@
       "bank": "coastal",
       "baseValue": 2,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#9AA39A",
       "weight": {
         "sotto_costa": 40,
         "mezzo": 30,
@@ -25,6 +26,7 @@
       "bank": "pelagic",
       "baseValue": 3,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#8FA6B8",
       "weight": {
         "mezzo": 35,
         "largo": 35
@@ -38,6 +40,7 @@
       "bank": "pelagic",
       "baseValue": 3,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#A9B7C4",
       "weight": {
         "mezzo": 30,
         "largo": 30
@@ -51,6 +54,7 @@
       "bank": "coastal",
       "baseValue": 6,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#B08A7A",
       "weight": {
         "sotto_costa": 18
       }
@@ -63,6 +67,7 @@
       "bank": "offshore",
       "baseValue": 7,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#C2703F",
       "weight": {
         "mezzo": 14
       }
@@ -75,6 +80,7 @@
       "bank": "coastal",
       "baseValue": 7,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#B8452F",
       "weight": {
         "sotto_costa": 20,
         "mezzo": 14
@@ -88,6 +94,7 @@
       "bank": "offshore",
       "baseValue": 6,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#8D9C86",
       "weight": {
         "largo": 18
       }
@@ -100,6 +107,7 @@
       "bank": "coastal",
       "baseValue": 5,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#7B6B8F",
       "weight": {
         "sotto_costa": 20
       }
@@ -112,6 +120,7 @@
       "bank": "pelagic",
       "baseValue": 8,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#B6A7BD",
       "weight": {
         "mezzo": 15
       }
@@ -124,6 +133,7 @@
       "bank": "coastal",
       "baseValue": 10,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#D0744F",
       "weight": {
         "sotto_costa": 8
       }
@@ -136,6 +146,7 @@
       "bank": "offshore",
       "baseValue": 12,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#C0A878",
       "weight": {
         "mezzo": 10,
         "largo": 10
@@ -149,6 +160,7 @@
       "bank": "offshore",
       "baseValue": 20,
       "eras": ["e1", "e2", "e3", "e4"],
+      "color": "#B5986A",
       "weight": {
         "largo": 4
       }
@@ -162,6 +174,7 @@
       "baseValue": 5,
       "unit": "sack",
       "eras": ["e4"],
+      "color": "#C9B0A2",
       "weight": {
         "bed_uso": 40,
         "bed_cagnona": 40,
@@ -178,6 +191,7 @@
       "baseValue": 9,
       "unit": "sack",
       "eras": ["e4"],
+      "color": "#A89B8D",
       "weight": {
         "bed_fondo": 25
       }

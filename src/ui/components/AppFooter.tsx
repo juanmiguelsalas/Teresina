@@ -11,10 +11,10 @@ export function AppFooter(): JSX.Element {
   return (
     <footer className="app-footer">
       <div className="app-footer-inner">
-        <span className="uppercase tracking-wider">
+        <span>
           {strings.footer.colophon} <span className="mx-space-sm">|</span> {strings.footer.registry}
         </span>
-        <span className="uppercase tracking-wider">
+        <span>
           {strings.common.seasons[season] ?? season} {year} • {strings.common.day} {day}
         </span>
       </div>

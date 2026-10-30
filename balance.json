@@ -660,6 +660,133 @@
       "$note": "The capitaneria's distrusted cell (§5.14: 'inspections (lose a day)') needs a probability the guide never prices. 0.25 a season against a boat that would otherwise sail is the calibration: rare enough that a distrusted family is not taxed out of the era, common enough that a twelve-season era sees about three lost days. Declared, not transcribed; §5.15's event engine now feeds it - e1_capitaneria_papers' Delay sets the flag that opens the risk, and paying the registration clears it. minSortiePressure keeps the inspection off boats ashore by choice - an inspection cannot take a day the sea was taking anyway."
     }
   },
+  "osteria": {
+    "$note": "§4.3 Osteria economy. These constants govern the Briscola card game and wine rumors at the Osteria dei Pescatori. Moved from UI layer to balance.json per §13.6.",
+    "briscola": {
+      "winPrizeCoins": 50,
+      "winMoraleBoost": 5,
+      "lossStakeCoins": -20,
+      "lossMoralePenalty": -2
+    },
+    "wine": {
+      "wineJugCostCoins": 35,
+      "wineMoraleBoost": 2
+    }
+  },
+  "market": {
+    "$note": "§5.6. price = base x sizeMult x seasonPrice x demand x supply x fresh x buyerMod x village, rounded to 0.1 per crate. The village factor is 1 except at §5.14's distrusted quay cell — see buyers.quay.$repNote.",
+    "roundTo": 0.1,
+    "demand": {
+      "prologue": {
+        "spring": 1.0,
+        "summer": 1.0,
+        "autumn": 1.0,
+        "winter": 1.1
+      },
+      "e1": {
+        "spring": 1.0,
+        "summer": 1.0,
+        "autumn": 1.0,
+        "winter": 1.1
+      },
+      "e2": {
+        "spring": 1.0,
+        "summer": 1.3,
+        "autumn": 1.0,
+        "winter": 0.9
+      },
+      "e3": {
+        "spring": 1.0,
+        "summer": 1.5,
+        "autumn": 0.9,
+        "winter": 0.8
+      },
+      "e4": {
+        "spring": 0.9,
+        "summer": 1.3,
+        "autumn": 0.9,
+        "winter": 0.8
+      },
+      "epilogue": {
+        "spring": 0.9,
+        "summer": 1.3,
+        "autumn": 0.9,
+        "winter": 0.8
+      }
+    },
+    "$freshnessNote": "§5.6.4. Days since catch -> multiplier, per ice box.",
+    "freshness": {
+      "noIce": {
+        "0": 1.0,
+        "1": 0.7,
+        "2": 0.4,
+        "3": 0
+      },
+      "iceBox": {
+        "0": 1.0,
+        "1": 0.9,
+        "2": 0.7,
+        "3": 0.4
+      }
+    },
+    "freshnessSpoiledAt": 3,
+    "spoiledMorale": -1,
+    "pescheriaDistrustedPrice": -0.05,
+    "buyers": {
+      "pescheria": {
+        "modifier": 1.0,
+        "limitPerDay": -1,
+        "minVillageRep": 0,
+        "$repNote": "§5.14's pescheria column, on the price side: the distrusted −5% is applied by market.pescheriaPriceModifier after §5.6.1's formula, so it can never disguise itself as one of the formula's factors. The ≥70 side of the price is the list itself — the guide's respected rewards are the advance and the peek, not a price bonus."
+      },
+      "quay": {
+        "modifier": 1.25,
+        "limitPerDay": 3,
+        "minVillageRep": 0,
+        "$repNote": "§5.14's village column, on the quay's coins: at or below 30 the family sells to neighbours it has fallen out with, and §5.6.5's x1.25 premium reads x1.1 instead (market.villageQuayDistrusted). Applied as the cratePrice factor `village` - the ratio x1.1/x1.25 - so the buyer and village factors multiply out to the guide's own x1.1 and 'instead of' replaces the premium rather than stacking on top of it."
+      },
+      "trattoria": {
+        "modifier": 1.15,
+        "limitPerDay": -1,
+        "minVillageRep": 40
+      },
+      "hotel": {
+        "modifier": 1.15,
+        "limitPerDay": -1,
+        "minVillageRep": 0
+      },
+      "wholesaler": {
+        "modifier": 1.0,
+        "limitPerDay": -1,
+        "minVillageRep": 0
+      }
+    },
+    "$demandNote": "prologue runs on Era I numbers (it is 1948); the epilogue runs on Era IV. validate-rules asserts every EraId has a row, because a missing row means a silent fallback to e1 and the epilogue being balanced as if it were 1948.",
+    "villageQuayDistrusted": 1.1,
+    "iceSupplyCostCoins": 35,
+    "saltSupplyCostCoins": 20,
+    "baseFallback": 50,
+    "fluctuation": 0.25,
+    "clampMin": 0.7,
+    "clampMax": 1.4
+  },
+  "canal": {
+    "$note": "§5.3.1, §5.3.2. Canal Uso hydrography constants. Moved from core/harbor/canalBar.ts per §13.6.",
+    "boatDraftMeters": 0.85,
+    "barBaseDepthMeters": 0.95,
+    "tideAmplitudeMeters": 0.45,
+    "keelSafetyMarginMeters": 0.2
+  },
+  "sortie": {
+    "$note": "§5.3.4, §5.7.2. Sail trim, point-of-sail and wear constants. Moved from core/sea/sortie.ts per §13.6.",
+    "reefStaminaCost": 1,
+    "reefSquallTensionRelief": 2,
+    "reefBaseTensionRelief": 1,
+    "fullSailWindThreshold": 2,
+    "fullSailRiggingWear": 1,
+    "bowTackTensionPenalty": 2,
+    "quarterTackTensionRelief": -1
+  },
   "bank": {
     "$note": "§5.5.2. health += natural - fleetPressure + playerNet, clamped 0-100. `fleetPressure` is the guide's [TUNE] row (Era I 2 / II 4 / III 6 / IV 7), and two of its four numbers have been retuned because §6.1's chapter-years made an era 36 seasons rather than 12: Era I 2 -> 3 (a ground nobody fished rose to the 100 clamp and stopped having decisions in it) and Era III 6 -> 4.6, below.",
     "naturalPerSeason": 3,

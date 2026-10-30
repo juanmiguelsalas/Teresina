@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ICE_SUPPLY_COST_COINS,
-  SALT_SUPPLY_COST_COINS,
   PriceTrend,
   getMarketQuotes,
 } from '../../src/core/harbor/marketQuotes.js'
+import { MARKET_SUPPLY } from '../../src/core/balance.js'
 
 describe('Bellaria Market Quotes', () => {
   it('generates market bulletin with quotes and supplies', () => {
     const bulletin = getMarketQuotes('autumn', 1)
 
     expect(bulletin.quotes.length).toBeGreaterThanOrEqual(4)
-    expect(bulletin.iceCostCoins).toBe(ICE_SUPPLY_COST_COINS)
-    expect(bulletin.saltCostCoins).toBe(SALT_SUPPLY_COST_COINS)
+    expect(bulletin.iceCostCoins).toBe(MARKET_SUPPLY.iceSupplyCostCoins)
+    expect(bulletin.saltCostCoins).toBe(MARKET_SUPPLY.saltSupplyCostCoins)
 
     const validTrends = Object.values(PriceTrend)
     for (const quote of bulletin.quotes) {
