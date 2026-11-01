@@ -81,7 +81,7 @@ export function travelOutBeat(blocks: number, wind: Wind): Beat<SeaStage> {
       {
         kind: 'call',
         apply: (stage) => {
-          stage.shake(Math.min(6, blocks * 2))
+          stage.shake(Math.min(4, blocks * 1.5))
         },
       },
     ],
@@ -115,7 +115,7 @@ export function travelBackBeat(blocks: number, wind: Wind): Beat<SeaStage> {
       {
         kind: 'call',
         apply: (stage) => {
-          stage.shake(Math.min(6, blocks * 2))
+          stage.shake(Math.min(4, blocks * 1.5))
         },
       },
     ],
@@ -130,6 +130,7 @@ export function travelBackBeat(blocks: number, wind: Wind): Beat<SeaStage> {
  */
 export function haulBeat(crates: number): Beat<SeaStage> {
   const count = Math.max(1, crates)
+  let sprayed = 0
   return {
     id: 'haul',
     group: 'haul',
@@ -152,7 +153,14 @@ export function haulBeat(crates: number): Beat<SeaStage> {
         kind: 'animate',
         duration: 760,
         ease: 'cubicInOut' as EaseName,
-        apply: (t, stage) => stage.setNetOut(1 - t),
+        apply: (t, stage) => {
+          stage.setNetOut(1 - t)
+          // The bag sheds water the whole way in, not once at the end.
+          while (sprayed < 3 && t >= (sprayed + 1) / 4) {
+            sprayed += 1
+            stage.spawnSpray(Math.max(2, Math.round(count / 2)))
+          }
+        },
       },
       {
         kind: 'call',
@@ -227,7 +235,7 @@ export function stormBeat(damage: number, wind: Wind): Beat<SeaStage> {
         kind: 'animate',
         duration: 900,
         ease: 'sineInOut' as EaseName,
-        apply: (t, stage) => stage.shake(heavy ? 16 : 9 * t),
+        apply: (t, stage) => stage.shake(heavy ? 8 * t : 5 * t),
       },
       {
         kind: 'call',
@@ -247,7 +255,7 @@ export function stormBeat(damage: number, wind: Wind): Beat<SeaStage> {
         ease: 'cubicOut' as EaseName,
         apply: (t, stage) => {
           stage.setTimeScale(lerp(0.55, 1, t))
-          stage.shake(heavy ? 12 * (1 - t) : 6 * (1 - t))
+          stage.shake(heavy ? 6 * (1 - t) : 3.5 * (1 - t))
         },
       },
     ],
@@ -263,7 +271,7 @@ export function sinkBeat(): Beat<SeaStage> {
       {
         kind: 'call',
         apply: (stage) => {
-          stage.shake(18)
+          stage.shake(10)
           stage.setTimeScale(0.4)
         },
       },
@@ -272,7 +280,7 @@ export function sinkBeat(): Beat<SeaStage> {
         duration: 1400,
         ease: 'sineIn' as EaseName,
         apply: (t, stage) => {
-          stage.shake(10 * (1 - t))
+          stage.shake(6 * (1 - t))
         },
       },
       {
@@ -306,7 +314,7 @@ export function tensionBeat(tension: number): Beat<SeaStage> {
         duration: 420,
         ease: 'cubicOut' as EaseName,
         apply: (t, stage) => {
-          if (tension >= 7) stage.shake(4 * t)
+          if (tension >= 7) stage.shake(2.5 * t)
         },
       },
     ],

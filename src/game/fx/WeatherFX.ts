@@ -10,6 +10,9 @@ import { Container, Rectangle, Sprite, TilingSprite, type Texture } from 'pixi.j
 import { AmbientField, ParticleField } from './ParticleFX.js'
 import { clamp } from '../runtime/Easing.js'
 
+/** How long one lightning strike lives, in ms. */
+const FLASH_MS = 420
+
 export interface WeatherTextures {
   rain: Texture
   snow: Texture
@@ -31,21 +34,21 @@ export class WeatherFX {
   private snow = 0
   private fogAmount = 0
   private flash = 0
+  /** Milliseconds since the last strike; drives the strobe pattern. */
+  private flashTime = 0
+  /** Where the last strike sits, as a fraction of the width. */
+  private flashX = 0.68
   private time = 0
   private width = 1
   private height = 1
+  private readonly random: () => number
 
   constructor(textures: WeatherTextures, random: () => number) {
+    this.random = random
     const bounds = new Rectangle(-200, -200, 2000, 2000)
 
-    this.rainField = new ParticleField(
-      { texture: textures.rain, capacity: 420, bounds },
-      random,
-    )
-    this.snowField = new ParticleField(
-      { texture: textures.snow, capacity: 260, bounds },
-      random,
-    )
+    this.rainField = new ParticleField({ texture: textures.rain, capacity: 420, bounds }, random)
+    this.snowField = new ParticleField({ texture: textures.snow, capacity: 260, bounds }, random)
 
     this.rainAmbient = new AmbientField(this.rainField, 0, () => ({
       x: -80 + random() * (this.width + 160),
@@ -122,6 +125,9 @@ export class WeatherFX {
   /** Strike the lightning. */
   strike(): void {
     this.flash = 1
+    this.flashTime = 0
+    // A bolt is never twice in the same place.
+    this.flashX = 0.5 + this.random() * 0.38
   }
 
   update(dtMs: number): void {
@@ -138,9 +144,20 @@ export class WeatherFX {
     this.fogSprite.tilePosition.y = Math.sin(this.time * 0.2) * 10
 
     if (this.flash > 0) {
-      this.flash = Math.max(0, this.flash - dt * 3.4)
-      this.lightningSprite.alpha = this.flash * 0.85
-      this.lightningSprite.x = this.width * 0.68
+      this.flashTime += dtMs
+      // A strike reads as a double strobe: a hard first spike, a beat of
+      // dark, a second spike, then the glow washes out.
+      this.flash = Math.max(0, 1 - this.flashTime / FLASH_MS)
+      const spike =
+        this.flashTime < 90
+          ? 1
+          : this.flashTime < 150
+            ? 0.25
+            : this.flashTime < 260
+              ? 0.8
+              : Math.max(0, 1 - (this.flashTime - 260) / (FLASH_MS - 260))
+      this.lightningSprite.alpha = this.flash * spike * 0.9
+      this.lightningSprite.x = this.width * this.flashX
       this.lightningSprite.y = this.height * 0.16
     } else {
       this.lightningSprite.alpha = 0

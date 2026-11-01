@@ -57,12 +57,14 @@ export class GameRuntime {
     this.app.stage.addChild(this.director.container)
 
     registerScenes(this.director, this.sceneContext)
+    this.director.reducedMotion = respectsReducedMotion()
     this.unsubscribeStore = connectStoreBridge(this)
 
     this.unsubscribeMotion = subscribeToReducedMotion(() => {
       // Scenes read the preference every frame through the context, so a
       // change needs no notification beyond the next tick.
       this.sceneContext.reducedMotion = respectsReducedMotion()
+      this.director.reducedMotion = respectsReducedMotion()
     })
 
     this.app.ticker.add(this.tick, this, UPDATE_PRIORITY.HIGH)
@@ -177,15 +179,18 @@ export class GameRuntime {
   }
 
   private tick = (): void => {
+    const dtMs = this.app.ticker.deltaMS
+
+    // The director advances the crossfades and the scene's own update; the
+    // camera follows so a scene can still move it from inside update().
+    this.director.update(dtMs)
+
     const scene = this.director.activeScene
     if (!scene) return
-    const dtMs = this.app.ticker.deltaMS
     scene.camera.update(dtMs / 1000)
     scene.tickBeats(dtMs)
-    scene.update(dtMs)
     scene.camera.apply(scene.stack)
   }
-
 }
 
 let runtimePromise: Promise<GameRuntime> | null = null

@@ -151,6 +151,9 @@ export class Ocean {
       band.sprite.alpha = lerp(0.46, 0.92, this.swell / 3) * (1.25 - band.depth * 0.35)
     }
 
+    // The feather under the horizon shimmers: light catching the far water.
+    this.feather.alpha = 0.9 + Math.sin(this.time * 0.8) * 0.1
+
     this.map.x = (this.scroll * 0.6) % 128
     this.map.y = (this.time * 6) % 128
 

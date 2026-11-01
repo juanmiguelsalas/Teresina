@@ -39,7 +39,19 @@ export interface BragozzoOptions {
 interface Crate {
   sprite: Sprite
   landed: boolean
+  /** Toss motion, in pixels per second. */
+  vx: number
+  vy: number
+  /** Tumble while airborne, in radians per second. */
+  spin: number
+  /** One landing bounce is allowed before the crate settles. */
+  bounced: boolean
 }
+
+/** Gravity on a tossed crate, in pixels per second². */
+const CRATE_GRAVITY = 620
+/** Where a crate in the hold comes to rest, in hold-layer coordinates. */
+const CRATE_REST_Y = -8
 
 export class Bragozzo {
   readonly container = new Container()
@@ -112,7 +124,13 @@ export class Bragozzo {
     this.drawRig()
     this.drawNet()
 
-    this.container.addChild(this.wake.container, this.netLayer, this.hullLayer, this.rigLayer, this.holdLayer)
+    this.container.addChild(
+      this.wake.container,
+      this.netLayer,
+      this.hullLayer,
+      this.rigLayer,
+      this.holdLayer,
+    )
   }
 
   /** Put the boat on the stage. */
@@ -202,7 +220,14 @@ export class Bragozzo {
     sprite.alpha = 0
 
     this.holdLayer.addChild(sprite)
-    this.crates.push({ sprite, landed: false })
+    this.crates.push({
+      sprite,
+      landed: false,
+      vx: -70 - this.random() * 50,
+      vy: -120 - this.random() * 60,
+      spin: 2.4 + this.random() * 2.4,
+      bounced: false,
+    })
     this.holdCount += 1
     this.layoutCrates()
     return true
@@ -225,19 +250,25 @@ export class Bragozzo {
     const roll = Math.sin(this.time * (0.8 + swell * 0.3) + 0.9) * (0.012 + swell * 0.028)
     const pitch = Math.cos(this.time * (0.65 + swell * 0.22)) * (0.008 + swell * 0.018)
 
+    // The wind lays the boat over; a bora heels her harder than a breeze.
+    const heel = this.windPush() * (0.016 + swell * 0.006)
+
     this.hullLayer.y = this.y + bob
     this.rigLayer.y = this.hullLayer.y
     this.holdLayer.y = this.hullLayer.y
     this.netLayer.y = this.hullLayer.y
 
-    this.hullLayer.rotation = roll
+    this.hullLayer.rotation = roll + heel
     // The rig swings a little more than the hull: a mast has mass at the top.
-    this.rigLayer.rotation = roll + pitch * 0.6
-    this.holdLayer.rotation = roll
-    this.netLayer.rotation = roll
+    this.rigLayer.rotation = roll + pitch * 0.6 + heel * 1.4
+    this.holdLayer.rotation = roll + heel
+    this.netLayer.rotation = roll + heel
 
     this.drawSail()
-    this.drawRig()
+    // The trawl drags and sways while it is in the water, so it is redrawn
+    // for as long as it is out.
+    if (this.netOut > 0.01) this.drawNet()
+
     this.updateWake(dtMs)
     this.updateCrates(dt)
   }
@@ -248,34 +279,49 @@ export class Bragozzo {
 
     if (this.random() < rate * dt) {
       const side = this.random() < 0.5 ? -1 : 1
-      this.wake.spawn(
-        this.x + side * (46 + this.random() * 26),
-        this.y + 6 + this.random() * 8,
-        {
-          vx: -18 - this.random() * 26 - this.swell * 8,
-          vy: 2 + this.random() * 6,
-          life: 1100 + this.random() * 900,
-          size: (0.5 + this.random() * 0.7) * this.distance,
-          alpha: 0.24 + this.random() * 0.3,
-          tint: 0xf2f5ef,
-        },
-      )
+      this.wake.spawn(this.x + side * (46 + this.random() * 26), this.y + 6 + this.random() * 8, {
+        vx: -18 - this.random() * 26 - this.swell * 8,
+        vy: 2 + this.random() * 6,
+        life: 1100 + this.random() * 900,
+        size: (0.5 + this.random() * 0.7) * this.distance,
+        alpha: 0.24 + this.random() * 0.3,
+        tint: 0xf2f5ef,
+      })
     }
 
     this.wake.update(dtMs)
   }
 
   private updateCrates(dt: number): void {
+    let settled = false
+
     for (const crate of this.crates) {
       if (crate.landed) continue
-      crate.sprite.alpha = Math.min(1, crate.sprite.alpha + dt * 4)
-      crate.sprite.x -= dt * 150
-      crate.sprite.y += dt * 180
-      if (crate.sprite.y >= -8) {
-        crate.sprite.y = -8
-        crate.landed = true
+      const sprite = crate.sprite
+
+      sprite.alpha = Math.min(1, sprite.alpha + dt * 4)
+      sprite.x += crate.vx * dt
+      sprite.y += crate.vy * dt
+      sprite.rotation += crate.spin * dt
+      crate.vy += CRATE_GRAVITY * dt
+
+      if (sprite.y >= CRATE_REST_Y && crate.vy > 0) {
+        if (!crate.bounced && crate.vy > 180) {
+          // The crate hits the boards once and settles.
+          crate.bounced = true
+          crate.vy = -crate.vy * 0.28
+          crate.vx *= 0.5
+          sprite.y = CRATE_REST_Y
+        } else {
+          sprite.y = CRATE_REST_Y
+          sprite.rotation = 0
+          crate.landed = true
+          settled = true
+        }
       }
     }
+
+    if (settled) this.layoutCrates()
   }
 
   private layoutCrates(): void {
@@ -360,6 +406,22 @@ export class Bragozzo {
     this.rigLayer.addChild(this.mast, this.yard, this.sail)
   }
 
+  /** How hard the wind pushes the canvas, -1 (scirocco) to 1 (bora). */
+  private windPush(): number {
+    switch (this.windDirection) {
+      case 'bora':
+        return 1
+      case 'scirocco':
+        return -1
+      case 'maestrale':
+        return 0.75
+      case 'garbino':
+        return -0.7
+      default:
+        return 0.3
+    }
+  }
+
   private drawSail(): void {
     const g = this.sail
     g.clear()
@@ -369,16 +431,7 @@ export class Bragozzo {
     const drop = trimmed ? 44 : full ? 96 : 76
     // The wind pushes the sail to leeward. A bora from the north-east lays it
     // over harder than a light breeze.
-    const push =
-      this.windDirection === 'bora'
-        ? 1
-        : this.windDirection === 'scirocco'
-          ? -1
-          : this.windDirection === 'maestrale'
-            ? 0.75
-            : this.windDirection === 'garbino'
-              ? -0.7
-              : 0.3
+    const push = this.windPush()
 
     const flutter = Math.sin(this.time * 3.4) * (1.2 + this.strain * 2.8)
     const topY = -106
@@ -436,18 +489,31 @@ export class Bragozzo {
     const reach = this.netOut
     const dropY = 26 + reach * 74
     const spread = 26 + reach * 44
+    // The bag drags through the water: it swings slowly astern and back.
+    const sway = Math.sin(this.time * 1.8 + 1.2) * reach * 7
 
     // The warp, drawn as a splayed bag of lines.
     for (let i = -3; i <= 3; i++) {
       g.moveTo(66, -8)
-        .quadraticCurveTo(66 + i * spread * 0.55, dropY * 0.5, 66 + i * spread * 0.34, dropY)
+        .quadraticCurveTo(
+          66 + i * spread * 0.55 + sway * 0.4,
+          dropY * 0.5,
+          66 + i * spread * 0.34 + sway,
+          dropY,
+        )
         .stroke({ width: 1.5, color: NET, alpha: 0.85 })
     }
     for (let i = 0; i < 4; i++) {
       const t = i / 3
       const y = lerp(-8, dropY, t)
       const half = spread * (0.5 + t * 0.6)
-      g.moveTo(66 - half, y).lineTo(66 + half, y).stroke({ width: 1, color: NET, alpha: 0.6 })
+      g.moveTo(66 - half + sway * t, y)
+        .lineTo(66 + half + sway * t, y)
+        .stroke({
+          width: 1,
+          color: NET,
+          alpha: 0.6,
+        })
     }
   }
 }

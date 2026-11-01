@@ -171,11 +171,16 @@ export class ParticleField {
       particle.y += state.vy * dt
       particle.rotation += state.spin * dt
 
+      // An envelope: a quick bloom in, a slow wash out. A particle that
+      // simply counts down reads as a light being switched off.
       const remaining = state.life / state.maxLife
-      particle.alpha = state.alpha * clamp(remaining * 1.4, 0, 1)
+      const age = 1 - remaining
+      const fadeIn = clamp(age / 0.1, 0, 1)
+      const fadeOut = clamp(remaining / 0.35, 0, 1)
+      particle.alpha = state.alpha * Math.min(fadeIn, fadeOut)
 
       if (this.animateSize) {
-        const scale = state.size * clamp(remaining * 1.8, 0, 1)
+        const scale = state.size * (0.5 + 0.5 * fadeOut) * (0.6 + 0.4 * fadeIn)
         particle.scaleX = scale
         particle.scaleY = scale
       }

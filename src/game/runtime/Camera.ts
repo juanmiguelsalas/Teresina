@@ -8,6 +8,13 @@
 import { clamp } from './Easing.js'
 import type { RenderStack } from './RenderStack.js'
 
+/** Amplitude cap, in pixels: a storm shakes, it does not telegraph. */
+const MAX_SHAKE = 16
+/** How fast the shake dies away, per second. */
+const SHAKE_DECAY = 3.4
+/** Shake below this amplitude reads as still. */
+const SHAKE_FLOOR = 0.05
+
 export class Camera {
   /** World-space point the camera is centred on. */
   x = 0
@@ -68,12 +75,12 @@ export class Camera {
 
   /** Kick the camera. Amount is in pixels of displacement. */
   kick(amount: number): void {
-    this.shake = Math.min(48, this.shake + amount)
+    this.shake = Math.min(MAX_SHAKE, this.shake + amount)
   }
 
   update(dtSeconds: number): void {
     this.time += dtSeconds
-    this.shakePhase += dtSeconds * 47
+    this.shakePhase += dtSeconds
 
     const easeRate = 6
     const t = 1 - Math.exp(-easeRate * dtSeconds)
@@ -87,15 +94,17 @@ export class Camera {
     this.targetX = clamp(this.targetX, -this.margin, this.margin)
     this.targetY = clamp(this.targetY, -this.margin, this.margin)
 
+    // The shake dies away exponentially, so a kick fades instead of stopping.
     if (this.shake > 0) {
-      this.shake = Math.max(0, this.shake - dtSeconds * 34)
+      this.shake *= Math.exp(-SHAKE_DECAY * dtSeconds)
+      if (this.shake < SHAKE_FLOOR) this.shake = 0
     }
   }
 
   /** Writes the camera's transform into the scene's layers. */
   apply(stack: RenderStack): void {
-    const shakeX = this.shake > 0 ? this.noise(this.shakePhase) * this.shake : 0
-    const shakeY = this.shake > 0 ? this.noise(this.shakePhase + 1.7) * this.shake : 0
+    const shakeX = this.shake > 0 ? this.noise(this.shakePhase * 47) * this.shake : 0
+    const shakeY = this.shake > 0 ? this.noise(this.shakePhase * 47 + 1.7) * this.shake : 0
 
     stack.world.scale.set(this.zoom)
     stack.world.x = -this.x * this.zoom + shakeX
@@ -114,10 +123,22 @@ export class Camera {
     stack.interface.y = -this.y * this.zoom * this.interfaceFollow + shakeY
   }
 
-  /** Deterministic value noise in [-1, 1]. */
+  /**
+   * Layered value noise in [-1, 1].
+   *
+   * Two frequencies: a fast judder that reads as impact and a slow sway that
+   * reads as the sea moving under it. One frequency alone reads as a rattle.
+   */
   private noise(phase: number): number {
+    const fast = this.hash(phase)
+    const slow = this.hash(phase * 0.23 + 5.1)
+    return fast * 0.7 + slow * 0.3
+  }
+
+  /** Deterministic hash noise in [-1, 1]. */
+  private hash(phase: number): number {
     const a = Math.sin(phase * 1.7) * 43758.5453
     const b = Math.sin(phase * 2.9 + 1.3) * 12345.6789
-    return ((a - Math.floor(a)) + (b - Math.floor(b)) - 1) * 0.5
+    return a - Math.floor(a) + (b - Math.floor(b)) - 1
   }
 }

@@ -60,17 +60,28 @@ interface Cloud {
   y: number
   speed: number
   scale: number
+  /** How strongly the cloud reads, so the sky has depth. */
+  alpha: number
 }
+
+/** How the star field is split, so it can twinkle in groups. */
+const STAR_LAYERS = 3
+const STARS_PER_LAYER = 30
 
 export class Sky {
   readonly container = new Container()
   private readonly gradient = new Graphics()
   private readonly disc = new Graphics()
-  private readonly stars = new Graphics()
+  private readonly starLayers: Graphics[] = []
   private readonly cloudLayer = new Container()
   private readonly clouds: Cloud[] = []
   private random: () => number = () => 0.5
   private starsShown = false
+  private time = 0
+  /** Where the disc was last drawn, so it can breathe without a re-layout. */
+  private discX = 0
+  private discY = 0
+  private discRadius = 8
   private fill: FillGradient = new FillGradient({
     type: 'linear',
     start: { x: 0, y: 0 },
@@ -88,8 +99,12 @@ export class Sky {
       end: { x: 0, y: 1 },
       textureSpace: 'global',
     })
-    this.container.addChild(this.gradient, this.stars, this.disc, this.cloudLayer)
-    this.stars.visible = false
+    for (let i = 0; i < STAR_LAYERS; i++) {
+      const layer = new Graphics()
+      layer.visible = false
+      this.starLayers.push(layer)
+    }
+    this.container.addChild(this.gradient, ...this.starLayers, this.disc, this.cloudLayer)
   }
 
   /**
@@ -112,6 +127,7 @@ export class Sky {
         y: random() * 320,
         speed: 3 + random() * 9,
         scale: 0.6 + random() * 1.1,
+        alpha: 0.5 + random() * 0.4,
       })
     }
     this.drawClouds()
@@ -120,6 +136,7 @@ export class Sky {
   private drawClouds(): void {
     for (const c of this.clouds) {
       c.graphic.clear()
+      c.graphic.alpha = c.alpha
       const width = 96 * c.scale
       const height = 21 * c.scale
       cloud(c.graphic, c.x - width * 0.5, c.y - height * 0.5, width, height, {
@@ -137,9 +154,11 @@ export class Sky {
     this.layoutClouds()
   }
 
-  /** Advance the clouds. */
+  /** Advance the clouds, the disc's breathing and the stars' twinkle. */
   update(dtMs: number): void {
     const dt = dtMs / 1000
+    this.time += dt
+
     let moved = false
     for (const c of this.clouds) {
       c.x += c.speed * dt
@@ -150,6 +169,18 @@ export class Sky {
       }
     }
     if (moved) this.drawClouds()
+
+    // The disc's halo breathes: light through haze, never quite steady.
+    if (this.disc.visible) this.drawDisc()
+
+    // Each layer of stars twinkles on its own clock, so the sky shimmers
+    // rather than blinks.
+    if (this.starsShown) {
+      for (let i = 0; i < this.starLayers.length; i++) {
+        const phase = i * 2.1
+        this.starLayers[i]!.alpha = 0.62 + 0.38 * Math.sin(this.time * (0.9 + i * 0.35) + phase)
+      }
+    }
   }
 
   private layoutClouds(): void {
@@ -177,33 +208,50 @@ export class Sky {
     return this.palette
   }
 
-  /** Move the sun or moon. `t` runs from 0 (left horizon) to 1 (right horizon). */
+  /**
+   * Move the sun or moon. `t` runs from 0 (left horizon) to 1 (right horizon).
+   * The disc is redrawn each frame by `update` so its halo can breathe.
+   */
   setDisc(t: number, radius: number): void {
-    const x = this.width * (0.08 + Math.max(0, Math.min(1, t)) * 0.84)
-    const y = this.height * 0.62 - Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * this.height * 0.5
+    this.discX = this.width * (0.08 + Math.max(0, Math.min(1, t)) * 0.84)
+    this.discY =
+      this.height * 0.62 - Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * this.height * 0.5
+    this.discRadius = radius
+    this.drawDisc()
+  }
 
+  /** Draw the disc and its halo at the stored position. */
+  private drawDisc(): void {
+    const breathe = 0.85 + 0.15 * Math.sin(this.time * 0.9)
     this.disc.clear()
-    this.disc.circle(x, y, radius).fill({ color: this.palette.disc, alpha: this.palette.discAlpha })
-    this.disc.circle(x, y, radius * 2.4).fill({ color: this.palette.disc, alpha: this.palette.discAlpha * 0.12 })
+    this.disc
+      .circle(this.discX, this.discY, this.discRadius)
+      .fill({ color: this.palette.disc, alpha: this.palette.discAlpha })
+    this.disc
+      .circle(this.discX, this.discY, this.discRadius * 2.4)
+      .fill({ color: this.palette.disc, alpha: this.palette.discAlpha * 0.12 * breathe })
   }
 
   /** Show a scatter of stars. Called once per night. */
   showStars(random: () => number): void {
     if (this.starsShown) return
     this.starsShown = true
-    this.stars.clear()
-    for (let i = 0; i < 90; i++) {
-      const x = random() * this.width
-      const y = random() * this.height * 0.62
-      const r = 0.4 + random() * 1.1
-      this.stars.circle(x, y, r).fill({ color: 0xf4f0e2, alpha: 0.25 + random() * 0.6 })
+    for (const layer of this.starLayers) {
+      layer.clear()
+      for (let i = 0; i < STARS_PER_LAYER; i++) {
+        const x = random() * this.width
+        const y = random() * this.height * 0.62
+        const r = 0.4 + random() * 1.1
+        layer.circle(x, y, r).fill({ color: 0xf4f0e2, alpha: 0.25 + random() * 0.6 })
+      }
+      layer.visible = true
+      layer.alpha = 1
     }
-    this.stars.visible = true
   }
 
   hideStars(): void {
     this.starsShown = false
-    this.stars.visible = false
+    for (const layer of this.starLayers) layer.visible = false
   }
 
   private redraw(): void {
