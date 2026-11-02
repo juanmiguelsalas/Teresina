@@ -15,7 +15,8 @@
 import { Container, Graphics, type Texture } from 'pixi.js'
 import { Ocean, SEA_PALETTES, type OceanPalette } from '../../fx/Ocean.js'
 import { clamp } from '../../runtime/Easing.js'
-import { LINE, hatch, ink, mixColour, tapered, wobble } from '../ink.js'
+import { LINE, hatch, ink, tapered, wobble } from '../ink.js'
+import { hazed, lightFor, lit, shaded } from '../light.js'
 import {
   CANVAS,
   FOAM,
@@ -153,6 +154,11 @@ export class OpenSea implements Place {
 
     this.ocean.update(dtMs)
 
+    // The sun's path on the water follows the hour, and is flattened by a
+    // sea that is running big.
+    const light = lightFor(this.daylight, this.weather)
+    this.ocean.setGlint(light.sunX, light.strength * (1 - this.weather * 0.5))
+
     for (const gull of this.gulls) {
       gull.x += gull.speed * dt
       if (gull.x > this.width + 80) {
@@ -186,12 +192,13 @@ export class OpenSea implements Place {
 
   private drawShore(): void {
     const g = this.shore
+    g.cacheAsTexture(false)
     g.clear()
+    const light = lightFor(this.daylight, this.weather)
 
     const horizon = this.height * 0.56
-    const dusk = this.daylight
-    const shoreColour = mixColour(0x3b4a58, 0x2c3a44, dusk)
-    const treeColour = mixColour(0x2f4a44, 0x243a36, dusk)
+    const shoreColour = hazed(light, shaded(light, 0x3b4a58, 0.7), 0.9)
+    const treeColour = hazed(light, shaded(light, 0x2f4a44, 0.85), 0.85)
 
     // The low Adriatic shore, a flat line with a little of the lagoon in
     // front of it.
@@ -207,7 +214,7 @@ export class OpenSea implements Place {
     g.closePath()
     .fill({ color: shoreColour, alpha: 0.85 })
 
-    // A line of trees along it.
+    // A line of trees along it, softened into the haze.
     for (let i = 0; i < 34; i++) {
       const x = (i / 33) * this.width + this.random() * 12
       const h = this.height * (0.008 + this.random() * 0.009)
@@ -221,54 +228,55 @@ export class OpenSea implements Place {
     const towerX = this.width * 0.16
     const towerW = this.width * 0.018
     const towerH = this.height * 0.046
-    g.rect(towerX, shoreY - towerH, towerW, towerH).fill({ color: STONE, alpha: 0.78 })
-    g.rect(towerX, shoreY - towerH, towerW, towerH).stroke({
-      width: 1,
-      color: INK,
-      alpha: 0.4,
+    g.rect(towerX, shoreY - towerH, towerW, towerH).fill({
+      color: hazed(light, shaded(light, STONE, 0.8), 0.75),
+      alpha: 0.82,
     })
     g.moveTo(towerX - towerW * 0.3, shoreY - towerH)
       .lineTo(towerX + towerW * 1.3, shoreY - towerH)
       .lineTo(towerX + towerW * 0.5, shoreY - towerH - this.height * 0.016)
       .closePath()
-      .fill({ color: shoreColour, alpha: 0.9 })
+      .fill({ color: shoreColour, alpha: 0.92 })
 
     // The church beside it, with its own low roof.
     const churchX = towerX + towerW * 1.8
     const churchW = this.width * 0.042
     const churchH = this.height * 0.024
     g.rect(churchX, shoreY - churchH, churchW, churchH).fill({
-      color: PAPER_DEEP,
-      alpha: 0.58,
+      color: hazed(light, shaded(light, PAPER_DEEP, 0.75), 0.85),
+      alpha: 0.62,
     })
     g.moveTo(churchX - 1, shoreY - churchH)
       .lineTo(churchX + churchW * 0.5, shoreY - churchH - this.height * 0.008)
       .lineTo(churchX + churchW + 1, shoreY - churchH)
       .closePath()
-      .fill({ color: shoreColour, alpha: 0.8 })
+      .fill({ color: shoreColour, alpha: 0.85 })
 
     // A second tower further along the shore.
     const tower2 = this.width * 0.64
     g.rect(tower2, shoreY - this.height * 0.026, this.width * 0.011, this.height * 0.026).fill({
-      color: STONE,
-      alpha: 0.62,
+      color: hazed(light, shaded(light, STONE, 0.9), 0.85),
+      alpha: 0.68,
     })
     g.moveTo(tower2 - 1, shoreY - this.height * 0.026)
       .lineTo(tower2 + this.width * 0.011 + 1, shoreY - this.height * 0.026)
       .lineTo(tower2 + this.width * 0.0055, shoreY - this.height * 0.038)
       .closePath()
-      .fill({ color: shoreColour, alpha: 0.78 })
+      .fill({ color: shoreColour, alpha: 0.8 })
 
-    // The water in front of the shore, a thin band of it.
-    g.rect(0, horizon - 1, this.width, 3).fill({ color: SEA_LIGHT, alpha: 0.22 })
+    // The water in front of the shore, a thin band of it catching the light.
+    g.rect(0, horizon - 1, this.width, 3).fill({ color: hazed(light, SEA_LIGHT, 0.5), alpha: 0.26 })
+
+    g.cacheAsTexture(true)
   }
 
   private buildSails(): void {
+    const light = lightFor(this.daylight, this.weather)
     for (let i = 0; i < 5; i++) {
       const container = new Container()
       const size = 10 + this.random() * 16
       const hull = new Graphics()
-      hullShape(hull, 0, 0, size, { random: this.random, colour: TIMBER_DEEP })
+      hullShape(hull, 0, 0, size, { random: this.random, colour: TIMBER_DEEP, light })
 
       const sail = new Graphics()
       sail
@@ -276,11 +284,18 @@ export class OpenSea implements Place {
         .lineTo(-size * 0.02, -size * 0.92)
         .lineTo(size * 0.3, -size * 0.16)
         .closePath()
-        .fill({ color: CANVAS, alpha: 0.9 })
-        .stroke({ width: LINE.hair, color: INK, alpha: 0.6 })
+        .fill({ color: shaded(light, CANVAS, 0.6), alpha: 0.92 })
+        .stroke({ width: LINE.hair, color: shaded(light, INK, 1), alpha: 0.4 })
+      // The sunward face of the canvas.
+      sail
+        .moveTo(-size * 0.02, -size * 0.92)
+        .lineTo(size * 0.3, -size * 0.16)
+        .lineTo(size * 0.1, -size * 0.14)
+        .closePath()
+        .fill({ color: lit(light, CANVAS, 0.55), alpha: 0.6 })
 
       const mast = new Graphics()
-      tapered(mast, { x: -size * 0.03, y: -size * 0.05 }, { x: -size * 0.02, y: -size * 0.95 }, 1.2, INK, 0.75)
+      tapered(mast, { x: -size * 0.03, y: -size * 0.05 }, { x: -size * 0.02, y: -size * 0.95 }, 1.2, shaded(light, INK, 0.9), 0.6)
 
       container.addChild(hull, mast, sail)
       container.alpha = 0.55 + this.random() * 0.3

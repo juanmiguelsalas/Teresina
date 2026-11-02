@@ -2,22 +2,93 @@
   "$comment": "The closed 12-colour palette from §10.2 of the design guide. Single source of truth for palette-snap.ts, era-grade.ts, render-svg.ts and text-composite.ts. Nothing else may hard-code a hex.",
   "version": 1,
   "colors": [
-    { "name": "ochre", "hex": "#C8902E", "use": "Sails, UI accents", "minEra": "prologue" },
-    { "name": "brick_red", "hex": "#9E3B26", "use": "Sails, warnings", "minEra": "prologue" },
-    { "name": "pitch_black", "hex": "#1E1B18", "use": "Hull, text", "minEra": "prologue" },
-    { "name": "salt_white", "hex": "#EFE8DA", "use": "Paper, UI background", "minEra": "prologue" },
-    { "name": "adriatic_blue", "hex": "#3E6E86", "use": "Sea, calm states", "minEra": "prologue" },
-    { "name": "sail_blue", "hex": "#2F5D7C", "use": "Sails", "minEra": "e2" },
-    { "name": "sand", "hex": "#D9C49A", "use": "Beach, secondary UI", "minEra": "prologue" },
-    { "name": "warm_wood", "hex": "#8A5A34", "use": "Traditional repairs", "minEra": "prologue" },
-    { "name": "filler_grey", "hex": "#8C8C88", "use": "Quick repairs", "minEra": "prologue" },
-    { "name": "synthetic_red", "hex": "#D2362A", "use": "Synthetic sails only", "minEra": "e3" },
-    { "name": "synthetic_orange", "hex": "#E07A22", "use": "Synthetic sails only", "minEra": "e3" },
-    { "name": "synthetic_green", "hex": "#3F7F4A", "use": "Synthetic sails only", "minEra": "e3" }
+    {
+      "name": "ochre",
+      "hex": "#C8902E",
+      "use": "Sails, UI accents",
+      "minEra": "prologue"
+    },
+    {
+      "name": "brick_red",
+      "hex": "#9E3B26",
+      "use": "Sails, warnings",
+      "minEra": "prologue"
+    },
+    {
+      "name": "pitch_black",
+      "hex": "#1E1B18",
+      "use": "Hull, text",
+      "minEra": "prologue"
+    },
+    {
+      "name": "salt_white",
+      "hex": "#EFE8DA",
+      "use": "Paper, UI background",
+      "minEra": "prologue"
+    },
+    {
+      "name": "adriatic_blue",
+      "hex": "#3E6E86",
+      "use": "Sea, calm states",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sail_blue",
+      "hex": "#2F5D7C",
+      "use": "Sails",
+      "minEra": "e2"
+    },
+    {
+      "name": "sand",
+      "hex": "#D9C49A",
+      "use": "Beach, secondary UI",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_wood",
+      "hex": "#8A5A34",
+      "use": "Traditional repairs",
+      "minEra": "prologue"
+    },
+    {
+      "name": "filler_grey",
+      "hex": "#8C8C88",
+      "use": "Quick repairs",
+      "minEra": "prologue"
+    },
+    {
+      "name": "synthetic_red",
+      "hex": "#D2362A",
+      "use": "Synthetic sails only",
+      "minEra": "e3"
+    },
+    {
+      "name": "synthetic_orange",
+      "hex": "#E07A22",
+      "use": "Synthetic sails only",
+      "minEra": "e3"
+    },
+    {
+      "name": "synthetic_green",
+      "hex": "#3F7F4A",
+      "use": "Synthetic sails only",
+      "minEra": "e3"
+    }
   ],
   "$eras": "Era ordering used to evaluate minEra. Anything at or after minEra is allowed.",
-  "eraOrder": ["prologue", "e1", "e2", "e3", "e4", "epilogue"],
-  "syntheticOnly": ["synthetic_red", "synthetic_orange", "synthetic_green"],
+  "eraOrder": [
+    "prologue",
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "epilogue"
+  ],
+  "syntheticOnly": [
+    "synthetic_red",
+    "synthetic_orange",
+    "synthetic_green"
+  ],
   "grading": {
     "$comment": "§10.3. Applied by era-grade.ts offline and by PixiJS ColorMatrixFilter live on the world layer only — never over the UI.",
     "prologue": {
@@ -79,275 +150,1516 @@
     "log_marta": "Kalam"
   },
   "gameInkWash": [
-    { "name": "ink", "hex": "#241b14", "use": "Line work, darkest", "minEra": "prologue" },
-    { "name": "ink_mid", "hex": "#4c3c2d", "use": "Mid-distance lines", "minEra": "prologue" },
-    { "name": "ink_soft", "hex": "#6d5a45", "use": "Faint lines", "minEra": "prologue" },
-    { "name": "paper", "hex": "#e8dcc3", "use": "Paper base", "minEra": "prologue" },
-    { "name": "paper_deep", "hex": "#d6c5a3", "use": "Paper shadows", "minEra": "prologue" },
-    { "name": "paper_shade", "hex": "#bfae8c", "use": "Paper mid-tones", "minEra": "prologue" },
-    { "name": "ochre", "hex": "#c0893c", "use": "Lantern light, hull ochre", "minEra": "prologue" },
-    { "name": "ochre_deep", "hex": "#8f6224", "use": "Deep ochre", "minEra": "prologue" },
-    { "name": "lamp", "hex": "#ffc978", "use": "Lamp glow", "minEra": "prologue" },
-    { "name": "terra", "hex": "#a9542f", "use": "Roof tiles, doors", "minEra": "prologue" },
-    { "name": "terra_deep", "hex": "#7a3a20", "use": "Deep terra", "minEra": "prologue" },
-    { "name": "verdigris", "hex": "#4e7f74", "use": "Copper verdigris", "minEra": "prologue" },
-    { "name": "verdigris_deep", "hex": "#2f5a52", "use": "Deep verdigris", "minEra": "prologue" },
-    { "name": "moss", "hex": "#6f7a45", "use": "Canal weeds", "minEra": "prologue" },
-    { "name": "sea_abyss", "hex": "#1b2f3d", "use": "Deep sea", "minEra": "prologue" },
-    { "name": "sea_deep", "hex": "#22394a", "use": "Deep water", "minEra": "prologue" },
-    { "name": "sea", "hex": "#35566a", "use": "Sea", "minEra": "prologue" },
-    { "name": "sea_mid", "hex": "#477084", "use": "Mid water", "minEra": "prologue" },
-    { "name": "sea_light", "hex": "#6f97a5", "use": "Shallow water", "minEra": "prologue" },
-    { "name": "foam", "hex": "#e6efec", "use": "Foam", "minEra": "prologue" },
-    { "name": "sky_pale", "hex": "#d9e2e0", "use": "Pale sky", "minEra": "prologue" },
-    { "name": "sky_cold", "hex": "#8fa8b8", "use": "Cold sky", "minEra": "prologue" },
-    { "name": "sky_warm", "hex": "#e0c79c", "use": "Warm sky", "minEra": "prologue" },
-    { "name": "stone", "hex": "#a79d8d", "use": "Stone quay", "minEra": "prologue" },
-    { "name": "stone_deep", "hex": "#776f62", "use": "Deep stone", "minEra": "prologue" },
-    { "name": "stone_shade", "hex": "#574f44", "use": "Stone shade", "minEra": "prologue" },
-    { "name": "timber", "hex": "#8a6b45", "use": "Timber", "minEra": "prologue" },
-    { "name": "timber_deep", "hex": "#5d472c", "use": "Deep timber", "minEra": "prologue" },
-    { "name": "timber_light", "hex": "#a98a62", "use": "Light timber", "minEra": "prologue" },
-    { "name": "canvas", "hex": "#e4d6b8", "use": "Canvas", "minEra": "prologue" },
-    { "name": "canvas_shade", "hex": "#c3ae8a", "use": "Canvas shade", "minEra": "prologue" },
-    { "name": "iron", "hex": "#53524e", "use": "Iron", "minEra": "prologue" },
-    { "name": "rust", "hex": "#8a5433", "use": "Rust", "minEra": "prologue" },
-    { "name": "skin", "hex": "#c79a72", "use": "Skin tone", "minEra": "prologue" },
-    { "name": "cloth_red", "hex": "#9c4a38", "use": "Red cloth", "minEra": "prologue" },
-    { "name": "cloth_blue", "hex": "#3f5c74", "use": "Blue cloth", "minEra": "prologue" },
-    { "name": "cloth_grey", "hex": "#6b6862", "use": "Grey cloth", "minEra": "prologue" },
-    { "name": "cloth_ochre", "hex": "#b08a45", "use": "Ochre cloth", "minEra": "prologue" },
-    { "name": "sky_deep_slate", "hex": "#253449", "use": "Deep sky slate", "minEra": "prologue" },
-    { "name": "sky_amber_light", "hex": "#f0b070", "use": "Warm sky amber", "minEra": "prologue" },
-    { "name": "cream_warm", "hex": "#f4f0e2", "use": "Warm cream", "minEra": "prologue" },
-    { "name": "weather_pale", "hex": "#bdd2e2", "use": "Pale weather tint", "minEra": "prologue" },
-    { "name": "white", "hex": "#ffffff", "use": "Pure white", "minEra": "prologue" },
-    { "name": "paper_pale", "hex": "#f4f8f4", "use": "Pale paper", "minEra": "prologue" },
-    { "name": "canvas_light", "hex": "#f6e8c8", "use": "Light canvas", "minEra": "prologue" },
+    {
+      "name": "ink",
+      "hex": "#241b14",
+      "use": "Line work, darkest",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_mid",
+      "hex": "#4c3c2d",
+      "use": "Mid-distance lines",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_soft",
+      "hex": "#6d5a45",
+      "use": "Faint lines",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper",
+      "hex": "#e8dcc3",
+      "use": "Paper base",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper_deep",
+      "hex": "#d6c5a3",
+      "use": "Paper shadows",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper_shade",
+      "hex": "#bfae8c",
+      "use": "Paper mid-tones",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre",
+      "hex": "#c0893c",
+      "use": "Lantern light, hull ochre",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_deep",
+      "hex": "#8f6224",
+      "use": "Deep ochre",
+      "minEra": "prologue"
+    },
+    {
+      "name": "lamp",
+      "hex": "#ffc978",
+      "use": "Lamp glow",
+      "minEra": "prologue"
+    },
+    {
+      "name": "terra",
+      "hex": "#a9542f",
+      "use": "Roof tiles, doors",
+      "minEra": "prologue"
+    },
+    {
+      "name": "terra_deep",
+      "hex": "#7a3a20",
+      "use": "Deep terra",
+      "minEra": "prologue"
+    },
+    {
+      "name": "verdigris",
+      "hex": "#4e7f74",
+      "use": "Copper verdigris",
+      "minEra": "prologue"
+    },
+    {
+      "name": "verdigris_deep",
+      "hex": "#2f5a52",
+      "use": "Deep verdigris",
+      "minEra": "prologue"
+    },
+    {
+      "name": "moss",
+      "hex": "#6f7a45",
+      "use": "Canal weeds",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_abyss",
+      "hex": "#1b2f3d",
+      "use": "Deep sea",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep",
+      "hex": "#22394a",
+      "use": "Deep water",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea",
+      "hex": "#35566a",
+      "use": "Sea",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid",
+      "hex": "#477084",
+      "use": "Mid water",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_light",
+      "hex": "#6f97a5",
+      "use": "Shallow water",
+      "minEra": "prologue"
+    },
+    {
+      "name": "foam",
+      "hex": "#e6efec",
+      "use": "Foam",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_pale",
+      "hex": "#d9e2e0",
+      "use": "Pale sky",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_cold",
+      "hex": "#8fa8b8",
+      "use": "Cold sky",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_warm",
+      "hex": "#e0c79c",
+      "use": "Warm sky",
+      "minEra": "prologue"
+    },
+    {
+      "name": "stone",
+      "hex": "#a79d8d",
+      "use": "Stone quay",
+      "minEra": "prologue"
+    },
+    {
+      "name": "stone_deep",
+      "hex": "#776f62",
+      "use": "Deep stone",
+      "minEra": "prologue"
+    },
+    {
+      "name": "stone_shade",
+      "hex": "#574f44",
+      "use": "Stone shade",
+      "minEra": "prologue"
+    },
+    {
+      "name": "timber",
+      "hex": "#8a6b45",
+      "use": "Timber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "timber_deep",
+      "hex": "#5d472c",
+      "use": "Deep timber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "timber_light",
+      "hex": "#a98a62",
+      "use": "Light timber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "canvas",
+      "hex": "#e4d6b8",
+      "use": "Canvas",
+      "minEra": "prologue"
+    },
+    {
+      "name": "canvas_shade",
+      "hex": "#c3ae8a",
+      "use": "Canvas shade",
+      "minEra": "prologue"
+    },
+    {
+      "name": "iron",
+      "hex": "#53524e",
+      "use": "Iron",
+      "minEra": "prologue"
+    },
+    {
+      "name": "rust",
+      "hex": "#8a5433",
+      "use": "Rust",
+      "minEra": "prologue"
+    },
+    {
+      "name": "skin",
+      "hex": "#c79a72",
+      "use": "Skin tone",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cloth_red",
+      "hex": "#9c4a38",
+      "use": "Red cloth",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cloth_blue",
+      "hex": "#3f5c74",
+      "use": "Blue cloth",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cloth_grey",
+      "hex": "#6b6862",
+      "use": "Grey cloth",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cloth_ochre",
+      "hex": "#b08a45",
+      "use": "Ochre cloth",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_deep_slate",
+      "hex": "#253449",
+      "use": "Deep sky slate",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_amber_light",
+      "hex": "#f0b070",
+      "use": "Warm sky amber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_warm",
+      "hex": "#f4f0e2",
+      "use": "Warm cream",
+      "minEra": "prologue"
+    },
+    {
+      "name": "weather_pale",
+      "hex": "#bdd2e2",
+      "use": "Pale weather tint",
+      "minEra": "prologue"
+    },
+    {
+      "name": "white",
+      "hex": "#ffffff",
+      "use": "Pure white",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper_pale",
+      "hex": "#f4f8f4",
+      "use": "Pale paper",
+      "minEra": "prologue"
+    },
+    {
+      "name": "canvas_light",
+      "hex": "#f6e8c8",
+      "use": "Light canvas",
+      "minEra": "prologue"
+    },
     {
       "name": "ink_soft_alt",
       "hex": "#6f5730",
       "use": "Alternative soft ink",
       "minEra": "prologue"
     },
-    { "name": "sea_deep_slate", "hex": "#24404f", "use": "Deep sea slate", "minEra": "prologue" },
-    { "name": "ochre_alt", "hex": "#b08d4f", "use": "Alternative ochre", "minEra": "prologue" },
-    { "name": "terra_light", "hex": "#b8503a", "use": "Light terra", "minEra": "prologue" },
-    { "name": "canvas_ochre", "hex": "#f3ead6", "use": "Ochre canvas", "minEra": "prologue" },
-    { "name": "paper_alt", "hex": "#e8ddc6", "use": "Alternative paper", "minEra": "prologue" },
-    { "name": "sky_mid_blue", "hex": "#496780", "use": "Mid sky blue", "minEra": "prologue" },
+    {
+      "name": "sea_deep_slate",
+      "hex": "#24404f",
+      "use": "Deep sea slate",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_alt",
+      "hex": "#b08d4f",
+      "use": "Alternative ochre",
+      "minEra": "prologue"
+    },
+    {
+      "name": "terra_light",
+      "hex": "#b8503a",
+      "use": "Light terra",
+      "minEra": "prologue"
+    },
+    {
+      "name": "canvas_ochre",
+      "hex": "#f3ead6",
+      "use": "Ochre canvas",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper_alt",
+      "hex": "#e8ddc6",
+      "use": "Alternative paper",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_mid_blue",
+      "hex": "#496780",
+      "use": "Mid sky blue",
+      "minEra": "prologue"
+    },
     {
       "name": "cream_yellow_pale",
       "hex": "#fff6d8",
       "use": "Pale yellow cream",
       "minEra": "prologue"
     },
-    { "name": "sky_cold_blue", "hex": "#86a8c0", "use": "Cold sky blue", "minEra": "prologue" },
-    { "name": "warm_ochre", "hex": "#e3c69f", "use": "Warm ochre", "minEra": "prologue" },
-    { "name": "sea_mid_blue", "hex": "#466381", "use": "Mid sea blue", "minEra": "prologue" },
+    {
+      "name": "sky_cold_blue",
+      "hex": "#86a8c0",
+      "use": "Cold sky blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_ochre",
+      "hex": "#e3c69f",
+      "use": "Warm ochre",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_blue",
+      "hex": "#466381",
+      "use": "Mid sea blue",
+      "minEra": "prologue"
+    },
     {
       "name": "cream_yellow_light",
       "hex": "#ffefbe",
       "use": "Light yellow cream",
       "minEra": "prologue"
     },
-    { "name": "sea_light_blue", "hex": "#6c87a8", "use": "Light sea blue", "minEra": "prologue" },
-    { "name": "warm_amber", "hex": "#dba878", "use": "Warm amber", "minEra": "prologue" },
-    { "name": "sea_mid_teal", "hex": "#3f5674", "use": "Mid sea teal", "minEra": "prologue" },
-    { "name": "lamp_gold", "hex": "#ffd79a", "use": "Gold lamp", "minEra": "prologue" },
-    { "name": "sea_mid_teal2", "hex": "#3f4d70", "use": "Mid sea teal 2", "minEra": "prologue" },
-    { "name": "rust_light", "hex": "#b2765f", "use": "Light rust", "minEra": "prologue" },
-    { "name": "sea_deep_navy", "hex": "#2f4055", "use": "Deep sea navy", "minEra": "prologue" },
-    { "name": "sky_amber", "hex": "#f0a868", "use": "Amber sky", "minEra": "prologue" },
-    { "name": "ink_navy", "hex": "#101a2e", "use": "Navy ink", "minEra": "prologue" },
+    {
+      "name": "sea_light_blue",
+      "hex": "#6c87a8",
+      "use": "Light sea blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_amber",
+      "hex": "#dba878",
+      "use": "Warm amber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_teal",
+      "hex": "#3f5674",
+      "use": "Mid sea teal",
+      "minEra": "prologue"
+    },
+    {
+      "name": "lamp_gold",
+      "hex": "#ffd79a",
+      "use": "Gold lamp",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_teal2",
+      "hex": "#3f4d70",
+      "use": "Mid sea teal 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "rust_light",
+      "hex": "#b2765f",
+      "use": "Light rust",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep_navy",
+      "hex": "#2f4055",
+      "use": "Deep sea navy",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_amber",
+      "hex": "#f0a868",
+      "use": "Amber sky",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_navy",
+      "hex": "#101a2e",
+      "use": "Navy ink",
+      "minEra": "prologue"
+    },
     {
       "name": "sea_deep_slate2",
       "hex": "#2c3c52",
       "use": "Deep sea slate 2",
       "minEra": "prologue"
     },
-    { "name": "ink_dark_teal", "hex": "#16222f", "use": "Dark teal ink", "minEra": "prologue" },
-    { "name": "cream_oil", "hex": "#f2ead2", "use": "Oil cream", "minEra": "prologue" },
+    {
+      "name": "ink_dark_teal",
+      "hex": "#16222f",
+      "use": "Dark teal ink",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_oil",
+      "hex": "#f2ead2",
+      "use": "Oil cream",
+      "minEra": "prologue"
+    },
     {
       "name": "sea_deep_slate3",
       "hex": "#2a3550",
       "use": "Deep sea slate 3",
       "minEra": "prologue"
     },
-    { "name": "red_terracotta", "hex": "#a46a4e", "use": "Terracotta red", "minEra": "prologue" },
+    {
+      "name": "red_terracotta",
+      "hex": "#a46a4e",
+      "use": "Terracotta red",
+      "minEra": "prologue"
+    },
     {
       "name": "sky_deep_slate4",
       "hex": "#2b3550",
       "use": "Deep sky slate 4",
       "minEra": "prologue"
     },
-    { "name": "stone_warm2", "hex": "#7b6f74", "use": "Warm stone 2", "minEra": "prologue" },
-    { "name": "sea_deep_blue2", "hex": "#2a3a4a", "use": "Deep sea blue 2", "minEra": "prologue" },
-    { "name": "sky_mist2", "hex": "#d8d2c0", "use": "Sky mist 2", "minEra": "prologue" },
-    { "name": "sea_mid_blue5", "hex": "#4a5f7a", "use": "Mid sea blue 5", "minEra": "prologue" },
-    { "name": "skin_alt2", "hex": "#c79b78", "use": "Alternative skin 2", "minEra": "prologue" },
-    { "name": "grey_dark3", "hex": "#33475a", "use": "Dark grey 3", "minEra": "prologue" },
-    { "name": "ochre_cream2", "hex": "#f2dcae", "use": "Ochre cream 2", "minEra": "prologue" },
+    {
+      "name": "stone_warm2",
+      "hex": "#7b6f74",
+      "use": "Warm stone 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep_blue2",
+      "hex": "#2a3a4a",
+      "use": "Deep sea blue 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_mist2",
+      "hex": "#d8d2c0",
+      "use": "Sky mist 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_blue5",
+      "hex": "#4a5f7a",
+      "use": "Mid sea blue 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "skin_alt2",
+      "hex": "#c79b78",
+      "use": "Alternative skin 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "grey_dark3",
+      "hex": "#33475a",
+      "use": "Dark grey 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_cream2",
+      "hex": "#f2dcae",
+      "use": "Ochre cream 2",
+      "minEra": "prologue"
+    },
     {
       "name": "sea_light_teal2",
       "hex": "#6f93ad",
       "use": "Light sea teal 2",
       "minEra": "prologue"
     },
-    { "name": "warm_amber4", "hex": "#dcb48a", "use": "Warm amber 4", "minEra": "prologue" },
-    { "name": "sea_mid_teal6", "hex": "#3d5670", "use": "Mid sea teal 6", "minEra": "prologue" },
-    { "name": "cream_yellow5", "hex": "#ffe6b4", "use": "Yellow cream 5", "minEra": "prologue" },
-    { "name": "grey_warm2", "hex": "#87aac0", "use": "Warm grey 2", "minEra": "prologue" },
-    { "name": "warm_yellow6", "hex": "#e6c49c", "use": "Warm yellow 6", "minEra": "prologue" },
-    { "name": "sea_mid_blue6", "hex": "#44607c", "use": "Mid sea blue 6", "minEra": "prologue" },
-    { "name": "cream_gold2", "hex": "#fff0c6", "use": "Gold cream 2", "minEra": "prologue" },
-    { "name": "sky_cold_blue4", "hex": "#8fb4c9", "use": "Cold sky blue 4", "minEra": "prologue" },
-    { "name": "warm_yellow7", "hex": "#e9d0ab", "use": "Warm yellow 7", "minEra": "prologue" },
-    { "name": "cream_yellow6", "hex": "#fff6d8", "use": "Yellow cream 6", "minEra": "prologue" },
-    { "name": "sky_cold_blue5", "hex": "#86a8c0", "use": "Cold sky blue 5", "minEra": "prologue" },
-    { "name": "warm_ochre3", "hex": "#e3c69f", "use": "Warm ochre 3", "minEra": "prologue" },
-    { "name": "sea_mid_blue7", "hex": "#466381", "use": "Mid sea blue 7", "minEra": "prologue" },
-    { "name": "cream_yellow7", "hex": "#ffefbe", "use": "Yellow cream 7", "minEra": "prologue" },
+    {
+      "name": "warm_amber4",
+      "hex": "#dcb48a",
+      "use": "Warm amber 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_teal6",
+      "hex": "#3d5670",
+      "use": "Mid sea teal 6",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow5",
+      "hex": "#ffe6b4",
+      "use": "Yellow cream 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "grey_warm2",
+      "hex": "#87aac0",
+      "use": "Warm grey 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_yellow6",
+      "hex": "#e6c49c",
+      "use": "Warm yellow 6",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_blue6",
+      "hex": "#44607c",
+      "use": "Mid sea blue 6",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_gold2",
+      "hex": "#fff0c6",
+      "use": "Gold cream 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_cold_blue4",
+      "hex": "#8fb4c9",
+      "use": "Cold sky blue 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_yellow7",
+      "hex": "#e9d0ab",
+      "use": "Warm yellow 7",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow6",
+      "hex": "#fff6d8",
+      "use": "Yellow cream 6",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_cold_blue5",
+      "hex": "#86a8c0",
+      "use": "Cold sky blue 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_ochre3",
+      "hex": "#e3c69f",
+      "use": "Warm ochre 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_blue7",
+      "hex": "#466381",
+      "use": "Mid sea blue 7",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow7",
+      "hex": "#ffefbe",
+      "use": "Yellow cream 7",
+      "minEra": "prologue"
+    },
     {
       "name": "sea_light_blue3",
       "hex": "#6c87a8",
       "use": "Light sea blue 3",
       "minEra": "prologue"
     },
-    { "name": "warm_amber5", "hex": "#dba878", "use": "Warm amber 5", "minEra": "prologue" },
-    { "name": "sea_mid_teal7", "hex": "#3f5674", "use": "Mid sea teal 7", "minEra": "prologue" },
-    { "name": "lamp_gold3", "hex": "#ffd79a", "use": "Gold lamp 3", "minEra": "prologue" },
-    { "name": "sea_mid_teal8", "hex": "#3f4d70", "use": "Mid sea teal 8", "minEra": "prologue" },
-    { "name": "rust_light3", "hex": "#b2765f", "use": "Light rust 3", "minEra": "prologue" },
-    { "name": "sea_deep_navy3", "hex": "#2f4055", "use": "Deep sea navy 3", "minEra": "prologue" },
-    { "name": "sky_amber3", "hex": "#f0a868", "use": "Amber sky 3", "minEra": "prologue" },
-    { "name": "yellow_gold", "hex": "#ffd9a0", "use": "Yellow gold", "minEra": "prologue" },
-    { "name": "ocean_dark_blue", "hex": "#1e3444", "use": "Dark ocean blue", "minEra": "prologue" },
-    { "name": "ocean_mid_blue", "hex": "#3d6472", "use": "Mid ocean blue", "minEra": "prologue" },
-    { "name": "ocean_pale", "hex": "#d8e6e4", "use": "Pale ocean", "minEra": "prologue" },
+    {
+      "name": "warm_amber5",
+      "hex": "#dba878",
+      "use": "Warm amber 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_teal7",
+      "hex": "#3f5674",
+      "use": "Mid sea teal 7",
+      "minEra": "prologue"
+    },
+    {
+      "name": "lamp_gold3",
+      "hex": "#ffd79a",
+      "use": "Gold lamp 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_mid_teal8",
+      "hex": "#3f4d70",
+      "use": "Mid sea teal 8",
+      "minEra": "prologue"
+    },
+    {
+      "name": "rust_light3",
+      "hex": "#b2765f",
+      "use": "Light rust 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep_navy3",
+      "hex": "#2f4055",
+      "use": "Deep sea navy 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_amber3",
+      "hex": "#f0a868",
+      "use": "Amber sky 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "yellow_gold",
+      "hex": "#ffd9a0",
+      "use": "Yellow gold",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_dark_blue",
+      "hex": "#1e3444",
+      "use": "Dark ocean blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_mid_blue",
+      "hex": "#3d6472",
+      "use": "Mid ocean blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_pale",
+      "hex": "#d8e6e4",
+      "use": "Pale ocean",
+      "minEra": "prologue"
+    },
     {
       "name": "ocean_mid_blue2",
       "hex": "#4c6d80",
       "use": "Mid ocean blue 2",
       "minEra": "prologue"
     },
-    { "name": "ocean_deep_blue", "hex": "#243043", "use": "Deep ocean blue", "minEra": "prologue" },
+    {
+      "name": "ocean_deep_blue",
+      "hex": "#243043",
+      "use": "Deep ocean blue",
+      "minEra": "prologue"
+    },
     {
       "name": "ocean_mid_blue3",
       "hex": "#455266",
       "use": "Mid ocean blue 3",
       "minEra": "prologue"
     },
-    { "name": "ocean_warm", "hex": "#e4d9c4", "use": "Warm ocean", "minEra": "prologue" },
-    { "name": "ocean_mid_teal", "hex": "#35485c", "use": "Mid ocean teal", "minEra": "prologue" },
-    { "name": "ocean_deep", "hex": "#1f2a3d", "use": "Deep ocean", "minEra": "prologue" },
-    { "name": "ocean_blue", "hex": "#414c5a", "use": "Ocean blue", "minEra": "prologue" },
-    { "name": "ochre_warm2", "hex": "#e8c9a0", "use": "Warm ochre 2", "minEra": "prologue" },
+    {
+      "name": "ocean_warm",
+      "hex": "#e4d9c4",
+      "use": "Warm ocean",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_mid_teal",
+      "hex": "#35485c",
+      "use": "Mid ocean teal",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_deep",
+      "hex": "#1f2a3d",
+      "use": "Deep ocean",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_blue",
+      "hex": "#414c5a",
+      "use": "Ocean blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_warm2",
+      "hex": "#e8c9a0",
+      "use": "Warm ochre 2",
+      "minEra": "prologue"
+    },
     {
       "name": "sea_deep_slate5",
       "hex": "#25333a",
       "use": "Deep sea slate 5",
       "minEra": "prologue"
     },
-    { "name": "cream_paper", "hex": "#f2f0ea", "use": "Cream paper", "minEra": "prologue" },
-    { "name": "brown_dark3", "hex": "#3d3830", "use": "Dark brown 3", "minEra": "prologue" },
-    { "name": "yellow_gold2", "hex": "#ffd489", "use": "Gold yellow 2", "minEra": "prologue" },
-    { "name": "cream_yellow8", "hex": "#fff0c8", "use": "Yellow cream 8", "minEra": "prologue" },
-    { "name": "mixed_fish", "hex": "#9aa39a", "use": "Mixed fish", "minEra": "prologue" },
-    { "name": "anchovy", "hex": "#8fa6b8", "use": "Anchovy", "minEra": "prologue" },
-    { "name": "sardine", "hex": "#a9b7c4", "use": "Sardine", "minEra": "prologue" },
-    { "name": "cuttlefish", "hex": "#b08a7a", "use": "Cuttlefish", "minEra": "prologue" },
-    { "name": "mantis_shrimp", "hex": "#c2703f", "use": "Mantis shrimp", "minEra": "prologue" },
-    { "name": "red_mullet", "hex": "#b8452f", "use": "Red mullet", "minEra": "prologue" },
-    { "name": "hake", "hex": "#8d9c86", "use": "Hake", "minEra": "prologue" },
-    { "name": "musky_octopus", "hex": "#7b6b8f", "use": "Musky octopus", "minEra": "prologue" },
-    { "name": "squid", "hex": "#b6a7bd", "use": "Squid", "minEra": "prologue" },
-    { "name": "prawn", "hex": "#d0744f", "use": "Prawn", "minEra": "prologue" },
-    { "name": "sole", "hex": "#c0a878", "use": "Sole", "minEra": "prologue" },
-    { "name": "turbot", "hex": "#b5986a", "use": "Turbot", "minEra": "prologue" },
-    { "name": "striped_venus", "hex": "#c9b0a2", "use": "Striped venus", "minEra": "prologue" },
-    { "name": "smooth_clam", "hex": "#a89b8d", "use": "Smooth clam", "minEra": "prologue" },
-    { "name": "boat_timber", "hex": "#9c8f7a", "use": "Boat timber", "minEra": "prologue" },
-    { "name": "grey_dark4", "hex": "#332721", "use": "Dark grey 4", "minEra": "prologue" },
-    { "name": "warm_brown", "hex": "#494338", "use": "Warm brown", "minEra": "prologue" },
-    { "name": "stone_grey", "hex": "#6b7d86", "use": "Grey stone", "minEra": "prologue" },
-    { "name": "ink_dark", "hex": "#101c22", "use": "Dark ink", "minEra": "prologue" },
-    { "name": "paper_cool", "hex": "#f4f7f2", "use": "Cool paper", "minEra": "prologue" },
-    { "name": "ochre_orange", "hex": "#ffc44d", "use": "Orange ochre", "minEra": "prologue" },
-    { "name": "cream_yellow9", "hex": "#ffe9a8", "use": "Yellow cream 9", "minEra": "prologue" },
-    { "name": "sky_mist3", "hex": "#d8d2c4", "use": "Sky mist 3", "minEra": "prologue" },
-    { "name": "cream_warm2", "hex": "#f2ece0", "use": "Warm cream 2", "minEra": "prologue" },
-    { "name": "ochre_orange2", "hex": "#ff8a3d", "use": "Orange ochre 2", "minEra": "prologue" },
-    { "name": "lamp_light", "hex": "#ffc98a", "use": "Light lamp", "minEra": "prologue" },
-    { "name": "ocean_deep3", "hex": "#28364a", "use": "Deep ocean 3", "minEra": "prologue" },
-    { "name": "ink_navy3", "hex": "#101a26", "use": "Navy ink 3", "minEra": "prologue" },
+    {
+      "name": "cream_paper",
+      "hex": "#f2f0ea",
+      "use": "Cream paper",
+      "minEra": "prologue"
+    },
+    {
+      "name": "brown_dark3",
+      "hex": "#3d3830",
+      "use": "Dark brown 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "yellow_gold2",
+      "hex": "#ffd489",
+      "use": "Gold yellow 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow8",
+      "hex": "#fff0c8",
+      "use": "Yellow cream 8",
+      "minEra": "prologue"
+    },
+    {
+      "name": "mixed_fish",
+      "hex": "#9aa39a",
+      "use": "Mixed fish",
+      "minEra": "prologue"
+    },
+    {
+      "name": "anchovy",
+      "hex": "#8fa6b8",
+      "use": "Anchovy",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sardine",
+      "hex": "#a9b7c4",
+      "use": "Sardine",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cuttlefish",
+      "hex": "#b08a7a",
+      "use": "Cuttlefish",
+      "minEra": "prologue"
+    },
+    {
+      "name": "mantis_shrimp",
+      "hex": "#c2703f",
+      "use": "Mantis shrimp",
+      "minEra": "prologue"
+    },
+    {
+      "name": "red_mullet",
+      "hex": "#b8452f",
+      "use": "Red mullet",
+      "minEra": "prologue"
+    },
+    {
+      "name": "hake",
+      "hex": "#8d9c86",
+      "use": "Hake",
+      "minEra": "prologue"
+    },
+    {
+      "name": "musky_octopus",
+      "hex": "#7b6b8f",
+      "use": "Musky octopus",
+      "minEra": "prologue"
+    },
+    {
+      "name": "squid",
+      "hex": "#b6a7bd",
+      "use": "Squid",
+      "minEra": "prologue"
+    },
+    {
+      "name": "prawn",
+      "hex": "#d0744f",
+      "use": "Prawn",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sole",
+      "hex": "#c0a878",
+      "use": "Sole",
+      "minEra": "prologue"
+    },
+    {
+      "name": "turbot",
+      "hex": "#b5986a",
+      "use": "Turbot",
+      "minEra": "prologue"
+    },
+    {
+      "name": "striped_venus",
+      "hex": "#c9b0a2",
+      "use": "Striped venus",
+      "minEra": "prologue"
+    },
+    {
+      "name": "smooth_clam",
+      "hex": "#a89b8d",
+      "use": "Smooth clam",
+      "minEra": "prologue"
+    },
+    {
+      "name": "boat_timber",
+      "hex": "#9c8f7a",
+      "use": "Boat timber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "grey_dark4",
+      "hex": "#332721",
+      "use": "Dark grey 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "warm_brown",
+      "hex": "#494338",
+      "use": "Warm brown",
+      "minEra": "prologue"
+    },
+    {
+      "name": "stone_grey",
+      "hex": "#6b7d86",
+      "use": "Grey stone",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_dark",
+      "hex": "#101c22",
+      "use": "Dark ink",
+      "minEra": "prologue"
+    },
+    {
+      "name": "paper_cool",
+      "hex": "#f4f7f2",
+      "use": "Cool paper",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_orange",
+      "hex": "#ffc44d",
+      "use": "Orange ochre",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow9",
+      "hex": "#ffe9a8",
+      "use": "Yellow cream 9",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_mist3",
+      "hex": "#d8d2c4",
+      "use": "Sky mist 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_warm2",
+      "hex": "#f2ece0",
+      "use": "Warm cream 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ochre_orange2",
+      "hex": "#ff8a3d",
+      "use": "Orange ochre 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "lamp_light",
+      "hex": "#ffc98a",
+      "use": "Light lamp",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_deep3",
+      "hex": "#28364a",
+      "use": "Deep ocean 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_navy3",
+      "hex": "#101a26",
+      "use": "Navy ink 3",
+      "minEra": "prologue"
+    },
     {
       "name": "ocean_midnight2",
       "hex": "#1b2c3a",
       "use": "Midnight ocean 2",
       "minEra": "prologue"
     },
-    { "name": "sky_cold_blue7", "hex": "#9fb8c4", "use": "Cold sky blue 7", "minEra": "prologue" },
-    { "name": "ink_teal3", "hex": "#18232b", "use": "Teal ink 3", "minEra": "prologue" },
-    { "name": "sea_deep_blue4", "hex": "#2b3c44", "use": "Deep sea blue 4", "minEra": "prologue" },
-    { "name": "ocean_grey3", "hex": "#c8d2cc", "use": "Ocean grey 3", "minEra": "prologue" },
-    { "name": "port_canal_dark", "hex": "#2b322f", "use": "Port canal dark", "minEra": "prologue" },
-    { "name": "port_canal_deep", "hex": "#1d2322", "use": "Deep port canal", "minEra": "prologue" },
+    {
+      "name": "sky_cold_blue7",
+      "hex": "#9fb8c4",
+      "use": "Cold sky blue 7",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_teal3",
+      "hex": "#18232b",
+      "use": "Teal ink 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep_blue4",
+      "hex": "#2b3c44",
+      "use": "Deep sea blue 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ocean_grey3",
+      "hex": "#c8d2cc",
+      "use": "Ocean grey 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "port_canal_dark",
+      "hex": "#2b322f",
+      "use": "Port canal dark",
+      "minEra": "prologue"
+    },
+    {
+      "name": "port_canal_deep",
+      "hex": "#1d2322",
+      "use": "Deep port canal",
+      "minEra": "prologue"
+    },
     {
       "name": "port_canal_green",
       "hex": "#3d443f",
       "use": "Green port canal",
       "minEra": "prologue"
     },
-    { "name": "ink_dark2", "hex": "#18242e", "use": "Dark ink 2", "minEra": "prologue" },
-    { "name": "ink_slate2", "hex": "#1d2a30", "use": "Slate ink 2", "minEra": "prologue" },
+    {
+      "name": "ink_dark2",
+      "hex": "#18242e",
+      "use": "Dark ink 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_slate2",
+      "hex": "#1d2a30",
+      "use": "Slate ink 2",
+      "minEra": "prologue"
+    },
     {
       "name": "verdigris_light2",
       "hex": "#7b8a76",
       "use": "Light verdigris 2",
       "minEra": "prologue"
     },
-    { "name": "brown_warm2", "hex": "#4a463c", "use": "Warm brown 2", "minEra": "prologue" },
-    { "name": "brown_dark4", "hex": "#402f26", "use": "Dark brown 4", "minEra": "prologue" },
-    { "name": "grey_dark5", "hex": "#3a2b23", "use": "Dark grey 5", "minEra": "prologue" },
-    { "name": "squero_brown", "hex": "#363029", "use": "Squero brown", "minEra": "prologue" },
-    { "name": "ink_slate3", "hex": "#1e2a30", "use": "Slate ink 3", "minEra": "prologue" },
+    {
+      "name": "brown_warm2",
+      "hex": "#4a463c",
+      "use": "Warm brown 2",
+      "minEra": "prologue"
+    },
+    {
+      "name": "brown_dark4",
+      "hex": "#402f26",
+      "use": "Dark brown 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "grey_dark5",
+      "hex": "#3a2b23",
+      "use": "Dark grey 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "squero_brown",
+      "hex": "#363029",
+      "use": "Squero brown",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_slate3",
+      "hex": "#1e2a30",
+      "use": "Slate ink 3",
+      "minEra": "prologue"
+    },
     {
       "name": "verdigris_light3",
       "hex": "#8ea9b4",
       "use": "Light verdigris 3",
       "minEra": "prologue"
     },
-    { "name": "brown_dark5", "hex": "#30291f", "use": "Dark brown 5", "minEra": "prologue" },
-    { "name": "grey_mid3", "hex": "#5a564c", "use": "Mid grey 3", "minEra": "prologue" },
-    { "name": "green_dark", "hex": "#39412f", "use": "Dark green", "minEra": "prologue" },
-    { "name": "brown_mid3", "hex": "#4b453a", "use": "Mid brown 3", "minEra": "prologue" },
-    { "name": "brown_dark6", "hex": "#3c2c24", "use": "Dark brown 6", "minEra": "prologue" },
-    { "name": "sky_cold_blue8", "hex": "#a8c4dc", "use": "Cold sky blue 8", "minEra": "prologue" },
-    { "name": "cream_yellow10", "hex": "#fff3c4", "use": "Yellow cream 10", "minEra": "prologue" },
-    { "name": "bragozzo_timber", "hex": "#6b4a35", "use": "Bragozzo timber", "minEra": "prologue" },
-    { "name": "bragozzo_dark", "hex": "#3f2c20", "use": "Bragozzo dark", "minEra": "prologue" },
-    { "name": "bragozzo_mid", "hex": "#8d6a4c", "use": "Bragozzo mid", "minEra": "prologue" },
-    { "name": "bragozzo_warm", "hex": "#c7b591", "use": "Bragozzo warm", "minEra": "prologue" },
-    { "name": "bragozzo_grey", "hex": "#6d6247", "use": "Bragozzo grey", "minEra": "prologue" },
-    { "name": "bragozzo_pale", "hex": "#f2f5ef", "use": "Bragozzo pale", "minEra": "prologue" },
-    { "name": "ink_dark3", "hex": "#14202a", "use": "Dark ink 3", "minEra": "prologue" },
-    { "name": "ink_blue", "hex": "#3b4a58", "use": "Blue ink", "minEra": "prologue" },
-    { "name": "sea_deep_blue4", "hex": "#2c3a44", "use": "Deep sea blue 4", "minEra": "prologue" },
-    { "name": "net_loft_brown", "hex": "#3d352b", "use": "Net loft brown", "minEra": "prologue" },
-    { "name": "open_sea_teal", "hex": "#2f4a44", "use": "Open sea teal", "minEra": "prologue" },
-    { "name": "open_sea_blue", "hex": "#243a36", "use": "Open sea blue", "minEra": "prologue" },
-    { "name": "pescheria_grey", "hex": "#4a4a46", "use": "Pescheria grey", "minEra": "prologue" },
-    { "name": "pescheria_brown", "hex": "#3d372f", "use": "Pescheria brown", "minEra": "prologue" },
-    { "name": "pescheria_blue", "hex": "#8f9ba0", "use": "Pescheria blue", "minEra": "prologue" },
+    {
+      "name": "brown_dark5",
+      "hex": "#30291f",
+      "use": "Dark brown 5",
+      "minEra": "prologue"
+    },
+    {
+      "name": "grey_mid3",
+      "hex": "#5a564c",
+      "use": "Mid grey 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "green_dark",
+      "hex": "#39412f",
+      "use": "Dark green",
+      "minEra": "prologue"
+    },
+    {
+      "name": "brown_mid3",
+      "hex": "#4b453a",
+      "use": "Mid brown 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "brown_dark6",
+      "hex": "#3c2c24",
+      "use": "Dark brown 6",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sky_cold_blue8",
+      "hex": "#a8c4dc",
+      "use": "Cold sky blue 8",
+      "minEra": "prologue"
+    },
+    {
+      "name": "cream_yellow10",
+      "hex": "#fff3c4",
+      "use": "Yellow cream 10",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_timber",
+      "hex": "#6b4a35",
+      "use": "Bragozzo timber",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_dark",
+      "hex": "#3f2c20",
+      "use": "Bragozzo dark",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_mid",
+      "hex": "#8d6a4c",
+      "use": "Bragozzo mid",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_warm",
+      "hex": "#c7b591",
+      "use": "Bragozzo warm",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_grey",
+      "hex": "#6d6247",
+      "use": "Bragozzo grey",
+      "minEra": "prologue"
+    },
+    {
+      "name": "bragozzo_pale",
+      "hex": "#f2f5ef",
+      "use": "Bragozzo pale",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_dark3",
+      "hex": "#14202a",
+      "use": "Dark ink 3",
+      "minEra": "prologue"
+    },
+    {
+      "name": "ink_blue",
+      "hex": "#3b4a58",
+      "use": "Blue ink",
+      "minEra": "prologue"
+    },
+    {
+      "name": "sea_deep_blue4",
+      "hex": "#2c3a44",
+      "use": "Deep sea blue 4",
+      "minEra": "prologue"
+    },
+    {
+      "name": "net_loft_brown",
+      "hex": "#3d352b",
+      "use": "Net loft brown",
+      "minEra": "prologue"
+    },
+    {
+      "name": "open_sea_teal",
+      "hex": "#2f4a44",
+      "use": "Open sea teal",
+      "minEra": "prologue"
+    },
+    {
+      "name": "open_sea_blue",
+      "hex": "#243a36",
+      "use": "Open sea blue",
+      "minEra": "prologue"
+    },
+    {
+      "name": "pescheria_grey",
+      "hex": "#4a4a46",
+      "use": "Pescheria grey",
+      "minEra": "prologue"
+    },
+    {
+      "name": "pescheria_brown",
+      "hex": "#3d372f",
+      "use": "Pescheria brown",
+      "minEra": "prologue"
+    },
+    {
+      "name": "pescheria_blue",
+      "hex": "#8f9ba0",
+      "use": "Pescheria blue",
+      "minEra": "prologue"
+    },
     {
       "name": "pescheria_grey2",
       "hex": "#a89a7c",
       "use": "Pescheria grey 2",
       "minEra": "prologue"
     },
-    { "name": "pescheria_dark", "hex": "#3c2c24", "use": "Pescheria dark", "minEra": "prologue" },
-    { "name": "pescheria_dark2", "hex": "#2b2a28", "use": "Pescheria dark 2", "minEra": "prologue" }
+    {
+      "name": "pescheria_dark",
+      "hex": "#3c2c24",
+      "use": "Pescheria dark",
+      "minEra": "prologue"
+    },
+    {
+      "name": "pescheria_dark2",
+      "hex": "#2b2a28",
+      "use": "Pescheria dark 2",
+      "minEra": "prologue"
+    },
+    {
+      "hex": "#0c1622",
+      "name": "night water ink"
+    },
+    {
+      "hex": "#0c1626",
+      "name": "night sky zenith"
+    },
+    {
+      "hex": "#101c2c",
+      "name": "night sea deep"
+    },
+    {
+      "hex": "#101d24",
+      "name": "waterline dark"
+    },
+    {
+      "hex": "#16243c",
+      "name": "night sky mid"
+    },
+    {
+      "hex": "#182a32",
+      "name": "storm water deep"
+    },
+    {
+      "hex": "#1c2a48",
+      "name": "pre-dawn zenith"
+    },
+    {
+      "hex": "#1c2c3c",
+      "name": "night shallow"
+    },
+    {
+      "hex": "#1c2c40",
+      "name": "dusk water deep"
+    },
+    {
+      "hex": "#1c2c42",
+      "name": "dusk sea"
+    },
+    {
+      "hex": "#1d4553",
+      "name": "day sea deep"
+    },
+    {
+      "hex": "#1e2c4e",
+      "name": "dusk zenith"
+    },
+    {
+      "hex": "#22344a",
+      "name": "pre-dawn sea"
+    },
+    {
+      "hex": "#22384a",
+      "name": "dawn water deep"
+    },
+    {
+      "hex": "#24364a",
+      "name": "night surface"
+    },
+    {
+      "hex": "#2c3e54",
+      "name": "night horizon"
+    },
+    {
+      "hex": "#2c4258",
+      "name": "sunrise sea"
+    },
+    {
+      "hex": "#2c4260",
+      "name": "sunset sea"
+    },
+    {
+      "hex": "#2c4878",
+      "name": "sunset zenith"
+    },
+    {
+      "hex": "#2e4a74",
+      "name": "sunrise zenith"
+    },
+    {
+      "hex": "#33456a",
+      "name": "pre-dawn mid"
+    },
+    {
+      "hex": "#36495c",
+      "name": "night mirror"
+    },
+    {
+      "hex": "#39505a",
+      "name": "storm shallow"
+    },
+    {
+      "hex": "#3a5a72",
+      "name": "morning sea"
+    },
+    {
+      "hex": "#3c4a6e",
+      "name": "dusk mid"
+    },
+    {
+      "hex": "#3c5066",
+      "name": "night haze"
+    },
+    {
+      "hex": "#3c5568",
+      "name": "dusk shallow"
+    },
+    {
+      "hex": "#3c5c78",
+      "name": "late sea"
+    },
+    {
+      "hex": "#3e6ca4",
+      "name": "afternoon zenith"
+    },
+    {
+      "hex": "#3f6ea2",
+      "name": "morning zenith"
+    },
+    {
+      "hex": "#406684",
+      "name": "mid-morning sea"
+    },
+    {
+      "hex": "#425860",
+      "name": "storm surface"
+    },
+    {
+      "hex": "#436686",
+      "name": "early-afternoon sea"
+    },
+    {
+      "hex": "#44688a",
+      "name": "noon sea"
+    },
+    {
+      "hex": "#447fb8",
+      "name": "mid-afternoon zenith"
+    },
+    {
+      "hex": "#4680b8",
+      "name": "mid-morning zenith"
+    },
+    {
+      "hex": "#4a6274",
+      "name": "dawn shallow"
+    },
+    {
+      "hex": "#4a86c2",
+      "name": "noon zenith"
+    },
+    {
+      "hex": "#51636e",
+      "name": "unlit glass"
+    },
+    {
+      "hex": "#587084",
+      "name": "dusk surface"
+    },
+    {
+      "hex": "#5e93a4",
+      "name": "day shallow"
+    },
+    {
+      "hex": "#607498",
+      "name": "sunset mid"
+    },
+    {
+      "hex": "#6a8296",
+      "name": "dawn surface"
+    },
+    {
+      "hex": "#6d6c66",
+      "name": "iron light"
+    },
+    {
+      "hex": "#6d7fa0",
+      "name": "sunrise mid"
+    },
+    {
+      "hex": "#76868c",
+      "name": "storm mirror"
+    },
+    {
+      "hex": "#7f9fc0",
+      "name": "afternoon mid"
+    },
+    {
+      "hex": "#7fa3c2",
+      "name": "morning mid"
+    },
+    {
+      "hex": "#7fa8b4",
+      "name": "day surface"
+    },
+    {
+      "hex": "#8a5f58",
+      "name": "pre-dawn horizon"
+    },
+    {
+      "hex": "#8a9a52",
+      "name": "leaf light"
+    },
+    {
+      "hex": "#8cb2d2",
+      "name": "mid-afternoon mid"
+    },
+    {
+      "hex": "#8fb4d0",
+      "name": "mid-morning mid"
+    },
+    {
+      "hex": "#94bcd8",
+      "name": "noon mid"
+    },
+    {
+      "hex": "#9c6a50",
+      "name": "dusk haze"
+    },
+    {
+      "hex": "#a4644a",
+      "name": "dusk horizon"
+    },
+    {
+      "hex": "#a87a66",
+      "name": "pre-dawn haze"
+    },
+    {
+      "hex": "#a9c9d5",
+      "name": "sea mirror"
+    },
+    {
+      "hex": "#b8ccd6",
+      "name": "glass reflection"
+    },
+    {
+      "hex": "#c07830",
+      "name": "lamp depth"
+    },
+    {
+      "hex": "#c8d4d0",
+      "name": "storm crest"
+    },
+    {
+      "hex": "#c8d4d8",
+      "name": "night glint"
+    },
+    {
+      "hex": "#c8d8dc",
+      "name": "noon haze"
+    },
+    {
+      "hex": "#ccd8d6",
+      "name": "mid-afternoon haze"
+    },
+    {
+      "hex": "#cfd6d4",
+      "name": "mid-morning haze"
+    },
+    {
+      "hex": "#d09a78",
+      "name": "dusk mirror"
+    },
+    {
+      "hex": "#d89a70",
+      "name": "sunset haze"
+    },
+    {
+      "hex": "#d8b090",
+      "name": "dawn mirror"
+    },
+    {
+      "hex": "#d8c8a8",
+      "name": "late haze"
+    },
+    {
+      "hex": "#d8cdb2",
+      "name": "morning haze"
+    },
+    {
+      "hex": "#d8dee0",
+      "name": "noon horizon"
+    },
+    {
+      "hex": "#d8dfe2",
+      "name": "fish belly"
+    },
+    {
+      "hex": "#d8e0e8",
+      "name": "night glint water"
+    },
+    {
+      "hex": "#dcdcc0",
+      "name": "mid-afternoon horizon"
+    },
+    {
+      "hex": "#dfeeea",
+      "name": "day crest"
+    },
+    {
+      "hex": "#e0985e",
+      "name": "sunset horizon"
+    },
+    {
+      "hex": "#e0d8bc",
+      "name": "mid-morning horizon"
+    },
+    {
+      "hex": "#e2c49a",
+      "name": "late horizon"
+    },
+    {
+      "hex": "#e8a06a",
+      "name": "sunrise horizon"
+    },
+    {
+      "hex": "#e8b98a",
+      "name": "sunrise haze"
+    },
+    {
+      "hex": "#e8c99c",
+      "name": "morning horizon"
+    },
+    {
+      "hex": "#f0cfa8",
+      "name": "dusk crest"
+    },
+    {
+      "hex": "#f0dcc0",
+      "name": "dawn crest"
+    },
+    {
+      "hex": "#ffb870",
+      "name": "sunset disc"
+    },
+    {
+      "hex": "#ffc890",
+      "name": "dusk glint"
+    },
+    {
+      "hex": "#ffd9a8",
+      "name": "dawn glint"
+    },
+    {
+      "hex": "#ffdca0",
+      "name": "sunrise disc"
+    },
+    {
+      "hex": "#ffe0a8",
+      "name": "late disc"
+    },
+    {
+      "hex": "#ffe8b8",
+      "name": "morning disc"
+    },
+    {
+      "hex": "#fff0cc",
+      "name": "mid-morning disc"
+    },
+    {
+      "hex": "#fff1cf",
+      "name": "sun glint"
+    },
+    {
+      "hex": "#fff2cc",
+      "name": "mid-afternoon disc"
+    },
+    {
+      "hex": "#fff2d8",
+      "name": "ridge light"
+    },
+    {
+      "hex": "#fff6dc",
+      "name": "noon disc"
+    }
   ],
   "gameInkWashEraRules": {
     "prologue": [],

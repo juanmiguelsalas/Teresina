@@ -8,15 +8,19 @@
  * the evening.
  */
 
-import { Container, FillGradient, Graphics } from 'pixi.js'
+import { BlurFilter, Container, FillGradient, Graphics } from 'pixi.js'
 import { cloud } from '../art/props.js'
-import { PAPER } from '../art/palette.js'
+import { glow } from '../art/paint.js'
 
 export interface SkyPalette {
   /** The colour at the top of the frame. */
   top: number
+  /** The colour between the zenith and the horizon. */
+  mid: number
   /** The colour at the horizon. */
   horizon: number
+  /** The colour of the haze sitting on the horizon line. */
+  haze: number
   /** The colour below the horizon, where the sea begins. */
   sea: number
   /** The colour of the sun or moon disc. */
@@ -27,29 +31,33 @@ export interface SkyPalette {
 
 /** The palette for each daylight block, 04:00 through 20:00. */
 export const SKY_PALETTES: SkyPalette[] = [
-  { top: 0x2b3550, horizon: 0x7b6f74, sea: 0x2a3a4a, disc: 0xd8d2c0, discAlpha: 0.45 },
-  { top: 0x4a5f7a, horizon: 0xc79b78, sea: 0x33475a, disc: 0xf2dcae, discAlpha: 0.55 },
-  { top: 0x6f93ad, horizon: 0xdcb48a, sea: 0x3d5670, disc: 0xffe6b4, discAlpha: 0.7 },
-  { top: 0x87aac0, horizon: 0xe6c49c, sea: 0x44607c, disc: 0xfff0c6, discAlpha: 0.85 },
-  { top: 0x8fb4c9, horizon: 0xe9d0ab, sea: 0x496780, disc: 0xfff6d8, discAlpha: 1 },
-  { top: 0x86a8c0, horizon: 0xe3c69f, sea: 0x466381, disc: 0xffefbe, discAlpha: 0.95 },
-  { top: 0x6c87a8, horizon: 0xdba878, sea: 0x3f5674, disc: 0xffd79a, discAlpha: 0.8 },
-  { top: 0x3f4d70, horizon: 0xb2765f, sea: 0x2f4055, disc: 0xf0a868, discAlpha: 0.6 },
+  { top: 0x1c2a48, mid: 0x33456a, horizon: 0x8a5f58, haze: 0xa87a66, sea: 0x22344a, disc: 0xd8d2c0, discAlpha: 0.45 },
+  { top: 0x2e4a74, mid: 0x6d7fa0, horizon: 0xe8a06a, haze: 0xe8b98a, sea: 0x2c4258, disc: 0xffdca0, discAlpha: 0.55 },
+  { top: 0x3f6ea2, mid: 0x7fa3c2, horizon: 0xe8c99c, haze: 0xd8cdb2, sea: 0x3a5a72, disc: 0xffe8b8, discAlpha: 0.7 },
+  { top: 0x4680b8, mid: 0x8fb4d0, horizon: 0xe0d8bc, haze: 0xcfd6d4, sea: 0x406684, disc: 0xfff0cc, discAlpha: 0.85 },
+  { top: 0x4a86c2, mid: 0x94bcd8, horizon: 0xd8dee0, haze: 0xc8d8dc, sea: 0x44688a, disc: 0xfff6dc, discAlpha: 1 },
+  { top: 0x447fb8, mid: 0x8cb2d2, horizon: 0xdcdcc0, haze: 0xccd8d6, sea: 0x436686, disc: 0xfff2cc, discAlpha: 0.95 },
+  { top: 0x3e6ca4, mid: 0x7f9fc0, horizon: 0xe2c49a, haze: 0xd8c8a8, sea: 0x3c5c78, disc: 0xffe0a8, discAlpha: 0.8 },
+  { top: 0x2c4878, mid: 0x607498, horizon: 0xe0985e, haze: 0xd89a70, sea: 0x2c4260, disc: 0xffb870, discAlpha: 0.6 },
 ]
 
 /** The palettes of the three lights of day. */
 export const NIGHT_PALETTE: SkyPalette = {
-  top: 0x101a2e,
-  horizon: 0x2c3c52,
-  sea: 0x16222f,
+  top: 0x0c1626,
+  mid: 0x16243c,
+  horizon: 0x2c3e54,
+  haze: 0x3c5066,
+  sea: 0x101c2c,
   disc: 0xf2ead2,
   discAlpha: 0.7,
 }
 
 export const DUSK_PALETTE: SkyPalette = {
-  top: 0x2a3550,
-  horizon: 0xa46a4e,
-  sea: 0x253449,
+  top: 0x1e2c4e,
+  mid: 0x3c4a6e,
+  horizon: 0xa4644a,
+  haze: 0x9c6a50,
+  sea: 0x1c2c42,
   disc: 0xf0b070,
   discAlpha: 0.55,
 }
@@ -71,6 +79,7 @@ const STARS_PER_LAYER = 30
 export class Sky {
   readonly container = new Container()
   private readonly gradient = new Graphics()
+  private readonly hazeBand = new Graphics()
   private readonly disc = new Graphics()
   private readonly starLayers: Graphics[] = []
   private readonly cloudLayer = new Container()
@@ -104,7 +113,10 @@ export class Sky {
       layer.visible = false
       this.starLayers.push(layer)
     }
-    this.container.addChild(this.gradient, ...this.starLayers, this.disc, this.cloudLayer)
+    // The clouds are blurred a little, the way everything at their distance
+    // is soft: a crisp cloud edge reads as paper, not as vapour.
+    this.cloudLayer.filters = [new BlurFilter({ strength: 3, quality: 2 })]
+    this.container.addChild(this.gradient, this.hazeBand, ...this.starLayers, this.disc, this.cloudLayer)
   }
 
   /**
@@ -124,10 +136,12 @@ export class Sky {
       this.clouds.push({
         graphic,
         x: random() * 1600,
-        y: random() * 320,
+        // Clouds live in the upper half of the sky; one drifting to the
+        // horizon reads as a fog bank.
+        y: random() * Math.min(320, this.height * 0.4),
         speed: 3 + random() * 9,
         scale: 0.6 + random() * 1.1,
-        alpha: 0.5 + random() * 0.4,
+        alpha: 0.62 + random() * 0.38,
       })
     }
     this.drawClouds()
@@ -137,11 +151,10 @@ export class Sky {
     for (const c of this.clouds) {
       c.graphic.clear()
       c.graphic.alpha = c.alpha
-      const width = 96 * c.scale
-      const height = 21 * c.scale
+      const width = 110 * c.scale
+      const height = 26 * c.scale
       cloud(c.graphic, c.x - width * 0.5, c.y - height * 0.5, width, height, {
         random: this.random,
-        colour: PAPER,
       })
     }
   }
@@ -223,13 +236,12 @@ export class Sky {
   /** Draw the disc and its halo at the stored position. */
   private drawDisc(): void {
     const breathe = 0.85 + 0.15 * Math.sin(this.time * 0.9)
+    const haloAlpha = this.palette.discAlpha * 0.16 * breathe
     this.disc.clear()
+    glow(this.disc, this.discX, this.discY, this.discRadius * 6.5, this.palette.disc, haloAlpha)
     this.disc
       .circle(this.discX, this.discY, this.discRadius)
       .fill({ color: this.palette.disc, alpha: this.palette.discAlpha })
-    this.disc
-      .circle(this.discX, this.discY, this.discRadius * 2.4)
-      .fill({ color: this.palette.disc, alpha: this.palette.discAlpha * 0.12 * breathe })
   }
 
   /** Show a scatter of stars. Called once per night. */
@@ -266,8 +278,9 @@ export class Sky {
       textureSpace: 'global',
     })
     this.fill.addColorStop(0, this.palette.top)
-    this.fill.addColorStop(0.72, this.palette.horizon)
-    this.fill.addColorStop(1, this.palette.sea)
+    this.fill.addColorStop(0.55, this.palette.mid)
+    this.fill.addColorStop(0.9, this.palette.horizon)
+    this.fill.addColorStop(1, this.palette.haze)
 
     this.gradient.clear()
     this.gradient.rect(0, 0, this.width, horizon).fill(this.fill)
@@ -277,6 +290,22 @@ export class Sky {
     this.gradient
       .rect(0, horizon, this.width, Math.max(0, this.height - horizon))
       .fill({ color: this.palette.sea })
+
+    // The haze: a pale bank of air sitting on the horizon, thick at the line
+    // and gone a fifth of the way up the sky.
+    const hazeHeight = Math.max(8, horizon * 0.22)
+    const hazeFill = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: horizon - hazeHeight },
+      end: { x: 0, y: horizon },
+      textureSpace: 'global',
+    })
+    hazeFill.addColorStop(0, this.palette.mid)
+    hazeFill.addColorStop(1, this.palette.haze)
+    this.hazeBand.clear()
+    this.hazeBand
+      .rect(0, horizon - hazeHeight, this.width, hazeHeight)
+      .fill({ fill: hazeFill, alpha: 0.5 })
 
     this.setDisc(0.5, Math.max(8, this.height * 0.045))
   }

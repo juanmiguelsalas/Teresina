@@ -83,3 +83,38 @@ export const CLOTH_OCHRE = 0xb08a45
  * hotel-era is bright and polished, the dredger-era is cold and industrial.
  * The scenes apply these as a tint over the whole picture.
  */
+
+// --- The light of the painted world ---------------------------------------
+
+/** Direct sun, low in the sky: morning and the run down to evening. */
+export const SUN_LOW = 0xffd9a0
+/** Direct sun near noon: hardly tinted at all. */
+export const SUN_HIGH = 0xfff3d8
+/** The cool blue the open sky throws into every shadow. */
+export const AMBIENT = 0x9db8cc
+/** The core of a shadow: cool, never black. */
+export const SHADOW = 0x36465c
+/** The haze the distance dissolves into, warm when the sun is low. */
+export const HAZE_WARM = 0xecd6ac
+/** The haze of the middle of the day: pale, cool, wet. */
+export const HAZE_COOL = 0xc9dae1
+
+/** Sunlight broken on water. */
+export const GLINT = 0xfff1cf
+
+// --- The sea, painted wet ---------------------------------------------------
+
+/** The far water, where the sky lies on it. */
+export const SEA_MIRROR = 0xa9c9d5
+/** The green-blue of the shallow lagoon. */
+export const SEA_TURQUOISE = 0x4e8a96
+/** The channel colour, deep and green. */
+export const SEA_TEAL = 0x27505e
+/** The near water, almost ink under the quay wall. */
+export const SEA_INK = 0x16323e
+
+// --- Clouds -----------------------------------------------------------------
+
+export const CLOUD_LIT = 0xfdf6ea
+export const CLOUD_SHADE = 0xaebdd0
+export const CLOUD_BODY = 0xe6e4e0

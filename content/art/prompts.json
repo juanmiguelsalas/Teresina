@@ -5,12 +5,6 @@
   "blocks": {
     "$comment": "Copy verbatim. Do not paraphrase: style drift between batches is the failure mode this file exists to prevent.",
 
-    "STYLE": "flat-lit 2D painted illustration, visible loose brushwork, naive marine painting, gouache and oil poster texture, matte flat colors, simplified shapes, soft edges, Adriatic coastal fishing village, Romagna coast Italy 1940s-1990s",
-
-    "NEGATIVE": "photograph, photorealistic, 3d render, cgi, octane, unreal engine, anime, manga, cartoon line art, cel shading, glossy, neon, lens flare, bokeh, depth of field, caption, watermark, signature, logo, ui, hud, frame, border, distorted anatomy, extra fingers, modern clothing, modern boats, skyscraper, car, smartphone, modern sunglasses",
-
-    "NEGATIVE_NO_TEXT": "photograph, photorealistic, 3d render, cgi, octane, unreal engine, anime, manga, cartoon line art, cel shading, glossy, neon, lens flare, bokeh, depth of field, caption, watermark, signature, logo, ui, hud, frame, border, distorted anatomy, extra fingers, modern clothing, modern boats, skyscraper, car, smartphone, modern sunglasses, readable words, sharp typography",
-
     "EXCEPTION_LEGIBLE_TEXT": "aged printed soundings and depth contours, faint hand-inked coastline, illegible weathered lettering, no modern overlay",
 
     "ERA_PROLOGUE": "Murano 1948 shipyard, wet timber, caulking and tar, wood shavings, cold lagoon light, master shipwright's yard",

@@ -17,6 +17,7 @@ import { Application, UPDATE_PRIORITY } from 'pixi.js'
 import { scopedRng, type Rng } from '../../core/rng.js'
 import { AssetRegistry } from '../assets/registry.js'
 import { connectStoreBridge } from '../bridge/storeBridge.js'
+import { PostFX } from '../fx/PostFX.js'
 import { SceneDirector } from './SceneDirector.js'
 import type { SceneContext, SceneId } from './Scene.js'
 import { respectsReducedMotion, subscribeToReducedMotion } from './motion.js'
@@ -37,6 +38,7 @@ export class GameRuntime {
   private unsubscribeMotion: () => void
   private unsubscribeStore: () => void
   private destroyed = false
+  private readonly post: PostFX
 
   private readonly sceneContext: SceneContext
 
@@ -44,6 +46,7 @@ export class GameRuntime {
     this.app = app
     this.assets = new AssetRegistry(app.renderer)
     this.visualRng = scopedRng(seed, 'visual')
+    this.post = new PostFX(app.renderer)
 
     this.sceneContext = {
       app,
@@ -55,6 +58,9 @@ export class GameRuntime {
     }
 
     this.app.stage.addChild(this.director.container)
+    // The grain sits over every scene; the vignette over the grain.
+    this.director.container.filters = [this.post.grain]
+    this.app.stage.addChild(this.post.overlay)
 
     registerScenes(this.director, this.sceneContext)
     this.director.reducedMotion = respectsReducedMotion()
@@ -175,6 +181,7 @@ export class GameRuntime {
     this.sceneContext.width = width
     this.sceneContext.height = height
     this.app.renderer.resize(width, height)
+    this.post.resize(width, height)
     this.director.resize(width, height)
   }
 

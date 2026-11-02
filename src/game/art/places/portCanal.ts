@@ -14,9 +14,11 @@
  * them.
  */
 
-import { Container, Graphics } from 'pixi.js'
+import { Container, FillGradient, Graphics } from 'pixi.js'
 import { clamp, lerp } from '../../runtime/Easing.js'
 import { LINE, hatch, ink, tapered, wobble } from '../ink.js'
+import { glow, vGradient } from '../paint.js'
+import { hazed, lightFor, lit, shaded, type Light } from '../light.js'
 import {
   CANVAS,
   CANVAS_SHADE,
@@ -32,8 +34,10 @@ import {
   OCHRE,
   PAPER,
   PAPER_SHADE,
-  SEA_DEEP,
+  SEA_INK,
   SEA_LIGHT,
+  SEA_MIRROR,
+  SEA_TURQUOISE,
   STONE,
   STONE_DEEP,
   STONE_SHADE,
@@ -115,6 +119,7 @@ export class PortCanal implements Place {
   private time = 0
   private daylight = 0.25
   private weather = 0
+  private lightModel: Light = lightFor(0.25)
 
   constructor(options: PortCanalOptions) {
     this.random = options.random
@@ -150,6 +155,7 @@ export class PortCanal implements Place {
 
   setDaylight(t: number): void {
     this.daylight = clamp(t, 0, 1)
+    this.lightModel = lightFor(this.daylight, this.weather)
     this.drawGround()
     this.drawCanal()
     this.drawQuays()
@@ -158,6 +164,7 @@ export class PortCanal implements Place {
 
   setWeather(atmosphere: number): void {
     this.weather = clamp(atmosphere, 0, 1)
+    this.lightModel = lightFor(this.daylight, this.weather)
     this.drawGround()
     this.drawCanal()
     this.drawQuays()
@@ -222,7 +229,9 @@ export class PortCanal implements Place {
    */
   private drawGround(): void {
     const g = this.ground
+    g.cacheAsTexture(false)
     g.clear()
+    const light = this.lightModel
 
     const shoreY = VP_Y * this.height
     const leftFar = this.pointOn(-1, 1)
@@ -230,8 +239,11 @@ export class PortCanal implements Place {
     const leftNear = this.pointOn(-1, 0)
     const rightNear = this.pointOn(1, 0)
 
-    const stone = this.night ? 0x2b322f : STONE
-    const stoneDeep = this.night ? 0x1d2322 : STONE_DEEP
+    // The stone falls from the lit top edge of the quay into the shade at the
+    // water, and hazes out toward the vanishing point.
+    const stoneTop = lit(light, STONE, 0.6)
+    const stoneBottom = shaded(light, STONE_SHADE, 0.85)
+    const stoneFar = hazed(light, STONE, 0.8)
 
     // The west quay: the stones between the water and the street.
     g.moveTo(-this.width * 0.1, shoreY)
@@ -240,7 +252,7 @@ export class PortCanal implements Place {
       .lineTo(leftNear.x, leftNear.y)
       .lineTo(-this.width * 0.1, this.height * 1.06)
       .closePath()
-      .fill({ color: stone, alpha: 0.99 })
+      .fill({ color: stoneBottom, alpha: 0.99 })
 
     // The east quay.
     g.moveTo(this.width * 1.1, shoreY)
@@ -249,7 +261,26 @@ export class PortCanal implements Place {
       .lineTo(rightNear.x, rightNear.y)
       .lineTo(this.width * 1.1, this.height * 1.06)
       .closePath()
-      .fill({ color: stone, alpha: 0.99 })
+      .fill({ color: stoneBottom, alpha: 0.99 })
+
+    // The lit top surface of each quay, running back to the vanishing point.
+    for (const side of [-1, 1] as const) {
+      const far = this.pointOn(side, 1)
+      const near = this.pointOn(side, 0)
+      g.moveTo(this.width * (0.5 - side * 0.6), shoreY)
+        .lineTo(far.x, shoreY)
+        .lineTo(far.x, far.y)
+        .lineTo(near.x, near.y)
+        .lineTo(this.width * (0.5 - side * 0.6), near.y)
+        .closePath()
+        .fill({ color: stoneTop, alpha: 0.32 })
+    }
+
+    // The far stone dissolves into the haze.
+    g.rect(0, shoreY - this.height * 0.012, this.width, this.height * 0.03).fill({
+      color: stoneFar,
+      alpha: 0.4,
+    })
 
     // The courses of stone, running back to the vanishing point.
     for (const side of [-1, 1] as const) {
@@ -263,52 +294,63 @@ export class PortCanal implements Place {
           .lineTo(x1, far.y)
           .stroke({
             width: LINE.hair,
-            color: this.night ? INK_MID : INK_SOFT,
-            alpha: this.night ? 0.4 : 0.28,
+            color: shaded(light, INK_SOFT, 0.9),
+            alpha: 0.24,
           })
       }
     }
 
-    // The shadow the wall of the canal throws back onto the stones.
+    // The shadow the wall of the canal throws back onto the stones, soft at
+    // its inner edge.
     for (const side of [-1, 1] as const) {
       const near = this.pointOn(side, 0)
       const far = this.pointOn(side, 1)
       const width = this.width * 0.05
-      g.moveTo(near.x, near.y)
-        .lineTo(far.x, far.y)
-        .lineTo(far.x + (side < 0 ? -width * 0.08 : width * 0.08), far.y)
-        .lineTo(near.x + (side < 0 ? -width : width), near.y)
-        .closePath()
-        .fill({ color: stoneDeep, alpha: this.night ? 0.45 : 0.3 })
+      for (let i = 0; i < 4; i++) {
+        const t = i / 4
+        const insetNear = width * t
+        const insetFar = width * 0.08 * t
+        g.moveTo(near.x + (side < 0 ? -insetNear : insetNear), near.y)
+          .lineTo(far.x + (side < 0 ? -insetFar : insetFar), far.y)
+          .lineTo(far.x + (side < 0 ? -width * 0.08 : width * 0.08), far.y)
+          .lineTo(near.x + (side < 0 ? -width : width), near.y)
+          .closePath()
+          .fill({ color: shaded(light, STONE_DEEP, 1), alpha: 0.09 })
+      }
     }
+
+    g.cacheAsTexture(true)
   }
 
   private drawCanal(): void {
     const g = this.canal
+    g.cacheAsTexture(false)
     g.clear()
+    const light = this.lightModel
 
     const left = this.pointOn(-1, 0)
     const right = this.pointOn(1, 0)
     const farLeft = this.pointOn(-1, 1)
     const farRight = this.pointOn(1, 1)
 
-    // The body of the canal: darker in the foreground, lighter where the sky
-    // lies on it.
+    // The body of the canal: the sky lies on the far water, and the near
+    // water falls into the ink of the channel.
+    const waterFill = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: farLeft.y },
+      end: { x: 0, y: left.y },
+      textureSpace: 'global',
+    })
+    waterFill.addColorStop(0, hazed(light, SEA_MIRROR, 0.4))
+    waterFill.addColorStop(0.3, lit(light, SEA_TURQUOISE, 0.3))
+    waterFill.addColorStop(1, shaded(light, SEA_INK, 0.95))
+
     g.moveTo(left.x, left.y)
       .lineTo(farLeft.x, farLeft.y)
       .lineTo(farRight.x, farRight.y)
       .lineTo(right.x, right.y)
       .closePath()
-      .fill({ color: SEA_DEEP, alpha: 0.96 })
-
-    // The wash of the sky on the water, near the far end.
-    const skyWash = this.night ? 0x101a26 : 0x6f97a5
-    g.moveTo(farLeft.x, farLeft.y)
-      .lineTo(farRight.x, farRight.y)
-      .lineTo(lerp(farLeft.x, right.x, 0.55), lerp(farLeft.y, right.y, 0.55))
-      .lineTo(lerp(farLeft.x, left.x, 0.45), lerp(farLeft.y, left.y, 0.45))
-      .closePath()
-      .fill({ color: skyWash, alpha: 0.55 })
+      .fill(waterFill)
 
     // The walls of the canal, seen through the water.
     hatch(
@@ -320,17 +362,19 @@ export class PortCanal implements Place {
       7,
       78,
       INK,
-      0.12,
+      0.1,
       LINE.hair,
     )
 
     // The dark under the quay walls, where the water meets the stone.
     g.moveTo(left.x, left.y)
       .lineTo(farLeft.x, farLeft.y)
-      .stroke({ width: this.height * 0.012, color: INK, alpha: 0.3 })
+      .stroke({ width: this.height * 0.012, color: shaded(light, INK, 1), alpha: 0.32 })
     g.moveTo(right.x, right.y)
       .lineTo(farRight.x, farRight.y)
-      .stroke({ width: this.height * 0.012, color: INK, alpha: 0.3 })
+      .stroke({ width: this.height * 0.012, color: shaded(light, INK, 1), alpha: 0.32 })
+
+    g.cacheAsTexture(true)
   }
 
   private drawRipples(): void {
@@ -362,17 +406,29 @@ export class PortCanal implements Place {
 
   private drawQuays(): void {
     const g = this.quays
+    g.cacheAsTexture(false)
     g.clear()
+    const light = this.lightModel
 
     const leftNear = this.pointOn(-1, 0)
     const rightNear = this.pointOn(1, 0)
     const leftFar = this.pointOn(-1, 1)
     const rightFar = this.pointOn(1, 1)
 
-    const wallColour = this.night ? 0x3d443f : STONE
-    const shade = this.night ? 0x2b322f : STONE_SHADE
+    // The quay walls: stone catching the sky at the top, falling into shade
+    // at the waterline.
+    const wallTop = lit(light, STONE, 0.65)
+    const wallBottom = shaded(light, STONE_DEEP, 0.9)
 
     // The west quay.
+    const westWall = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: leftFar.y },
+      end: { x: 0, y: leftNear.y },
+      textureSpace: 'global',
+    })
+    westWall.addColorStop(0, hazed(light, wallTop, 0.55))
+    westWall.addColorStop(1, wallBottom)
     g.moveTo(-this.width * 0.1, this.height * 1.06)
       .lineTo(leftNear.x, leftNear.y)
       .lineTo(leftFar.x, leftFar.y)
@@ -380,10 +436,18 @@ export class PortCanal implements Place {
       .lineTo(leftNear.x - this.width * 0.03, leftNear.y)
       .lineTo(-this.width * 0.1, this.height * 1.06)
       .closePath()
-      .fill({ color: wallColour, alpha: 0.97 })
-      .stroke({ width: LINE.medium, color: INK, alpha: 0.7 })
+      .fill(westWall)
+      .stroke({ width: LINE.medium, color: shaded(light, INK, 0.85), alpha: 0.4 })
 
     // The east quay.
+    const eastWall = new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: rightFar.y },
+      end: { x: 0, y: rightNear.y },
+      textureSpace: 'global',
+    })
+    eastWall.addColorStop(0, hazed(light, wallTop, 0.55))
+    eastWall.addColorStop(1, wallBottom)
     g.moveTo(this.width * 1.1, this.height * 1.06)
       .lineTo(rightNear.x, rightNear.y)
       .lineTo(rightFar.x, rightFar.y)
@@ -391,8 +455,8 @@ export class PortCanal implements Place {
       .lineTo(rightNear.x + this.width * 0.03, rightNear.y)
       .lineTo(this.width * 1.1, this.height * 1.06)
       .closePath()
-      .fill({ color: wallColour, alpha: 0.97 })
-      .stroke({ width: LINE.medium, color: INK, alpha: 0.7 })
+      .fill(eastWall)
+      .stroke({ width: LINE.medium, color: shaded(light, INK, 0.85), alpha: 0.4 })
 
     // The courses of stone on the top of the quay.
     for (const side of [-1, 1] as const) {
@@ -403,70 +467,102 @@ export class PortCanal implements Place {
         const offset = side < 0 ? -this.width * 0.02 : this.width * 0.02
         g.moveTo(near.x + offset, near.y)
           .lineTo(far.x + offset, far.y)
-          .stroke({ width: LINE.hair, color: INK, alpha: 0.28 })
+          .stroke({ width: LINE.hair, color: shaded(light, INK, 1), alpha: 0.22 })
       }
     }
 
-    // The shadow the quay throws on the water.
-    g.moveTo(leftNear.x, leftNear.y)
-      .lineTo(leftFar.x, leftFar.y)
-      .lineTo(leftFar.x + this.width * 0.022, leftFar.y)
-      .lineTo(leftNear.x + this.width * 0.04, leftNear.y)
-      .closePath()
-      .fill({ color: INK, alpha: 0.14 })
+    // The shadow the quay throws on the water, soft and deeper at the wall.
+    for (const side of [-1, 1] as const) {
+      const near = this.pointOn(side, 0)
+      const far = this.pointOn(side, 1)
+      const reach = side < 0 ? this.width * 0.04 : -this.width * 0.04
+      for (let i = 0; i < 4; i++) {
+        const t = i / 4
+        g.moveTo(near.x + reach * t, near.y)
+          .lineTo(far.x + reach * t * 0.55, far.y)
+          .lineTo(far.x + reach * 0.55, far.y)
+          .lineTo(near.x + reach, near.y)
+          .closePath()
+          .fill({ color: shaded(light, INK, 1), alpha: 0.05 })
+      }
+    }
 
-    g.moveTo(rightNear.x, rightNear.y)
-      .lineTo(rightFar.x, rightFar.y)
-      .lineTo(rightFar.x - this.width * 0.022, rightFar.y)
-      .lineTo(rightNear.x - this.width * 0.04, rightNear.y)
-      .closePath()
-      .fill({ color: INK, alpha: 0.14 })
-
-    // The coping stones along the edge of the quay.
+    // The coping stones along the edge of the quay, lit on top.
     for (const side of [-1, 1] as const) {
       for (let i = 0; i < 18; i++) {
         const t = i / 18
         const p = this.pointOn(side, t)
         const w = lerp(this.width * 0.016, this.width * 0.002, t)
         g.rect(p.x - w * 0.5, p.y - this.height * 0.008, w, this.height * 0.009).fill({
-          color: side < 0 ? shade : STONE_DEEP,
-          alpha: 0.55,
+          color: hazed(light, lit(light, side < 0 ? STONE_SHADE : STONE_DEEP, 0.4), t * 0.5),
+          alpha: 0.6,
         })
       }
     }
+
+    g.cacheAsTexture(true)
   }
 
   private drawFar(): void {
     const g = this.far
+    g.cacheAsTexture(false)
     g.clear()
+    const light = this.lightModel
 
     const farLeft = this.pointOn(-1, 1)
     const farRight = this.pointOn(1, 1)
 
-    // The head of the canal, where the lagoon opens out.
+    // The head of the canal, where the lagoon opens out: a band of mirror
+    // where the sky lies on the far water.
     g.rect(0, VP_Y * this.height - this.height * 0.02, this.width, this.height * 0.06).fill({
-      color: this.night ? 0x18242e : SEA_LIGHT,
-      alpha: 0.8,
+      color: hazed(light, SEA_MIRROR, 0.6),
+      alpha: 0.85,
     })
 
-    // The low shore beyond it.
+    // The low shore beyond it, dissolving into the haze.
     const shoreY = VP_Y * this.height
     g.moveTo(0, shoreY)
       .lineTo(this.width, shoreY)
       .lineTo(this.width, shoreY - this.height * 0.016)
       .lineTo(0, shoreY - this.height * 0.01)
       .closePath()
-      .fill({ color: this.night ? 0x1d2a30 : 0x7b8a76, alpha: 0.55 })
+      .fill({ color: hazed(light, shaded(light, 0x7b8a76, 0.7), 0.85), alpha: 0.6 })
 
-    // The campanile over the far end.
+    // The campanile over the far end, hazy but still standing up.
     const towerPoint = this.pointOn(1, 0.93)
     const towerH = this.height * 0.16
     const towerW = this.width * 0.032
     this.tower.clear()
     bellTower(this.tower, towerPoint.x - towerW * 0.4, shoreY - towerH, towerW, towerH, {
       random: this.random,
+      light,
     })
-    this.tower.alpha = this.night ? 0.6 : 1
+    this.tower.alpha = this.night ? 0.4 : 1
+
+    // The church beside its tower: a low nave that gives the tower a place
+    // to stand, instead of a spire floating on the haze.
+    const naveW = towerW * 2.4
+    const naveH = towerH * 0.34
+    g.rect(towerPoint.x - towerW * 2.4, shoreY - naveH, naveW, naveH).fill({
+      color: hazed(light, shaded(light, STONE, 0.9), 0.5),
+      alpha: 0.9,
+    })
+    g.rect(towerPoint.x - towerW * 2.4, shoreY - naveH, naveW, naveH).stroke({
+      width: LINE.hair,
+      color: shaded(light, INK, 1),
+      alpha: 0.3,
+    })
+    g.moveTo(towerPoint.x - towerW * 2.5, shoreY - naveH)
+      .lineTo(towerPoint.x - towerW * 1.2, shoreY - naveH - towerH * 0.12)
+      .lineTo(towerPoint.x + towerW * 0.1, shoreY - naveH)
+      .closePath()
+      .fill({ color: hazed(light, shaded(light, TERRA_DEEP, 1), 0.5), alpha: 0.9 })
+    // The ground the pair stand on: a dark line where the shore meets the
+    // far water.
+    g.rect(towerPoint.x - towerW * 3, shoreY - 1, towerW * 4.4, 2).fill({
+      color: shaded(light, INK, 1),
+      alpha: 0.35,
+    })
 
     // The slipway of the squero on the west side.
     const slip = this.pointOn(-1, 0.88)
@@ -475,13 +571,19 @@ export class PortCanal implements Place {
       .lineTo(slip.x + this.width * 0.055, slip.y - this.height * 0.02)
       .lineTo(slip.x + this.width * 0.006, slip.y + this.height * 0.006)
       .closePath()
-      .fill({ color: TIMBER, alpha: 0.8 })
-      .stroke({ width: LINE.hair, color: INK, alpha: 0.6 })
+      .fill({ color: hazed(light, shaded(light, TIMBER, 0.7), 0.5), alpha: 0.85 })
+      .stroke({ width: LINE.hair, color: shaded(light, INK, 0.9), alpha: 0.4 })
 
-    // The far end of the water, a band of light.
+    // The far end of the water, a line of light where it meets the lagoon.
     g.moveTo(farLeft.x, farLeft.y)
       .lineTo(farRight.x, farRight.y)
-      .stroke({ width: LINE.medium, color: this.night ? SEA_LIGHT : FOAM, alpha: 0.4 })
+      .stroke({
+        width: LINE.medium,
+        color: this.night ? shaded(light, SEA_LIGHT, 0.6) : hazed(light, FOAM, 0.3),
+        alpha: 0.4,
+      })
+
+    g.cacheAsTexture(true)
   }
 
   private drawLampGlow(): void {
@@ -493,11 +595,8 @@ export class PortCanal implements Place {
     for (const t of [0.1, 0.3, 0.52]) {
       const p = this.pointOn(-1, t)
       const postHeight = this.height * 0.2 * p.scale
-      const radius = this.height * 0.042 * p.scale
-      g.circle(p.x - this.width * 0.055 * p.scale, p.y - postHeight * 0.94, radius).fill({
-        color: LAMP,
-        alpha: 0.16 * breathe,
-      })
+      const radius = this.height * 0.052 * p.scale
+      glow(g, p.x - this.width * 0.055 * p.scale, p.y - postHeight * 0.94, radius, LAMP, 0.4 * breathe)
     }
   }
 
@@ -518,23 +617,30 @@ export class PortCanal implements Place {
     for (const berth of berths) {
       const container = new Container()
       const g = new Graphics()
-      const options = { random: this.random }
+      const options = { random: this.random, light: this.lightModel }
 
       // The hull.
       hullShape(g, 0, 0, 120, { ...options, colour: berth.side < 0 ? TIMBER_DEEP : TIMBER })
       g.moveTo(-58, -2)
         .lineTo(58, -2)
-        .stroke({ width: 2, color: INK, alpha: 0.6 })
+        .stroke({ width: 2, color: shaded(this.lightModel, INK, 0.9), alpha: 0.45 })
 
       // The mast and the sail, furled or set.
-      tapered(g, { x: -8, y: -4 }, { x: -18, y: -86 }, 2.6, INK, 0.85)
+      tapered(g, { x: -8, y: -4 }, { x: -18, y: -86 }, 2.6, shaded(this.lightModel, INK, 0.9), 0.75)
       g.moveTo(-18, -82)
         .lineTo(-6, -18)
         .lineTo(10, -14)
         .lineTo(-14, -76)
         .closePath()
-        .fill({ color: CANVAS, alpha: 0.92 })
-        .stroke({ width: 1.2, color: INK, alpha: 0.6 })
+        .fill({ color: shaded(this.lightModel, CANVAS, 0.55), alpha: 0.95 })
+        .stroke({ width: 1.2, color: shaded(this.lightModel, INK, 0.9), alpha: 0.4 })
+      // The sunward face of the furled canvas.
+      g.moveTo(-18, -82)
+        .lineTo(-14, -76)
+        .lineTo(10, -14)
+        .lineTo(-6, -18)
+        .closePath()
+        .fill({ color: lit(this.lightModel, CANVAS, 0.5), alpha: 0.5 })
 
       // The cargo on the deck.
       crate(g, 14, -20, 18, 12, options)
@@ -543,7 +649,7 @@ export class PortCanal implements Place {
       // The mooring rope to the post.
       g.moveTo(-46, -2)
         .quadraticCurveTo(-74, -12, -92, -30)
-        .stroke({ width: 1.6, color: TIMBER_LIGHT, alpha: 0.85 })
+        .stroke({ width: 1.6, color: shaded(this.lightModel, TIMBER_LIGHT, 0.6), alpha: 0.85 })
 
       container.addChild(g)
       container.scale.set(berth.size)
@@ -580,6 +686,7 @@ export class PortCanal implements Place {
       const g = new Graphics()
       figure(g, 0, 0, 54, {
         random: this.random,
+        light: this.lightModel,
         cloth: spec.cloth,
         hat: spec.hat,
         carrying: 'basket',
@@ -608,6 +715,7 @@ export class PortCanal implements Place {
 
   /** The east side of the canal: the village. Drawn by the scene that needs it. */
   buildVillageSide(g: Graphics): void {
+    const light = this.lightModel
     const depths = [0.12, 0.22, 0.34, 0.48, 0.63, 0.8]
     for (const depth of depths) {
       const p = this.pointOn(1, depth)
@@ -616,25 +724,39 @@ export class PortCanal implements Place {
       const baseX = p.x + this.width * 0.032 * p.scale
       const baseY = p.y - this.height * 0.004 * p.scale
 
-      // The wall of the house.
-      g.rect(baseX, baseY - wallHeight, wallWidth, wallHeight).fill({
-        color: this.night ? 0x4a463c : PAPER,
-        alpha: 0.97,
-      })
+      // The wall of the house, falling from sky-lit to ground shade.
+      vGradient(g, baseX, baseY - wallHeight, wallWidth, wallHeight, [
+        { at: 0, color: lit(light, this.night ? 0x4a463c : PAPER, 0.65) },
+        { at: 0.72, color: this.night ? 0x4a463c : PAPER },
+        { at: 1, color: shaded(light, PAPER_SHADE, 0.8) },
+      ])
       g.rect(baseX, baseY - wallHeight, wallWidth, wallHeight).stroke({
         width: Math.max(0.6, LINE.medium * p.scale),
-        color: INK,
-        alpha: 0.75,
+        color: shaded(light, INK, 0.85),
+        alpha: 0.5,
       })
 
-      // The roof, and the shadow under the eaves.
+      // The roof, lit on the near slope and shaded on the far one.
       const roofHeight = wallHeight * 0.42
       g.moveTo(baseX - wallWidth * 0.06, baseY - wallHeight)
         .lineTo(baseX + wallWidth * 0.5, baseY - wallHeight - roofHeight)
         .lineTo(baseX + wallWidth * 1.06, baseY - wallHeight)
         .closePath()
-        .fill({ color: this.night ? 0x402f26 : TERRA, alpha: 0.94 })
-        .stroke({ width: Math.max(0.6, LINE.medium * p.scale), color: INK, alpha: 0.72 })
+        .fill({ color: shaded(light, this.night ? 0x402f26 : TERRA_DEEP, 0.85), alpha: 0.96 })
+      g.moveTo(baseX - wallWidth * 0.06, baseY - wallHeight)
+        .lineTo(baseX + wallWidth * 0.5, baseY - wallHeight - roofHeight)
+        .lineTo(baseX + wallWidth * 0.5, baseY - wallHeight)
+        .closePath()
+        .fill({ color: lit(light, TERRA, 0.75), alpha: 0.8 })
+      g.moveTo(baseX - wallWidth * 0.06, baseY - wallHeight)
+        .lineTo(baseX + wallWidth * 0.5, baseY - wallHeight - roofHeight)
+        .lineTo(baseX + wallWidth * 1.06, baseY - wallHeight)
+        .closePath()
+        .stroke({
+          width: Math.max(0.6, LINE.medium * p.scale),
+          color: shaded(light, INK, 0.85),
+          alpha: 0.45,
+        })
 
       for (let row = 1; row <= 3; row++) {
         const t = row / 4
@@ -642,7 +764,7 @@ export class PortCanal implements Place {
         const half = (wallWidth / 2) * t
         g.moveTo(baseX + wallWidth * 0.5 - half, yTop)
           .lineTo(baseX + wallWidth * 0.5 + half, yTop)
-          .stroke({ width: Math.max(0.4, LINE.hair * p.scale), color: INK, alpha: 0.4 })
+          .stroke({ width: Math.max(0.4, LINE.hair * p.scale), color: shaded(light, INK, 1), alpha: 0.28 })
       }
 
       // The windows, lit or dark according to the hour.
@@ -656,6 +778,7 @@ export class PortCanal implements Place {
           const wy = baseY - wallHeight * (0.62 - row * 0.3)
           window_(g, wx, wy, ww, wh, {
             random: this.random,
+            light,
             lit: this.night && this.random() < 0.6,
           })
         }
@@ -664,25 +787,28 @@ export class PortCanal implements Place {
       // A chimney.
       const cx = baseX + wallWidth * (0.2 + this.random() * 0.5)
       g.rect(cx, baseY - wallHeight - roofHeight * 0.5, wallWidth * 0.09, roofHeight * 0.6).fill({
-        color: this.night ? 0x3a2b23 : TERRA_DEEP,
-        alpha: 0.92,
+        color: shaded(light, this.night ? 0x3a2b23 : TERRA_DEEP, 0.85),
+        alpha: 0.95,
       })
     }
   }
 
   /** The west side: the gear of the boats, the nets, the lamps. */
   buildQuaySide(g: Graphics): void {
+    const light = this.lightModel
+
     for (const t of [0.1, 0.3, 0.52]) {
       const p = this.pointOn(-1, t)
       const h = this.height * 0.2 * p.scale
       const x = p.x - this.width * 0.055 * p.scale
-      lampPost(g, x, p.y, h, { random: this.random, lit: this.night })
+      lampPost(g, x, p.y, h, { random: this.random, light, lit: this.night })
     }
 
     for (const t of [0.18, 0.36, 0.56]) {
       const p = this.pointOn(-1, t)
       mooringPost(g, p.x - this.width * 0.03 * p.scale, p.y, this.height * 0.06 * p.scale, {
         random: this.random,
+        light,
       })
     }
 
@@ -692,6 +818,7 @@ export class PortCanal implements Place {
       const w = this.width * 0.09 * p.scale
       net(g, p.x + this.width * 0.012 * p.scale, p.y - this.height * 0.1 * p.scale, w, this.height * 0.09 * p.scale, {
         random: this.random,
+        light,
       })
     }
 
@@ -701,9 +828,11 @@ export class PortCanal implements Place {
       const w = this.width * 0.05 * p.scale
       crate(g, p.x - this.width * 0.075 * p.scale, p.y - w * 0.5, w, w * 0.62, {
         random: this.random,
+        light,
       })
       ropeCoil(g, p.x - this.width * 0.09 * p.scale, p.y - w * 0.1, w * 0.28, {
         random: this.random,
+        light,
       })
     }
   }
@@ -714,6 +843,7 @@ export class PortCanal implements Place {
     for (let i = 0; i < 4; i++) {
       fish(g, p.x - this.width * 0.1 + i * this.width * 0.022, p.y - 4, this.width * 0.03, {
         random: this.random,
+        light: this.lightModel,
         colour: CLOTH_GREY,
       })
     }
