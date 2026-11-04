@@ -9,6 +9,7 @@
 let osPreference = false
 let playerOverride: boolean | null = null
 const subscribers = new Set<() => void>()
+const keyPoseCallbacks = new Set<(progress: number) => void>()
 
 function readOsPreference(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -26,6 +27,9 @@ function handleChange(event: MediaQueryListEvent): void {
 
 function notify(): void {
   for (const callback of subscribers) callback()
+  if (osPreference || playerOverride) {
+    for (const callback of keyPoseCallbacks) callback(1)
+  }
 }
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -54,5 +58,13 @@ export function subscribeToReducedMotion(callback: () => void): () => void {
   subscribers.add(callback)
   return () => {
     subscribers.delete(callback)
+  }
+}
+
+/** Register a callback to be called when reduced motion is enabled, with progress=1. */
+export function setKeyPoseCallback(callback: (progress: number) => void): () => void {
+  keyPoseCallbacks.add(callback)
+  return () => {
+    keyPoseCallbacks.delete(callback)
   }
 }

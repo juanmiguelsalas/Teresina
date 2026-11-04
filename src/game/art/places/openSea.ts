@@ -68,6 +68,7 @@ export class OpenSea implements Place {
   private readonly sails: DistantSail[] = []
 
   private readonly random: () => number
+  private readonly waveTexture: Texture
   private width = 1
   private height = 1
   private time = 0
@@ -77,8 +78,9 @@ export class OpenSea implements Place {
 
   constructor(options: OpenSeaOptions) {
     this.random = options.random
+    this.waveTexture = options.wave
 
-    this.ocean = new Ocean(options.wave, options.displacement)
+    this.ocean = new Ocean(options.wave, options.displacement, this.random)
     this.seaLayer.addChild(this.ocean.container)
 
     this.farLayer.addChild(this.shore)
@@ -94,7 +96,7 @@ export class OpenSea implements Place {
     this.width = Math.max(1, width)
     this.height = Math.max(1, height)
 
-    this.ocean.resize(this.width, this.height)
+    this.ocean.resize(this.width, this.height, this.waveTexture)
     this.ocean.setHorizon(0.56)
 
     this.drawShore()
@@ -188,6 +190,11 @@ export class OpenSea implements Place {
   /** The water line, for the boat to sit on. */
   get waterline(): number {
     return this.height * 0.56
+  }
+
+  /** Get breaking crest positions from the ocean for foam particle spawning. */
+  getBreakingPositions(): { x: number; y: number }[] {
+    return this.ocean.getBreakingPositions()
   }
 
   private drawShore(): void {

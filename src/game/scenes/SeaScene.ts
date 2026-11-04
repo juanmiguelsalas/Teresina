@@ -17,13 +17,15 @@
  * tested — without knowing anything about Pixi.
  */
 
-import { Container, Rectangle, type Texture } from 'pixi.js'
+import { Container, Rectangle, Texture } from 'pixi.js'
 import type { EmittedEvent } from '../../core/types.js'
 import type { SailTrim, Wind } from '../../core/types.js'
 import { Bragozzo } from '../actors/Bragozzo.js'
 import { OpenSea } from '../art/places/openSea.js'
 import type { Place } from '../art/place.js'
 import { ParticleField } from '../fx/ParticleFX.js'
+import { createPostFXStack } from '../fx/PostFXStack.js'
+import { createLensGlare, type LensGlare } from '../fx/LensGlare.js'
 import { HoldCounter } from '../ui/HoldCounter.js'
 import { RouteChart } from '../ui/RouteChart.js'
 import { TensionGauge } from '../ui/TensionGauge.js'
@@ -53,6 +55,9 @@ import {
  */
 const HORIZON = 0.56
 
+/** Beat groups that should enable depth of field. */
+const DOF_BEAT_GROUPS = new Set(['haul', 'travel'])
+
 export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage {
   /** The camera follows the boat down the coast, so the drawing is wider than the frame. */
   protected override readonly overscan = PLACE_OVERSCAN
@@ -68,6 +73,7 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
   private stormMap!: Texture
   private boat!: Bragozzo
   private spray!: ParticleField
+  private foam!: ParticleField // foam from breaking waves
   private hold!: HoldCounter
 
   /** Where the boat is along the route, animated. */
@@ -81,19 +87,32 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
   /** True once the textures have loaded and the scene can be laid out. */
   private ready = false
 
+  /** Lens glare from bright sources. */
+  private lensGlare!: LensGlare
+  /** Whether DoF is currently enabled for a beat. */
+  private dofEnabled = false
+  /** Current beat group for DoF tracking. */
+  private currentBeatGroup: string | null = null
+  /** Sun strength for lens glare. */
+  private sunStrength = 0
+  /** Whether a storm is active. */
+  private stormActive = false
+
   constructor(ctx: SceneContext, view: SeaView) {
     super(ctx, view)
   }
 
   protected override async createPlace(): Promise<Place> {
-    const [wave, displaceWater, displaceStorm, foam, crate, sprayTexture] = await Promise.all([
-      this.ctx.assets.load('fx.wave'),
-      this.ctx.assets.load('fx.displace.water'),
-      this.ctx.assets.load('fx.displace.storm'),
-      this.ctx.assets.load('fx.foam'),
-      this.ctx.assets.load('fx.crate'),
-      this.ctx.assets.load('fx.spray'),
-    ])
+    const [wave, displaceWater, displaceStorm, foam, crate, sprayTexture, _splashTexture] =
+      await Promise.all([
+        this.ctx.assets.load('fx.wave'),
+        this.ctx.assets.load('fx.displace.water'),
+        this.ctx.assets.load('fx.displace.storm'),
+        this.ctx.assets.load('fx.foam'),
+        this.ctx.assets.load('fx.crate'),
+        this.ctx.assets.load('fx.spray'),
+        this.ctx.assets.load('fx.splash'),
+      ])
 
     this.stormMap = displaceStorm
 
@@ -114,6 +133,20 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     )
     this.stack.actors.addChild(this.spray.container)
 
+    // Foam particles from breaking waves
+    this.foam = new ParticleField(
+      {
+        texture: foam,
+        capacity: 300,
+        bounds: new Rectangle(-200, -200, 1600, 1200),
+        animateSize: true,
+        animateColor: true,
+        windField: true,
+      },
+      this.ctx.random,
+    )
+    this.stack.actors.addChild(this.foam.container)
+
     this.boat = new Bragozzo({ foam, crate, random: this.ctx.random })
     this.stack.actors.addChild(this.boat.container)
 
@@ -125,6 +158,25 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
       this.hold.container,
     )
     this.stack.interface.addChild(this.instruments)
+
+    // Initialize post-FX stack
+    this.postFX = createPostFXStack({
+      renderer: this.ctx.app.renderer,
+      width: this.ctx.width,
+      height: this.ctx.height,
+      initialEra: this.view.stamp.era,
+    })
+    this.setPostFX(this.postFX)
+
+    // Initialize lens glare (uses sun disc texture from sky)
+    const sunTexture = this.sky.getDiscTexture?.() ?? Texture.WHITE
+    this.lensGlare = createLensGlare({
+      renderer: this.ctx.app.renderer,
+      width: this.ctx.width,
+      height: this.ctx.height,
+      sourceTexture: sunTexture,
+    })
+    this.stack.world.addChild(this.lensGlare.container)
 
     return sea
   }
@@ -170,6 +222,13 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     )
 
     this.boat.resize(width, height)
+
+    if (this.lensGlare) {
+      this.lensGlare.resize(width, height)
+    }
+    if (this.postFX) {
+      this.postFX.resize(width, height)
+    }
   }
 
   override update(dtMs: number): void {
@@ -179,10 +238,66 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     this.time += dt
 
     this.spray.update(dtMs)
+    this.foam.update(dtMs)
     this.boat.update(dtMs)
     this.gauge.update(dtMs)
     this.compass.update(dtMs)
     this.chart.update(dtMs)
+
+    // Spawn foam at breaking wave crests
+    if (this.sea && this.sea.getBreakingPositions) {
+      const breakingPositions = this.sea.getBreakingPositions()
+      for (const pos of breakingPositions) {
+        if (this.ctx.random() < 0.15) {
+          // Spawn rate
+          this.foam.spawn(pos.x + (this.ctx.random() - 0.5) * 8, pos.y, {
+            vx: (this.ctx.random() - 0.5) * 30,
+            vy: -10 - this.ctx.random() * 20,
+            life: 800 + this.ctx.random() * 800,
+            size: 0.4 + this.ctx.random() * 0.6,
+            alpha: 0.3 + this.ctx.random() * 0.4,
+            tint: 0xf2f5ef,
+            gravity: 50,
+            drag: 3,
+            type: 'foam',
+          })
+        }
+      }
+    }
+
+    // Pass waterline to weather layer for rain splash
+    if (this.weatherLayer && this.sea) {
+      this.weatherLayer.setWaterline(this.sea.waterline)
+    }
+
+    // Update sun strength for lens glare (based on daylight and weather)
+    this.sunStrength = this.daylight * (1 - this.atmosphere * 0.7)
+    this.lensGlare?.setSunStrength(this.sunStrength)
+    this.lensGlare?.setStorm(this.stormActive)
+    // Camera doesn't have rotation, use 0 for lens glare
+    this.lensGlare?.update(dt, 0)
+
+    // Update depth of field based on current beat group
+    const beatGroup = this.sequencer.currentBeatGroup
+    if (beatGroup !== this.currentBeatGroup) {
+      this.currentBeatGroup = beatGroup
+      const shouldEnable = DOF_BEAT_GROUPS.has(beatGroup ?? '')
+      this.dofEnabled = shouldEnable
+      if (this.postFX && this.postFX.dofFilter) {
+        this.postFX.dofFilter.setEnabled(shouldEnable)
+        if (shouldEnable) {
+          this.postFX.dofFilter.setFocusDistance(0.6)
+          this.postFX.dofFilter.setAperture(0.02)
+        }
+      }
+    }
+
+    // Update depth of field focus (track boat Y position)
+    if (this.dofEnabled && this.postFX && this.postFX.dofFilter) {
+      const boatY = this.boat.container.y
+      const horizonY = this.ctx.height * HORIZON
+      this.postFX.dofFilter.updateFocus(boatY, horizonY, this.ctx.height)
+    }
 
     this.layoutBoat()
   }
@@ -223,6 +338,7 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
         }
 
         case 'STORM': {
+          this.stormActive = true
           void this.sequencer.play(stormBeat(event.damage, event.wind), this)
           break
         }
@@ -325,11 +441,11 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
 
   strikeLightning(): void {
     this.weatherLayer?.strike()
-    this.camera.kick(10)
+    this.camera.addTrauma(0.4)
   }
 
   shake(amount: number): void {
-    this.camera.kick(amount)
+    this.camera.addTrauma(Math.min(1, amount / 16))
   }
 
   setTimeScale(scale: number): void {
@@ -359,6 +475,11 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     if (view.trim) this.boat.setTrim(view.trim)
 
     this.setDaylight(view.dayProgress)
+
+    // Update era in post-FX
+    if (this.postFX && view.stamp.era) {
+      this.postFX.setEra(view.stamp.era)
+    }
 
     const held = view.hold.length
     if (held !== this.cratesInHold) {
@@ -395,6 +516,8 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     this.boat.container.alpha = 1 - this.sinkAmount * 0.85
 
     this.chart.setPosition(this.chartPosition * this.zoneSpan, this.zoneSpan)
-    this.camera.lookAt(x * 0.12, 0)
+
+    // Camera look-ahead: anticipate boat position by half a second of velocity
+    this.camera.lookAt(x + this.boat.velocityX * 0.5, 0)
   }
 }

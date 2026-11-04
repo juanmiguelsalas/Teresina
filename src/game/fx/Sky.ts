@@ -8,28 +8,82 @@
  * the evening.
  */
 
-import { BlurFilter, Container, FillGradient, Graphics } from 'pixi.js'
-import { cloud } from '../art/props.js'
-import { glow } from '../art/paint.js'
+import { BlurFilter, Container, FillGradient, Graphics, Sprite, Texture } from 'pixi.js'
+import { respectsReducedMotion, setKeyPoseCallback } from '../runtime/motion.js'
+
+/** Create a baked radial gradient texture for the disc halo. */
+function createHaloTexture(maxRadius: number): Texture {
+  const size = maxRadius * 2
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const gradient = ctx.createRadialGradient(
+    maxRadius,
+    maxRadius,
+    0,
+    maxRadius,
+    maxRadius,
+    maxRadius,
+  )
+  gradient.addColorStop(0, 'rgba(255,255,255,1)')
+  gradient.addColorStop(0.3, 'rgba(255,255,255,0.6)')
+  gradient.addColorStop(0.6, 'rgba(255,255,255,0.2)')
+  gradient.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, size, size)
+  return Texture.from(canvas)
+}
+
+/** Cloud layer type for parallax. */
+type CloudLayer = 'far' | 'mid' | 'near'
+
+/** Bake a cloud to a texture at the given scale. */
+function bakeCloudTexture(scale: number, random: () => number): Texture {
+  const width = 110 * scale
+  const height = 26 * scale
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  const puffs = Math.max(4, Math.round(width / 24))
+  for (let i = 0; i < puffs; i++) {
+    const t = (i + 0.5) / puffs
+    const cx = width * t
+    const r = height * (0.42 + random() * 0.4)
+    const cy = height * (0.66 - Math.sin(t * Math.PI) * 0.2)
+    ctx.fillStyle = 'rgba(180,180,190,0.5)'
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, r * 1.7, r * 0.9, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  for (let i = 0; i < puffs; i++) {
+    const t = (i + 0.5) / puffs
+    const cx = width * t
+    const r = height * (0.44 + random() * 0.42)
+    const cy = height * (0.5 - Math.sin(t * Math.PI) * 0.34)
+    ctx.fillStyle = 'rgba(220,220,230,0.6)'
+    ctx.beginPath()
+    ctx.ellipse(cx - r * 0.2, cy - r * 0.22, r * 1.35, r * 0.86, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,250,240,0.55)'
+    ctx.beginPath()
+    ctx.ellipse(cx - r * 0.3, cy - r * 0.42, r * 1.0, r * 0.6, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return Texture.from(canvas)
+}
 
 export interface SkyPalette {
-  /** The colour at the top of the frame. */
   top: number
-  /** The colour between the zenith and the horizon. */
   mid: number
-  /** The colour at the horizon. */
   horizon: number
-  /** The colour of the haze sitting on the horizon line. */
   haze: number
-  /** The colour below the horizon, where the sea begins. */
   sea: number
-  /** The colour of the sun or moon disc. */
   disc: number
-  /** How strongly the disc reads against the sky. */
   discAlpha: number
 }
 
-/** The palette for each daylight block, 04:00 through 20:00. */
 export const SKY_PALETTES: SkyPalette[] = [
   {
     top: 0x1c2a48,
@@ -105,7 +159,6 @@ export const SKY_PALETTES: SkyPalette[] = [
   },
 ]
 
-/** The palettes of the three lights of day. */
 export const NIGHT_PALETTE: SkyPalette = {
   top: 0x0c1626,
   mid: 0x16243c,
@@ -127,16 +180,15 @@ export const DUSK_PALETTE: SkyPalette = {
 }
 
 interface Cloud {
-  graphic: Graphics
+  sprite: Sprite
   x: number
   y: number
   speed: number
   scale: number
-  /** How strongly the cloud reads, so the sky has depth. */
   alpha: number
+  layer: CloudLayer
 }
 
-/** How the star field is split, so it can twinkle in groups. */
 const STAR_LAYERS = 3
 const STARS_PER_LAYER = 30
 
@@ -145,13 +197,13 @@ export class Sky {
   private readonly gradient = new Graphics()
   private readonly hazeBand = new Graphics()
   private readonly disc = new Graphics()
+  private readonly discHalo: Sprite
   private readonly starLayers: Graphics[] = []
   private readonly cloudLayer = new Container()
   private readonly clouds: Cloud[] = []
   private random: () => number = () => 0.5
   private starsShown = false
   private time = 0
-  /** Where the disc was last drawn, so it can breathe without a re-layout. */
   private discX = 0
   private discY = 0
   private discRadius = 8
@@ -177,59 +229,95 @@ export class Sky {
       layer.visible = false
       this.starLayers.push(layer)
     }
-    // The clouds are blurred a little, the way everything at their distance
-    // is soft: a crisp cloud edge reads as paper, not as vapour.
     this.cloudLayer.filters = [new BlurFilter({ strength: 3, quality: 2 })]
+
+    const maxHaloRadius = 60 * 6.5
+    const haloTexture = createHaloTexture(maxHaloRadius)
+    this.discHalo = new Sprite(haloTexture)
+    this.discHalo.anchor.set(0.5)
+    this.discHalo.blendMode = 'add'
+
     this.container.addChild(
       this.gradient,
       this.hazeBand,
       ...this.starLayers,
+      this.discHalo,
       this.disc,
       this.cloudLayer,
     )
+
+    setKeyPoseCallback((progress) => {
+      if (progress === 1) {
+        const pose = this.getKeyPose(1)
+        for (let i = 0; i < this.clouds.length; i++) {
+          const c = this.clouds[i]!
+          const pos = pose.cloudPositions[i]
+          if (pos) {
+            c.x = pos.x
+            c.y = pos.y
+            c.sprite.x = pos.x
+            c.sprite.y = pos.y
+          }
+        }
+        this.discHalo.scale.set(1)
+        this.discHalo.alpha = this.palette.discAlpha * 0.16
+        if (this.starsShown) {
+          for (const layer of this.starLayers) layer.alpha = 1
+        }
+      }
+    })
   }
 
-  /**
-   * Give the sky its clouds.
-   *
-   * The clouds drift at their own pace, which is the cheapest way to make a
-   * still picture feel like it has weather in it.
-   */
   setClouds(random: () => number, count = 7): void {
     this.random = random
     this.clouds.length = 0
     for (const child of this.cloudLayer.removeChildren()) child.destroy()
 
-    for (let i = 0; i < count; i++) {
-      const graphic = new Graphics()
-      this.cloudLayer.addChild(graphic)
-      this.clouds.push({
-        graphic,
-        x: random() * 1600,
-        // Clouds live in the upper half of the sky; one drifting to the
-        // horizon reads as a fog bank.
-        y: random() * Math.min(320, this.height * 0.4),
-        speed: 3 + random() * 9,
-        scale: 0.6 + random() * 1.1,
-        alpha: 0.62 + random() * 0.38,
-      })
+    const layers: CloudLayer[] = ['far', 'mid', 'near']
+    const cloudsPerLayer = Math.ceil(count / 3)
+
+    for (const layer of layers) {
+      for (let i = 0; i < cloudsPerLayer; i++) {
+        if (this.clouds.length >= count) break
+        let speed: number, scale: number, alpha: number, yRange: number
+        switch (layer) {
+          case 'far':
+            speed = 1 + random() * 3
+            scale = 1.2 + random() * 0.8
+            alpha = 0.25 + random() * 0.2
+            yRange = this.height * 0.25
+            break
+          case 'mid':
+            speed = 3 + random() * 6
+            scale = 0.8 + random() * 0.6
+            alpha = 0.45 + random() * 0.2
+            yRange = this.height * 0.35
+            break
+          case 'near':
+            speed = 6 + random() * 9
+            scale = 0.5 + random() * 0.5
+            alpha = 0.7 + random() * 0.2
+            yRange = this.height * 0.4
+            break
+        }
+        const texture = bakeCloudTexture(scale, random)
+        const sprite = new Sprite(texture)
+        sprite.anchor.set(0.5)
+        sprite.alpha = alpha
+        this.cloudLayer.addChild(sprite)
+        this.clouds.push({
+          sprite,
+          x: random() * (this.width + 600) - 300,
+          y: random() * yRange,
+          speed,
+          scale,
+          alpha,
+          layer,
+        })
+      }
     }
-    this.drawClouds()
   }
 
-  private drawClouds(): void {
-    for (const c of this.clouds) {
-      c.graphic.clear()
-      c.graphic.alpha = c.alpha
-      const width = 110 * c.scale
-      const height = 26 * c.scale
-      cloud(c.graphic, c.x - width * 0.5, c.y - height * 0.5, width, height, {
-        random: this.random,
-      })
-    }
-  }
-
-  /** Resize the sky to the stage. */
   resize(width: number, height: number): void {
     this.width = Math.max(1, width)
     this.height = Math.max(1, height)
@@ -237,27 +325,42 @@ export class Sky {
     this.layoutClouds()
   }
 
-  /** Advance the clouds, the disc's breathing and the stars' twinkle. */
   update(dtMs: number): void {
     const dt = dtMs / 1000
     this.time += dt
 
-    let moved = false
     for (const c of this.clouds) {
       c.x += c.speed * dt
       if (c.x > this.width + 300) {
         c.x = -300
-        c.y = this.random() * this.height * 0.34
-        moved = true
+        let yRange: number
+        switch (c.layer) {
+          case 'far':
+            yRange = this.height * 0.25
+            break
+          case 'mid':
+            yRange = this.height * 0.35
+            break
+          case 'near':
+            yRange = this.height * 0.4
+            break
+        }
+        c.y = this.random() * yRange
       }
+      c.sprite.x = c.x
+      c.sprite.y = c.y
     }
-    if (moved) this.drawClouds()
 
-    // The disc's halo breathes: light through haze, never quite steady.
-    if (this.disc.visible) this.drawDisc()
+    if (this.disc.visible) {
+      const breathe = 0.85 + 0.15 * Math.sin(this.time * 0.9)
+      const reduced = respectsReducedMotion()
+      this.discHalo.scale.set(reduced ? 1 : breathe)
+      this.discHalo.alpha = this.palette.discAlpha * 0.16 * (reduced ? 1 : breathe)
+      this.discHalo.x = this.discX
+      this.discHalo.y = this.discY
+      this.discHalo.tint = this.palette.disc
+    }
 
-    // Each layer of stars twinkles on its own clock, so the sky shimmers
-    // rather than blinks.
     if (this.starsShown) {
       for (let i = 0; i < this.starLayers.length; i++) {
         const phase = i * 2.1
@@ -267,54 +370,47 @@ export class Sky {
   }
 
   private layoutClouds(): void {
-    this.drawClouds()
+    for (const c of this.clouds) {
+      c.sprite.x = c.x
+      c.sprite.y = c.y
+    }
   }
 
-  /**
-   * Set the sky's colours. The gradient is rebuilt only when the palette
-   * actually changes, so a per-frame call costs nothing.
-   */
   setPalette(palette: SkyPalette): void {
     if (
       palette.top === this.palette.top &&
       palette.horizon === this.palette.horizon &&
       palette.sea === this.palette.sea
-    ) {
+    )
       return
-    }
     this.palette = palette
     this.redraw()
   }
 
-  /** The palette currently in force. */
   get current(): SkyPalette {
     return this.palette
   }
 
-  /**
-   * Move the sun or moon. `t` runs from 0 (left horizon) to 1 (right horizon).
-   * The disc is redrawn each frame by `update` so its halo can breathe.
-   */
   setDisc(t: number, radius: number): void {
     this.discX = this.width * (0.08 + Math.max(0, Math.min(1, t)) * 0.84)
     this.discY =
       this.height * 0.62 - Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * this.height * 0.5
     this.discRadius = radius
     this.drawDisc()
+    this.discHalo.x = this.discX
+    this.discHalo.y = this.discY
+    this.discHalo.tint = this.palette.disc
   }
 
-  /** Draw the disc and its halo at the stored position. */
   private drawDisc(): void {
-    const breathe = 0.85 + 0.15 * Math.sin(this.time * 0.9)
-    const haloAlpha = this.palette.discAlpha * 0.16 * breathe
     this.disc.clear()
-    glow(this.disc, this.discX, this.discY, this.discRadius * 6.5, this.palette.disc, haloAlpha)
     this.disc
       .circle(this.discX, this.discY, this.discRadius)
       .fill({ color: this.palette.disc, alpha: this.palette.discAlpha })
+      .circle(this.discX, this.discY, this.discRadius)
+      .stroke({ width: 1.5, color: this.palette.disc, alpha: this.palette.discAlpha * 0.5 })
   }
 
-  /** Show a scatter of stars. Called once per night. */
   showStars(random: () => number): void {
     if (this.starsShown) return
     this.starsShown = true
@@ -338,9 +434,6 @@ export class Sky {
 
   private redraw(): void {
     const horizon = this.height * 0.62
-
-    // The gradient is in global pixels: the sky runs from the top of the frame
-    // down to the horizon, and the horizon moves when the stage is resized.
     this.fill = new FillGradient({
       type: 'linear',
       start: { x: 0, y: 0 },
@@ -354,15 +447,10 @@ export class Sky {
 
     this.gradient.clear()
     this.gradient.rect(0, 0, this.width, horizon).fill(this.fill)
-
-    // Below the horizon the sky gives way to the ground. The same colour the
-    // gradient ends on, so the frame is never left with a gap in it.
     this.gradient
       .rect(0, horizon, this.width, Math.max(0, this.height - horizon))
       .fill({ color: this.palette.sea })
 
-    // The haze: a pale bank of air sitting on the horizon, thick at the line
-    // and gone a fifth of the way up the sky.
     const hazeHeight = Math.max(8, horizon * 0.22)
     const hazeFill = new FillGradient({
       type: 'linear',
@@ -378,5 +466,35 @@ export class Sky {
       .fill({ fill: hazeFill, alpha: 0.5 })
 
     this.setDisc(0.5, Math.max(8, this.height * 0.045))
+  }
+
+  getDiscTexture(): Texture {
+    return this.discHalo.texture
+  }
+
+  getKeyPose(_progress: number): {
+    cloudPositions: { x: number; y: number }[]
+    discPosition: { x: number; y: number }
+    starAlpha: number
+  } {
+    const cloudPositions = this.clouds.map((c) => ({ x: c.x, y: c.y }))
+    return {
+      cloudPositions,
+      discPosition: { x: this.discX, y: this.discY },
+      starAlpha: this.starsShown ? 1 : 0,
+    }
+  }
+
+  destroy(): void {
+    this.gradient.destroy()
+    this.hazeBand.destroy()
+    this.disc.destroy()
+    this.discHalo.destroy()
+    for (const layer of this.starLayers) layer.destroy()
+    this.starLayers.length = 0
+    for (const child of this.cloudLayer.removeChildren()) child.destroy()
+    this.cloudLayer.destroy()
+    this.clouds.length = 0
+    this.container.destroy({ children: true })
   }
 }

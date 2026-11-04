@@ -15,11 +15,18 @@
  * Pure by design: no Pixi import, so beat scripts are unit-testable in Node.
  */
 
-import { ease, type EaseName } from './Easing.js'
+import { ease, easeWithParams, type EaseName } from './Easing.js'
 
 export type BeatStep<T> =
   /** Drive a value from 0 to 1 across `duration` ms, eased. */
-  | { kind: 'animate'; duration: number; ease?: EaseName; apply: (t: number, ctx: T) => void }
+  | {
+      kind: 'animate'
+      duration: number
+      ease?: EaseName
+      easeParam?: number
+      easeType?: 'backOut' | 'elasticOut'
+      apply: (t: number, ctx: T) => void
+    }
   /** Wait `duration` ms doing nothing. */
   | { kind: 'hold'; duration: number }
   /** Wait until `until` is true. `timeout` (ms) releases the gate regardless. */
@@ -61,6 +68,11 @@ export class Sequencer<T> {
   /** The id of the beat currently playing, if any. */
   get currentBeatId(): string | null {
     return this.current?.beat.id ?? null
+  }
+
+  /** The group of the beat currently playing, if any. */
+  get currentBeatGroup(): string | null {
+    return this.current?.beat.group ?? null
   }
 
   /** Number of beats waiting behind the current one. */
@@ -184,7 +196,13 @@ export class Sequencer<T> {
       if (budget >= remaining) {
         this.elapsed = duration
         budget -= remaining
-        if (step.kind === 'animate') step.apply(ease(step.ease, 1), entry.ctx)
+        if (step.kind === 'animate') {
+          const eased =
+            step.easeType && step.easeParam !== undefined
+              ? easeWithParams(step.easeType, step.easeParam, 1)
+              : ease(step.ease, 1)
+          step.apply(eased, entry.ctx)
+        }
         this.stepIndex += 1
         this.elapsed = 0
         this.gateElapsed = 0
@@ -195,7 +213,11 @@ export class Sequencer<T> {
       budget = 0
       if (step.kind === 'animate') {
         const raw = duration === 0 ? 1 : this.elapsed / duration
-        step.apply(ease(step.ease, raw), entry.ctx)
+        const eased =
+          step.easeType && step.easeParam !== undefined
+            ? easeWithParams(step.easeType, step.easeParam, raw)
+            : ease(step.ease, raw)
+        step.apply(eased, entry.ctx)
       }
     }
   }

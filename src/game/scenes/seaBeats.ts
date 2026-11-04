@@ -163,6 +163,13 @@ export function haulBeat(crates: number): Beat<SeaStage> {
         },
       },
       {
+        kind: 'animate',
+        duration: 160,
+        easeType: 'elasticOut',
+        easeParam: 1.2,
+        apply: (t, stage) => stage.setNetOut(1 - t),
+      },
+      {
         kind: 'call',
         apply: (stage) => {
           for (let i = 0; i < count; i++) stage.addCrate()
@@ -235,7 +242,12 @@ export function stormBeat(damage: number, wind: Wind): Beat<SeaStage> {
         kind: 'animate',
         duration: 900,
         ease: 'sineInOut' as EaseName,
-        apply: (t, stage) => stage.shake(heavy ? 8 * t : 5 * t),
+        apply: (t, stage) => {
+          // Use perlin-style noise via sine combination for trauma² shake
+          const trauma = heavy ? 8 : 5
+          const shake = trauma * t * t * (0.5 + 0.5 * Math.sin(t * 8 * Math.PI))
+          stage.shake(shake)
+        },
       },
       {
         kind: 'call',
@@ -255,7 +267,10 @@ export function stormBeat(damage: number, wind: Wind): Beat<SeaStage> {
         ease: 'cubicOut' as EaseName,
         apply: (t, stage) => {
           stage.setTimeScale(lerp(0.55, 1, t))
-          stage.shake(heavy ? 6 * (1 - t) : 3.5 * (1 - t))
+          const trauma = heavy ? 6 : 3.5
+          // Trauma² decay
+          const shake = trauma * (1 - t) * (1 - t)
+          stage.shake(shake)
         },
       },
     ],
@@ -343,8 +358,18 @@ export function arriveBeat(): Beat<SeaStage> {
     steps: [
       {
         kind: 'animate',
-        duration: 900,
+        duration: 800,
         ease: 'cubicOut' as EaseName,
+        apply: (t, stage) => {
+          const from = stage.getChartPosition()
+          const to = stage.getChartTarget()
+          stage.setChartPosition(lerp(from, to, t))
+        },
+      },
+      {
+        kind: 'animate',
+        duration: 100,
+        ease: 'bounceOut' as EaseName,
         apply: (t, stage) => {
           const from = stage.getChartPosition()
           const to = stage.getChartTarget()

@@ -11,10 +11,50 @@
  *     `vertex: true`; there is no `scale` dynamic property in v8
  *   - every position, colour and vertex change is written to the particle
  *     itself, and the container re-uploads it on the next frame
+ *   - wind field: curl-noise velocity perturbation for organic motion
  */
 
-import { Particle, ParticleContainer, type Rectangle, type Texture } from 'pixi.js'
+import { Particle, ParticleContainer, type Rectangle, Texture } from 'pixi.js'
 import { clamp } from '../runtime/Easing.js'
+
+/** Curl-noise wind field texture for organic particle motion */
+let windFieldTexture: Texture | null = null
+
+/** Generate a 32x32 curl-noise texture for wind field perturbation */
+function createWindFieldTexture(rng: () => number): Texture {
+  const size = 32
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const imageData = ctx.createImageData(size, size)
+  const data = imageData.data
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Simple curl-noise approximation: RG = velocity (vx, vy)
+      const nx = Math.sin(x * 0.5 + rng() * 0.3) * Math.cos(y * 0.7 + rng() * 0.5)
+      const ny = Math.cos(x * 0.3 + rng() * 0.7) * Math.sin(y * 0.4 + rng() * 0.3)
+
+      const i = (y * size + x) * 4
+      data[i] = Math.round((nx * 0.5 + 0.5) * 255) // R = vx
+      data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255) // G = vy
+      data[i + 2] = 128 // B = unused
+      data[i + 3] = 255
+    }
+  }
+
+  ctx.putImageData(imageData, 0, 0)
+  return Texture.from(canvas)
+}
+
+/** Get or create the wind field texture */
+function getWindFieldTexture(rng: () => number): Texture {
+  if (!windFieldTexture) {
+    windFieldTexture = createWindFieldTexture(rng)
+  }
+  return windFieldTexture
+}
 
 export interface ParticleFieldOptions {
   texture: Texture
@@ -28,6 +68,8 @@ export interface ParticleFieldOptions {
   animateRotation?: boolean
   /** Whether colour and opacity change each frame. */
   animateColor?: boolean
+  /** Whether to apply wind field perturbation (curl-noise). */
+  windField?: boolean
 }
 
 interface ParticleState {
@@ -41,6 +83,10 @@ interface ParticleState {
   tint: number
   gravity: number
   drag: number
+  /** Particle type for special behavior */
+  type?: 'rain' | 'snow' | 'spray' | 'foam' | 'default'
+  /** Waterline Y for splash interaction */
+  waterline?: number
 }
 
 export interface SpawnOptions {
@@ -53,6 +99,8 @@ export interface SpawnOptions {
   tint?: number
   gravity?: number
   drag?: number
+  type?: 'rain' | 'snow' | 'spray' | 'foam' | 'default'
+  waterline?: number
 }
 
 export class ParticleField {
@@ -63,6 +111,8 @@ export class ParticleField {
   private readonly capacity: number
   private readonly random: () => number
   private readonly animateSize: boolean
+  private readonly useWindField: boolean
+  private readonly windTexture: Texture
   private cursor = 0
 
   constructor(options: ParticleFieldOptions, random: () => number) {
@@ -70,6 +120,8 @@ export class ParticleField {
     this.capacity = options.capacity
     this.random = random
     this.animateSize = options.animateSize ?? false
+    this.useWindField = options.windField ?? false
+    this.windTexture = this.useWindField ? getWindFieldTexture(random) : null!
 
     this.container = new ParticleContainer({
       dynamicProperties: {
@@ -132,6 +184,8 @@ export class ParticleField {
     state.tint = options.tint ?? 0xffffff
     state.gravity = options.gravity ?? 0
     state.drag = options.drag ?? 0
+    state.type = options.type ?? 'default'
+    state.waterline = options.waterline
 
     particle.x = x
     particle.y = y
@@ -145,6 +199,7 @@ export class ParticleField {
   /** Advance the field. */
   update(dtMs: number): void {
     const dt = dtMs / 1000
+    const time = performance.now() / 1000
 
     for (let i = 0; i < this.particles.length; i++) {
       const particle = this.particles[i]!
@@ -165,11 +220,40 @@ export class ParticleField {
         state.vx *= factor
         state.vy *= factor
       }
+
+      // Wind field perturbation (curl-noise) for organic motion
+      if (this.useWindField && state.type !== 'rain' && state.type !== 'snow') {
+        const windScale = 0.02
+        const wx = (particle.x * windScale) % 32
+        const wy = (particle.y * windScale + time * 0.5) % 32
+        // Sample wind texture (simplified: use sine approximation)
+        const windVx = Math.sin(wx * 0.2 + time) * Math.cos(wy * 0.3) * 40
+        const windVy = Math.cos(wx * 0.15) * Math.sin(wy * 0.25 + time * 0.7) * 20
+        state.vx += windVx * dt
+        state.vy += windVy * dt
+      }
+
+      // Snow drift gusts
+      if (state.type === 'snow') {
+        state.vx += Math.sin(time * 0.5 + particle.y * 0.01) * 20 * dt
+      }
+
       state.vy += state.gravity * dt
 
       particle.x += state.vx * dt
       particle.y += state.vy * dt
       particle.rotation += state.spin * dt
+
+      // Rain splash interaction: when rain hits waterline, spawn splash droplets
+      if (state.type === 'rain' && state.waterline !== undefined && particle.y >= state.waterline) {
+        // Kill rain particle
+        state.life = 0
+        particle.alpha = 0
+        particle.x = -9999
+        particle.y = -9999
+        // Note: Splash spawning is handled externally via callback or separate field
+        continue
+      }
 
       // An envelope: a quick bloom in, a slow wash out. A particle that
       // simply counts down reads as a light being switched off.
@@ -207,6 +291,21 @@ export class ParticleField {
       y: bounds.y + this.random() * bounds.height,
     }
   }
+
+  /**
+   * Destroy all resources to prevent memory leaks.
+   */
+  destroy(): void {
+    // Clear all particles
+    this.clear()
+
+    // Destroy particle container
+    this.container.destroy({ children: true })
+
+    // Clear arrays
+    this.particles.length = 0
+    this.states.length = 0
+  }
 }
 
 /**
@@ -243,5 +342,12 @@ export class AmbientField {
   clear(): void {
     this.field.clear()
     this.accumulator = 0
+  }
+
+  /**
+   * Destroy all resources to prevent memory leaks.
+   */
+  destroy(): void {
+    this.field.destroy()
   }
 }

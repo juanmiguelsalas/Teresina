@@ -7,6 +7,7 @@
 
 import { clamp } from './Easing.js'
 import type { RenderStack } from './RenderStack.js'
+import { respectsReducedMotion } from './motion.js'
 
 /** Amplitude cap, in pixels: a storm shakes, it does not telegraph. */
 const MAX_SHAKE = 16
@@ -14,6 +15,11 @@ const MAX_SHAKE = 16
 const SHAKE_DECAY = 3.4
 /** Shake below this amplitude reads as still. */
 const SHAKE_FLOOR = 0.05
+
+/** Trauma shake parameters. */
+const TRAUMA_DECAY = 2.0 // trauma decays per second
+const MAX_TRAUMA = 1.0
+const MAX_TRAUMA_OFFSET = 12 // max pixel offset at trauma=1
 
 export class Camera {
   /** World-space point the camera is centred on. */
@@ -26,29 +32,20 @@ export class Camera {
   targetY = 0
   targetZoom = 1
 
-  /** How much slower the backdrop moves than the world, 0 = locked, 1 = same. */
-  parallax = 0.35
+  /** Parallax factors for each layer. */
+  parallaxBackdrop = 0.1
+  parallaxSea = 0.5
+  parallaxActors = 1.0
+  parallaxInterface = 0.0
 
-  /**
-   * How much the interface layer follows the camera.
-   *
-   * Zero keeps the instruments pinned to the frame, which is what a gauge and
-   * a compass want: they are read against the world, not carried by it.
-   */
-  interfaceFollow = 0
-
-  /**
-   * How far the camera may travel before the edge of the drawing shows.
-   *
-   * The world is a picture, and a picture has edges. When the camera pans,
-   * the drawing is drawn wider than the frame by this much on each side, and
-   * the camera is not allowed to travel further than it. A scene with no
-   * margin has no room to move and its camera stays put.
-   */
+  /** How far the camera may travel before the edge of the drawing shows. */
   margin = 0
 
-  /** Shake amplitude in pixels; decays on its own. */
+  /** Legacy shake amplitude (deprecated, use trauma). */
   shake = 0
+
+  /** Trauma shake: 0 = calm, 1 = maximum. */
+  trauma = 0
 
   /** Seconds since the camera was created; drives the shake's noise. */
   time = 0
@@ -73,9 +70,14 @@ export class Camera {
     this.targetZoom = clamp(zoom, 0.25, 4)
   }
 
-  /** Kick the camera. Amount is in pixels of displacement. */
+  /** Kick the camera (legacy). Amount is in pixels of displacement. */
   kick(amount: number): void {
     this.shake = Math.min(MAX_SHAKE, this.shake + amount)
+  }
+
+  /** Add trauma: 0 to 1. A cannon hit might be 0.3, a storm wave 0.6. */
+  addTrauma(amount: number): void {
+    this.trauma = Math.min(MAX_TRAUMA, this.trauma + amount)
   }
 
   update(dtSeconds: number): void {
@@ -94,7 +96,12 @@ export class Camera {
     this.targetX = clamp(this.targetX, -this.margin, this.margin)
     this.targetY = clamp(this.targetY, -this.margin, this.margin)
 
-    // The shake dies away exponentially, so a kick fades instead of stopping.
+    // Trauma shake: trauma² * maxOffset * perlin(time)
+    if (this.trauma > 0) {
+      this.trauma = Math.max(0, this.trauma - dtSeconds * TRAUMA_DECAY)
+    }
+
+    // Legacy shake decay
     if (this.shake > 0) {
       this.shake *= Math.exp(-SHAKE_DECAY * dtSeconds)
       if (this.shake < SHAKE_FLOOR) this.shake = 0
@@ -103,24 +110,39 @@ export class Camera {
 
   /** Writes the camera's transform into the scene's layers. */
   apply(stack: RenderStack): void {
-    const shakeX = this.shake > 0 ? this.noise(this.shakePhase * 47) * this.shake : 0
-    const shakeY = this.shake > 0 ? this.noise(this.shakePhase * 47 + 1.7) * this.shake : 0
+    const reduced = respectsReducedMotion()
+
+    // Trauma shake offset
+    let shakeX = 0
+    let shakeY = 0
+    if (!reduced) {
+      const traumaAmount = this.trauma * this.trauma * MAX_TRAUMA_OFFSET
+      shakeX = this.noise(this.shakePhase * 47) * traumaAmount
+      shakeY = this.noise(this.shakePhase * 47 + 1.7) * traumaAmount
+
+      // Legacy shake (for backwards compatibility)
+      if (this.shake > 0) {
+        shakeX += this.noise(this.shakePhase * 47) * this.shake
+        shakeY += this.noise(this.shakePhase * 47 + 1.7) * this.shake
+      }
+    }
 
     stack.world.scale.set(this.zoom)
     stack.world.x = -this.x * this.zoom + shakeX
     stack.world.y = -this.y * this.zoom + shakeY
 
+    // Parallax layers
     stack.backdrop.scale.set(this.zoom)
-    stack.backdrop.x = -this.x * this.zoom * this.parallax + shakeX * 0.3
-    stack.backdrop.y = -this.y * this.zoom * this.parallax + shakeY * 0.3
+    stack.backdrop.x = -this.x * this.zoom * this.parallaxBackdrop + shakeX * this.parallaxBackdrop
+    stack.backdrop.y = -this.y * this.zoom * this.parallaxBackdrop + shakeY * this.parallaxBackdrop
 
     stack.actors.scale.set(this.zoom)
-    stack.actors.x = -this.x * this.zoom + shakeX
-    stack.actors.y = -this.y * this.zoom + shakeY
+    stack.actors.x = -this.x * this.zoom * this.parallaxActors + shakeX
+    stack.actors.y = -this.y * this.zoom * this.parallaxActors + shakeY
 
     stack.interface.scale.set(this.zoom)
-    stack.interface.x = -this.x * this.zoom * this.interfaceFollow + shakeX
-    stack.interface.y = -this.y * this.zoom * this.interfaceFollow + shakeY
+    stack.interface.x = -this.x * this.zoom * this.parallaxInterface + shakeX
+    stack.interface.y = -this.y * this.zoom * this.parallaxInterface + shakeY
   }
 
   /**

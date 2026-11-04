@@ -13,12 +13,12 @@
  *   - the deterministic visual random source
  */
 
-import { Application, UPDATE_PRIORITY } from 'pixi.js'
+import { Application, Container, RenderTexture, Sprite, UPDATE_PRIORITY } from 'pixi.js'
 import { scopedRng, type Rng } from '../../core/rng.js'
 import { AssetRegistry } from '../assets/registry.js'
 import { connectStoreBridge } from '../bridge/storeBridge.js'
-import { PostFX } from '../fx/PostFX.js'
-import { SceneDirector } from './SceneDirector.js'
+import { createPostFXStack, type PostFXStack } from '../fx/PostFXStack.js'
+import { SceneDirector, type TransitionConfig } from './SceneDirector.js'
 import type { SceneContext, SceneId } from './Scene.js'
 import { respectsReducedMotion, subscribeToReducedMotion } from './motion.js'
 import { registerScenes } from '../scenes/index.js'
@@ -38,7 +38,10 @@ export class GameRuntime {
   private unsubscribeMotion: () => void
   private unsubscribeStore: () => void
   private destroyed = false
-  private readonly post: PostFX
+  private readonly postFX: PostFXStack
+
+  /** Render texture for the scene (for post-processing). */
+  private sceneRenderTarget: RenderTexture | null = null
 
   private readonly sceneContext: SceneContext
 
@@ -46,7 +49,11 @@ export class GameRuntime {
     this.app = app
     this.assets = new AssetRegistry(app.renderer)
     this.visualRng = scopedRng(seed, 'visual')
-    this.post = new PostFX(app.renderer)
+    this.postFX = createPostFXStack({
+      renderer: app.renderer,
+      width: 1920,
+      height: 1080,
+    })
 
     this.sceneContext = {
       app,
@@ -58,17 +65,12 @@ export class GameRuntime {
     }
 
     this.app.stage.addChild(this.director.container)
-    // The grain sits over every scene; the vignette over the grain.
-    this.director.container.filters = [this.post.grain]
-    this.app.stage.addChild(this.post.overlay)
 
     registerScenes(this.director, this.sceneContext)
     this.director.reducedMotion = respectsReducedMotion()
     this.unsubscribeStore = connectStoreBridge(this)
 
     this.unsubscribeMotion = subscribeToReducedMotion(() => {
-      // Scenes read the preference every frame through the context, so a
-      // change needs no notification beyond the next tick.
       this.sceneContext.reducedMotion = respectsReducedMotion()
       this.director.reducedMotion = respectsReducedMotion()
     })
@@ -115,7 +117,6 @@ export class GameRuntime {
     this.host = host
     host.appendChild(this.app.canvas)
     this.app.canvas.classList.add('game-stage__canvas')
-    // The canvas is a drawing, not a control: the stage's caption names it.
     this.app.canvas.setAttribute('aria-hidden', 'true')
 
     this.observe(host)
@@ -137,8 +138,8 @@ export class GameRuntime {
   }
 
   /** Show a scene. */
-  async showScene(id: SceneId | null, view: unknown): Promise<void> {
-    await this.director.show(id, view)
+  async showScene(id: SceneId | null, view: unknown, transition?: TransitionConfig): Promise<void> {
+    await this.director.show(id, view, transition)
   }
 
   /** Update the view model of the scene on stage. */
@@ -156,6 +157,8 @@ export class GameRuntime {
     this.observer = null
     this.director.destroy()
     this.assets.destroy()
+    this.postFX.destroy()
+    this.sceneRenderTarget?.destroy()
     this.app.destroy(true, { children: true, texture: true })
   }
 
@@ -181,8 +184,12 @@ export class GameRuntime {
     this.sceneContext.width = width
     this.sceneContext.height = height
     this.app.renderer.resize(width, height)
-    this.post.resize(width, height)
+    this.postFX.resize(width, height)
     this.director.resize(width, height)
+
+    // Recreate scene render target
+    this.sceneRenderTarget?.destroy()
+    this.sceneRenderTarget = RenderTexture.create({ width, height, resolution: 1 })
   }
 
   private tick = (): void => {
@@ -197,6 +204,31 @@ export class GameRuntime {
     scene.camera.update(dtMs / 1000)
     scene.tickBeats(dtMs)
     scene.camera.apply(scene.stack)
+
+    // Render scene to texture for post-processing
+    if (this.sceneRenderTarget) {
+      this.app.renderer.render({
+        container: this.director.container,
+        target: this.sceneRenderTarget,
+        clear: true,
+      })
+
+      // Apply post-FX stack (renders to screen)
+      const outputTarget = RenderTexture.create({
+        width: this.app.renderer.width,
+        height: this.app.renderer.height,
+        resolution: 1,
+      })
+      this.postFX.apply(this.sceneRenderTarget, outputTarget, false)
+
+      // Render the final result to screen
+      const tempContainer = new Container()
+      const sprite = new Sprite(outputTarget)
+      tempContainer.addChild(sprite)
+      this.app.renderer.render({ container: tempContainer, clear: true })
+      tempContainer.destroy({ children: true })
+      outputTarget.destroy()
+    }
   }
 }
 

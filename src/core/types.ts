@@ -190,6 +190,23 @@ export interface SailDesign {
 
 export type WindDirection = 'maestrale' | 'scirocco' | 'bora' | 'garbino' | 'calm'
 
+/** Convert a wind direction to radians for transitions. */
+export function windDirectionToRadians(direction: WindDirection): number {
+  switch (direction) {
+    case 'maestrale':
+      return -Math.PI / 2 // NW
+    case 'scirocco':
+      return Math.PI / 2 // SE
+    case 'bora':
+      return Math.PI // NE
+    case 'garbino':
+      return 0 // SW
+    case 'calm':
+    default:
+      return 0
+  }
+}
+
 export type SailTrim = 'reefed' | 'balanced' | 'full'
 export type TackHeading = 'bow' | 'beam' | 'quarter'
 

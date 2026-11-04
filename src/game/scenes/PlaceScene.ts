@@ -13,6 +13,7 @@
 import type { Place } from '../art/place.js'
 import { NIGHT_PALETTE, Sky, SKY_PALETTES, type SkyPalette } from '../fx/Sky.js'
 import { WeatherFX } from '../fx/WeatherFX.js'
+import type { PostFXStack } from '../fx/PostFXStack.js'
 import { GameScene } from '../runtime/Scene.js'
 import type { SceneContext } from '../runtime/Scene.js'
 
@@ -52,12 +53,20 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
   /** The weather, 0 clear and 1 a full storm. */
   protected atmosphere = 0
 
+  /** The post-processing stack for this scene. */
+  protected postFX: PostFXStack | null = null
+
   constructor(ctx: SceneContext, initialView: TView) {
     super(ctx, initialView)
   }
 
   /** Build the place this scene is set in. */
   protected abstract createPlace(): Promise<Place>
+
+  /** Set the post-FX stack for this scene. */
+  setPostFX(postFX: PostFXStack): void {
+    this.postFX = postFX
+  }
 
   override async onEnter(): Promise<void> {
     this.sky.container.alpha = 1
@@ -79,13 +88,14 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
   /** Load the textures the weather needs. */
   protected async loadWeather(): Promise<WeatherFX | null> {
     const assets = this.ctx.assets
-    const [rain, snow, fog, lightning] = await Promise.all([
+    const [rain, snow, fog, lightning, splash] = await Promise.all([
       assets.load('fx.rain'),
       assets.load('fx.snow'),
       assets.load('fx.fog'),
       assets.load('fx.lightning'),
+      assets.load('fx.splash'),
     ])
-    return new WeatherFX({ rain, snow, fog, lightning }, this.ctx.random)
+    return new WeatherFX({ rain, snow, fog, lightning, splash }, this.ctx.random)
   }
 
   /** Build the scene's own contents. */
@@ -129,12 +139,18 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
       this.place.resize(width + margin * 2, height)
       this.place.container.x = -margin
     }
+    if (this.postFX) {
+      this.postFX.resize(width, height)
+    }
   }
 
   override update(dtMs: number): void {
     this.sky.update(dtMs)
     this.weatherLayer?.update(dtMs)
     this.place?.update(dtMs)
+    if (this.postFX) {
+      this.postFX.update(dtMs / 1000)
+    }
   }
 
   /** The colours of the sky for the current hour. */

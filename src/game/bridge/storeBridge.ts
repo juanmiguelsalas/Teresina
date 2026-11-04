@@ -33,6 +33,8 @@ import {
   squeroView,
   titleView,
 } from './selectors.js'
+import { windDirectionToRadians, type WindDirection } from '../../core/types.js'
+import type { TransitionConfig } from '../runtime/SceneDirector.js'
 
 /** Build the view model the given scene draws from. */
 export function buildView(sceneId: SceneId | null, state: GameStoreState): unknown {
@@ -108,7 +110,34 @@ export function connectStoreBridge(runtime: GameRuntime): () => void {
 
     if (sceneId !== lastSceneId) {
       lastSceneId = sceneId
-      void runtime.showScene(sceneId, view).then(() => {
+
+      // Build transition config for travel scenes with wind direction
+      let transition: TransitionConfig | undefined
+      if (
+        (sceneId === 'sea' || lastSceneId === 'sea') &&
+        (sceneId === 'harbor' ||
+          sceneId === 'settlement' ||
+          sceneId === 'squero' ||
+          sceneId === 'market' ||
+          sceneId === 'land' ||
+          lastSceneId === 'harbor' ||
+          lastSceneId === 'settlement' ||
+          lastSceneId === 'squero' ||
+          lastSceneId === 'market' ||
+          lastSceneId === 'land')
+      ) {
+        const viewWind = (view as { wind?: { direction: string } }).wind
+        if (viewWind?.direction) {
+          transition = {
+            kind: 'wipe',
+            duration: 600,
+            ease: 'cubicInOut',
+            direction: windDirectionToRadians(viewWind.direction as WindDirection),
+          }
+        }
+      }
+
+      void runtime.showScene(sceneId, view, transition).then(() => {
         if (sequence !== frame) return
         runtime.director.activeScene?.onEvents(emitted)
       })

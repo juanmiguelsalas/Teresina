@@ -18,6 +18,11 @@ export type EaseName =
   | 'elasticOut'
   | 'bounceOut'
 
+export interface EaseWithParams {
+  backOut: (overshoot: number) => (t: number) => number
+  elasticOut: (amplitude: number) => (t: number) => number
+}
+
 export const Easings: Record<EaseName, (t: number) => number> = {
   linear: (t) => t,
   sineIn: (t) => 1 - Math.cos((t * Math.PI) / 2),
@@ -54,10 +59,30 @@ export const Easings: Record<EaseName, (t: number) => number> = {
   },
 }
 
+/** Parameterized easing functions. */
+export const EaseParams: EaseWithParams = {
+  backOut: (overshoot: number) => (t: number) => {
+    if (t === 0 || t === 1) return t
+    const c1 = overshoot
+    const c3 = c1 + 1
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2)
+  },
+  elasticOut: (amplitude: number) => (t: number) => {
+    if (t === 0 || t === 1) return t
+    const c4 = (2 * Math.PI) / 3
+    return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) * amplitude + 1
+  },
+}
+
 export function ease(name: EaseName | undefined, t: number): number {
   const clamped = t < 0 ? 0 : t > 1 ? 1 : t
   if (!name) return clamped
   return Easings[name](clamped)
+}
+
+export function easeWithParams(name: keyof EaseWithParams, param: number, t: number): number {
+  const clamped = t < 0 ? 0 : t > 1 ? 1 : t
+  return EaseParams[name](param)(clamped)
 }
 
 /** Frame-rate independent exponential approach toward a target. */

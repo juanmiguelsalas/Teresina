@@ -16,7 +16,7 @@
  * shadow lift that no one will miss.
  */
 
-import { ColorMatrixFilter } from 'pixi.js'
+import { ColorMatrixFilter, Texture, type Renderer } from 'pixi.js'
 import type { EraId } from '../../core/types.js'
 
 export interface EraGradeSpec {
@@ -91,4 +91,68 @@ export function createEraFilter(era: EraId): ColorMatrixFilter {
   const filter = new ColorMatrixFilter()
   filter.matrix = gradeMatrix(grade) as never
   return filter
+}
+
+const LUT_SIZE = 16
+const LUT_TEXTURE_WIDTH = LUT_SIZE * LUT_SIZE // 256
+const LUT_TEXTURE_HEIGHT = LUT_SIZE // 16
+
+/**
+ * Generate a 3D LUT texture from an EraGradeSpec for GPU color grading.
+ * The LUT is laid out as 16 slices of 16x16, side by side in a 256x16 texture.
+ */
+export function generateEraLUT(renderer: Renderer, grade: EraGradeSpec): Texture {
+  const matrix = gradeMatrix(grade)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = LUT_TEXTURE_WIDTH
+  canvas.height = LUT_TEXTURE_HEIGHT
+  const ctx = canvas.getContext('2d')!
+  const imageData = ctx.createImageData(LUT_TEXTURE_WIDTH, LUT_TEXTURE_HEIGHT)
+  const data = imageData.data
+
+  for (let z = 0; z < LUT_SIZE; z++) {
+    for (let y = 0; y < LUT_SIZE; y++) {
+      for (let x = 0; x < LUT_SIZE; x++) {
+        const r = x / (LUT_SIZE - 1)
+        const g = y / (LUT_SIZE - 1)
+        const b = z / (LUT_SIZE - 1)
+
+        const m = matrix
+        const outR = (m[0] ?? 0) * r + (m[1] ?? 0) * g + (m[2] ?? 0) * b + (m[4] ?? 0)
+        const outG = (m[5] ?? 0) * r + (m[6] ?? 0) * g + (m[7] ?? 0) * b + (m[9] ?? 0)
+        const outB = (m[10] ?? 0) * r + (m[11] ?? 0) * g + (m[12] ?? 0) * b + (m[14] ?? 0)
+        const outA = (m[15] ?? 0) * r + (m[16] ?? 0) * g + (m[17] ?? 0) * b + (m[19] ?? 0)
+
+        const px = z * LUT_SIZE + x
+        const py = y
+        const idx = (py * LUT_TEXTURE_WIDTH + px) * 4
+
+        data[idx] = Math.round(clamp(outR, 0, 1) * 255)
+        data[idx + 1] = Math.round(clamp(outG, 0, 1) * 255)
+        data[idx + 2] = Math.round(clamp(outB, 0, 1) * 255)
+        data[idx + 3] = Math.round(clamp(outA, 0, 1) * 255)
+      }
+    }
+  }
+
+  ctx.putImageData(imageData, 0, 0)
+  const texture = Texture.from(canvas)
+  texture.source.scaleMode = 'linear'
+  return texture
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v))
+}
+
+/**
+ * Pre-generates LUTs for all eras.
+ */
+export function generateAllEraLUTs(renderer: Renderer): Map<EraId, Texture> {
+  const luts = new Map<EraId, Texture>()
+  for (const [era, grade] of Object.entries(ERA_GRADES)) {
+    luts.set(era as EraId, generateEraLUT(renderer, grade))
+  }
+  return luts
 }

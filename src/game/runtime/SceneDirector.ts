@@ -10,31 +10,35 @@
  * finishes loading checks the counter before it takes the stage. If it has
  * moved on, the scene tears itself down and is discarded.
  *
- * The handover itself is a crossfade. The outgoing scene stays on stage
- * beneath the new one, both alphas run against the clock in `update`, and the
- * outgoing scene is torn down only once it is fully dark. A player who asked
- * for less motion gets a straight cut.
+ * The handover is a transition. The outgoing scene stays on stage
+ * beneath the new one, the transition runs, and the outgoing scene is torn
+ * down only once the transition completes. A player who asked for less
+ * motion gets an instant cut with ARIA announcement.
  */
 
 import { Container } from 'pixi.js'
 import type { ManagedScene, SceneId } from './Scene.js'
+import {
+  createTransition,
+  getDefaultTransition,
+  type TransitionConfig,
+  type TransitionInstance,
+} from './Transition.js'
+
+export type { TransitionConfig }
 
 export type SceneFactory = (view: unknown) => ManagedScene
 
-/** How long the incoming scene takes to arrive, in ms. */
-const FADE_IN_MS = 420
-/** How long the outgoing scene takes to leave, in ms. */
-const FADE_OUT_MS = 260
 /** How much larger the frame sits before the incoming scene settles to 1. */
 const SETTLE_ZOOM = 1.015
 
-interface Crossfade {
-  /** The scene on its way out, if there is one. */
+interface TransitionState {
+  /** The transition instance in progress. */
+  instance: TransitionInstance
+  /** The outgoing scene, if there is one. */
   outgoing: ManagedScene | null
-  /** How far the outgoing scene has left, 0 to 1. */
-  out: number
-  /** How far the incoming scene has arrived, 0 to 1. */
-  in: number
+  /** Whether the incoming scene has been added to the stage. */
+  incomingAdded: boolean
 }
 
 export class SceneDirector {
@@ -43,7 +47,7 @@ export class SceneDirector {
   private current: ManagedScene | null = null
   private currentId: SceneId | null = null
   private generation = 0
-  private crossfade: Crossfade | null = null
+  private transition: TransitionState | null = null
 
   /** When true, scene changes cut instead of fade. */
   reducedMotion = false
@@ -74,8 +78,13 @@ export class SceneDirector {
   /**
    * Show a scene. If it is already on stage, the view model is updated
    * instead and the scene is left alone.
+   *
+   * @param id - The scene ID to show, or null to clear the stage
+   * @param view - The view model for the scene
+   * @param transition - Optional transition config. If not provided, a default
+   *   transition is chosen based on the scene change type.
    */
-  async show(id: SceneId | null, view: unknown): Promise<void> {
+  async show(id: SceneId | null, view: unknown, transition?: TransitionConfig): Promise<void> {
     if (id && this.current && this.currentId === id) {
       this.current.setView(view)
       return
@@ -83,7 +92,7 @@ export class SceneDirector {
 
     const generation = ++this.generation
 
-    this.beginCrossfade()
+    this.beginTransition()
 
     if (!id) {
       this.currentId = null
@@ -109,37 +118,33 @@ export class SceneDirector {
         this.current = null
         this.currentId = null
       }
-      // The scene may have been taken as a crossfade's outgoing; if so the
-      // fade must not keep ticking a destroyed scene. The scene that
-      // superseded this one starts its own arrival when it takes the stage.
-      if (this.crossfade?.outgoing === scene) this.crossfade = null
+      // The scene may have been taken as a transition's outgoing; if so the
+      // transition must not keep ticking a destroyed scene.
+      if (this.transition?.outgoing === scene) this.transition = null
       this.discard(scene)
       return
     }
 
     scene.setView(view)
-    this.arrive(scene)
+    this.arrive(scene, transition)
   }
 
-  /** Advance the scene on stage, and any crossfade in progress. */
+  /** Advance the scene on stage, and any transition in progress. */
   update(dtMs: number): void {
-    const fade = this.crossfade
-    if (fade) {
-      const dt = dtMs / 1000
-      fade.out = Math.min(1, fade.out + dt / (FADE_OUT_MS / 1000))
-      fade.in = Math.min(1, fade.in + dt / (FADE_IN_MS / 1000))
+    const trans = this.transition
+    if (trans) {
+      const done = trans.instance.update(dtMs)
 
-      if (fade.outgoing) {
-        fade.outgoing.stack.root.alpha = 1 - fade.out
-        // The scene on its way out still lives until it is dark.
-        if (fade.out < 1) fade.outgoing.update(dtMs)
-      }
-      if (this.current) this.current.stack.root.alpha = fade.in
+      // The outgoing scene still lives until the transition is done.
+      if (trans.outgoing && !done) trans.outgoing.update(dtMs)
 
-      // The transition is over only when both fades have run their course.
-      if (fade.out >= 1 && fade.in >= 1) {
-        const outgoing = fade.outgoing
-        this.crossfade = null
+      if (done) {
+        const outgoing = trans.outgoing
+        this.transition = null
+        if (trans.incomingAdded) {
+          // Ensure incoming scene is fully visible and positioned
+          this.current!.stack.root.alpha = 1
+        }
         if (outgoing) this.discard(outgoing)
       }
     }
@@ -155,26 +160,26 @@ export class SceneDirector {
   /** Tear the director down: the scene on stage and every pending request. */
   destroy(): void {
     this.generation++
-    this.crossfade = null
+    this.transition = null
     this.teardownCurrent()
     this.factories.clear()
     this.root.destroy({ children: true })
   }
 
   /**
-   * Send the scene on stage into the crossfade instead of tearing it down.
-   * The new scene will be added on top of it and the pair fades together.
+   * Send the scene on stage into the transition instead of tearing it down.
+   * The new scene will be added on top of it and the transition runs.
    */
-  private beginCrossfade(): void {
+  private beginTransition(): void {
     const outgoing = this.current
     this.current = null
     this.currentId = null
 
-    // A fade still in flight cannot be left orphaned: its outgoing scene
+    // A transition still in flight cannot be left orphaned: its outgoing scene
     // would never be torn down. Close it out before starting the next one.
-    if (this.crossfade) {
-      const stale = this.crossfade
-      this.crossfade = null
+    if (this.transition) {
+      const stale = this.transition
+      this.transition = null
       if (stale.outgoing) this.discard(stale.outgoing)
     }
 
@@ -189,14 +194,57 @@ export class SceneDirector {
     outgoing.onExit()
     // A scene that was mid-fade-in arrives at full strength before it leaves.
     outgoing.stack.root.alpha = 1
-    this.crossfade = { outgoing, out: 0, in: 0 }
+
+    // Determine transition kind based on scene IDs
+    const transitionKind = this.getTransitionKind(outgoing.id, this.currentId)
+    const config = getDefaultTransition(transitionKind)
+
+    this.transition = {
+      instance: createTransition(config, outgoing.stack.root, new Container()),
+      outgoing,
+      incomingAdded: false,
+    }
   }
 
-  /** The incoming scene arrives: fade it in and settle the camera. */
-  private arrive(scene: ManagedScene): void {
+  /** Determine the transition kind based on the scene change. */
+  private getTransitionKind(
+    from: SceneId | null,
+    to: SceneId | null,
+  ): 'dawn' | 'dusk' | 'travel' | 'storm' | 'scene' {
+    // Dawn/Dusk transitions
+    if (to === 'dawn' || from === 'dawn') return 'dawn'
+    if (to === 'night' || from === 'night') return 'dusk'
+
+    // Travel transitions (sea scene changes)
+    if (
+      (from === 'sea' &&
+        (to === 'harbor' ||
+          to === 'settlement' ||
+          to === 'squero' ||
+          to === 'market' ||
+          to === 'land')) ||
+      (to === 'sea' &&
+        (from === 'harbor' ||
+          from === 'settlement' ||
+          from === 'squero' ||
+          from === 'market' ||
+          from === 'land'))
+    ) {
+      return 'travel'
+    }
+
+    // Storm transition
+    if (to === 'sea' && from === 'sea') return 'storm' // Storm within sea scene
+
+    // Default scene change
+    return 'scene'
+  }
+
+  /** The incoming scene arrives: run the transition. */
+  private arrive(scene: ManagedScene, config?: TransitionConfig): void {
     if (this.reducedMotion) {
       scene.stack.root.alpha = 1
-      this.crossfade = null
+      this.transition = null
       return
     }
 
@@ -210,12 +258,36 @@ export class SceneDirector {
       scene.camera.targetZoom = 1
     }
 
-    // The arrival clock starts when the scene actually takes the stage, so a
-    // slow load does not eat its own fade.
-    if (this.crossfade) {
-      this.crossfade.in = 0
+    // If we have a pending transition, attach the incoming scene to it
+    if (this.transition) {
+      const trans = this.transition
+      // Replace the placeholder incoming container with the actual scene
+      const placeholder = trans.instance.incoming
+      const parent = placeholder.parent
+      if (parent) {
+        const index = parent.getChildIndex(placeholder)
+        parent.removeChild(placeholder)
+        parent.addChildAt(scene.stack.root, index)
+      }
+      trans.instance.incoming = scene.stack.root
+      trans.incomingAdded = true
+
+      // If a custom transition config was provided, recreate the transition
+      if (config) {
+        const outgoingContainer = trans.instance.outgoing
+        trans.instance.destroy()
+        trans.instance = createTransition(config, outgoingContainer, scene.stack.root)
+      }
     } else {
-      this.crossfade = { outgoing: null, out: 1, in: 0 }
+      // No outgoing scene, just fade in
+      const defaultConfig = getDefaultTransition('scene')
+      const finalConfig = config ?? defaultConfig
+      this.transition = {
+        instance: createTransition(finalConfig, new Container(), scene.stack.root),
+        outgoing: null,
+        incomingAdded: true,
+      }
+      this.root.addChild(scene.stack.root)
     }
   }
 
