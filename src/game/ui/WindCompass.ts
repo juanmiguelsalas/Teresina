@@ -96,7 +96,11 @@ export class WindCompass {
       this.face
         .moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0)
         .lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1)
-        .stroke({ width: long ? 1.6 : 0.8, color: long ? INK : BRASS_DARK, alpha: long ? 0.8 : 0.5 })
+        .stroke({
+          width: long ? 1.6 : 0.8,
+          color: long ? INK : BRASS_DARK,
+          alpha: long ? 0.8 : 0.5,
+        })
     }
 
     this.label.x = cx
@@ -127,7 +131,10 @@ export class WindCompass {
     const cy = this.height * 0.56
 
     // A hard sea makes the card tremble.
-    const tremble = this.strength >= 2 ? (Math.sin(this.time * 21) * 0.5 + Math.sin(this.time * 13.7) * 0.5) * 0.02 * this.strength : 0
+    const tremble =
+      this.strength >= 2
+        ? (Math.sin(this.time * 21) * 0.5 + Math.sin(this.time * 13.7) * 0.5) * 0.02 * this.strength
+        : 0
     const angle = this.angle + tremble
 
     this.needle.clear()
@@ -135,10 +142,7 @@ export class WindCompass {
     const tipY = cy + Math.sin(angle) * radius * 0.78
     const tailX = cx - Math.cos(angle) * radius * 0.2
     const tailY = cy - Math.sin(angle) * radius * 0.2
-    this.needle
-      .moveTo(tailX, tailY)
-      .lineTo(tipX, tipY)
-      .stroke({ width: 3, color: INK, alpha: 0.9 })
+    this.needle.moveTo(tailX, tailY).lineTo(tipX, tipY).stroke({ width: 3, color: INK, alpha: 0.9 })
     this.needle
       .moveTo(cx, cy)
       .lineTo(cx + Math.cos(angle) * radius * 0.24, cy + Math.sin(angle) * radius * 0.24)

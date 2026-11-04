@@ -7,7 +7,15 @@
  * should simply feel photographed rather than plotted.
  */
 
-import { Container, Graphics, NoiseFilter, Rectangle, Sprite, type Renderer, type Texture } from 'pixi.js'
+import {
+  Container,
+  Graphics,
+  NoiseFilter,
+  Rectangle,
+  Sprite,
+  type Renderer,
+  type Texture,
+} from 'pixi.js'
 import { SHADOW } from '../art/palette.js'
 
 const VIGNETTE_SIZE = 256

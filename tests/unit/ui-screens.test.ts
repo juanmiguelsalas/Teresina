@@ -332,7 +332,7 @@ describe('GameStore and UI screen orchestrator', () => {
     expect(useGameStore.getState().landActionsLeft).toBe(1)
     expect(useGameStore.getState().game.reputation.village).toBe(initialVillageRep + 1)
 
-    useGameStore.getState().docksideRepair('hull')
+    useGameStore.getState().docksideRepair()
     expect(useGameStore.getState().landActionsLeft).toBe(0)
 
     // Fourth action should be rejected/ignored

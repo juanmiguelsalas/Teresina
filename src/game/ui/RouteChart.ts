@@ -111,10 +111,7 @@ export class RouteChart {
     const top = this.height * 0.08
 
     this.rule.clear()
-    this.rule
-      .moveTo(x, top)
-      .lineTo(x, bottom)
-      .stroke({ width: 1.3, color: RULE, alpha: 0.55 })
+    this.rule.moveTo(x, top).lineTo(x, bottom).stroke({ width: 1.3, color: RULE, alpha: 0.55 })
 
     // The soundings: a tick every tenth.
     for (let i = 0; i <= 10; i++) {

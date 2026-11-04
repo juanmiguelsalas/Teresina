@@ -40,11 +40,46 @@ export interface OceanPalette {
 }
 
 export const SEA_PALETTES: Record<string, OceanPalette> = {
-  day: { mirror: 0xa9c9d5, deep: 0x1d4553, shallow: 0x5e93a4, crest: 0xdfeeea, surface: 0x7fa8b4, glint: 0xfff1cf },
-  dawn: { mirror: 0xd8b090, deep: 0x22384a, shallow: 0x4a6274, crest: 0xf0dcc0, surface: 0x6a8296, glint: 0xffd9a8 },
-  dusk: { mirror: 0xd09a78, deep: 0x1c2c40, shallow: 0x3c5568, crest: 0xf0cfa8, surface: 0x587084, glint: 0xffc890 },
-  night: { mirror: 0x36495c, deep: 0x0c1622, shallow: 0x1c2c3c, crest: 0x8fa8b8, surface: 0x24364a, glint: 0xd8e0e8 },
-  storm: { mirror: 0x76868c, deep: 0x182a32, shallow: 0x39505a, crest: 0xc8d4d0, surface: 0x425860, glint: 0xc8d4d8 },
+  day: {
+    mirror: 0xa9c9d5,
+    deep: 0x1d4553,
+    shallow: 0x5e93a4,
+    crest: 0xdfeeea,
+    surface: 0x7fa8b4,
+    glint: 0xfff1cf,
+  },
+  dawn: {
+    mirror: 0xd8b090,
+    deep: 0x22384a,
+    shallow: 0x4a6274,
+    crest: 0xf0dcc0,
+    surface: 0x6a8296,
+    glint: 0xffd9a8,
+  },
+  dusk: {
+    mirror: 0xd09a78,
+    deep: 0x1c2c40,
+    shallow: 0x3c5568,
+    crest: 0xf0cfa8,
+    surface: 0x587084,
+    glint: 0xffc890,
+  },
+  night: {
+    mirror: 0x36495c,
+    deep: 0x0c1622,
+    shallow: 0x1c2c3c,
+    crest: 0x8fa8b8,
+    surface: 0x24364a,
+    glint: 0xd8e0e8,
+  },
+  storm: {
+    mirror: 0x76868c,
+    deep: 0x182a32,
+    shallow: 0x39505a,
+    crest: 0xc8d4d0,
+    surface: 0x425860,
+    glint: 0xc8d4d8,
+  },
 }
 
 /** How the bands of crests are laid out down the water. */

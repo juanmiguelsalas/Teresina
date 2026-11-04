@@ -36,7 +36,7 @@
  * vez con el escáner— y la lista es lo que la traductora tiene delante: lo que
  * tacha en ella es lo que el generador lee.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { count, coverageOf, percent } from './catalog-coverage.js'
 import type { CatalogLanguage, LanguageUsage, NearReason } from './language-usage.js'
@@ -300,23 +300,44 @@ export function renderWorklist(worklist: TranslationWorklist): string {
   return `${lines.join('\n')}\n`
 }
 
-/** Dónde escribe la lista. Es un documento de trabajo, y está en `.gitignore`. */
-export const WORKLIST_PATH = 'LISTA_TRADUCCION.md'
+/** Dónde escribe la lista — efímera en .cache/. */
+export const WORKLIST_PATH = '.cache/LISTA_TRADUCCION.md'
+/** Sidecar JSON para la memoria de tachones (persistente entre regeneraciones). */
+export const TICKS_PATH = '.cache/.translation-ticks.json'
 
 /**
- * La memoria que hay en el disco: los renglones tachados de la lista anterior.
+ * La memoria que hay en el disco: los renglones tachados guardados en JSON.
  *
  * Un archivo que no está —o que alguien borró para empezar de cero— no es un
  * error: es una lista sin memoria, y con el árbol verde el resultado es el mismo.
  */
 function readTicked(): Set<string> {
-  const path = join(process.cwd(), WORKLIST_PATH)
+  const path = join(process.cwd(), TICKS_PATH)
 
-  return existsSync(path) ? tickedRows(readFileSync(path, 'utf8')) : new Set<string>()
+  if (!existsSync(path)) {
+    return new Set<string>()
+  }
+  try {
+    const data = JSON.parse(readFileSync(path, 'utf8'))
+    return new Set(data.ticked ?? [])
+  } catch {
+    return new Set<string>()
+  }
+}
+
+/** Guarda la memoria de tachones en el sidecar JSON. */
+function writeTicked(ticked: Set<string>): void {
+  const path = join(process.cwd(), TICKS_PATH)
+  const cacheDir = join(process.cwd(), '.cache')
+  if (!existsSync(cacheDir)) {
+    mkdirSync(cacheDir, { recursive: true })
+  }
+  writeFileSync(path, JSON.stringify({ ticked: [...ticked] }, null, 2))
 }
 
 function main(): void {
-  const worklist = worklistOf(coverageOf(), readTicked())
+  const ticked = readTicked()
+  const worklist = worklistOf(coverageOf(), ticked)
   const markdown = renderWorklist(worklist)
 
   if (process.argv.includes('--print')) {
@@ -324,7 +345,16 @@ function main(): void {
     return
   }
 
+  const cacheDir = join(process.cwd(), '.cache')
+  if (!existsSync(cacheDir)) {
+    mkdirSync(cacheDir, { recursive: true })
+  }
   writeFileSync(join(process.cwd(), WORKLIST_PATH), markdown)
+
+  // Persist ticks: collect all ticked rows from the rendered markdown
+  const newTicked = tickedRows(markdown)
+  writeTicked(newTicked)
+
   const pending = worklist.pending.copies + worklist.pending.near
   const found = worklist.found.copies + worklist.found.near
 

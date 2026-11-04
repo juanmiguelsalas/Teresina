@@ -296,7 +296,18 @@ export function chimney(
   })
 
   // The smoke stain up one side.
-  hatch(g, x + width * 0.55, y + height * 0.1, width * 0.45, height * 0.9, 4, 80, INK, 0.1, LINE.hair)
+  hatch(
+    g,
+    x + width * 0.55,
+    y + height * 0.1,
+    width * 0.45,
+    height * 0.9,
+    4,
+    80,
+    INK,
+    0.1,
+    LINE.hair,
+  )
   void random
 }
 
@@ -443,7 +454,13 @@ export function ropeCoil(
 }
 
 /** A bollard on the quay. */
-export function bollard(g: Graphics, x: number, y: number, height: number, options: PropOptions): void {
+export function bollard(
+  g: Graphics,
+  x: number,
+  y: number,
+  height: number,
+  options: PropOptions,
+): void {
   const { random } = options
   const light = lightOf(options)
   const width = height * 0.4
@@ -685,7 +702,10 @@ export function cloud(
     const cx = x + width * t
     const r = height * (0.44 + random() * 0.42)
     const cy = y + height * (0.5 - Math.sin(t * Math.PI) * 0.34)
-    g.ellipse(cx - r * 0.2, cy - r * 0.22, r * 1.35, r * 0.86).fill({ color: CLOUD_BODY, alpha: 0.6 })
+    g.ellipse(cx - r * 0.2, cy - r * 0.22, r * 1.35, r * 0.86).fill({
+      color: CLOUD_BODY,
+      alpha: 0.6,
+    })
     g.ellipse(cx - r * 0.3, cy - r * 0.42, r * 1.0, r * 0.6).fill({ color: CLOUD_LIT, alpha: 0.55 })
   }
 }
@@ -701,7 +721,14 @@ export function tree(
   const { random } = options
   const light = lightOf(options)
 
-  tapered(g, { x, y }, { x: x + height * 0.04, y: y - height * 0.42 }, height * 0.07, shaded(light, TIMBER_DEEP, 0.9), 0.9)
+  tapered(
+    g,
+    { x, y },
+    { x: x + height * 0.04, y: y - height * 0.42 },
+    height * 0.07,
+    shaded(light, TIMBER_DEEP, 0.9),
+    0.9,
+  )
 
   // The crown in two greens: the sunward clumps bright, the heart of the
   // crown in shade.
@@ -808,7 +835,11 @@ export function bench(
     .lineTo(x + width * 0.92, y + width * 0.12)
     .stroke({ width: LINE.medium, color: INK, alpha: 0.85 })
   g.rect(x, y - seatH * 2.4, width, seatH * 0.8).fill({ color: TIMBER, alpha: 0.92 })
-  g.rect(x, y - seatH * 2.4, width, seatH * 0.8).stroke({ width: LINE.fine, color: INK, alpha: 0.75 })
+  g.rect(x, y - seatH * 2.4, width, seatH * 0.8).stroke({
+    width: LINE.fine,
+    color: INK,
+    alpha: 0.75,
+  })
   void random
 }
 

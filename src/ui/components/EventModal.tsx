@@ -68,10 +68,7 @@ export function EventModal(): JSX.Element | null {
 
         {illustration === 'blessing' ? (
           <div className="mb-space-md overflow-hidden rounded-xl border border-outline-variant/60">
-            <BlessingOfBoatsSvg
-              className="block h-full w-full"
-              title={strings.art.alts.blessing}
-            />
+            <BlessingOfBoatsSvg className="block h-full w-full" title={strings.art.alts.blessing} />
           </div>
         ) : null}
 

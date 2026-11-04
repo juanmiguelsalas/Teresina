@@ -96,7 +96,6 @@ export function MarketScreen(): JSX.Element {
           <figcaption className="plate-caption">{strings.market.title}</figcaption>
         </figure>
 
-  
         <RegisterCard
           regTitle={strings.market.title}
           regCode="REG. ASTA // N. 204"

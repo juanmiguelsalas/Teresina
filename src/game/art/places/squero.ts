@@ -121,18 +121,7 @@ export class Squero implements Place {
 
     // The back wall of the shed.
     g.rect(0, 0, this.width, this.height * 0.72).fill({ color: back, alpha: 0.98 })
-    hatch(
-      g,
-      0,
-      0,
-      this.width,
-      this.height * 0.72,
-      10,
-      70,
-      INK,
-      0.12,
-      LINE.hair,
-    )
+    hatch(g, 0, 0, this.width, this.height * 0.72, 10, 70, INK, 0.12, LINE.hair)
 
     // The roof beams, running away from the viewer.
     for (let i = 0; i < 7; i++) {
@@ -191,7 +180,7 @@ export class Squero implements Place {
       alpha: 0.8,
     })
     for (let i = 0; i < 6; i++) {
-      const x = this.width * 0.62 + (this.width * 0.3 / 6) * (i + 0.5)
+      const x = this.width * 0.62 + ((this.width * 0.3) / 6) * (i + 0.5)
       g.moveTo(x, this.height * 0.36)
         .lineTo(x, this.height * 0.72)
         .stroke({ width: LINE.hair, color: INK, alpha: 0.3 })

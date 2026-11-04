@@ -138,7 +138,14 @@ export class ChartTable implements Place {
 
     // The lagoon: a wash of shallow water.
     g.moveTo(x0 + w * 0.1, y0 + h * 0.34)
-      .bezierCurveTo(x0 + w * 0.4, y0 + h * 0.18, x0 + w * 0.72, y0 + h * 0.22, x0 + w * 0.94, y0 + h * 0.36)
+      .bezierCurveTo(
+        x0 + w * 0.4,
+        y0 + h * 0.18,
+        x0 + w * 0.72,
+        y0 + h * 0.22,
+        x0 + w * 0.94,
+        y0 + h * 0.36,
+      )
       .lineTo(x0 + w * 0.96, y0 + h * 0.92)
       .lineTo(x0 + w * 0.04, y0 + h * 0.92)
       .closePath()
@@ -146,18 +153,46 @@ export class ChartTable implements Place {
 
     // The coast of the mainland, along the top.
     g.moveTo(x0 + w * 0.02, y0 + h * 0.3)
-      .bezierCurveTo(x0 + w * 0.28, y0 + h * 0.12, x0 + w * 0.52, y0 + h * 0.16, x0 + w * 0.74, y0 + h * 0.1)
+      .bezierCurveTo(
+        x0 + w * 0.28,
+        y0 + h * 0.12,
+        x0 + w * 0.52,
+        y0 + h * 0.16,
+        x0 + w * 0.74,
+        y0 + h * 0.1,
+      )
       .lineTo(x0 + w * 0.98, y0 + h * 0.06)
       .stroke({ width: LINE.heavy, color: INK, alpha: 0.75 })
     g.moveTo(x0 + w * 0.02, y0 + h * 0.3)
-      .bezierCurveTo(x0 + w * 0.28, y0 + h * 0.12, x0 + w * 0.52, y0 + h * 0.16, x0 + w * 0.74, y0 + h * 0.1)
+      .bezierCurveTo(
+        x0 + w * 0.28,
+        y0 + h * 0.12,
+        x0 + w * 0.52,
+        y0 + h * 0.16,
+        x0 + w * 0.74,
+        y0 + h * 0.1,
+      )
       .lineTo(x0 + w * 0.98, y0 + h * 0.06)
       .stroke({ width: LINE.fine, color: MOSS, alpha: 0.7 })
 
     // The coastline of the lagoon, broken and inky.
     g.moveTo(x0 + w * 0.06, y0 + h * 0.86)
-      .bezierCurveTo(x0 + w * 0.2, y0 + h * 0.7, x0 + w * 0.3, y0 + h * 0.78, x0 + w * 0.42, y0 + h * 0.6)
-      .bezierCurveTo(x0 + w * 0.54, y0 + h * 0.44, x0 + w * 0.66, y0 + h * 0.56, x0 + w * 0.8, y0 + h * 0.42)
+      .bezierCurveTo(
+        x0 + w * 0.2,
+        y0 + h * 0.7,
+        x0 + w * 0.3,
+        y0 + h * 0.78,
+        x0 + w * 0.42,
+        y0 + h * 0.6,
+      )
+      .bezierCurveTo(
+        x0 + w * 0.54,
+        y0 + h * 0.44,
+        x0 + w * 0.66,
+        y0 + h * 0.56,
+        x0 + w * 0.8,
+        y0 + h * 0.42,
+      )
       .stroke({ width: LINE.heavy, color: INK, alpha: 0.8 })
 
     // The port of Bellaria, marked at the bottom left.
@@ -220,7 +255,7 @@ export class ChartTable implements Place {
       alpha: 0.9,
     })
     for (let i = 0; i <= 6; i++) {
-      const x = x0 + w * 0.08 + (w * 0.3 / 6) * i
+      const x = x0 + w * 0.08 + ((w * 0.3) / 6) * i
       g.moveTo(x, barY)
         .lineTo(x, barY + this.height * (i % 2 === 0 ? 0.018 : 0.01))
         .stroke({ width: LINE.hair, color: INK, alpha: 0.7 })

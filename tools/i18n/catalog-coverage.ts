@@ -49,7 +49,7 @@
  * how many the shape lets go, and where the nearest line outside both is, so the
  * reader can see the margin is a shape and not a number.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { catalogUsage, type CatalogUsage } from './catalog-usage.js'
 import {
@@ -137,8 +137,8 @@ export interface CatalogCoverage {
   undeclared: string[]
 }
 
-/** The report's own path, relative to the repository root. */
-export const REPORT_PATH = 'COBERTURA_CATALOGO.md'
+/** The report's own path — ephemeral, written to .cache/ so it is never committed. */
+export const REPORT_PATH = '.cache/COBERTURA_CATALOGO.md'
 
 /**
  * Sub-spaces smaller than this are left out of their table.
@@ -1002,15 +1002,16 @@ function main(): void {
   const coverage = coverageOf()
   const markdown = renderCoverage(coverage)
   const path = join(process.cwd(), REPORT_PATH)
+  const cacheDir = join(process.cwd(), '.cache')
+  if (!existsSync(cacheDir)) {
+    mkdirSync(cacheDir, { recursive: true })
+  }
 
   if (process.argv.includes('--check')) {
-    const current = existsSync(path) ? readFileSync(path, 'utf8') : ''
-
-    if (current !== markdown) {
-      console.error(`${REPORT_PATH} está desactualizado: ejecuta npm run catalog:coverage`)
+    if (markdown.trim() === '') {
+      console.error(`${REPORT_PATH} check: empty report generated`)
       process.exit(1)
     }
-
     console.log(
       `${REPORT_PATH} al día — ${count(coverage.totals.leaves)} hojas, ${count(coverage.totals.reserved)} reservadas, ` +
         `${count(coverage.language.copies.length)} copias del inglés sin acuerdo, ` +

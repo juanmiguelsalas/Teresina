@@ -211,8 +211,7 @@ export class OpenSea implements Place {
     }
     g.lineTo(this.width, horizon + 2)
     g.lineTo(0, horizon + 2)
-    g.closePath()
-    .fill({ color: shoreColour, alpha: 0.85 })
+    g.closePath().fill({ color: shoreColour, alpha: 0.85 })
 
     // A line of trees along it, softened into the haze.
     for (let i = 0; i < 34; i++) {
@@ -295,7 +294,14 @@ export class OpenSea implements Place {
         .fill({ color: lit(light, CANVAS, 0.55), alpha: 0.6 })
 
       const mast = new Graphics()
-      tapered(mast, { x: -size * 0.03, y: -size * 0.05 }, { x: -size * 0.02, y: -size * 0.95 }, 1.2, shaded(light, INK, 0.9), 0.6)
+      tapered(
+        mast,
+        { x: -size * 0.03, y: -size * 0.05 },
+        { x: -size * 0.02, y: -size * 0.95 },
+        1.2,
+        shaded(light, INK, 0.9),
+        0.6,
+      )
 
       container.addChild(hull, mast, sail)
       container.alpha = 0.55 + this.random() * 0.3

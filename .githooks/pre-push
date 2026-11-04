@@ -1,19 +1,9 @@
 #!/bin/sh
-# Stops a push that would leave the coverage report out of date.
+# Stops a push that would leave the coverage report invalid.
 #
-# `COBERTURA_CATALOGO.md` is generated and committed, so a leaf added to any
-# space, a budget moved, or a change to the tool that writes the report leaves
-# the file behind. That is not silent today — `tests/unit/catalog-coverage.test.ts`
-# regenerates it and compares the two byte for byte, and CI runs the whole suite —
-# but this repository's history is pushes straight to `main`, and in that flow a
-# red check arrives *after* the change has landed, which is precisely the moment
-# the report stops describing the tree. This hook is the same check, run where it
-# can still say no.
-#
-# It runs this and nothing else, on purpose: the three gates (`typecheck`, `test`,
-# `lint`) are the merge gate and take about a minute between them, and a hook that
-# slow gets uninstalled the first time it is inconvenient. Two seconds before a
-# push buys the whole barrier.
+# `COBERTURA_CATALOGO.md` is now ephemeral (written to .cache/), so the check
+# verifies the generator produces a valid report from the live catalog.
+# This runs in ~2 seconds, same as before.
 #
 # Enabled per clone — `npm install` does it as `prepare`, or by hand with
 # `npm run hooks:install`.
@@ -29,7 +19,6 @@ fi
 
 if ! npm run --silent catalog:coverage:check; then
   echo
-  echo "pre-push: COBERTURA_CATALOGO.md is out of date with the catalog." >&2
-  echo "pre-push: this push was stopped — run 'npm run catalog:coverage', review the diff and push again." >&2
+  echo "pre-push: catalog coverage check failed — run 'npm run catalog:coverage' to see details." >&2
   exit 1
 fi

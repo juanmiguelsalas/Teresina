@@ -79,7 +79,6 @@ export class Village implements Place {
 
   update(dtMs: number): void {
     this.time += dtMs / 1000
-
   }
 
   private get dusk(): boolean {
@@ -167,10 +166,17 @@ export class Village implements Place {
       // The windows.
       for (let row = 0; row < 2; row++) {
         for (let col = 0; col < 2; col++) {
-          window_(g, x + w * (0.16 + col * 0.42), baseY - h * (0.66 - row * 0.28), w * 0.18, h * 0.18, {
-            random: this.random,
-            lit: this.dusk && this.random() < 0.55,
-          })
+          window_(
+            g,
+            x + w * (0.16 + col * 0.42),
+            baseY - h * (0.66 - row * 0.28),
+            w * 0.18,
+            h * 0.18,
+            {
+              random: this.random,
+              lit: this.dusk && this.random() < 0.55,
+            },
+          )
         }
       }
 
@@ -284,10 +290,17 @@ export class Village implements Place {
     for (const shop of shops) {
       const x = this.width * shop.x
       const y = this.height * 0.66
-      awning(g, x - this.width * 0.05, y - this.height * 0.075, this.width * 0.1, this.height * 0.035, {
-        random: this.random,
-        colour: shop.colour,
-      })
+      awning(
+        g,
+        x - this.width * 0.05,
+        y - this.height * 0.075,
+        this.width * 0.1,
+        this.height * 0.035,
+        {
+          random: this.random,
+          colour: shop.colour,
+        },
+      )
       g.moveTo(x - this.width * 0.045, y)
         .lineTo(x - this.width * 0.045, y - this.height * 0.075)
         .stroke({ width: 2.4, color: TIMBER_DEEP, alpha: 0.9 })
@@ -321,7 +334,6 @@ export class Village implements Place {
       random: this.random,
     })
   }
-
 }
 
 export { PAPER, PAPER_DEEP, PAPER_SHADE, FOAM, VERDIGRIS, tapered }

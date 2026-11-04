@@ -20,6 +20,7 @@ import { coverageOf } from '../../tools/i18n/catalog-coverage.js'
 import type { LanguageUsage } from '../../tools/i18n/language-usage.js'
 import {
   WORKLIST_PATH,
+  TICKS_PATH,
   renderWorklist,
   tickedRows,
   worklistOf,
@@ -311,7 +312,9 @@ describe('la lista de trabajo de la traductora', () => {
     // siguiente `npm run catalog:worklist` los borra del repositorio.
     const ignored = readFileSync(join(process.cwd(), '.gitignore'), 'utf8')
 
-    expect(WORKLIST_PATH).toBe('LISTA_TRADUCCION.md')
-    expect(ignored, `${WORKLIST_PATH} is not gitignored`).toContain(WORKLIST_PATH)
+    expect(WORKLIST_PATH).toBe('.cache/LISTA_TRADUCCION.md')
+    expect(TICKS_PATH).toBe('.cache/.translation-ticks.json')
+    // Ambos están bajo .cache/ que está en .gitignore
+    expect(ignored).toContain('.cache/')
   })
 })

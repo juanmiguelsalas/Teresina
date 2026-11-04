@@ -76,19 +76,8 @@
     }
   ],
   "$eras": "Era ordering used to evaluate minEra. Anything at or after minEra is allowed.",
-  "eraOrder": [
-    "prologue",
-    "e1",
-    "e2",
-    "e3",
-    "e4",
-    "epilogue"
-  ],
-  "syntheticOnly": [
-    "synthetic_red",
-    "synthetic_orange",
-    "synthetic_green"
-  ],
+  "eraOrder": ["prologue", "e1", "e2", "e3", "e4", "epilogue"],
+  "syntheticOnly": ["synthetic_red", "synthetic_orange", "synthetic_green"],
   "grading": {
     "$comment": "§10.3. Applied by era-grade.ts offline and by PixiJS ColorMatrixFilter live on the world layer only — never over the UI.",
     "prologue": {

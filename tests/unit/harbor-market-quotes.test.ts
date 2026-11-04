@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  PriceTrend,
-  getMarketQuotes,
-} from '../../src/core/harbor/marketQuotes.js'
+import { PriceTrend, getMarketQuotes } from '../../src/core/harbor/marketQuotes.js'
 import { MARKET_SUPPLY } from '../../src/core/balance.js'
 
 describe('Bellaria Market Quotes', () => {

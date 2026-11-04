@@ -596,7 +596,14 @@ export class PortCanal implements Place {
       const p = this.pointOn(-1, t)
       const postHeight = this.height * 0.2 * p.scale
       const radius = this.height * 0.052 * p.scale
-      glow(g, p.x - this.width * 0.055 * p.scale, p.y - postHeight * 0.94, radius, LAMP, 0.4 * breathe)
+      glow(
+        g,
+        p.x - this.width * 0.055 * p.scale,
+        p.y - postHeight * 0.94,
+        radius,
+        LAMP,
+        0.4 * breathe,
+      )
     }
   }
 
@@ -764,7 +771,11 @@ export class PortCanal implements Place {
         const half = (wallWidth / 2) * t
         g.moveTo(baseX + wallWidth * 0.5 - half, yTop)
           .lineTo(baseX + wallWidth * 0.5 + half, yTop)
-          .stroke({ width: Math.max(0.4, LINE.hair * p.scale), color: shaded(light, INK, 1), alpha: 0.28 })
+          .stroke({
+            width: Math.max(0.4, LINE.hair * p.scale),
+            color: shaded(light, INK, 1),
+            alpha: 0.28,
+          })
       }
 
       // The windows, lit or dark according to the hour.
@@ -816,10 +827,17 @@ export class PortCanal implements Place {
     for (const t of [0.24, 0.42]) {
       const p = this.pointOn(1, t)
       const w = this.width * 0.09 * p.scale
-      net(g, p.x + this.width * 0.012 * p.scale, p.y - this.height * 0.1 * p.scale, w, this.height * 0.09 * p.scale, {
-        random: this.random,
-        light,
-      })
+      net(
+        g,
+        p.x + this.width * 0.012 * p.scale,
+        p.y - this.height * 0.1 * p.scale,
+        w,
+        this.height * 0.09 * p.scale,
+        {
+          random: this.random,
+          light,
+        },
+      )
     }
 
     // The crates and coils waiting on the quay.
@@ -850,4 +868,18 @@ export class PortCanal implements Place {
   }
 }
 
-export { wobble, ink, CANVAS_SHADE, MOSS, OCHRE, VERDIGRIS, VERDIGRIS_DEEP, PAPER_SHADE, INK_MID, INK_SOFT, STONE_DEEP, CLOTH_RED, CANVAS }
+export {
+  wobble,
+  ink,
+  CANVAS_SHADE,
+  MOSS,
+  OCHRE,
+  VERDIGRIS,
+  VERDIGRIS_DEEP,
+  PAPER_SHADE,
+  INK_MID,
+  INK_SOFT,
+  STONE_DEEP,
+  CLOTH_RED,
+  CANVAS,
+}

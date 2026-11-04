@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BarPassageStatus,
-  TidePhase,
-  getCanalHydro,
-} from '../../src/core/harbor/canalBar.js'
+import { BarPassageStatus, TidePhase, getCanalHydro } from '../../src/core/harbor/canalBar.js'
 import { CANAL } from '../../src/core/balance.js'
 
 describe('Canal Uso Hydrography and Bar Passage', () => {

@@ -89,7 +89,10 @@ export function HarborScreen(): JSX.Element {
   const [showMarketModal, setShowMarketModal] = useState<boolean>(false)
 
   const hydro = useMemo(() => getCanalHydro(game.date.day), [game.date.day])
-  const marketBulletin = useMemo(() => getMarketQuotes(game.date.season, game.date.day), [game.date.season, game.date.day])
+  const marketBulletin = useMemo(
+    () => getMarketQuotes(game.date.season, game.date.day),
+    [game.date.season, game.date.day],
+  )
 
   const landmarks: readonly Landmark[] = [
     {

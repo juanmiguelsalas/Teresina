@@ -17,12 +17,7 @@ import type { Rng } from '../../core/rng.js'
 
 export type ProceduralGenerator = (renderer: Renderer, rng: Rng) => Texture
 
-function bake(
-  renderer: Renderer,
-  graphics: Graphics,
-  width: number,
-  height: number,
-): Texture {
+function bake(renderer: Renderer, graphics: Graphics, width: number, height: number): Texture {
   const texture = renderer.generateTexture({
     target: graphics,
     frame: new Rectangle(0, 0, width, height),
@@ -221,8 +216,7 @@ function createDisplaceStorm(renderer: Renderer): Texture {
   const step = 4
   for (let y = 0; y < size; y += step) {
     for (let x = 0; x < size; x += step) {
-      const n =
-        Math.sin(x * 0.19 + y * 0.11) * Math.cos(y * 0.17 - x * 0.13) * 0.5 + 0.5
+      const n = Math.sin(x * 0.19 + y * 0.11) * Math.cos(y * 0.17 - x * 0.13) * 0.5 + 0.5
       const r = Math.round(128 + (n - 0.5) * 210)
       const gr = Math.round(128 + (Math.cos(x * 0.15 + y * 0.09) * 0.5 + 0.5 - 0.5) * 190)
       g.rect(x, y, step, step).fill({ color: (r << 16) | (gr << 8) })

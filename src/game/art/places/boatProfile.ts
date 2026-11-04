@@ -178,17 +178,38 @@ export class BoatProfile implements Place {
 
     // The hull, in profile: the sheer line, the keel, the stem and the stern.
     g.moveTo(cx - len * 0.5, cy)
-      .bezierCurveTo(cx - len * 0.3, cy - depth * 0.15, cx + len * 0.2, cy - depth * 0.22, cx + len * 0.46, cy - depth * 0.5)
+      .bezierCurveTo(
+        cx - len * 0.3,
+        cy - depth * 0.15,
+        cx + len * 0.2,
+        cy - depth * 0.22,
+        cx + len * 0.46,
+        cy - depth * 0.5,
+      )
       .lineTo(cx + len * 0.5, cy - depth * 0.46)
       .lineTo(cx + len * 0.46, cy - depth * 0.34)
-      .bezierCurveTo(cx + len * 0.2, cy + depth * 0.36, cx - len * 0.24, cy + depth * 0.34, cx - len * 0.48, cy + depth * 0.06)
+      .bezierCurveTo(
+        cx + len * 0.2,
+        cy + depth * 0.36,
+        cx - len * 0.24,
+        cy + depth * 0.34,
+        cx - len * 0.48,
+        cy + depth * 0.06,
+      )
       .closePath()
       .fill({ color: TIMBER_LIGHT, alpha: 0.55 })
       .stroke({ width: LINE.heavy, color: INK, alpha: 0.9 })
 
     // The wale, the line of the rubbing strake.
     g.moveTo(cx - len * 0.46, cy - depth * 0.04)
-      .bezierCurveTo(cx - len * 0.1, cy - depth * 0.12, cx + len * 0.24, cy - depth * 0.14, cx + len * 0.47, cy - depth * 0.36)
+      .bezierCurveTo(
+        cx - len * 0.1,
+        cy - depth * 0.12,
+        cx + len * 0.24,
+        cy - depth * 0.14,
+        cx + len * 0.47,
+        cy - depth * 0.36,
+      )
       .stroke({ width: LINE.medium, color: TERRA_DEEP, alpha: 0.85 })
 
     // The waterline, dashed.
@@ -272,9 +293,7 @@ export class BoatProfile implements Place {
     const dimY = this.height * 0.86
     const dimX0 = cx - len * 0.5
     const dimX1 = cx + len * 0.5
-    g.moveTo(dimX0, dimY)
-      .lineTo(dimX1, dimY)
-      .stroke({ width: LINE.fine, color: INK, alpha: 0.6 })
+    g.moveTo(dimX0, dimY).lineTo(dimX1, dimY).stroke({ width: LINE.fine, color: INK, alpha: 0.6 })
     for (const x of [dimX0, dimX1]) {
       g.moveTo(x, dimY - this.height * 0.02)
         .lineTo(x, dimY + this.height * 0.02)

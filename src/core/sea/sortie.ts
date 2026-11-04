@@ -1,23 +1,3 @@
-/**
- * The sea table (§4.1, "At sea"), headless.
- *
- * A pure reducer: (state, streams, context, action) -> StepResult. It never
- * touches the DOM, never reads the clock, and never mutates its input (§13.4).
- * The UI drives it; the simulation harness drives it with a policy function.
- * Both get the same answers for the same actions, which is the point of
- * building it headless first.
- *
- * Four streams are consumed here, and only these four:
- *
- *   weather   cards, the forecast, the choice of which cards to show
- *   catch     species, size, special cards, the leak roll
- *   events    reserved for event scheduling; see note below
- *   fleet     the day's supply curve, engine failure, the escort roll
- *
- * `market`, `interlude` and `npcSails` are untouched by a sortie, and that is
- * deliberate rather than an oversight. Leaving them alone here is what lets a
- * haul be added to the game without re-rolling anything that already happened.
- */
 import type { Rng } from '../rng.js'
 import type {
   Action,
@@ -99,13 +79,9 @@ export enum TravelDestination {
 
 export type SeaStreams = Record<RngStreamId, Rng>
 
-/** Per-day results the sortie needs but does not own. */
 export interface SeaContext {
-  /** The day deck, built at dawn from the `weather` stream. */
   dayDeck: string[]
-  /** The fleet's day, built at dawn from the `fleet` stream. */
   fleet: FleetDay
-  /** The wind the day starts with: the first forecast card that has one. */
   initialWind: Wind
 }
 
@@ -114,10 +90,6 @@ export interface SeaInput {
   streams: SeaStreams
   context: SeaContext
 }
-
-// ---------------------------------------------------------------------------
-// Small helpers
-// ---------------------------------------------------------------------------
 
 function requireSortie(state: GameState): SortieState {
   if (!state.sortie) throw new Error('sea: no sortie in progress')
@@ -130,7 +102,6 @@ function wear(boat: BoatState, component: ComponentId, delta: number): number {
   return next
 }
 
-/** §5.7.3: storm-damage modifiers per component band. */
 function stormModifier(boat: BoatState, component: ComponentId): number {
   const value = boat.condition[component] ?? 100
   if (value >= 40) return 1
@@ -138,7 +109,6 @@ function stormModifier(boat: BoatState, component: ComponentId): number {
   return component === 'hull' ? 1.5 : 1
 }
 
-/** §5.7.3: below 20 the sails cannot hold wind and the boat is engine-only. */
 function canSail(boat: BoatState): boolean {
   return balanceCanSail(boat.condition.sails ?? 100)
 }
@@ -147,31 +117,16 @@ function engineRunning(boat: BoatState, sortie: SortieState): boolean {
   return boat.hasEngine && sortie.fuel > 0 && !sortie.engineFailed
 }
 
-/** §5.3.3: worn sails cost +1 block per 2 units, below 40 +1 per unit. */
 function sailPenalty(boat: BoatState, unitsUnderSail: number): number {
   const per = sailPenaltyPer(boat.condition.sails ?? 100)
   if (per === 0) return 0
-  // `per` is the N in "+1 block per N units"; 1 means every unit.
   return per === 1 ? unitsUnderSail : Math.floor(unitsUnderSail / per)
 }
 
-/** §5.3.5: 10 crates in Era I, 12 after the refit, 16 sacks with the dredge. */
 export function holdCapacity(state: GameState): number {
   return balanceHoldCapacity(state.era, state.boat.gearType === 'dredge')
 }
 
-/**
- * §5.10: with Tonino aboard the hold is the _combined_ one, 20 crates.
- *
- * This is the rule that makes the far ground reachable. §5.1 gives 8 blocks a
- * day and §5.3.3 charges one a unit each way, so a boat two or three units out
- * gets two or four blocks of fishing — one or two hauls, five to ten cards
- * against a hold of ten. It cannot fill the hold, so the far zones lose to the
- * close water no matter what the deck holds. Two boats make one crossing and
- * have somewhere to put the catch, which is the whole trade §5.10 is offering.
- *
- * The hull penalty still applies: a leaky boat is a leaky boat for both crews.
- */
 export function effectiveHold(state: GameState, sortie: SortieState | undefined): number {
   const base = sortie?.paired ? PAIR_SHARED_HOLD : holdCapacity(state)
   const { hold: penalty } = hullPenalty(state.boat.condition.hull ?? 100)
@@ -185,14 +140,8 @@ function shiftBank(
   emitted: EmittedEvent[],
 ): void {
   if (group === 'shellfish') {
-    // §5.19: a bed holds biomass against a capacity, not a 0-100 health, so the
-    // catch-deck formula reads biomass/capacity and a shift moves biomass.
     const beds = Object.values(state.beds ?? {})
     for (const bed of beds) {
-      // A +/-0.5 style health shift is applied to the depleted fraction, so a
-      // bed at 30% capacity gains less absolute biomass than a full one. That
-      // is what keeps a small release meaningful without letting a full bed
-      // regenerate itself.
       bed.biomass = clamp(bed.biomass + delta * (bed.capacity / 100), 0, bed.capacity)
     }
     emitted.push({ type: 'BANK_SHIFT', group, delta, health: bankHealth(state, group) + delta })
@@ -203,13 +152,6 @@ function shiftBank(
   emitted.push({ type: 'BANK_SHIFT', group, delta, health: next })
 }
 
-/**
- * Read a bank group's health on the 0-100 scale the catch deck expects.
- *
- * The three fishing grounds store health directly; a clam bed stores biomass
- * against a capacity, so the two are normalised here rather than making every
- * caller remember which is which.
- */
 function bankHealth(state: GameState, group: BankGroup): number {
   if (group !== 'shellfish') return state.banks[group] ?? 0
   const beds = Object.values(state.beds ?? {})
@@ -221,13 +163,6 @@ function bankHealth(state: GameState, group: BankGroup): number {
   return total / beds.length
 }
 
-/** Every bank group as a plain record, for the deck builder. */
-/**
- * Bank health as the catch deck reads it: the three fish banks plus the beds'
- * average, which is what §5.19's biomass stands in for. Exported because a view
- * that builds a deck — the Naval Lab — has to hand it the same record the haul
- * does, and a second copy of the bed average in a screen would drift.
- */
 export function allBanks(state: GameState): Record<BankGroup, number> {
   return {
     coastal: state.banks.coastal,
@@ -244,7 +179,6 @@ function addTension(sortie: SortieState, delta: number, emitted: EmittedEvent[])
   sortie.tension = next
 }
 
-/** §5.7.5: a scar appears when a component takes >= 5 damage in one event. */
 function maybeScar(
   state: GameState,
   component: ComponentId,
@@ -269,15 +203,9 @@ function maybeScar(
   emitted.push({ type: 'SCAR_CREATED', scar })
 }
 
-// ---------------------------------------------------------------------------
-// Cards
-// ---------------------------------------------------------------------------
-
-/** Take the next card off the deck, reshuffling the remainder if exhausted. */
 function drawNextCard(sortie: SortieState, streams: SeaStreams): string | null {
   if (sortie.dayDeck.length === 0) {
     if (sortie.consumed.length === 0) return null
-    // §5.2.3 step 1: shuffle the remaining 16 and keep dealing.
     sortie.dayDeck = streams.weather.shuffle(sortie.consumed)
     sortie.consumed = []
   }
@@ -286,22 +214,6 @@ function drawNextCard(sortie: SortieState, streams: SeaStreams): string | null {
   return card ?? null
 }
 
-/**
- * Spend one block and reveal exactly one weather card (§5.1).
- *
- * Every block at sea reveals a card — travel, hauls and waiting alike. This is
- * the only place a block is consumed, so a block can never be spent without
- * also revealing, which is the invariant the rest of the table rests on.
- *
- * `allowOvertime` is the difference between a boat that is fishing and a boat
- * that is trying to get home. The day is eight blocks, but a boat caught out at
- * B7 keeps sailing: §5.1 charges it +3 tension and then +1 per further block.
- * Those "further blocks" only exist if something can still be spent, so travel
- * may run past the end of the day and fishing may not.
- *
- * Returns false when the sortie is suspended: a storm triggered, the day ran
- * out, or the crew is done. Either way the caller must stop spending.
- */
 function spendBlock(
   state: GameState,
   sortie: SortieState,
@@ -325,19 +237,6 @@ function spendBlock(
   sortie.revealed.push(cardId)
   emitted.push({ type: 'CARD_REVEALED', cardId, block: sortie.block })
 
-  // §5.16: "1 coin per block at sea with the engine running" — and "the player
-  // may sail instead when wind allows, to save fuel". The second clause is what
-  // makes the first a running quantity, and it was never drawn down: `fuel` was
-  // set once at prep and only ever tested `> 0`, so it was a boolean wearing a
-  // number's clothes. `fuelToBuy` sizes fuel for the run home alone, and a boat
-  // that bought exactly that much ran its engine for the entire day.
-  //
-  // The money is NOT charged here. `paySortieCosts` already debits the fuel up
-  // front, on the reading that the family decides how much of the crossing to
-  // pay for before it leaves; charging again per block would bill twice for one
-  // rule. What the sea loop owes is the draw-down, so that the quantity bought
-  // is the quantity available, and a boat that runs dry loses the engine
-  // mid-sortie and falls back on the sails it has.
   if (engineRunning(state.boat, sortie) && sortie.fuel > 0) {
     sortie.fuel = Math.max(0, sortie.fuel - FUEL_PER_BLOCK)
     emitted.push({
@@ -348,8 +247,6 @@ function spendBlock(
     })
   }
 
-  // §5.1: past the end of B7 the boat is at sea overnight. +3 once, then +1
-  // for every block after that.
   if (sortie.block > BLOCKS_PER_DAY) {
     if (!sortie.nightAtSeaTensionApplied) {
       sortie.nightAtSeaTensionApplied = true
@@ -366,13 +263,17 @@ function spendBlock(
   let delta = result.delta
   if (sortie.sailTrim === 'reefed' && delta > 0) {
     const card = cardOf(cardId)
-    const mitigation = card.squall === true ? SORTIE.reefSquallTensionRelief : SORTIE.reefBaseTensionRelief
+    const mitigation =
+      card.squall === true ? SORTIE.reefSquallTensionRelief : SORTIE.reefBaseTensionRelief
     const nextTension = Math.max(TENSION_FLOOR, sortie.tension + Math.max(0, delta - mitigation))
     delta = nextTension - sortie.tension
     result.tension = nextTension
   }
 
-  if (sortie.sailTrim === 'full' && sortie.prevailingWind.strength >= SORTIE.fullSailWindThreshold) {
+  if (
+    sortie.sailTrim === 'full' &&
+    sortie.prevailingWind.strength >= SORTIE.fullSailWindThreshold
+  ) {
     wear(state.boat, 'rigging', -SORTIE.fullSailRiggingWear)
     emitted.push({
       type: 'COMPONENT_DAMAGED',
@@ -396,10 +297,6 @@ function spendBlock(
   }
   return true
 }
-
-// ---------------------------------------------------------------------------
-// Storms (§5.2.4)
-// ---------------------------------------------------------------------------
 
 function triggerStorm(sortie: SortieState, duringHaul: boolean, emitted: EmittedEvent[]): void {
   const wind = sortie.prevailingWind
@@ -425,7 +322,6 @@ function resolveStorm(
   const storm = sortie.pendingStorm
   if (!storm) throw new Error('sea: STORM_CHOICE with no storm pending')
 
-  // §5.2.4.3. Pair fishing is an automatic escort: Tonino is right there.
   const escort =
     sortie.paired ||
     streams.fleet.chance(
@@ -437,11 +333,6 @@ function resolveStorm(
       }),
     )
 
-  // Said out loud, because §5.14 hangs the fleet's opinion of this boat on
-  // escorts and nothing outside this function could see one. Pair fishing
-  // counts: Tonino is a partner of the fleet by another name, and §5.5.3's
-  // practice is the fleet's own, so a boat that never draws a stranger out
-  // into a storm is not a boat the fleet stopped sailing with.
   emitted.push({
     type: 'ESCORT_SAILING',
     escorted: escort,
@@ -457,9 +348,6 @@ function resolveStorm(
     duringHaul: storm.duringHaul,
   })
 
-  // §5.10: storm damage x0.75 on both boats when fishing as a pair. Two hulls
-  // and two crews are the reason the trip is survivable, and it is a relief
-  // paid for in half the catch rather than a discount on the crossing.
   const pairRelief = sortie.paired ? PAIR_STORM_MULTIPLIER : 1
 
   let hullDamage = 0
@@ -483,33 +371,15 @@ function resolveStorm(
     return
   }
 
-  // §5.2.4.6: "No more hauls are allowed: the boat must return." That applies
-  // whatever the boat was doing when the storm hit, including a leg still
-  // outbound — and without this the sortie would sit in the water with no
-  // action left to take, because nothing else ever resumes an interrupted leg.
   if (sortie.distanceFromPort > 0) {
     sortie.phase = 'return'
     sortie.distanceLeft = sortie.distanceFromPort
     travel(input, 'back', TravelDestination.Port, emitted)
   } else {
-    // The storm caught the boat before it made any ground, so it is still at
-    // the port: it has burned the morning and comes home empty.
     arrive(state, input.streams.market, emitted)
   }
 }
 
-// ---------------------------------------------------------------------------
-// Travel (§5.3.3)
-// ---------------------------------------------------------------------------
-
-/**
- * Cover the remaining distance, one unit at a time.
- *
- * Each unit consults the prevailing wind *at that moment* and spends the
- * blocks that wind costs. Every block reveals a card, which may change the
- * wind before the next unit — so this has to be a loop, and it has to re-read
- * the wind each time round.
- */
 function travel(
   input: SeaInput,
   direction: 'out' | 'back',
@@ -520,11 +390,6 @@ function travel(
   const sortie = requireSortie(state)
   let remaining = sortie.distanceLeft
   let stalled = false
-  // What this leg costs, as opposed to how far into the day the sortie is. The
-  // M1 debug UI printed `sortie.block` here and called it "travel back 6
-  // blocks" on a leg that cost one, because by then the boat had been out six
-  // blocks — a number that is true of the day and useless for the leg, which
-  // is the leg the reader is looking at.
   const blockAtStart = sortie.block
 
   while (remaining > 0) {
@@ -544,18 +409,13 @@ function travel(
         break
       }
       const before = sortie.block
-      // Travel is the one thing that may run past the end of the day.
       const ok = spendBlock(state, sortie, streams, false, true, emitted)
       if (!ok) {
-        // A storm is a suspension, not a stall: the sortie resumes when the
-        // player answers. Only a crew that cannot sail counts as stalled, and
-        // stopping there is what stops a becalmed boat spinning forever.
         if (!sortie.pendingStorm) stalled = true
         completed = false
         break
       }
 
-      // §5.2.1: a scirocco return costs +1 tension per block while prevailing.
       if (direction === 'back' && sortie.prevailingWind.direction === 'scirocco') {
         addTension(sortie, cardOf(sortie.revealed.at(-1)!).returnTension ?? 0, emitted)
       }
@@ -567,9 +427,6 @@ function travel(
 
     if (stalled) break
 
-    // Ground is only made for the whole leg. A storm that interrupts the last
-    // block leaves the boat short of the unit it was paying for, which is
-    // exactly the position the player is then asked to decide about.
     if (completed && cost.progress > 0) {
       remaining -= cost.progress
       if (underSail) sortie.unitsUnderSail += 1
@@ -590,9 +447,6 @@ function travel(
     wind: sortie.prevailingWind,
   })
 
-  // §5.7.2: a strength-3 card is a blow, and it wears the rig whether or not
-  // the boat was sailing at the time. Charged per card revealed, which is the
-  // one place in §5.7.2 that is not per-sortie or per-haul.
   for (const id of sortie.revealed) {
     const card = cardOf(id)
     if (card.wind === null || (card.strength ?? 0) < 3) continue
@@ -602,10 +456,6 @@ function travel(
   }
 
   if (remaining > 0) {
-    // A guide gap, not a transcription one. §5.3.5 sends an exhausted crew
-    // home, but it says nothing about a crew that is exhausted and becalmed
-    // with no engine: the boat cannot sail and cannot drift anywhere useful.
-    // Rather than invent a rule, the sortie ends where it is and says so.
     if (stalled) {
       sortie.phase = 'stranded'
       emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: no wind and no crew' })
@@ -619,17 +469,10 @@ function travel(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Arrival (§5.3.6)
-// ---------------------------------------------------------------------------
-
 function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
   const sortie = requireSortie(state)
   sortie.phase = 'arrived'
 
-  // §5.7.2: wear per sortie, charged once on arrival. Paint below 40 makes the
-  // hull work harder, which is the guide's way of saying a shabby boat costs
-  // more to keep than a painted one.
   const paint = state.boat.condition.paint ?? 100
   for (const [component, amount] of Object.entries(wearPerSortie())) {
     let delta = amount
@@ -646,10 +489,6 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
   }
 
   for (const crate of sortie.hold) {
-    // §5.10: you receive 50% of the total sale value on a pair sortie. The
-    // split is applied to the crate's value on the way into the store rather
-    // than at the market, so the price board, the buyers' quotas and the log
-    // all see the same crate: the money is halved, the fish is still fish.
     const value = sortie.paired ? crate.value * PAIR_VALUE_SHARE : crate.value
     state.catchStore.push({
       ...crate,
@@ -673,11 +512,6 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
   const crates = sortie.hold.length
   sortie.hold = []
 
-  // §5.19.5: a dredge day lands sacks, not cards, and the price per sack is
-  // fixed at the moment of landing. The fleet's size is a property of the date,
-  // so a sack in the store in 1989 was dredged at 1989's `clamSupply` and not
-  // at whatever the table says when it is sold — which is the whole of Era IV's
-  // trap, that the price falls under a hold that is already full.
   if ((sortie.sacks ?? 0) > 0) {
     const bedId = sortie.zone
     const supply = clamSupply(state.date.year)
@@ -694,36 +528,22 @@ function arrive(state: GameState, rng: Rng, emitted: EmittedEvent[]): void {
       sold: false,
       clam: { bedId, sacks: sortie.sacks!, pricePerSack: perSack },
     })
-    // §5.19.4's "dredging a closed bed: +50% yield ... 30% chance of a fine".
-    // Charged on landing rather than on the haul, because the hold is already
-    // in and the question the guide asks is whether it was a poached one.
     workClosedBed(state, rng, bedId, emitted)
   }
   sortie.sacks = 0
 
-  // Arriving before the end of B7 opens the market; after that, the pescheria
-  // is closed and the catch waits for morning. Sortie arrival always leads to market (§12.1).
   const beforeMarket = sortie.block < BLOCKS_PER_DAY
   emitted.push({ type: 'ARRIVED', crates, beforeMarket })
   state.phase = 'market'
   emitted.push({ type: 'PHASE_CHANGED', phase: state.phase })
 }
 
-/**
- * §5.3.5: stamina 0 forces the return, and the crew is exhausted — they cannot
- * sail the next day. The flag is on state rather than on the sortie because it
- * has to survive the boat being unloaded and the day being closed out.
- */
 function forcedReturn(state: GameState, reason: string, emitted: EmittedEvent[]): void {
   const sortie = requireSortie(state)
   emitted.push({ type: 'FORCED_RETURN', reason })
   state.flags.exhausted = true
   sortie.phase = 'return'
 }
-
-// ---------------------------------------------------------------------------
-// Actions
-// ---------------------------------------------------------------------------
 
 function prepSortie(
   input: SeaInput,
@@ -735,15 +555,10 @@ function prepSortie(
     throw new Error(`sea: zone "${action.zone}" is not available in ${state.era}`)
   }
   if (action.paired && state.era !== 'prologue' && state.era !== 'e1' && state.era !== 'e2') {
-    throw new Error('sea: pair fishing ends after Era II (§5.10)')
+    throw new Error('sea: pair fishing ends after Era II')
   }
-  // §5.10: "mezzo or largo only". Pairing in the close water is not offered,
-  // because the close water does not need a second boat to be worth sailing to
-  // — and §5.10's own terms (a shared hold, half the value) are the price of
-  // reaching the far ground, so charging them inshore would be a tax with no
-  // distance to show for it.
   if (action.paired && ZONES[action.zone]!.distance < 2) {
-    throw new Error(`sea: pair fishing is mezzo or largo only (§5.10), not "${action.zone}"`)
+    throw new Error(`sea: pair fishing is mezzo or largo only, not "${action.zone}"`)
   }
 
   const zone = ZONES[action.zone]
@@ -779,8 +594,6 @@ function prepSortie(
   }
   state.sortie = sortie
 
-  // §5.7.3: a worn engine may fail once per sortie. Fleet stream, because the
-  // failure is the boat's own luck and not the sea's.
   const engine = state.boat.condition.engine ?? 100
   if (state.boat.hasEngine && engine < 40 && streams.fleet.chance((60 - engine) / 100)) {
     sortie.engineFailed = true
@@ -795,12 +608,10 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   const sortie = requireSortie(state)
 
   if (sortie.phase !== 'fishing') throw new Error('sea: HAUL outside the fishing phase')
-  if (sortie.noMoreHauls) throw new Error('sea: no more hauls after a storm (§5.2.4.6)')
-  if (sortie.pendingSieve) throw new Error('sea: answer the sieve before the next haul (§5.19.3)')
+  if (sortie.noMoreHauls) throw new Error('sea: no more hauls after a storm')
+  if (sortie.pendingSieve) throw new Error('sea: answer the sieve before the next haul')
   if ((state.boat.condition.gear ?? 0) <= 0) throw new Error('sea: gear at 0 cannot haul')
 
-  // A haul costs one block, and the card is revealed before anything is drawn.
-  // No overtime: you cannot fish at night.
   if (!spendBlock(state, sortie, streams, true, false, emitted)) {
     if (!sortie.pendingStorm) {
       emitted.push({ type: 'HAUL_ABORTED', reason: 'no blocks left' })
@@ -811,9 +622,6 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   const zone = ZONES[sortie.zone]
   const gear = state.boat.condition.gear ?? 0
 
-  // §5.19.3: a bed is dredged, not drawn. The haul is a number of sacks read
-  // off the bed's biomass, and the choice of sieve is still ahead of the player,
-  // so this returns before the card deck is touched.
   if (zone.bed === true) {
     const bed = state.beds?.[sortie.zone]
     if (!bed) throw new Error(`sea: "${sortie.zone}" has no bed on this state`)
@@ -853,8 +661,6 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     gearCondition: gear,
   })
 
-  // Ids are minted now, not at unload: §5.3.4 step 3 is a decision over cards
-  // that are not in the hold yet, so they have to be addressable.
   const hauled: HauledCard[] = draw.cards.map((card) => ({
     cardId: `crate_${state.date.year}_${state.date.season}_${state.date.day}_${sortie.cardCounter++}`,
     card,
@@ -862,8 +668,6 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
 
   emitted.push({ type: 'HAUL_DRAWN', cards: draw.cards, block: sortie.block })
 
-  // §5.3.4 step 2: special cards resolve immediately, before the keep/release
-  // decision is even offered.
   if (draw.gearLoss > 0) {
     wear(state.boat, 'gear', -draw.gearLoss)
     emitted.push({ type: 'COMPONENT_DAMAGED', component: 'gear', amount: draw.gearLoss })
@@ -873,7 +677,6 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     emitted.push({ type: 'EVENT_FIRED', eventId })
   }
 
-  // §5.4.2: gull thief takes the crate from the hold.
   if (draw.stolenCardId) {
     sortie.hold = sortie.hold.filter((c) => c.cardId !== draw.stolenCardId)
     emitted.push({ type: 'CARD_DISCARDED', cardId: draw.stolenCardId, reason: 'gull thief' })
@@ -883,14 +686,12 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
     emitted.push({ type: 'CARD_DISCARDED', cardId: 'lost_gear', reason: 'salvage offered' })
   }
 
-  // §5.3.5: a tired hull leaks.
   const { leakChance } = hullPenalty(state.boat.condition.hull ?? 100)
   if (leakChance > 0 && streams.catch.chance(leakChance)) {
     sortie.stamina = Math.max(0, sortie.stamina - 1)
     emitted.push({ type: 'LEAK', stamina: sortie.stamina })
   }
 
-  // §5.3.4 step 4: wear.
   const gearAfter = wear(state.boat, 'gear', CATCH_BALANCE.gearWearPerHaul)
   emitted.push({ type: 'GEAR_WORN', gear: gearAfter })
 
@@ -911,17 +712,6 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   }
 }
 
-/**
- * §5.19.3: answer the sieve, and the two prices of the answer.
- *
- * The bed is charged here rather than at the §5.19.4 settlement, for the same
- * reason §5.4.3's small fish are tallied at the haul and spent at the
- * settlement: the haul is a decision, the ground's response is a season. The
- * difference is that the *amount* is not the same on the two branches — the
- * strict sieve keeps 75% of the yield and costs the bed only that, the loose
- * one keeps all of it and costs the bed 1.5x — so the take is computed from
- * the choice and not from the sacks stowed.
- */
 function sieve(
   input: SeaInput,
   action: Extract<Action, { type: 'SIEVE' }>,
@@ -931,7 +721,7 @@ function sieve(
   const sortie = requireSortie(state)
   const pending = sortie.pendingSieve
   if (!pending) throw new Error('sea: SIEVE with no dredge haul pending')
-  if (ZONES[sortie.zone]?.bed !== true) throw new Error('sea: SIEVE is only for a bed (§5.19.3)')
+  if (ZONES[sortie.zone]?.bed !== true) throw new Error('sea: SIEVE is only for a bed')
 
   const bed = state.beds?.[pending.bedId]
   if (!bed) throw new Error(`sea: "${pending.bedId}" has no bed on this state`)
@@ -963,10 +753,6 @@ function sieve(
     })
   }
 
-  // §5.19.3: "Gear -4 per haul", transcribed, and it is the real limiter on how
-  // much ground one boat can take in an era: a dredge at 100 is 25 hauls before
-  // it needs the yard. The fish path's `catch.gearWearPerHaul` is a different
-  // number for a different tool and neither reads the other.
   const gearAfter = wear(state.boat, 'gear', CLAM_BEDS.haul.gearWearPerHaul)
   emitted.push({ type: 'GEAR_WORN', gear: gearAfter })
   sortie.stamina = Math.max(0, sortie.stamina + STAMINA.haul)
@@ -979,15 +765,6 @@ function sieve(
   void streams
 }
 
-/**
- * §5.19.4's capitaneria closing a bed, and the price of working it anyway.
- *
- * A closure is not a block: §5.19.4 makes the closed bed *richer* (+50% yield)
- * and charges for it in capitaneria standing, a fine, and the epilogue flag.
- * The incentive to poach is the point, so the mechanic is here rather than
- * prevented, and the flag is set the moment it happens because
- * `p4_never_closed` is a promise about the whole campaign.
- */
 export function workClosedBed(
   state: GameState,
   rng: Rng,
@@ -999,9 +776,6 @@ export function workClosedBed(
     return
   }
 
-  // §5.19.4's "capitaneria rep -15", clamped the way every other reputation
-  // shift in the game is clamped, so a bed worked a dozen times cannot take the
-  // family below the table's floor and out of the reputation's own scale.
   const cap = state.reputation.capitaneria
   state.reputation.capitaneria = Math.max(
     0,
@@ -1042,15 +816,10 @@ function selectCatch(
       }
       sortie.hold.push(crate)
       emitted.push({ type: 'CARD_KEPT', cardId })
-      // §5.4.3: keeping a small fish takes 0.5 off its ground.
       if (card.size === 'S') {
         tallySmallFish(state, 'kept', card.bank, SMALL_FISH_HEALTH.keep, emitted)
       }
     } else {
-      // A card the bot wanted but could not stow was thrown back, which §5.4.3
-      // does not mention: the fish was not released on purpose, so it counts as
-      // neither a release nor a keep. The ground gets nothing and the season's
-      // release share is not diluted by the hold's size.
       emitted.push({ type: 'CARD_DISCARDED', cardId, reason: wanted ? 'hold full' : 'released' })
       if (card.size === 'S' && !wanted) {
         tallySmallFish(state, 'released', card.bank, SMALL_FISH_HEALTH.release, emitted)
@@ -1060,17 +829,6 @@ function selectCatch(
   sortie.currentHaul = undefined
 }
 
-/**
- * §5.4.3 into §5.5.2. Releasing a small fish is +0.3 to its ground and keeping
- * one is −0.5, and §5.5.2 applies the season's sum as `playerNet` at the
- * settlement. So the effect is tallied here and spent there; it is not applied
- * to the bank mid-haul, because then the same card would count twice and a
- * family's choices would move the size table between two hauls of the same
- * morning.
- *
- * The share counter beside it is §5.5.3's gate: fleet reputation alone buys
- * nothing, the fleet has to see the behaviour.
- */
 function tallySmallFish(
   state: GameState,
   outcome: 'kept' | 'released',
@@ -1081,8 +839,6 @@ function tallySmallFish(
   state.flags[outcome === 'kept' ? 'smallKept' : 'smallReleased'] =
     Number(state.flags[outcome === 'kept' ? 'smallKept' : 'smallReleased'] ?? 0) + 1
 
-  // A clam bed holds biomass against a capacity, not a 0-100 health, so it has
-  // no season settlement to join and shifts as the fish are handled.
   if (group === 'shellfish') {
     shiftBank(state, group, delta, emitted)
     return
@@ -1104,7 +860,6 @@ function moveZone(
     throw new Error(`sea: zone "${action.zone}" is not available in ${state.era}`)
   }
 
-  // §5.3.2: moving between zones costs travel for the difference in distance.
   const from = ZONES[sortie.zone].distance
   const to = ZONES[action.zone].distance
   const diff = to - from
@@ -1116,8 +871,6 @@ function moveZone(
   sortie.zone = action.zone
   sortie.distanceLeft = Math.abs(diff)
   if (diff < 0) {
-    // Coming back toward port is travel in the return direction, and the
-    // boat is not arriving at the harbour — it is arriving at the closer zone.
     travel(input, 'back', TravelDestination.Zone, emitted)
     if (sortie.distanceLeft <= 0) {
       sortie.phase = 'fishing'
@@ -1134,9 +887,6 @@ function returnHome(input: SeaInput, emitted: EmittedEvent[]): void {
   travel(input, 'back', TravelDestination.Port, emitted)
 }
 
-/**
- * Sets sail trim and point of sail. Reefing costs 1 stamina for crew effort.
- */
 function setSailTrim(
   input: SeaInput,
   action: Extract<Action, { type: 'SET_SAIL_TRIM' }>,
@@ -1158,24 +908,9 @@ function setSailTrim(
   emitted.push({ type: 'SAIL_TRIMMED', trim: action.trim, heading: action.heading })
 }
 
-// ---------------------------------------------------------------------------
-// Entry point
-// ---------------------------------------------------------------------------
-
-/**
- * Apply one action at sea.
- *
- * Throws on an illegal action rather than ignoring it. A rules engine that
- * quietly does nothing on a malformed action hides the bug that sent the
- * action, and across 10,000 seeds that bug is invisible anyway.
- */
 export function seaStep(input: SeaInput, action: Action): StepResult {
   const emitted: EmittedEvent[] = []
 
-  // A storm suspends the whole sortie until it is answered (§5.2.4). Without
-  // this guard the individual handlers each check what matters to them, and a
-  // haul sails straight through a pending storm because the fishing phase has
-  // not changed yet.
   if (input.state.sortie?.pendingStorm && action.type !== 'STORM_CHOICE') {
     throw new Error('sea: a storm is pending; the only legal action is STORM_CHOICE')
   }
@@ -1224,24 +959,12 @@ export function seaStep(input: SeaInput, action: Action): StepResult {
   return { state: input.state, emitted }
 }
 
-// ---------------------------------------------------------------------------
-// Dawn (§4.2)
-// ---------------------------------------------------------------------------
-
 export interface SeaDaySetup {
   context: SeaContext
   forecast: Forecast
   emitted: EmittedEvent[]
 }
 
-/**
- * Everything that happens before the player chooses to go out: the day deck,
- * the forecast, and the fleet signal.
- *
- * Split from the sortie on purpose. A land day must pay exactly the same
- * weather cost as a sea day — a player who stayed in on Tuesday and sailed on
- * Wednesday must not be able to tell the difference by the cards.
- */
 export function beginDay(
   state: GameState,
   streams: SeaStreams,
@@ -1251,7 +974,6 @@ export function beginDay(
   const season: Season = state.date.season
 
   const dayDeck = buildDayDeck(season, streams.weather)
-  // `read_the_bora` shows all three forecast cards (§5.2.3).
   const forecast = buildForecast(
     dayDeck,
     streams.weather,

@@ -31,14 +31,78 @@ export interface SkyPalette {
 
 /** The palette for each daylight block, 04:00 through 20:00. */
 export const SKY_PALETTES: SkyPalette[] = [
-  { top: 0x1c2a48, mid: 0x33456a, horizon: 0x8a5f58, haze: 0xa87a66, sea: 0x22344a, disc: 0xd8d2c0, discAlpha: 0.45 },
-  { top: 0x2e4a74, mid: 0x6d7fa0, horizon: 0xe8a06a, haze: 0xe8b98a, sea: 0x2c4258, disc: 0xffdca0, discAlpha: 0.55 },
-  { top: 0x3f6ea2, mid: 0x7fa3c2, horizon: 0xe8c99c, haze: 0xd8cdb2, sea: 0x3a5a72, disc: 0xffe8b8, discAlpha: 0.7 },
-  { top: 0x4680b8, mid: 0x8fb4d0, horizon: 0xe0d8bc, haze: 0xcfd6d4, sea: 0x406684, disc: 0xfff0cc, discAlpha: 0.85 },
-  { top: 0x4a86c2, mid: 0x94bcd8, horizon: 0xd8dee0, haze: 0xc8d8dc, sea: 0x44688a, disc: 0xfff6dc, discAlpha: 1 },
-  { top: 0x447fb8, mid: 0x8cb2d2, horizon: 0xdcdcc0, haze: 0xccd8d6, sea: 0x436686, disc: 0xfff2cc, discAlpha: 0.95 },
-  { top: 0x3e6ca4, mid: 0x7f9fc0, horizon: 0xe2c49a, haze: 0xd8c8a8, sea: 0x3c5c78, disc: 0xffe0a8, discAlpha: 0.8 },
-  { top: 0x2c4878, mid: 0x607498, horizon: 0xe0985e, haze: 0xd89a70, sea: 0x2c4260, disc: 0xffb870, discAlpha: 0.6 },
+  {
+    top: 0x1c2a48,
+    mid: 0x33456a,
+    horizon: 0x8a5f58,
+    haze: 0xa87a66,
+    sea: 0x22344a,
+    disc: 0xd8d2c0,
+    discAlpha: 0.45,
+  },
+  {
+    top: 0x2e4a74,
+    mid: 0x6d7fa0,
+    horizon: 0xe8a06a,
+    haze: 0xe8b98a,
+    sea: 0x2c4258,
+    disc: 0xffdca0,
+    discAlpha: 0.55,
+  },
+  {
+    top: 0x3f6ea2,
+    mid: 0x7fa3c2,
+    horizon: 0xe8c99c,
+    haze: 0xd8cdb2,
+    sea: 0x3a5a72,
+    disc: 0xffe8b8,
+    discAlpha: 0.7,
+  },
+  {
+    top: 0x4680b8,
+    mid: 0x8fb4d0,
+    horizon: 0xe0d8bc,
+    haze: 0xcfd6d4,
+    sea: 0x406684,
+    disc: 0xfff0cc,
+    discAlpha: 0.85,
+  },
+  {
+    top: 0x4a86c2,
+    mid: 0x94bcd8,
+    horizon: 0xd8dee0,
+    haze: 0xc8d8dc,
+    sea: 0x44688a,
+    disc: 0xfff6dc,
+    discAlpha: 1,
+  },
+  {
+    top: 0x447fb8,
+    mid: 0x8cb2d2,
+    horizon: 0xdcdcc0,
+    haze: 0xccd8d6,
+    sea: 0x436686,
+    disc: 0xfff2cc,
+    discAlpha: 0.95,
+  },
+  {
+    top: 0x3e6ca4,
+    mid: 0x7f9fc0,
+    horizon: 0xe2c49a,
+    haze: 0xd8c8a8,
+    sea: 0x3c5c78,
+    disc: 0xffe0a8,
+    discAlpha: 0.8,
+  },
+  {
+    top: 0x2c4878,
+    mid: 0x607498,
+    horizon: 0xe0985e,
+    haze: 0xd89a70,
+    sea: 0x2c4260,
+    disc: 0xffb870,
+    discAlpha: 0.6,
+  },
 ]
 
 /** The palettes of the three lights of day. */
@@ -116,7 +180,13 @@ export class Sky {
     // The clouds are blurred a little, the way everything at their distance
     // is soft: a crisp cloud edge reads as paper, not as vapour.
     this.cloudLayer.filters = [new BlurFilter({ strength: 3, quality: 2 })]
-    this.container.addChild(this.gradient, this.hazeBand, ...this.starLayers, this.disc, this.cloudLayer)
+    this.container.addChild(
+      this.gradient,
+      this.hazeBand,
+      ...this.starLayers,
+      this.disc,
+      this.cloudLayer,
+    )
   }
 
   /**

@@ -264,7 +264,6 @@ export function SeaTableScreen(): JSX.Element {
           <figcaption className="plate-caption">{strings.art.alts.seaSailing}</figcaption>
         </figure>
 
-  
         {/* Haul triage */}
         {hasPendingHaul && (
           <Card tone={CardTone.Raised}>

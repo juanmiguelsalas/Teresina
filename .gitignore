@@ -2,17 +2,12 @@ node_modules/
 dist/
 .vite/
 coverage/
+.cache/
 
 # Generated art is reproducible from content/art/manifest.json via `npm run art:*`.
 # Provenance lives in the manifest, so the binaries do not belong in git.
 assets/generated/
 public/assets/generated/
-
-# Working document, not an artifact: LISTA_TRADUCCION.md is written by
-# `npm run catalog:worklist` and then ticked by hand, so regenerating it is
-# expected to throw the ticks away. Committing it would mean a generated file
-# whose content is somebody's checklist.
-LISTA_TRADUCCION.md
 
 # Tooling metadata from the editor, not part of the project.
 .freebuff/

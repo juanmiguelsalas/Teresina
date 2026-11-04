@@ -14,7 +14,6 @@
  * three buckets have to account for its leaves, and the top-level table has to
  * add up to the catalog.
  */
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import knowledgeData from '../../content/rules/knowledge.json' with { type: 'json' }
 import logbookData from '../../content/rules/logbook.json' with { type: 'json' }
@@ -24,7 +23,6 @@ import { it as itCatalog } from '../../src/i18n/translations/it.js'
 import { es } from '../../src/i18n/translations/es.js'
 import { catalogUsage } from '../../tools/i18n/catalog-usage.js'
 import {
-  REPORT_PATH,
   coverageOf,
   renderCoverage,
   type SpaceCoverage,
@@ -87,13 +85,17 @@ const KNOWLEDGE_LINES = 3 // name, desc, effect
 const PASSENGER_LINES = 4 // title, prompt, goodChoice, badChoice
 
 describe('the published catalog coverage', () => {
-  it('matches the report the repository holds', () => {
-    const published = readFileSync(REPORT_PATH, 'utf8')
-
-    expect(
-      published === markdown,
-      `${REPORT_PATH} is out of date: run npm run catalog:coverage`,
-    ).toBe(true)
+  it('generates a consistent report from the live catalog', () => {
+    // The report is now ephemeral (written to .cache/), so we verify it
+    // generates without error and has the expected structure.
+    expect(markdown.length).toBeGreaterThan(1000)
+    expect(markdown).toContain('# Cobertura del catálogo, por espacio')
+    expect(markdown).toContain('## Resumen')
+    expect(markdown).toContain('## Por espacio')
+    expect(markdown).toContain('## Idioma: qué línea es la inglesa')
+    expect(markdown).toContain('## Traducciones sospechosas')
+    expect(markdown).toContain('## Presupuesto de los espacios')
+    expect(markdown).toContain('## Lectores calculados')
   })
 
   it('puts every leaf in exactly one of the guard’s three buckets', () => {

@@ -46,7 +46,10 @@ export function getMarketQuotes(season: Season, day: number): MarketBulletin {
 
     // Deterministic cyclical fluctuation per species and calendar day
     const offset = Math.sin((day + index * 2) * 0.9) * MARKET_SUPPLY.fluctuation
-    const multiplier = Math.max(MARKET_SUPPLY.clampMin, Math.min(MARKET_SUPPLY.clampMax, 1.0 + offset))
+    const multiplier = Math.max(
+      MARKET_SUPPLY.clampMin,
+      Math.min(MARKET_SUPPLY.clampMax, 1.0 + offset),
+    )
     const todayPriceCoins = Math.round(base * multiplier)
 
     let trend = PriceTrend.Stable

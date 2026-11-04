@@ -1,10 +1,3 @@
-/**
- * Application state store (§13.1, §13.2).
- *
- * Bridges React UI components to pure core simulation engines,
- * with integrated dawn autosaves and slot persistence (§3.4, §13.8).
- */
-
 import { create } from 'zustand'
 import {
   BALANCE,
@@ -105,32 +98,18 @@ export enum SqueroPaymentMethod {
   Credit = 'credit',
 }
 
-/** Paying a promissory note early, with the machine-readable reason it landed. */
 export type NoteOutcome = ActionOutcome & {
   code: 'not_found' | 'insufficient_funds' | 'paid_success'
 }
 
-/**
- * Monotonic per-session counter for workshop entry ids. Replaces the old
- * `Date.now()` scheme, which could collide React keys when two yard actions
- * landed in the same millisecond.
- */
 let workshopEntrySeq = 0
 
 const nextWorkshopEntryId = (): string => `work-${workshopEntrySeq++}`
 
-/** Prepends an entry to `game.workshopLog`, the single source of the register. */
 function withWorkshopEntry(game: GameState, entry: WorkshopEntry): GameState {
   return { ...game, workshopLog: [entry, ...game.workshopLog] }
 }
 
-/**
- * The two entries a fresh register opens with.
- *
- * They carry keys and a play date rather than a rendered line: the register is
- * read in the catalog's language, and the month each one names is the season the
- * campaign's own calendar is built on (spring 1948, autumn 1952).
- */
 const PROLOGUE_WORKSHOP_ENTRIES: readonly WorkshopEntry[] = [
   {
     id: 'init-1952',
@@ -148,7 +127,6 @@ const PROLOGUE_WORKSHOP_ENTRIES: readonly WorkshopEntry[] = [
   },
 ] as const
 
-/** Seeds the two prologue-era register entries when a fresh state starts empty. */
 function seedPrologueWorkshopLog(game: GameState): GameState {
   if (game.workshopLog.length > 0) {
     return game
@@ -194,22 +172,8 @@ export interface GameStoreState {
   actionsSinceDawn: Action[]
   language: Language
   landActionsLeft: number
-  /**
-   * The cards already carried off the quay today, with the call each one got,
-   * cleared with the land day.
-   *
-   * Transient on purpose, and for the same reason `landActionsLeft` is: §4.3's
-   * three actions are a property of the day being played, and a save loaded
-   * mid-afternoon restarts the day's actions rather than its clock. The rides
-   * themselves are not transient — they are tallied in `game.flags`.
-   */
   charterTaken: { id: PassengerId; verdict: PassengerVerdict }[]
   pendingEvent: { event: GameEvent } | null
-
-  /**
-   * Durable registers live in `game.workshopLog` / `game.landLog` only and are
-   * persisted with the save; select through `(s) => s.game.workshopLog`.
-   */
 
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
@@ -236,7 +200,7 @@ export interface GameStoreState {
   restFamily: () => void
   shoreRest: () => void
   mendGear: () => void
-  docksideRepair: (part?: string) => void
+  docksideRepair: () => void
   visitFamily: () => void
   repaintBoat: () => void
   visitNPCSail: () => void
@@ -268,9 +232,6 @@ const NEXT_SEASON_MAP: Record<Season, Season> = {
   winter: 'spring',
 }
 
-/**
- * Initializes day weather streams and dawn forecast for the current date.
- */
 function setupDawn(state: GameState): {
   streams: SeaStreams
   context: SeaContext
@@ -339,7 +300,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       })
       const dawn = setupDawn(game)
 
-      // Dawn Autosave (§3.4)
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', game, [])
 
       set({
@@ -440,7 +400,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
-      // Record tally for stranded or sunken sorties (§14.3).
       const flags = { ...game.flags }
       if (sortie.phase === 'stranded') {
         const curStrandings = typeof flags.fleetStrandings === 'number' ? flags.fleetStrandings : 0
@@ -490,7 +449,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       tallyPescheriaSales(game, result)
 
-      // Keep market phase to let player review receipts (§12.1).
       const nextGame = { ...game, phase: 'market' as const }
       const sellAction: Action = { type: 'END_PHASE' }
       const nextActions = [...actionsSinceDawn, sellAction]
@@ -511,7 +469,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const currentDay = game.date.day
       const seasonLength = balanceSeasonDays(currentSeason)
 
-      // Within season: advance to next day. Clears daily land actions log.
       if (currentDay < seasonLength) {
         const nextGame: GameState = {
           ...game,
@@ -545,7 +502,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
-      // End of season reached: execute quarterly settlement.
       const settlement = settleSeason(game, { season: currentSeason, year: currentYear })
       const nextGame: GameState = {
         ...game,
@@ -575,7 +531,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const nextSeason = NEXT_SEASON_MAP[currentSeason]
       const nextYear = currentSeason === 'winter' ? currentYear + 1 : currentYear
 
-      // Transition to next era or epilogue when era's final winter finishes
       const endYear = eraEndYear(game.era, 3)
       if (currentSeason === 'winter' && currentYear >= endYear) {
         const next = nextEra(game.era)
@@ -728,7 +683,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const curCond = game.boat.condition[input.component]
       const points = input.points ?? 10
 
-      // Replacement check
       const isNetReplace = input.component === 'gear' && curCond < 62
       const isCompReplace = curCond < 20
 
@@ -806,7 +760,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         }
       }
 
-      // Repair path
       const repairMode = input.mode === SqueroWorkMode.Quick ? 'quick' : 'traditional'
 
       if (input.payment === SqueroPaymentMethod.Credit) {
@@ -944,18 +897,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       return { success: true, messageKey: 'squero.outcomes.engineFitted' }
     },
 
-    /**
-     * Take one of §5.17's passenger cards out for the morning.
-     *
-     * The card supplies the consequences and `core/harbor/passengers` turns them
-     * into effects; this supplies the ride around them: the land day it costs,
-     * the tally of rides, the score the quay keeps, and the chronicle line — all
-     * of it applied through the event engine's own dispatch, so a ride and an
-     * event choice write the family's state the same way. The four guards are
-     * the four ways a ride can be asked for and not happen: a quay with no
-     * visitors, a card that is not waiting there today, one already carried, and
-     * a day with no action left in it.
-     */
     takeCharterRide: (id: PassengerId, verdict: PassengerVerdict): ActionOutcome => {
       const { game, actionsSinceDawn, landActionsLeft, charterTaken } = get()
 
@@ -978,9 +919,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const card = passengerCard(id)
       const knowledge = game.knowledge.owner
       const rides = touristRides(game.flags)
-      // Scored with the knowledge this ride ends up being told with: the third
-      // ride is the one that earns §9.3's Tourist Tales, and it is also the one
-      // where the stories were told.
       const satisfaction = rideSatisfaction(card, verdict, knowledgeAfterRide(knowledge, rides))
       const carried = passengerCarried(game.flags)
       const nextGame: GameState = { ...game, flags: { ...game.flags } }
@@ -1094,7 +1032,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
     },
 
-    /** §5.17: repaint the boat — recognition +5, heir sea call +2. Cost from balance. */
     repaintBoat: (): void => {
       const { game, actionsSinceDawn, landActionsLeft } = get()
       if (landActionsLeft <= 0) {
@@ -1123,16 +1060,13 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
     },
 
-    /** §5.9.2: NPC sail encounter — confusion halving, knowledge teaching. */
     visitNPCSail: (): void => {
       const { game, actionsSinceDawn, landActionsLeft } = get()
       if (landActionsLeft <= 0) {
         return
       }
-      // NPC sail logic: confusion check, teaching opportunity
       const nextGame: GameState = {
         ...game,
-        // NPC sail effects applied here
       }
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (NPC Sail)', nextGame, actionsSinceDawn)
@@ -1140,14 +1074,11 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
     },
 
-    /** Era II+: hotel contract management. */
     manageHotelContracts: (): void => {
       const { game, actionsSinceDawn, landActionsLeft } = get()
       if (landActionsLeft <= 0) {
         return
       }
-      // Hotel contract management UI will be opened
-      // This action just consumes a land action slot
 
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Hotel)', game, actionsSinceDawn)
 
@@ -1170,8 +1101,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         placeKey: 'squero.yards.sailLoft',
         season: game.date.season,
         year: game.date.year,
-        // The fee is the `costCoins` chip below the line, so the line itself no
-        // longer repeats it in prose.
         costCoins: cost > 0 ? cost : undefined,
       }
 
@@ -1372,8 +1301,6 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const { game, actionsSinceDawn } = get()
       const logEntry: LogEntry = {
-        // Length-based plus a later counter token: two reflections added with
-        // the same log length across a save/load cycle would otherwise collide.
         id: `log_${game.log.length + 1}_reflection_${workshopEntrySeq++}`,
         owner: getLogOwner(game.era),
         date: { ...game.date },

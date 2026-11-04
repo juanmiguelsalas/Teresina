@@ -24,7 +24,6 @@ import {
 } from '../components/kit.js'
 import { GameStage } from '../../game/GameStage.js'
 
-
 const REPAINT_COST = BALANCE.squero.repaintCost ?? 10
 
 interface LandAction {

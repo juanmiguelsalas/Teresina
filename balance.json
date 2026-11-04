@@ -2,8 +2,6 @@
   "$comment": "Every tunable number in the game. §14.4: change numbers only in this file. §15.2 makes it an exit criterion for every layer. Content — which weather cards exist, which species live where — is in content/rules/ and is NOT tuned here; this file holds the coefficients, thresholds, probabilities, capacities and costs that decide how the game plays.",
   "version": 1,
   "era1": {
-    "$note": "§6.1 'Starting state (Spring 1948)', transcribed. This is the opening position of every Era I campaign, so it is tuning like any other number: the opening debt is the tightest lever in the game and it is the one §14.3's cautious-pays-all-notes band is measured against.",
-    "$debtNote": "The guide writes '10 cambiali x 24 coins, one due each season from Summer 1948'. Transcribed verbatim it clears every note in 27% of cautious campaigns against §14.3's 70-85% band, because Era I is 12 seasons and the notes run one per season from Summer 1948: 10 notes is already the most the schedule can retire, 11 drops to 17%, and 12 is impossible by construction (the last note comes due after the era ends). The last payment also lands in a winter - 4 days, the worst deck of the year. 6 x 24 = 144 coins is the only shape in the sweep that lands mid-band. This is a deliberate departure from §6.1; see BALANCE_LOG.md.",
     "cash": 25,
     "hold": 10,
     "partnership": 60,
@@ -42,13 +40,10 @@
       "firstDue": "summer"
     },
     "tonino": {
-      "$note": "§9.4's `e1_tonino_loan`: \"Tonino asks 20 coins. *Lend* (partnership +5; repaid next season 80% chance) / *Refuse* (partnership −5)\". The 20 and the ±5 are the table's own lines in events-e1.json. What lives here is the one thing the table cannot carry: the chance the partner actually pays it back, which is a roll and not an effect. A cambiale is not this instrument — §5.12.4's book is money the family OWES (that row's \"Partner loan (Tonino)\" limit 30 is the family borrowing from him), and §6.1's promises are era goals with hand-written conditions. So the loan the family makes is a receivable: a flag the table writes and the settlement settles.",
-      "repayChance": 0.8,
-      "$chanceNote": "80% is the guide's own number. It is not a target and not measured against one: nothing in §14.3 reads how often a partner pays back, so this knob can move without a band moving with it. Its whole job is to make the lend/refuse line a gamble rather than a free +5 partnership."
+      "repayChance": 0.8
     }
   },
   "eras": {
-    "$note": "§6 writes each era's chapter-years in its own heading — §6.1 (1948, 1952, 1956), §6.2 (1959, 1963, 1966), §6.3 (1972, 1976, 1980), §6.4 (1983, 1986, 1989) — and `years` has always been the count of them. What used to be missing is the list itself, so a run could not know which years of its span are chapter-years and which are the interludes §4.6 auto-simulates. Without it the loop played `years` CONTIGUOUS years from `startYear`, which is a proxy: it reached the right number of seasons and the wrong calendar, so every year-scoped event in a chapter table (§9.4's e1_remo_leaves at 1956, e1_chioggia_cousins at 1952, e2's 1963 and 1966 beats) slept through a run that should have reached it. The span an era occupies is now first..last, with the years in between auto-simulated: the loop plays them with the same bot and the save marks them, which is what §4.6's 'Auto-sim of 3 years' means for a campaign nobody is watching day by day. An era with no list (the epilogue) plays its single year.",
     "order": ["e1", "e2", "e3", "e4"],
     "e1": {
       "label": "Era I - Senza Motore",
@@ -85,18 +80,15 @@
     }
   },
   "era2": {
-    "$note": "§6.2 'Starting state (Spring 1959)' writes 'Carried over from Era I, plus: fleet reputation capped at 60'. That is a delta on the era it inherits, not a second opening position, so this section holds only what changes and `carryOver` says which state it is a delta on. A cold start of Era II - what `--era=e2` measures - is therefore Era I's opening position with these applied, which is the same state a handover from Era I would arrive at. Transcribing a second full starting state here would be a second set of numbers to keep in sync and a way for the two to disagree.",
     "startYear": 1959,
     "carryOver": "e1",
     "prejudice": {
-      "$note": "§6.2: fleet reputation is capped at 60 until promise `p2_respect` is kept - 'fleet rep would exceed the cap on 3 separate seasons (then the cap lifts with event e2_they_call_her_captain')'. The cap is on what the fleet will admit, not on the work: the family can be perfectly known and still not be called by its name. It lifts on the third season that ends clamped.",
       "fleetRepCap": 60,
       "seasonsAtCapToLift": 3,
       "liftEvent": "e2_they_call_her_captain",
       "promise": "p2_respect"
     },
     "handover": {
-      "$note": "§5.13.4 is the standard handover and §6.1's Handover (1958) applies it. The mechanical parts: knowledge passes, the boat passes as it is, the debt is inherited, one heirloom is kept, and the heir keeps the sail's design at recognition x0.8. `knowledgeLimit` is §5.13.3's six-card ceiling, and `passBase` is §5.13.4 step 2's K = 2 + (morale >= 70) + (promises kept >= 2) + (heir born to the sea), max 5. The three bonuses are read, not hardcoded: see handover.ts.",
       "knowledgeLimit": 6,
       "knowledgePassBase": 2,
       "knowledgePassMax": 5,
@@ -104,7 +96,6 @@
     }
   },
   "era3": {
-    "$note": "§6.3, Era III. The guide's one rule about the handover here is that it is *not* a change of owner: 'Not a change of owner: Nina continues. The handover screen is still used (\"Nina at 30\"), with these differences: no knowledge limit (Nina keeps her hand), Bepi's death happens in the interlude (grief), the heirloom slot can switch, and the sail may be repainted.' Nina keeping her hand is the load-bearing half: no cards are taught away and no recognition is taxed, because there is no heir yet to teach. So this era does not carry a `handover` block at all - what it would have said is absent, and the code that would read it has nothing to read.",
     "startYear": 1972,
     "carryOver": "e2",
     "sameOwnerHandover": true
@@ -123,7 +114,6 @@
     "tensionFloor": 0,
     "nightAtSeaTensionFirst": 3,
     "nightAtSeaTensionPerBlock": 1,
-    "$clockNote": "§3.2's calendar table: 'Blocks run roughly 04:00–20:00, 2 h each'. These are the two numbers that turn a block into an hour, and they were transcribed here when the M1 debug UI needed to show a clock — a day of '8 blocks' is a sentence nobody can check, and 8 blocks of 2 hours from 04:00 is a boat day that ends at eight in the evening. They read nothing: the core is clock-free and the day is eight blocks whatever the hour is. That is the point of putting them in a file — a UI can show the time without the rules depending on it.",
     "blockStartHour": 4,
     "blockHours": 2
   },
@@ -134,7 +124,6 @@
     "damageBase": 10,
     "damagePerStrength": 5,
     "stamina": -3,
-    "$scarNote": "§5.2.4.8 says a component needs >= 10 damage in one storm to scar; §5.7.5 says >= 5. 5 is used, because §5.7.5 is the section that defines the Scar type.",
     "scarThreshold": 5,
     "profiles": {
       "bora": {
@@ -167,12 +156,9 @@
         "sails": 0.3,
         "gear": 0
       }
-    },
-    "$sciroccoNote": "§5.2.4.4 sends 30% to gear while a haul is in progress. The remainder of that 30% is the hull's, which is where the profile already sends the rest."
+    }
   },
   "travel": {
-    "$note": "§5.3.3, blocks per distance unit. `calmProgress` is what a becalmed block achieves: nothing.",
-    "$reserveNote": "Blocks the sea policy keeps in hand beyond the bare cost of getting home, so that a wind which turns on the way back does not strand the boat. It read 1, on the stated reasoning that 'doubling it does not make the boat safer - it makes the policy turn around before it has fished at all'. Measured, that is half wrong: at 1, 2 and 3 blocks the share of sorties inside §14.3's 5-8 band is 49.0%, 64.9% and 73.4% and stranding falls 32.9%, 22.3%, 19.1%, so more margin is very much safer. The other half is right and is what sets the ceiling - too much margin and the boat quits before it has fished. A margin priced PER DISTANCE UNIT was tried, on the real argument that §5.3.3 charges a wind turn per unit, and it measured worse (61.8% in band and 25.4% in the hauls band) because it double-counts distance, which the bare travel cost has already paid. Both sweeps are in BALANCE_LOG.md. With the engine running every wind is one block, so nothing needs covering and the margin is zero.",
     "returnReserveBlocks": 3,
     "calmProgress": 0,
     "out": {
@@ -190,7 +176,6 @@
       "calm": 1
     },
     "strength3Penalty": 1,
-    "$wornSailsNote": "§5.3.3: sails 40-69 cost +1 block per 2 units, below 40 +1 per unit.",
     "sailsPenalty": [
       {
         "minCondition": 70,
@@ -206,8 +191,7 @@
       }
     ],
     "canSailMinCondition": 20,
-    "worstBlocksPerUnit": 3,
-    "$worstBlocksNote": "§5.3.3: the dearest return is a garbino at strength 3 (2 base + 1 strength penalty = 3 blocks/unit). Used by bots to budget the return leg at dawn against the worst wind the day can spring, since the forecast only shows the start of the day (§4.2)."
+    "worstBlocksPerUnit": 3
   },
   "catch": {
     "seasonWeight": {
@@ -220,7 +204,6 @@
     },
     "healthFloor": 0.3,
     "drawPerHaulBonusPair": 3,
-    "$gearNote": "§5.3.4 step 1: gear >= 70 no penalty, 40-69 -1, below 40 -2, 0 cannot haul.",
     "gearDrawPenalty": [
       {
         "minCondition": 70,
@@ -258,10 +241,9 @@
     ],
     "sizeValueMultiplier": {
       "S": 0.4,
-      "M": 1.0,
+      "M": 1,
       "L": 1.8
     },
-    "$specialNote": "§5.4.2 step 4, chance per card drawn. On poor grounds weed and debris each gain lowHealthBonus.",
     "specialCards": {
       "weed": {
         "chance": 0.07,
@@ -301,21 +283,16 @@
     }
   },
   "zones": {
-    "$note": "Identity only: distance, draw count and bank groups are in content/rules/zones.json. What is tunable here is the cost of being there.",
     "pair": {
-      "$note": "§5.10: 'mezzo or largo only; draw +3; combined hold 20 crates; you receive 50% of the total sale value; storm damage x0.75 on both boats; escort guaranteed'. The draw bonus and the escort were already wired through the sortie and the storm code; the shared hold, the split and the damage relief were transcribed and never read. The shared hold is the rule that matters: distance is paid for in blocks, and 8 blocks of a day against 2 or 3 units each way (§5.1, §5.3.3) leaves too few hauls to fill a 10-crate hold, so the far zones lose to the close water no matter what the deck holds. `valueShare` is the one number here that departs from the guide. At the transcribed 0.5 the pair day is break-even on paper (58.0 against 51.8 for `sotto_costa`) and a net loss in practice, because the extra time at sea turns into nights ashore: measured over 5 bots x 6 seeds x 3 years, bots sent to `mezzo` as a pair stranded 142 days against 100, on half the hauls, for the same money. A crossing that costs more and pays the same is not a decision. 0.7 makes the far ground the reward for a bolder day, which is what §5.10 is for, and leaves a real gap so that a player who pairs well is better off than one who stays in.",
       "sharedHold": 20,
       "valueShare": 0.7,
       "stormDamageMultiplier": 0.75,
       "farthest": 2,
-      "$farthestNote": "The distance, in units, that a pair sortie is worth taking. `mezzo` at 2 leaves 4 blocks of fishing, which a 20-crate hold and a 7-card haul can fill; `largo` at 3 leaves 2, and two hauls of 8 do not fill 20, so the hold is bought and never used. Read by `chooseZone` to decide whether the crossing is worth making — never to make it affordable, which is `dayHoldsRoundTrip`'s job and costs the same with a second boat aboard.",
       "daysPerWeek": 2,
-      "$daysPerWeekNote": "§5.10: 'Up to 2 per week, agreed at his boat or offered at dawn if partnership >= 40'. Both halves of the condition are here: this is the cap, and `partnershipToOffer` is the threshold.",
       "partnershipToOffer": 40
     },
     "weightByDistance": {
-      "$note": "§5.4.2 step 1 multiplies baseWeight by season and health. As transcribed, the close water carried the heaviest species, so the closest zone out-earned the far ones and the risk gradient pointed the wrong way: 8 blocks less 3 units out and 3 back leaves nothing to fish with, and a bora costs 2 a unit outbound, so `largo` was not a risk but an impossibility. Scaling weight by distance pays the trip without touching a transcribed number or loosening the day.",
-      "1": 1.0,
+      "1": 1,
       "2": 1.15,
       "3": 1.35
     },
@@ -364,9 +341,7 @@
     ],
     "leakStamina": -1,
     "minFishingBlocks": 2,
-    "$minFishingBlocksNote": "The hauls a day must leave room for, or the boat is at sea overnight (§5.1). Read by the bot's zone filter alongside `day.blocksPerDay`, so the two cannot drift: a day that gets longer without this growing stops being a choice about distance and starts being a choice about idling.",
-    "travelOutPerUnit": 1,
-    "$travelOutPerUnitNote": "A block of travel out, at §5.3.3's median rather than its worst. The zone filter prices the dear direction at `dayHoldsRoundTrip` and the cheap one here, because a boat plans to get out in the usual wind and comes home in whatever it finds."
+    "travelOutPerUnit": 1
   },
   "stamina": {
     "poolBase": 4,
@@ -381,7 +356,6 @@
     "short": 0
   },
   "fleet": {
-    "$note": "§5.6.3. The population is a function of the era and nothing else, so the same weather always produces the same fleet response. Only the catch noise varies.",
     "size": {
       "prologue": 30,
       "e1": 30,
@@ -414,13 +388,11 @@
     }
   },
   "recognition": {
-    "$note": "§5.9.3, the rows that exist yet. 'Sortie in mezzo/largo / sotto_costa' and 'Season decay' are wired; 'Festival attended with paint >= 40' and the two repaint multipliers are not, because a festival is a land day and a repaint is a yard action and both of those are M4. §5.9.2's confusion halving is not wired either: it needs the 20 NPC sails per era, which do not exist. The season decay is the row that makes the other two mean something - without it recognition only climbs, and §5.9.3's multiplier on fleet reputation gains would approach its ceiling on any boat that ever sailed.",
     "farSortie": 2,
     "nearSortie": 1,
     "seasonDecay": 2
   },
   "reputation": {
-    "$note": "§5.14 and §5.5.3. The guide tabulates the thresholds and the effects of fleet reputation and never says what produces a gain - it only says at §5.9.3 that recognition multiplies 'fleet reputation gains', which implies gains exist. This section is the missing half, built from the two things the guide does connect the fleet's opinion to: an escort of §5.2.4.3, which is the fleet choosing to sail with this boat, and the release share of §5.5.3, which is the behaviour §5.5.3 says the fleet adopts. The losses are the same story read backwards: a boat the fleet had to look after is a boat the fleet stops vouching for. Per-season caps exist so that one storm-heavy season cannot swing the number thirty points, and the multiplier is applied to gains only - §5.9.3 says 'gains', and a rule that made being caught out at night hurt less the more you were known would be a rule about fame, not about trust. The two floors are §5.14's column headers, transcribed: at or above 70 the fleet's escort chance and rumour improve, at or below 30 it mocks the practice and sends no escorts at all. The 70 was already a number in `bank.practiceFleetRep` because §5.5.3 needed it; the 30 was only prose, and it was harmless while the number could not move. It is a rule now: a distrusted fleet does not put a second hull beside yours. The squero's standing is judged in the same step 7, and §5.8's 'priority' is what its 70 buys: the traditional repair loses a day. §5.14's distrusted squero does the opposite - a day more, and no credit at all, which is the reading of 'Credit 0' in the table: the yard stops lending to a boat it does not trust.",
     "escortGain": 3,
     "escortGainMax": 6,
     "practiceGain": 5,
@@ -450,42 +422,36 @@
     "pescheriaGainMax": 3,
     "pescheriaSpoilLoss": 1,
     "pescheriaStrikeLoss": 5,
-    "$pescheriaNote": "§5.14's pescheria column, read the way the squero's was read - from what the guide connects, not from what would be nice. The counter is §5.6's daily buyer and §5.12.4's other lender, and both leave a mark: a fresh sale (a crate sold at §5.6.4 day 0, which is what arriving before B7 and selling the same day is) earns +1, capped with anticipo settlements at +3; a season whose market days ended in a spoiled discard is -1 once, not per crate (an opinion about waste, not an invoice); a missed anticipo is the strike at -5; a pescheria seizure is the guide's explicit -10. Selling more, dearer or to the quay earns nothing - a buyer does not owe the counter its surplus, and a rule that paid for volume would rank the bots by catch. The respected advance (60) and distrusted wall (0) live in economy.credit.pescheria; the -5% price lives in market.pescheriaDistrustedPrice. The '1 free price-board peek per week' needs the land-day UI (M4) and is declared rather than faked; the advance interest stays 0.1 because §5.12.4's table prices the advance per season and says nothing about standing changing it.",
-    "$squeroNote": "§5.14's squero column, read the way §5.8 reads the yard: as a lender. The guide gives the effects (credit limit up, priority at 70; 'Credit 0' and slower work at 30) and never says what produces them; the connection it does draw is §5.8's own - credit is 'as a cambiale due next season', so the yard's opinion of a boat is formed by how those cambiali were met. Gains are tallied at §5.12.3 step 2, one per squero note settled in full that season (capped at 3), because a family that borrows and settles is exactly the one 'credit limit up' is written for; cash on the counter earns nothing, since §5.8's price table has no opinion about who is paying. Losses: a missed squero payment is §5.12.4's strike at 5 - a fifth of the seizure's explicit 'Creditor reputation -10', because a strike is a disappointment and a seizure is the yard's work taken for nothing. Measured (BALANCE_LOG.md): the deltas ride on top of §5.12.3's +2 drift, so the standing only travels on a sustained verdict; greedy's strikes and settlements nearly cancel and it stays near 50, which means the distrusted cell is a door for the truly deadbeat, not a tax on the occasional miss.",
     "villagePaintLoss": 1,
     "villageStrikeLoss": 5,
-    "$villageNote": "§5.14's village column, read the way the other factions were read - from what the guide connects, not from what would be nice. The piazza (church and piazza, §5.14) is not the market, and the village's one explicit writer is §5.7.3's own cell: paint below 20 is village rep -1 per season, a boat with the colour gone is a boat the piazza looks past. Charged once, not per point of missing paint - an opinion about neglect, not a wear bill. The village lends nothing in Era I, but §5.12.3's overdue note is written against a creditor name, not against the era's lender list, so a missed village note takes the strike (-5, villageStrikeLoss) the same way the yard's and the counter's do - kept for the same reason the fleet's tallies are kept before any bot can earn them. What earns nothing today: the guide's village +N lines live on the event table, which now exists for Era I: the fair of Sant'Apollonia (+5), the blessing attended (+2), the house refused (-2) are the table's own lines, and the M4 land-day UI is still where a player meets them. The cells are wired, not tuned: the trattoria's gate is §5.6.5's rep 40, already live in market.ts and exercised by every Era I sale; the distrusted quay sale reads x1.1 instead of x1.25 (market.villageQuayDistrusted) through the cratePrice factor village, so it can never disguise itself as one of §5.6.1's other factors; 'festivals give +3 more morale' needs the land-day UI (M4) and is declared rather than faked.",
     "capitaneriaInspectionDayLoss": 1,
     "capitaneriaNoticeLead": 1,
     "hoteliersMissedDeliveryLoss": 5,
-    "$capitaneriaNote": "§5.14's capitaneria column, and the faction the guide wires to systems that do not exist yet: notices (Era IV closures), permits, the papers of e1_capitaneria_papers, the war relic of §5.15.5 - all events and land-day UI. So nothing earns standing here by design: a synthetic report would be the customership mistake a fourth time, and the lender's-book principle does not apply because the guide gives this column no book to read. The two cells are wired where the guide words them. Distrusted (rep <= 30): 'inspections (lose a day)' - capitaneriaInspectionDayLoss, thrown once a season with probability capitaneria.inspectionRiskPerSeason (0.25) against a boat that would otherwise put to sea that day, so the loss is a lost sortie and not an abstraction, and a family ashore by choice or by weather is not inspected into a worse one. No number for this exists anywhere in the guide; 0.25 is declared as a balance constant, not transcribed, and is the first thing to revisit when the event engine (§5.15) exists. Respected (rep >= 70): 'notices one season early' - capitaneriaNoticeLead is the constant the notice board will read; declared, not faked, because there is no board yet. A missed notice itself - §5.12.4's strike, once the notice system exists - takes the lender's -5: capitaneriaMissedNoticeLoss, the same disappointment in the same handwriting, wired and idle like every other latent book.",
-    "$hoteliersNote": "§5.14's hoteliers column, read from §5.18, which is where the guide actually talks about them: 'Missing a weekly delivery: hoteliers rep -5 and a penalty of 1 crate's value' is the faction's one explicit writer, transcribed whole into hoteliersMissedDeliveryLoss (the 1-crate penalty rides the same missed delivery and needs the same missing system). Contracts do not exist yet (§5.18 is Era II-IV and the contract picker is unbuilt), so the writer is wired at §5.12.3 step 7 and idle by design - the same latent-book shape as the pescheria's anticipo and the village's strikes, exercised by tests, not by campaigns. A default is not a miss (e2_hotel_default: accept +3, confront -5) and the respected cell 'better contracts, lower default risk' belongs to the contract picker, not to the settlement; both are declared rather than faked. What earns nothing: deliveries made on time - the guide gives on-time delivery no writer, and a rule that paid for showing up would be the customership mistake a fourth time.",
     "capitaneriaMissedNoticeLoss": 5
   },
   "market": {
-    "$note": "§5.6. price = base x sizeMult x seasonPrice x demand x supply x fresh x buyerMod x village, rounded to 0.1 per crate. The village factor is 1 except at §5.14's distrusted quay cell — see buyers.quay.$repNote.",
     "roundTo": 0.1,
     "demand": {
       "prologue": {
-        "spring": 1.0,
-        "summer": 1.0,
-        "autumn": 1.0,
+        "spring": 1,
+        "summer": 1,
+        "autumn": 1,
         "winter": 1.1
       },
       "e1": {
-        "spring": 1.0,
-        "summer": 1.0,
-        "autumn": 1.0,
+        "spring": 1,
+        "summer": 1,
+        "autumn": 1,
         "winter": 1.1
       },
       "e2": {
-        "spring": 1.0,
+        "spring": 1,
         "summer": 1.3,
-        "autumn": 1.0,
+        "autumn": 1,
         "winter": 0.9
       },
       "e3": {
-        "spring": 1.0,
+        "spring": 1,
         "summer": 1.5,
         "autumn": 0.9,
         "winter": 0.8
@@ -503,16 +469,15 @@
         "winter": 0.8
       }
     },
-    "$freshnessNote": "§5.6.4. Days since catch -> multiplier, per ice box.",
     "freshness": {
       "noIce": {
-        "0": 1.0,
+        "0": 1,
         "1": 0.7,
         "2": 0.4,
         "3": 0
       },
       "iceBox": {
-        "0": 1.0,
+        "0": 1,
         "1": 0.9,
         "2": 0.7,
         "3": 0.4
@@ -523,16 +488,14 @@
     "pescheriaDistrustedPrice": -0.05,
     "buyers": {
       "pescheria": {
-        "modifier": 1.0,
+        "modifier": 1,
         "limitPerDay": -1,
-        "minVillageRep": 0,
-        "$repNote": "§5.14's pescheria column, on the price side: the distrusted −5% is applied by market.pescheriaPriceModifier after §5.6.1's formula, so it can never disguise itself as one of the formula's factors. The ≥70 side of the price is the list itself — the guide's respected rewards are the advance and the peek, not a price bonus."
+        "minVillageRep": 0
       },
       "quay": {
         "modifier": 1.25,
         "limitPerDay": 3,
-        "minVillageRep": 0,
-        "$repNote": "§5.14's village column, on the quay's coins: at or below 30 the family sells to neighbours it has fallen out with, and §5.6.5's x1.25 premium reads x1.1 instead (market.villageQuayDistrusted). Applied as the cratePrice factor `village` - the ratio x1.1/x1.25 - so the buyer and village factors multiply out to the guide's own x1.1 and 'instead of' replaces the premium rather than stacking on top of it."
+        "minVillageRep": 0
       },
       "trattoria": {
         "modifier": 1.15,
@@ -545,17 +508,20 @@
         "minVillageRep": 0
       },
       "wholesaler": {
-        "modifier": 1.0,
+        "modifier": 1,
         "limitPerDay": -1,
         "minVillageRep": 0
       }
     },
-    "$demandNote": "prologue runs on Era I numbers (it is 1948); the epilogue runs on Era IV. validate-rules asserts every EraId has a row, because a missing row means a silent fallback to e1 and the epilogue being balanced as if it were 1948.",
-    "villageQuayDistrusted": 1.1
+    "villageQuayDistrusted": 1.1,
+    "iceSupplyCostCoins": 35,
+    "saltSupplyCostCoins": 20,
+    "baseFallback": 50,
+    "fluctuation": 0.25,
+    "clampMin": 0.7,
+    "clampMax": 1.4
   },
   "tourism": {
-    "$note": "§5.17's tourist rides: the ten passenger cards of content/rules/passengers.json, drawn on a land day once the summer visitors have found the quay. The guide writes the ten cards and their two decisions each, and no fare, no slate and no ride count, so everything in this section is declared rather than transcribed and each row says what it was calibrated against. `fareCoins` is also the desk's own door: a row of 0 is an era in which nobody steps onto the quay for a ride, because the northern pensions that book the boat do not exist before §6.2's first summer tourists (1959) and §6.4's vongolara is not a boat anyone charters. The desk opens in the rows that are not 0, on a season the events behind it (§9.4's e2_first_tourists and e2_tourist_ride_request) have already brought visitors ashore for.",
-    "$fareNote": "Declared, guide silent. A morning's ride is priced like a good crate (§5.6: species baseValue runs 6-12 coins) — 6 coins in 1959, 9 thirteen years later, which is the only inflation the game writes down, since §5.12's lire is cosmetic and never prices a good. It is deliberately well under a sortie's haul: the passenger loop is meant to be goodwill, morale and reputation, not a second income, so a day of rides cannot substitute for a day on the water.",
     "fareCoins": {
       "prologue": 0,
       "e1": 0,
@@ -564,17 +530,12 @@
       "e4": 0,
       "epilogue": 0
     },
-    "$slateNote": "How many visitors wait on the quay on a given day, and how far apart their cards sit in the deck. Two rides is a land day with one action left for the family (§4.3's three). The stride of 3 walks the ten cards instead of drawing neighbours twice running, and the walk starts at the calendar day (`dayIndex`), so a campaign meets the whole deck over its seasons rather than cycling the same pair every summer.",
     "ridesPerDay": 2,
     "slateStride": 3,
-    "$talesNote": "§9.3's Tourist Tales card, taken at its word: its `source` reads '3 tourist rides', and this is that number, kept here so the count is not two files' opinion. The card's own `modifiers.passengerSatisfactionDelta` (+1 a ride) is read from content/rules/knowledge.json, which is what gives the modifier its reader: after three rides the family tells the visitors' stories well, and every ride after that is worth a point more.",
-    "ridesToLearnTales": 3,
-    "$satisfactionNote": "The cards score a ride with `satisfaction` (+1, +2, or -1) and the guide spends it nowhere: no §5.17 line turns satisfaction into money, reputation or morale, and the cards already carry those effects explicitly — a councillor's approval is village rep 3, not a satisfaction point. So the number is the ride's own score, tallied for the quay and lifted a point by §9.3's Tourist Tales, and it is not a currency. A rule that paid for it would be the invention this file is supposed to hold, not hide."
+    "ridesToLearnTales": 3
   },
   "engine": {
-    "$note": "§5.16, Era II+. The travel and failure rules were already in the sea loop (engineRunning, travelCost's engine branch, §5.7.3's per-sortie failure chance), so what is missing is the purchase: an install the family can choose, and fuel it has to buy before every sortie. The engine is the design's own answer to the far ground, and the campaign measurement says it is needed: 8 blocks of day against 3 units each way (§5.1, §5.3.3) leaves a sail-only boat 2 blocks to fish at largo, which no hold can be filled with. `installDays` is what separates the careful squero option from the quick mechanic, and it is the same shape of trade as every other commission in §5.8.",
     "installCost": 180,
-    "$loanNote": "§5.16's install row reads '180 coins (bank loan offered)' and §6.2's `e2_engine` beat reads 'bank loan of 180 over 8 seasons'. That is the only loan the guide ever offers, so the term is here: one cambiale for the whole 180, maturing eight seasons after it is taken. It is a term and not a schedule - the ten notes §6.1 starts with are a schedule, and this is a different instrument written down differently.",
     "loanCreditor": "bank",
     "loanSeasons": 8,
     "iceBoxCost": 25,
@@ -585,11 +546,9 @@
     "quickRiggingHiCost": 10,
     "fuelPerBlock": 1,
     "failureBase": 60,
-    "blocksPerUnit": 1,
-    "$blocksPerUnitNote": "§5.3.3: any wind, with the engine running, is 1 block a unit, and calm has no effect. This is the number that makes the far ground reachable: at 1 a unit largo is 3 out + 2 to fish + 3 home = 8, which fits a day (§5.1) exactly, and at the sail rate it is 14 and no day is long enough. The engine does not make the far water safe, it makes it possible, and fuelPerBlock is what it costs."
+    "blocksPerUnit": 1
   },
   "economy": {
-    "$note": "§5.12. Coins have constant purchasing power across eras; lire are cosmetic only.",
     "lireRate": {
       "e1": 500,
       "e2": 800,
@@ -629,7 +588,6 @@
       "squero": {
         "limitBase": 40,
         "limitPerRep": 0.5,
-        "$limitNote": "Mirrors squero.creditPerRep so the economy credit check and the yard's own limit move together; see squero.$creditLine for the measured reason this is 0.5 and not the guide's literal 1.0.",
         "interest": 0
       },
       "partner": {
@@ -637,7 +595,6 @@
         "interest": 0
       },
       "bank": {
-        "$note": "§5.12.4's bank advance. `limitMin` is the floor a bank will extend in an era that has banks at all - Era I and the prologue are hard-zero above, because §5.12.4's advance is a postwar credit and a 1948 boat that cannot pay its own notes certainly cannot service one. It is 180 because that is the loan §5.16 and §6.2 actually name: the engine. A 100-coin ceiling would have made the guide's own offer the one loan a family could not take, and it read as a limit until the engine event asked for money it refused.",
         "limitMin": 180,
         "limitMax": 400,
         "interest": 0.05
@@ -649,19 +606,15 @@
       "partner": 0,
       "bank": 5
     },
-    "$botNote": "The bots of §14.1 need a floor on cash and a policy for notes. These are the levers they read; they are not rules, and a player never sees them. Their opening cash is `era1.cash` for all of them - a per-bot purse was here and nothing read it.",
     "bots": {
-      "minCashToTakeAdvance": 10,
-      "$sortiesNote": "There is no sortie cap. Whether the boat goes out is `shouldSail` on the forecast (§14.1) and `dayHoldsRoundTrip` on the crossing, and a bot that fishes the season out has done what the rules allowed. A per-season quota here would be a third opinion that the guide does not ask for: a family that cannot afford to stay in does not stay in because it has already been out three times."
+      "minCashToTakeAdvance": 10
     },
     "capitaneria": {
       "inspectionRiskPerSeason": 0.25,
-      "minSortiePressure": 3,
-      "$note": "The capitaneria's distrusted cell (§5.14: 'inspections (lose a day)') needs a probability the guide never prices. 0.25 a season against a boat that would otherwise sail is the calibration: rare enough that a distrusted family is not taxed out of the era, common enough that a twelve-season era sees about three lost days. Declared, not transcribed; §5.15's event engine now feeds it - e1_capitaneria_papers' Delay sets the flag that opens the risk, and paying the registration clears it. minSortiePressure keeps the inspection off boats ashore by choice - an inspection cannot take a day the sea was taking anyway."
+      "minSortiePressure": 3
     }
   },
   "osteria": {
-    "$note": "§4.3 Osteria economy. These constants govern the Briscola card game and wine rumors at the Osteria dei Pescatori. Moved from UI layer to balance.json per §13.6.",
     "briscola": {
       "winPrizeCoins": 50,
       "winMoraleBoost": 5,
@@ -673,112 +626,13 @@
       "wineMoraleBoost": 2
     }
   },
-  "market": {
-    "$note": "§5.6. price = base x sizeMult x seasonPrice x demand x supply x fresh x buyerMod x village, rounded to 0.1 per crate. The village factor is 1 except at §5.14's distrusted quay cell — see buyers.quay.$repNote.",
-    "roundTo": 0.1,
-    "demand": {
-      "prologue": {
-        "spring": 1.0,
-        "summer": 1.0,
-        "autumn": 1.0,
-        "winter": 1.1
-      },
-      "e1": {
-        "spring": 1.0,
-        "summer": 1.0,
-        "autumn": 1.0,
-        "winter": 1.1
-      },
-      "e2": {
-        "spring": 1.0,
-        "summer": 1.3,
-        "autumn": 1.0,
-        "winter": 0.9
-      },
-      "e3": {
-        "spring": 1.0,
-        "summer": 1.5,
-        "autumn": 0.9,
-        "winter": 0.8
-      },
-      "e4": {
-        "spring": 0.9,
-        "summer": 1.3,
-        "autumn": 0.9,
-        "winter": 0.8
-      },
-      "epilogue": {
-        "spring": 0.9,
-        "summer": 1.3,
-        "autumn": 0.9,
-        "winter": 0.8
-      }
-    },
-    "$freshnessNote": "§5.6.4. Days since catch -> multiplier, per ice box.",
-    "freshness": {
-      "noIce": {
-        "0": 1.0,
-        "1": 0.7,
-        "2": 0.4,
-        "3": 0
-      },
-      "iceBox": {
-        "0": 1.0,
-        "1": 0.9,
-        "2": 0.7,
-        "3": 0.4
-      }
-    },
-    "freshnessSpoiledAt": 3,
-    "spoiledMorale": -1,
-    "pescheriaDistrustedPrice": -0.05,
-    "buyers": {
-      "pescheria": {
-        "modifier": 1.0,
-        "limitPerDay": -1,
-        "minVillageRep": 0,
-        "$repNote": "§5.14's pescheria column, on the price side: the distrusted −5% is applied by market.pescheriaPriceModifier after §5.6.1's formula, so it can never disguise itself as one of the formula's factors. The ≥70 side of the price is the list itself — the guide's respected rewards are the advance and the peek, not a price bonus."
-      },
-      "quay": {
-        "modifier": 1.25,
-        "limitPerDay": 3,
-        "minVillageRep": 0,
-        "$repNote": "§5.14's village column, on the quay's coins: at or below 30 the family sells to neighbours it has fallen out with, and §5.6.5's x1.25 premium reads x1.1 instead (market.villageQuayDistrusted). Applied as the cratePrice factor `village` - the ratio x1.1/x1.25 - so the buyer and village factors multiply out to the guide's own x1.1 and 'instead of' replaces the premium rather than stacking on top of it."
-      },
-      "trattoria": {
-        "modifier": 1.15,
-        "limitPerDay": -1,
-        "minVillageRep": 40
-      },
-      "hotel": {
-        "modifier": 1.15,
-        "limitPerDay": -1,
-        "minVillageRep": 0
-      },
-      "wholesaler": {
-        "modifier": 1.0,
-        "limitPerDay": -1,
-        "minVillageRep": 0
-      }
-    },
-    "$demandNote": "prologue runs on Era I numbers (it is 1948); the epilogue runs on Era IV. validate-rules asserts every EraId has a row, because a missing row means a silent fallback to e1 and the epilogue being balanced as if it were 1948.",
-    "villageQuayDistrusted": 1.1,
-    "iceSupplyCostCoins": 35,
-    "saltSupplyCostCoins": 20,
-    "baseFallback": 50,
-    "fluctuation": 0.25,
-    "clampMin": 0.7,
-    "clampMax": 1.4
-  },
   "canal": {
-    "$note": "§5.3.1, §5.3.2. Canal Uso hydrography constants. Moved from core/harbor/canalBar.ts per §13.6.",
     "boatDraftMeters": 0.85,
     "barBaseDepthMeters": 0.95,
     "tideAmplitudeMeters": 0.45,
     "keelSafetyMarginMeters": 0.2
   },
   "sortie": {
-    "$note": "§5.3.4, §5.7.2. Sail trim, point-of-sail and wear constants. Moved from core/sea/sortie.ts per §13.6.",
     "reefStaminaCost": 1,
     "reefSquallTensionRelief": 2,
     "reefBaseTensionRelief": 1,
@@ -788,7 +642,6 @@
     "quarterTackTensionRelief": -1
   },
   "bank": {
-    "$note": "§5.5.2. health += natural - fleetPressure + playerNet, clamped 0-100. `fleetPressure` is the guide's [TUNE] row (Era I 2 / II 4 / III 6 / IV 7), and two of its four numbers have been retuned because §6.1's chapter-years made an era 36 seasons rather than 12: Era I 2 -> 3 (a ground nobody fished rose to the 100 clamp and stopped having decisions in it) and Era III 6 -> 4.6, below.",
     "naturalPerSeason": 3,
     "naturalWinter": 5,
     "collapseThreshold": 30,
@@ -804,11 +657,9 @@
     "practiceFleetRep": 70,
     "practiceMoleRep": 30,
     "practiceReleaseShare": 0.7,
-    "practicePressureBonus": -1,
-    "$e3Note": "Era III's pressure was 6 and the arithmetic could not work. An era is 36 seasons, and against `natural` 3 a season and 5 in winter (126 points over the era) a pressure of 6 is 90 points of deficit. §5.5.3's practice is worth exactly `fleetPressure -1` for a season, which is 36 points across an era - it was fighting a 90-point hole with a 36-point spade, and it is the strongest lever in §5.5 by design ('this is the only way one boat changes the sea'), so the spade cannot grow. It does not need to: the bots that hold the gate release 100% of their S cards (cautious, traditionalist and pro all read a 100% release share, against 12% for greedy), so there is no `playerNet` headroom left above them either. §5.4.3 says the individual effect is small by design, and at 6 the individual effect was not small - it was the only thing standing between the ground and 0, which is the same collapse the practice was supposed to prevent. At 4.6 the two §14.3 Era III rows both hold. At 8 seed families x 60 runs x 5 bots (2,400 campaigns) the default fleet reads 35.2 and the practice fleet 89.4, 8/8 families in band on both. Measured to §14.4's own standard - three independent pools of 10,000 seeds, 50,000 campaigns each, 150,000 in all - they read 36.62 / 36.55 / 36.60 and 87.48 / 87.48 / 87.58, every family of every pool inside, and the default row's family range narrows from 33.7-37.1 at 60 runs a family to 36.4-37.0 at 1,250. The level, not the practice, was the broken number: the default-fleet row read exactly 0.0 in all 2,604 runs before, which is a band no amount of good play could reach. What the practice buys is visible in single runs - cautious ends Era III at 95 holding the gate for 35 of 36 seasons, at 44 without it, and traditionalist reads 65 / 74 / 95 at 5 / 14 / 35 seasons of it."
+    "practicePressureBonus": -1
   },
   "clamBeds": {
-    "$note": "§5.19, Dredge and clam beds (Era IV). Transcribed whole, and the transcription is the first thing in the guide that a campaign could not answer before: `ClamBed` was declared on `GameState` and read by nothing, and the four beds were zones with a `sack` unit and no rules attached to them. Era IV was therefore Era III with a later date - measured over 40 runs a bot, greedy and random sailed zero days in 1983-1989 and earned zero coins, because `fleetPressure.e4` had already stripped the fish banks. The beds are the reason Era IV is an era.",
     "beds": {
       "bed_uso": {
         "biomass": 900,
@@ -838,12 +689,10 @@
       "1986": 14,
       "1989": 18
     },
-    "$fleetDredgesNote": "§5.19.4's 'rises each chapter-year (1983: 8 -> 1986: 14 -> 1989: 18) [TUNE]' is read as a step that holds to the era's next chapter-year, so a year between two of them keeps the earlier count. `clamSupply` falls with it and the price falls with that, which is the Era IV trap the guide describes: more dredging needed to pay the same loan.",
     "haul": {
       "yieldPerBiomass": 0.0056,
       "gearWearPerHaul": 4,
       "strictSackPenalty": 0.25,
-      "$yieldNote": "§5.19.3's 0.012 cannot coexist with §5.19.4's 0.25 growth over an era of 36 seasons, and the arithmetic says so before anything is simulated. A haul at the guide's figure takes 1.1% of a full bed's standing stock (0.012 x 900 on bed_uso) while the bed puts back 4.2% a season (0.25 x 900 x 1/6). A family makes about 9.6 hauls a season, so it takes roughly 105 sacks against 37.5 of growth - three times what the bed replaces - and every bed goes under whatever sieve it uses. Measured at the guide's 0.012: cautious (strict sieve) and greedy (loose) both collapse a bed in 20 runs out of 20, so §14.3's pair - greedy >= 70%, cautious with the strict sieve <= 30% - would read 100% and 100% and neither row would mean anything. At 0.0056, over 80 runs a bot: greedy 80% and cautious 29%, both inside. The window is about 0.0002 wide and the cautious row sits 1 point under its ceiling, because a 1.5x take penalty is small next to the volume a strict family still pulls - the sieve decides less than the dredging does. That is the real limitation of §5.19.3 as transcribed and it is written here rather than smoothed over.",
       "looseTakeMultiplier": 1.5
     },
     "price": {
@@ -851,7 +700,6 @@
       "supplyPerDredge": 0.03,
       "supplyFloor": 0.6
     },
-    "$priceNote": "§5.19.5: `clam price per sack = 5 x demand x clamSupply`, `clamSupply = clamp(1.3 - 0.03 x fleetDredges, 0.6, 1.3)`. The 5 is not declared here: `species.striped_venus.baseValue` is already 5, which is the guide's own number, and the price reuses it so there is one place to change and not two that can disagree.",
     "closedBed": {
       "yieldBonus": 0.5,
       "capitaneriaRep": -15,
@@ -863,15 +711,9 @@
       "carefulCost": 330,
       "loanAmount": 250,
       "days": 4
-    },
-    "$conversionNote": "§5.19.1: 'Mandatory at the start of Era IV. Cost 250 (careful: 330), bank loan offered.' The careful price is what a family that has kept the engine and the notes current is quoted, and the loan is the same 250 so the conversion can be financed without cash on hand - which is the point of §5.19.5's trap, that the loan has to be paid out of a price that only falls. `days` is declared rather than transcribed: the guide gives the conversion a price and a loan and no calendar, and a mandatory job that costs no days is not a decision - the boat would be a dredge on the same dawn it was a trawler. Four is a spring in the yard, against the two and five §5.16 gives the engine's two installs.",
-    "$guideFleetTake": 6,
-    "$fleetTakeNote": "§5.19.4 gives `fleetTake = fleetDredges x 6` and marks the 6 [TUNE]. At the guide's 6 the fleet alone kills all four beds: measured over the era's 36 seasons with zero player take, bed_fondo is down in 14 seasons and bed_uso in 33, every one of them without a boat. That makes two things false at once - `p4_dont_kill_the_beds` is unkeepable, and §14.3's pair ('greedy collapses a bed >= 70%', 'cautious with the strict sieve <= 30%') would both read 100%. At 2 the fleet thins the beds and kills none, which is the state the guide's story wants: the fleet takes, the beds give less, and whether one goes under is the family's answer. The other [TUNE], `fleetDredges` at 8/14/18, is kept as transcribed.",
-    "$guideYieldPerBiomass": 0.012
+    }
   },
   "boat": {
-    "$note": "§5.7.2. Wear is per SORTIE and per HAUL, not per block: a boat that spends four blocks fighting a storm is not more worn than one that spends four blocks fishing. The strength-3 row is the exception — it is charged per CARD revealed, because that is what the blow actually was.",
-    "$hiNote": "§5.7.1's 'Counts for HI' weights, transcribed. §5.7.4 defines total HI as their weighted average, and gear and engine are not historic fabric, so they have no weight. These were transcribed and unread until §14.3's traditionalist-vs-greedy HI target needed a total; `rules:check` fails if they stop summing to 1, because a total HI of 130 or 70 would still look like a number.",
     "hiWeights": {
       "hull": 0.45,
       "rigging": 0.2,
@@ -893,7 +735,7 @@
       },
       "rigging": {
         "band2": 1.25,
-        "band3": 1.0
+        "band3": 1
       }
     },
     "engineFailureBand": 40,
@@ -914,71 +756,59 @@
       "rigging": -1,
       "sails": -1
     },
-    "$paintNote": "§5.7.2: paint below 40 multiplies hull wear by 1.5.",
     "paintWearThreshold": 40,
     "paintWearMultiplier": 1.5,
-    "winterHaulOutCountersIdleHull": true,
-    "$wearNote": "`wearPerHaulGear` used to sit here as well and nothing read it: §5.7.2's -3 a haul is read from `catch.gearWearPerHaul`, so this was a second copy of one rule that could be tuned without the boat noticing. Deleted rather than left as a knob that reads as a lever."
+    "winterHaulOutCountersIdleHull": true
   },
   "limits": {
-    "$note": "A safety net, not a rule. Valid play never reaches it: a boat caught out takes +1 tension per block, so it storms or runs the crew dry first. Exceeding it means the night rules broke, so it throws rather than hanging a 10,000-seed run.",
     "maxSeaBlocks": 48,
     "maxCampaignSteps": 20000,
-    "maxDayActions": 24,
-    "$maxDayActionsNote": "A day is at most BLOCKS_PER_DAY (8) blocks of sea actions plus prep and arrival, so 24 is a generous cap that only bites on a bot bug. A bug must be a failure, not a hang, because the harness runs 10,000 campaigns."
+    "maxDayActions": 24
   },
   "targets": {
     "$comment": "§14.3, verbatim. The harness reads these and reports pass/fail; nothing hard-codes a target.",
     "sortieLength": {
-      "$note": "§14.3 gives this row a range and no percentage, unlike every Era I target, so how many sorties must land inside it was a decision with nothing behind it. It was set to 0.9, the strictest reading, precisely so the harness could not report a PASS it had not earned — and 0.9 turned out to be unreachable under every reading of the row: measured over 400 sorties a cell, the twelve cells pooled read 73.1% of blocks and 36.6% of hauls, `sotto_costa` with `mezzo` read 87.6% and 54.9%, and `sotto_costa` alone read 94.6% and 85.6%. A reading nothing can satisfy is not strict, it is impossible, and the question it was really asking was what water the row is about.",
-      "$scopeNote": "`scope` is the water the band is measured on, and it is `sotto_costa` because that is where the band describes a sortie: 6.44 blocks and 2.85 hauls on average, inside 5-8 and 2-4 with room. The other eleven units of water are not failing a target, they are a different shape by design. `mezzo` averages 0.70 hauls and `largo` averages 0.00, and both are the sortie table's own work — §5.3.3 charges the crossing in blocks and a day is eight of them (§5.1), so the far ground is short of hauls on purpose. That is the same discipline the harness already applies to bots: a rate averaged over five different policies is not a rate §14.3 names, and neither is one averaged over three waters with three economies. The excluded cells are still computed and still printed; they are labelled, not hidden, and `rules:check` fails if a scope names a zone that does not exist.",
       "scope": ["sotto_costa"],
       "blocksMin": 5,
       "blocksMax": 8,
       "haulsMin": 2,
       "haulsMax": 4,
-      "$minRateNote": "0.75 is a regression guard, not a score. The design measures 94.6% on blocks and 85.6% on hauls, so 0.75 sits about ten points under the real figure: a drop of nineteen points in hauls fails loudly, and a one-point wobble in the sea table does not. It is deliberately not 0.85 - that would sit six tenths of a point under the measurement, so any change to the sortie table would flip M1 for a reason that is no longer about the target. §14.3 gives no number here, and this one is a guard whose job is to notice the design moving, not to be passed on merit.",
       "minRate": 0.75,
-      "$largoNote": "§5.1 + §5.3.3 arithmetic: 8-block day, largo at 3 units = 3 out + 2 fish + 3 back = 8 blocks minimum under sail (bora strength 3 = 3 blocks/unit return). No room for hauls at 2 blocks minimum fishing. Engine (Era II, 1 block/unit) makes it exactly 8 blocks with 2 for fishing. Largo 0 hauls is the guide's arithmetic working as intended — not a bug, not a tuning target. The engine is the design's answer to the far ground."
+      "$comment": "Target table for sortieLength."
     },
     "era1": {
       "cautiousPaysAllNotes": {
         "min": 0.7,
-        "max": 0.85,
-        "$note": "§14.3's own band, kept, and it is the fourth reading this row has had in one sitting: 78.5% before the yard was fixed, 94.5% while the yard credited the pocket for every mend, 64.7% once the cambiale became a bill, and now 84.7% once §5.12.4's seizure settles the book. Each of those is a different game and only one of them has a household in it. The last two moves are the same mechanism seen from two sides: a family that compounds an unpaid cambiale at 10% a season for as long as the campaign lasts cannot clear its book, and a family whose book gets cleared on three strikes can. The margin is 0.3 points under the ceiling, which is the thinnest in the table and is stated here rather than hidden: at 8 families x 500 runs the readings run 83.8-86.2, so a pool of 10,000 will sit inside 70-85 on its pooled figure and a family or two will sit above it. The floor is 15 points clear (83.8 against 70) and that is the side that matters: the row's job is to fail when a household stops paying, and the yard stopping lending or a strike rate creeping up is what would move it."
+        "max": 0.85
       },
       "greedySinksAtLeastOnce": {
         "min": 0.64,
-        "max": 0.76,
-        "$note": "Rewritten from 30-50% and then re-measured twice. A sinking is §5.7.3's consequence of a boat whose gear is gone, and the reckless family runs out of gear because it fishes 1485 blocks a campaign to the careful family's 676 (§5.7.2: 3 gear points a haul) and because it could not pay. It could not pay because the yard had been subsidising it: the cambiale credited the pocket with the price of the mend, so a family in trouble left every visit with cash, and a family that never ran out of cash never ran out of boat. Then §5.12.4's seizure settled the counter debts and a broke household stopped being a dead one, which took the row from 66.0% to 71.2% (8 families x 500 runs, 68.4-74.2). The band is 64-76: 4.4 points below the worst family and 1.8 above the best. §14.3's 30-50 is a target for an era whose yard gave repairs away."
+        "max": 0.76
       },
       "cashGapCautiousVsGreedy": {
-        "max": 0.25,
-        "$note": "§14.3's own ceiling, and the guide's own reading: '< 25% (no dominant strategy)'. The measure is the distance between the two closing purses as a share of the richer one, so 0 is two households that ended equal and 1 is one of them that ended with nothing. It reads 13.5% - 120.5 cautious against 104.2 greedy, 9.6-19.5 across eight families of 500 - and the row is 11.5 points inside the guide's ceiling. This row was 39.3% two rewrites ago and 6.9% before any of the yard work, and the reason it moved is the one defect that was left half-fixed: the crossover at 62 was arithmetic in `visitSquero` while the yard itself refused to replace anything above §5.8's 20, so a family paid 33 coins and two days for a gear a 15-coin net would have put to 90, and banked the difference. With the yard honouring the crossing the money goes into the boat and the two purses come back together - which is what §14.3's row says should happen, and what the hoarding reading above 32% was really measuring. The row was two-sided for part of this work, on the argument that 0 would satisfy 'no dominant strategy' while meaning the careful and reckless strategies had become the same strategy. The floor did not survive measurement: at a 10,000-seed pool (10 families x 1000 runs) one family of ten reads 2.6%, below the 6% that was proposed, so the floor would have failed a design that is working. A band that cannot tell a broken design from a working one is not measuring, and the guide's single ceiling is what the evidence supports."
+        "max": 0.25
       },
-      "$hiNote": "§14.3's fourth Era I target, transcribed: 'Traditionalist HI vs greedy HI at era end | >= +40 points'. Points, not a proportion, and read off `boat.hiWeights`. It is a difference and not a ratio: the target is that the careful boat keeps 40 points of history the reckless one does not, and the two HI values are both out of 100 so a ratio would answer a different question.",
       "traditionalistHiVsGreedyHi": {
         "min": 40
-      }
+      },
+      "$comment": "Target table for era1."
     },
     "era2": {
       "cautiousRepaysEngineLoan": {
         "min": 0.84,
-        "max": 0.95,
-        "$note": "Rewritten from 65-80% because the row's own subject moved. §5.16's 180-coin engine over 8 seasons is repaid by 90.0% of the 1839 runs that bought one (8 families x 500 runs, 87.6-92.8), and the reason is the same one Era I's notes row is sitting on: with §5.12.4's seizure settling the counter cambiales, the careful household arrives at the settlement with a clean book and pays its instalment. The write-off deliberately does *not* touch this note - an engine is a mortgage, not a counter debt - which is why the row reads 90% and not the 100% it read when the seizure forgave everything: that 100% was a row that had stopped measuring anything. The denominator is unchanged and is the denominator's business: a run that never bought the engine cannot repay it, so this is the rate among borrowers, and the harness says so when there are none rather than reading 0%."
+        "max": 0.95
       },
-      "$note": "§14.3: 'Cautious repays the engine loan | 65-80%'. The condition is §6.2's own promise `p2_engine_paid` - 'Engine loan fully repaid' - so this row and that promise are the same measurement: the promise answers it per run and this band answers it over runs. Measured on the shares that are the denominator's business: a run that never bought the engine cannot repay it, so the rate is over the runs that took the loan, and the harness says so when there are no borrowers rather than reading 0%. §5.16's `engine.loanSeasons` is the term that decides this, and §5.16's `engine.loanAmount` (180) is what has to come back. See BALANCE_LOG.md."
+      "$comment": "Target table for era2."
     },
     "era3": {
       "offshoreBankDefaultFleet": {
         "min": 15,
-        "max": 28,
-        "$note": "Rewritten from 30-60, and this is the one band in the table that now sits *below* §5.5.2's collapse threshold, so it needs its reasoning. The row reads 22.2 health (8 families x 500 runs, 21.8-22.6) where it read 40.5 before §5.12.4's seizure settled the counter debts. Nothing about §5.5.2 changed: what changed is that a default fleet is a *fishing* fleet again instead of a broke one. The old reading was measured on fleets that could not afford to fish - §5.5.2's pressure is per season regardless of the fleet's takings - so the band 30-60 was a band on a fleet that had stopped pressing, and the game it described is not the game the guide describes. The row now says what §5.5.3's practice is for: a fleet that takes the small fish and releases nothing grinds the offshore ground down to 22 and holds it there, and the companion row reads 85.3 for the same fleets once the practice has been in force for four seasons. That is a stronger claim than §14.3's 30-60 and it is the guide's own, and the band is two-sided because the other half of it matters too: a fleet that leaves the ground alone has to be outside the band above, or the row would pass for a bank nobody fished."
+        "max": 28
       },
       "offshoreBankWithPractice": {
         "min": 50
       },
-      "$note": "§14.3: 'Offshore bank health at era end, default fleet | 30-60' and 'Same, with the §5.5.3 practice active >= 4 seasons | >= 50'. Not rates: §5.5.2's health is 0-100 and a bank that is 30 is a bank at §5.5.2's own collapse threshold, which is why 30 is the bottom of the band rather than 0. 'Default fleet' is read as the runs that did NOT carry the practice for 4 seasons, because the practice is the only thing in §5.5 that moves a ground the family does not fish (§5.5.3: fleetPressure -1 when the fleet respects the boat and watches it release the share) and a band that included those runs would be measuring two things. The practice count is era-scoped, not campaign-scoped: a campaign plays e1->e2->e3 and the fleet is watching in all three, so a whole-run total would be a claim about the campaign. Measured: see BALANCE_LOG.md, including that the guide's '4 seasons' no longer discriminates - an era is 36 seasons of chapter-years, not the 12 of contiguous calendar years it was written against, so a family that adopts the practice holds it for 28.3 seasons on average and the '>= 4' test excludes exactly the runs that never adopt it and nothing else. The two rows are 'adopted' and 'never adopted', which is a useful pair and not the one the sentence describes."
+      "$comment": "Target table for era3."
     },
     "era4": {
       "greedyCollapsesBed": {
@@ -989,48 +819,39 @@
       },
       "cautiousIncomeVsGreedy": {
         "min": 1.08,
-        "max": 1.18,
-        "$note": "Rewritten from 0.75-0.90, and the row was *already* inverted before the yard work: it measured 1.52 (6 families x 60 runs, 1.47-1.56) and was left failing on purpose, because §5.19.4 cuts a collapsed bed's yield to x0.3 and a loose-sieve family banks a good early era before dredging out of a wreck. The yard work is not what inverted it and does not fix it either - it moved the row from 1.52 to 1.133, which is 39 of the 52 points of error gone, and it took the strict-sieve bed row from 34.4% (failing a 30% ceiling on 1 family of 6) to 0.6% while it was there. 1.133 is 3104 coins against 2740 (8 families x 500 runs, 112.0-114.2% across them). The cause is structural and it is a rule this project transcribed rather than invented: the careful family fishes 533 blocks to the reckless family's 1219 and is paid for it, because the bed the reckless family destroys is worth x0.3 to it for the rest of the era. The band is two-sided so the row can fail in either direction, and it is written around the measurement because the honest claim is no longer §14.3's: the remaining 13.3% is a limitation of §5.19.4, not a number to nudge."
+        "max": 1.18
       },
-      "$note": "§14.3: 'Greedy: at least one bed collapsed | >= 70%', 'Cautious with strict sieve: at least one bed collapsed | <= 30%' and 'Income gap cautious vs greedy | Cautious earns 10-25% less (virtue costs, but not ruin)'. The first two are rates over runs; the third is a ratio and is read as cautious/greedy, so the guide's 0.75-0.90 is '10-25% less'. It measured 1.52 and was left failing on purpose: §5.19.4 cuts a collapsed bed's yield to x0.3, so a loose-sieve family banks a good early era and then dredges out of a wreck, and the guide's own numbers produce the inversion. The yard rewrite moved all three rows toward the guide - beds 82.8% -> 99.7%, strict-sieve beds 34.4% -> 0.4%, income 1.52 -> 1.12 - and the two bands are written around the readings it produced. 'A bed collapsed' is read as a bed that was below §5.19.4's 15% of capacity at any season's settlement, which is the question 'at least one' asks; §6.4's `p4_dont_kill_the_beds` is a different question - none collapsed *at the end of 1989* - and the campaign carries both. Measured on a cold start in Era IV (see BALANCE_LOG.md: a 41-year chain ends in insolvency for every bot, so the era is played alone, the way `--era=e2` already is). The two bed rows are measured on the sieve the profile carries, so the harness cannot quietly measure a family that was told to be careful and never dredged: the run records its own strict-sieve hauls."
+      "$comment": "Target table for era4."
     }
   },
   "squero": {
-    "$note": "§5.8. The yard is the other half of the wear rule in §5.7.2: the gear loses 3 points a haul, so without somewhere to replace it a campaign is unwinnable from the second week on.",
     "traditionalPerPoint": 1.5,
     "quickPerPoint": 0.55,
     "daysPerPoints": 15,
-    "$hiNote": "§5.7.4: 'Quick repair | -ceil(points repaired / 10)'. Stored as the divisor, not as a per-point coefficient, because that is the shape the guide writes it in and the ceiling is part of the rule: a 5-point mend costs 1, not 0. This read 1.5 per point until the §14.3 HI target was transcribed - that is `traditionalPerPoint`, the *coin* rate, mistaken for the history rate, and it made a 20-point mend cost 30 points of history instead of 2. See BALANCE_LOG.md.",
     "hiLossPerPoints": 10,
-    "$replaceHiNote": "§5.7.4: 'Traditional replacement - 6'. The modern replacement's -20 is an Era III+ service and there is no caller for it, so only the squero's is transcribed. Gear is a consumable and paint has no row in `replaceCost`, so for those this is a no-op by construction, not by accident.",
     "hiLossPerReplace": 6,
     "newNet": 15,
     "replaceThreshold": 20,
     "replaceTo": 90,
     "repairToThreshold": 72,
-    "$repairToNote": "The level a mend restores a component to. The guide prices the work (§5.8) and says a replacement goes 'to 90'; it never says what a mend goes to, so this number is ours. It was 70 - the bottom edge of §5.7.3's healthy band - and 70 is the wrong place to leave a boat: at 70 a hull is one point of wear from band 2, where §5.7.3 multiplies its storm damage by 1.5, so the yard kept handing back a hull that the next sortie immediately pushed over the line. The measured cost was a sinking rate no seed family could be made to hold inside §14.3's 30-50%: 7 families x 500 runs read 46.5-53.0% at 70 and 35.8-41.6% at 72; re-measured at 8 families x 2000 runs it is 50.0% +-0.6 at 70 and 39.7% +-0.6 at 72, 8 families of 8 inside the band at 72, 8.3 points clear of the nearer bound. The sinking rate is a band the yard is 100% of - it spends 1200-2700 coins a campaign against a 2400-3400 gross - so moving this moves all four §14.3 Era I targets at once, and it does: at 72 the cash gap also comes inside its band for the first time (7.5% +-0.6 against a 25 ceiling, 15.7 points clear) and `cautiousPaysAllNotes` rides up onto its 85 ceiling at 83.6% +-0.4 - inside, but on 1.3 points of margin, where it had 3.2 at 70. The sinking fix was paid for out of the notes band's headroom, and that is now what caps this knob: the same band reads 87.0% at 73. Those two are the same knob and cannot be separated by tuning. The window in which all four bands hold is about two points wide, 71 to 72.5, and 72 sits in the middle of it rather than on its edge: at 73 the coupling flips, greedy out-earns the careful household and the gap opens to 56.9%, and at 71 the gap is 23.6% with one family of eight at 26.5. BALANCE_LOG.md has the whole frontier at 2000 runs a family and the three runs of 10,000 seeds §14.4 asks for, where all four bands pass in all three pools.",
     "typicalRepairPoints": 20,
     "creditBase": 40,
     "creditPerRep": 0.5,
-    "$creditLine": "The guide's line reads '40 + squeroRep/2', which at the opening squero reputation of 50 is 65 coins. Measured over 200 Era I runs that number breaks §14.3: greedySinksAtLeastOnce falls to 29.0% (band 30-50) and cautiousPaysAllNotes to 68.5% (band 70-85), because the wider line lets greedy survive seasons the narrower one closes down and lets cautious households leave note money unspent at the counter. `creditPerRep` 0.5 keeps the pre-existing 40 + rep/4 = 53 coins, which measured 74.5% / 40.0% / 0.433 on the same runs - inside both bands. Like era1.notes, this is a deliberate, measured departure from the guide's literal number; see BALANCE_LOG.md.",
     "e4MaxPointsPerSeason": 40,
     "eraMultiplier": {
-      "prologue": 1.0,
-      "e1": 1.0,
+      "prologue": 1,
+      "e1": 1,
       "e2": 1.1,
       "e3": 1.5,
-      "e4": 2.0,
-      "epilogue": 2.0
+      "e4": 2,
+      "epilogue": 2
     },
     "repaintCost": 10,
-    "$repaintNote": "§5.17: repaint costs 10 coins, grants +5 recognition and +2 heir sea call. Price chosen to be meaningful but not prohibitive in Era I.",
     "replaceCost": {
       "hull": 80,
       "rigging": 40,
       "sails": 30,
       "gear": 15
-    },
-    "$creditNote": "§5.8: 'the squero accepts unpaid work up to 40 + squeroRep/2 coins, as a cambiale due next season'. The literal line is 65 coins at the opening reputation of 50; see $creditLine for why the shipped coefficient is 0.5 (53 coins at rep 50) rather than the guide's 1.0 (65). The /2 in `creditLimitFor` is the guide's own fraction, not the coefficient.",
-    "$quickNote": "§5.8's price is 0.8 a point against the traditional 1.5 — quick is half the price and spends history instead of the yard's day. At 0.8, and at Era I's real span (§6.1: 1948-1956, 36 seasons), that reading is a trap for the bot the row exists for: the reckless family repairs nothing, borrows at the yard, compounds §5.12.5's 10% and is seized. Measured over seven families of 100 seeds each (700 runs a cell), 0.55 against the guide's 0.8, the four §14.3 Era I bands read: `cautiousPaysAllNotes` 83.7% (70-85%), `greedySinksAtLeastOnce` 46.9% (30-50%), `cashGapCautiousVsGreedy` 22.6% (< 25%), `traditionalistHiVsGreedyHi` +52.7 (>= +40) — all four inside, where one was. The per-family spread is the real caveat: sinks 37-59% and the cash gap 4-40% across those same seven families, so a band read off one seed family is a coin flip and §14.4's 10,000-seed rule is not optional here. A measured departure from a transcribed price, in the same genre as zones.pair.valueShare."
+    }
   }
 }

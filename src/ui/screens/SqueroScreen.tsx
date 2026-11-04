@@ -204,7 +204,6 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
             <figcaption className="plate-caption">{sq.blueprint.plateAlt}</figcaption>
           </figure>
 
-    
           <div className="page-grid">
             <SqueroDiagnostics
               activePin={activePin}

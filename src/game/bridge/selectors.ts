@@ -187,7 +187,8 @@ export function seaView(state: GameStoreState): SeaView {
   const sortie = state.game.sortie
   const stamp = dateStamp(state.game)
   const block = sortie?.block ?? 0
-  const wind = sortie?.prevailingWind ?? state.context?.initialWind ?? { direction: 'calm', strength: 0 }
+  const wind = sortie?.prevailingWind ??
+    state.context?.initialWind ?? { direction: 'calm', strength: 0 }
 
   return {
     stamp,

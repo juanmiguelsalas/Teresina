@@ -147,15 +147,18 @@ export class Pescheria implements Place {
     for (let i = -7; i <= 7; i++) {
       const nearX = this.width * 0.5 + i * this.width * 0.16
       const nearY = this.height * 1.04
-      g.moveTo(nearX, nearY)
-        .lineTo(vpx, vpy)
-        .stroke({ width: LINE.hair, color: INK, alpha: 0.14 })
+      g.moveTo(nearX, nearY).lineTo(vpx, vpy).stroke({ width: LINE.hair, color: INK, alpha: 0.14 })
     }
     for (let i = 1; i < 12; i++) {
       const d = Math.pow(i / 12, 1.7)
       const p = this.pointAt(d)
       const w = this.width * 0.5 * p.scale
-      g.rect(p.x - w * 0.5, p.y - this.height * 0.006 * p.scale, w, this.height * 0.008 * p.scale).fill({
+      g.rect(
+        p.x - w * 0.5,
+        p.y - this.height * 0.006 * p.scale,
+        w,
+        this.height * 0.008 * p.scale,
+      ).fill({
         color: i % 2 === 0 ? PAPER_SHADE : STONE_DEEP,
         alpha: 0.22,
       })
@@ -265,23 +268,13 @@ export class Pescheria implements Place {
 
       // The trestle the boards are laid on.
       plank(frame, -78, -30, 156, 10, options)
-      frame.moveTo(-62, -20)
-        .lineTo(-68, 0)
-        .stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.9 })
-      frame.moveTo(62, -20)
-        .lineTo(68, 0)
-        .stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.9 })
+      frame.moveTo(-62, -20).lineTo(-68, 0).stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.9 })
+      frame.moveTo(62, -20).lineTo(68, 0).stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.9 })
 
       // The posts that hold the awning.
-      frame.moveTo(-74, 0)
-        .lineTo(-74, -116)
-        .stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.92 })
-      frame.moveTo(74, 0)
-        .lineTo(74, -116)
-        .stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.92 })
-      frame.moveTo(-74, -116)
-        .lineTo(74, -116)
-        .stroke({ width: 3, color: TIMBER_DEEP, alpha: 0.85 })
+      frame.moveTo(-74, 0).lineTo(-74, -116).stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.92 })
+      frame.moveTo(74, 0).lineTo(74, -116).stroke({ width: 4, color: TIMBER_DEEP, alpha: 0.92 })
+      frame.moveTo(-74, -116).lineTo(74, -116).stroke({ width: 3, color: TIMBER_DEEP, alpha: 0.85 })
 
       // The awning itself, on its own layer so it can move in the wind.
       awning(cloth, -88, -124, 176, 32, {
@@ -403,12 +396,25 @@ export class Pescheria implements Place {
   /** The gear stacked behind the stalls. */
   buildBackhouse(g: Graphics): void {
     const p = this.pointAt(0.58)
-    barrel(g, p.x - this.width * 0.11 * p.scale, p.y - this.height * 0.07 * p.scale, this.width * 0.04 * p.scale, this.height * 0.07 * p.scale, {
-      random: this.random,
-    })
-    ropeCoil(g, p.x - this.width * 0.07 * p.scale, p.y - this.height * 0.012 * p.scale, this.width * 0.022 * p.scale, {
-      random: this.random,
-    })
+    barrel(
+      g,
+      p.x - this.width * 0.11 * p.scale,
+      p.y - this.height * 0.07 * p.scale,
+      this.width * 0.04 * p.scale,
+      this.height * 0.07 * p.scale,
+      {
+        random: this.random,
+      },
+    )
+    ropeCoil(
+      g,
+      p.x - this.width * 0.07 * p.scale,
+      p.y - this.height * 0.012 * p.scale,
+      this.width * 0.022 * p.scale,
+      {
+        random: this.random,
+      },
+    )
   }
 }
 
