@@ -136,8 +136,11 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
         return
       }
 
+      // Ping-pong between two temp targets to avoid read/write conflicts
+      const tempTargetA = RenderTexture.create({ width, height, resolution: 1 })
+      const tempTargetB = RenderTexture.create({ width, height, resolution: 1 })
       let currentInput = input
-      const tempTarget = RenderTexture.create({ width, height, resolution: 1 })
+      let currentOutput = tempTargetA
 
       // Pass 1: Chromatic Aberration
       chromaticAberration.setResolution(width, height)
@@ -145,13 +148,14 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       const caSprite = new Sprite(currentInput)
       caContainer.addChild(caSprite)
       caContainer.filters = [chromaticAberration]
-      renderer.render({ container: caContainer, target: tempTarget, clear: true })
+      renderer.render({ container: caContainer, target: currentOutput, clear: true })
       caContainer.destroy({ children: true })
-      currentInput = tempTarget
+      currentInput = currentOutput
+      currentOutput = tempTargetB
 
       // Pass 2: Bloom
-      bloom.apply(renderer, currentInput, tempTarget, true)
-      currentInput = tempTarget
+      bloom.apply(renderer, currentInput, currentOutput, true)
+      ;[currentInput, currentOutput] = [currentOutput, currentInput]
 
       // Pass 3: Era LUT (Color Grading)
       eraLutFilter.resources.uLutSize = 16.0
@@ -160,9 +164,9 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       const lutSprite = new Sprite(currentInput)
       lutContainer.addChild(lutSprite)
       lutContainer.filters = [eraLutFilter]
-      renderer.render({ container: lutContainer, target: tempTarget, clear: true })
+      renderer.render({ container: lutContainer, target: currentOutput, clear: true })
       lutContainer.destroy({ children: true })
-      currentInput = tempTarget
+      ;[currentInput, currentOutput] = [currentOutput, currentInput]
 
       // Pass 4: Film Grain
       filmGrain.setResolution(width, height)
@@ -170,9 +174,9 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       const fgSprite = new Sprite(currentInput)
       fgContainer.addChild(fgSprite)
       fgContainer.filters = [filmGrain]
-      renderer.render({ container: fgContainer, target: tempTarget, clear: true })
+      renderer.render({ container: fgContainer, target: currentOutput, clear: true })
       fgContainer.destroy({ children: true })
-      currentInput = tempTarget
+      ;[currentInput, currentOutput] = [currentOutput, currentInput]
 
       // Pass 5: Vignette (drawn as mesh on top) - render to output with vignette
       const finalContainer = new Container()
@@ -185,7 +189,8 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       }
       renderer.render({ container: finalContainer, target: output, clear })
 
-      tempTarget.destroy()
+      tempTargetA.destroy()
+      tempTargetB.destroy()
       finalContainer.destroy({ children: true })
     },
     update(dt: number) {
