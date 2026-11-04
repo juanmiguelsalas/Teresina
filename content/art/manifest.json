@@ -9,6 +9,7 @@
       ],
       "key": "boat.base",
       "template": "boat_base",
+      "$note": "Class B base plate. Every other boat layer is cropped or derived from it.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -27,6 +28,7 @@
         "SUBJECT": "a small angel playing a pipe, simple robes, downcast eyes",
         "WEAR": "paint worn thin, the black showing through"
       },
+      "$note": "The dove and the angel are fixed by history [H] §2.1 and are the epilogue's first memory.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -45,6 +47,7 @@
         "SUBJECT": "a white dove in flight, wings open, one plain eye",
         "WEAR": "fresh paint, brush edges still clean"
       },
+      "$note": "The dove and the angel are fixed by history [H] §2.1 and are the epilogue's first memory.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -63,6 +66,7 @@
         "SUBJECT": "a white dove in flight, wings open, one plain eye",
         "WEAR": "badly worn, flaking, half the shape lost"
       },
+      "$note": "The dove and the angel are fixed by history [H] §2.1 and are the epilogue's first memory.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -75,6 +79,7 @@
       "post": [],
       "key": "boat.crew_figures",
       "template": "portrait",
+      "$note": "Silhouettes at working scale, not faces. Layer 16.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -701,6 +706,7 @@
       ],
       "key": "boat.deck_hatches",
       "template": "scar",
+      "$note": "Layer 9, changes with refits.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -715,6 +721,7 @@
       ],
       "key": "boat.dredge_frame",
       "template": "scar",
+      "$note": "Layer 15, Era IV.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -729,6 +736,7 @@
       ],
       "key": "boat.engine_exhaust",
       "template": "scar",
+      "$note": "Layer 14, Era II+.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -743,6 +751,7 @@
       ],
       "key": "boat.foam",
       "template": "scar",
+      "$note": "Layer 17, foam and wake.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -755,6 +764,7 @@
       "post": [],
       "key": "boat.masts",
       "template": "boat_base",
+      "$note": "Cropped from boat.base and vectorised. Layer 10.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -769,6 +779,7 @@
       ],
       "key": "boat.name_board",
       "template": "scar",
+      "$note": "Layer 8, \"TERESINA\". Composited with IM Fell English by text-composite.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -783,6 +794,7 @@
       ],
       "key": "boat.paint_wear_mask",
       "template": "scar",
+      "$note": "Layer 6, procedural mask from paint condition.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -797,6 +809,7 @@
       ],
       "key": "boat.penelo",
       "template": "scar",
+      "$note": "Layer 13, the heirloom masthead vane.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -860,6 +873,7 @@
       "post": [],
       "key": "boat.rigging_lines",
       "template": "boat_base",
+      "$note": "Vector lines. Layer 11.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -874,6 +888,7 @@
       ],
       "key": "boat.sail_foresail",
       "template": "scar",
+      "$note": "Layer 12, procedural MeshPlane per §10.4.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -888,6 +903,7 @@
       ],
       "key": "boat.sail_mainsail",
       "template": "scar",
+      "$note": "Layer 12, procedural MeshPlane per §10.4.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -902,6 +918,7 @@
       ],
       "key": "boat.water_back",
       "template": "scar",
+      "$note": "Layer 0, water behind the hull.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -914,6 +931,7 @@
       "post": [],
       "key": "boat.wood_variation",
       "template": "boat_base",
+      "$note": "Procedural noise, not generated. Layer 2.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1004,6 +1022,7 @@
       "vars": {
         "ERA_PROP": "storm surge, seawater over the whole square, overturned beach chairs, one boat driven up against the quay"
       },
+      "$note": "§2.4: 4 November 1966 storm surge. Local impact at Bellaria is [VERIFY].",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1084,6 +1103,7 @@
       ],
       "key": "knowledge.bed_reader",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1098,6 +1118,7 @@
       ],
       "key": "knowledge.bepis_bank",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1112,6 +1133,7 @@
       ],
       "key": "knowledge.canal_lore",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1126,6 +1148,7 @@
       ],
       "key": "knowledge.careful_accounts",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1140,6 +1163,7 @@
       ],
       "key": "knowledge.chioggia_blood",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1154,6 +1178,7 @@
       ],
       "key": "knowledge.doubt",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1168,6 +1193,7 @@
       ],
       "key": "knowledge.dove_and_angel",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1182,6 +1208,7 @@
       ],
       "key": "knowledge.engine_ear",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1196,6 +1223,7 @@
       ],
       "key": "knowledge.fleet_reader",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1210,6 +1238,7 @@
       ],
       "key": "knowledge.grief",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1224,6 +1253,7 @@
       ],
       "key": "knowledge.hotel_friend",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1238,6 +1268,7 @@
       ],
       "key": "knowledge.lighten_smart",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1252,6 +1283,7 @@
       ],
       "key": "knowledge.maestros_hands",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1266,6 +1298,7 @@
       ],
       "key": "knowledge.market_eye",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1280,6 +1313,7 @@
       ],
       "key": "knowledge.net_mender",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1294,6 +1328,7 @@
       ],
       "key": "knowledge.night_market",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1308,6 +1343,7 @@
       ],
       "key": "knowledge.radio_voice",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1322,6 +1358,7 @@
       ],
       "key": "knowledge.read_the_bora",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1336,6 +1373,7 @@
       ],
       "key": "knowledge.sieve_honesty",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1350,6 +1388,7 @@
       ],
       "key": "knowledge.sole_whisperer",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1364,6 +1403,7 @@
       ],
       "key": "knowledge.sponteri_trick",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1378,6 +1418,7 @@
       ],
       "key": "knowledge.storm_sense",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1392,6 +1433,7 @@
       ],
       "key": "knowledge.tonino_friend",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1406,6 +1448,7 @@
       ],
       "key": "knowledge.tourist_tales",
       "template": "icon",
+      "$note": "Procedural SVG from render-svg.ts.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1947,6 +1990,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.adelmo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -1982,6 +2026,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.aldrovandi.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2017,6 +2062,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.bepi.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2052,6 +2098,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.bepi.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2087,6 +2134,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.dario.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2122,6 +2170,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.dario.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2157,6 +2206,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.don_aldo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2192,6 +2242,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.franco.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2227,6 +2278,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.franco.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2262,6 +2314,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.gianna.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2297,6 +2350,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.ines.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2332,6 +2386,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.ivo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2367,6 +2422,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.ivo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2402,6 +2458,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.ivo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2437,6 +2494,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.lucia.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2472,6 +2530,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.lucia.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2507,6 +2566,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.marta.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2542,6 +2602,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.mirko.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2577,6 +2638,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.mirko.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2612,6 +2674,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.nina.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2647,6 +2710,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.nina.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2682,6 +2746,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.nina.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2717,6 +2782,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.nina.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2752,6 +2818,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.nonno_checco.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2787,6 +2854,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.remo.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2822,6 +2890,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.sante.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2857,6 +2926,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.sante.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2892,6 +2962,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.serra.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2927,6 +2998,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.tonino.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2962,6 +3034,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.tonino.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -2997,6 +3070,7 @@
           "EXPRESSION": "worried"
         }
       },
+      "$note": "Reference for ageing variants: portrait.walter.a.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3216,6 +3290,7 @@
       ],
       "key": "seatable.chart",
       "template": "sea_chart",
+      "$note": "Place labels and zone names are composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3336,6 +3411,7 @@
       "vars": {
         "SPECIES": "a single anchovy, slim, silver-blue, a dark eye"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3354,6 +3430,7 @@
       "vars": {
         "SPECIES": "a cuttlefish, broad oval body, short arms, speckled brown"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3372,6 +3449,7 @@
       "vars": {
         "SPECIES": "a hake, long and pale, a dark lateral line, wide mouth"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3390,6 +3468,7 @@
       "vars": {
         "SPECIES": "a mantis shrimp, segmented, banded, feathery antennae"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3408,6 +3487,7 @@
       "vars": {
         "SPECIES": "a mixed handful of small silver fish, no single species"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3426,6 +3506,7 @@
       "vars": {
         "SPECIES": "a small octopus, brown, warty, one eye larger than the other"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3444,6 +3525,7 @@
       "vars": {
         "SPECIES": "a caramote prawn, banded grey-blue, long antennae"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3462,6 +3544,7 @@
       "vars": {
         "SPECIES": "a red mullet, pink-red, two long barbels under the chin"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3480,6 +3563,7 @@
       "vars": {
         "SPECIES": "a single sardine, deeper-bodied, blue-green back, scattered dark spots"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3498,6 +3582,7 @@
       "vars": {
         "SPECIES": "a smooth clam, a plain dark grey-brown shell, heavy and rounded"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3516,6 +3601,7 @@
       "vars": {
         "SPECIES": "a common sole, flat oval, mottled brown, both eyes on one side"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3534,6 +3620,7 @@
       "vars": {
         "SPECIES": "a squid, torpedo body, triangular fins, two long tentacles"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3552,6 +3639,7 @@
       "vars": {
         "SPECIES": "a striped venus clam, ribbed shell, brown and cream stripes"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -3570,6 +3658,7 @@
       "vars": {
         "SPECIES": "a turbot, a large flat fish, knobbly skin, dark blotches"
       },
+      "$note": "Species name is composited with a real font, never generated.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4622,6 +4711,7 @@
       "key": "vignette.set.eras2to4.remaining",
       "template": "vignette",
       "era": "e2",
+      "$note": "M9-M11 scope. The remaining §9.4 events and their vignette art.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4732,6 +4822,7 @@
         "SEA_STATE": "mirror-flat water, a horizon like a ruled line",
         "STRENGTH": "calm"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4754,6 +4845,7 @@
         "SEA_STATE": "steep short waves, spray blowing off the tops",
         "STRENGTH": "light air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4776,6 +4868,7 @@
         "SEA_STATE": "steep short waves, white water, rough water",
         "STRENGTH": "moderate air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4798,6 +4891,7 @@
         "SEA_STATE": "very steep short waves, breaking crests, dangerous water",
         "STRENGTH": "strong air, near storm force"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4820,6 +4914,7 @@
         "SEA_STATE": "the sea calming, a bright band of light on the horizon",
         "STRENGTH": "easing"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4842,6 +4937,7 @@
         "SEA_STATE": "a blank grey wall of fog on the water",
         "STRENGTH": "calm"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4864,6 +4960,7 @@
         "SEA_STATE": "confused chop, poor visibility",
         "STRENGTH": "light air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4886,6 +4983,7 @@
         "SEA_STATE": "confused chop and a confused swell, brown water",
         "STRENGTH": "moderate air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4908,6 +5006,7 @@
         "SEA_STATE": "big confused sea, brown and dirty",
         "STRENGTH": "strong air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4930,6 +5029,7 @@
         "SEA_STATE": "small clean sea",
         "STRENGTH": "light air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4952,6 +5052,7 @@
         "SEA_STATE": "moderate clean sea, good visibility",
         "STRENGTH": "moderate air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4974,6 +5075,7 @@
         "SEA_STATE": "long low swell, flat hazy horizon",
         "STRENGTH": "light air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -4996,6 +5098,7 @@
         "SEA_STATE": "long heavy swell, poor visibility",
         "STRENGTH": "moderate air"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -5018,6 +5121,7 @@
         "SEA_STATE": "high confused swell, a heaving horizon",
         "STRENGTH": "strong air, gusting"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",
@@ -5040,6 +5144,7 @@
         "SEA_STATE": "a dark heaving sea under a black sky",
         "STRENGTH": "rising squall"
       },
+      "$note": "Bora and scirocco are opposite damage profiles in §5.2.4 and must be visually distinct at a glance.",
       "license": {
         "model": "placeholder",
         "promptHash": "",

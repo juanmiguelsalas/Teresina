@@ -7,6 +7,7 @@
  */
 
 import { Container, Graphics, Text, TextStyle } from 'pixi.js'
+import { SHADOW } from '../art/palette.js'
 
 export interface SystemBudget {
   name: string
@@ -183,7 +184,7 @@ export class PerformanceMonitor {
     const padding = 8
     this.bg.clear()
     this.bg.rect(0, 0, this.text.width + padding * 2, this.text.height + padding * 2)
-    this.bg.fill({ color: 0x000000, alpha: 0.8 })
+    this.bg.fill({ color: SHADOW, alpha: 0.8 })
   }
 
   getSnapshot(): PerformanceSnapshot {
