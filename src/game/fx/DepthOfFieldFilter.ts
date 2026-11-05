@@ -1,169 +1,103 @@
 /**
- * Depth of Field Filter.
+ * Depth of field.
  *
- * Subtle bokeh during haul/sieve beats (focus on net/hold) and arrival (focus on quay).
- * focusDistance = boat Y; aperture = 0.02
- * Respects prefers-reduced-motion → disable.
+ * There is no depth buffer behind a drawing like this one, so the focus is
+ * expressed the way a camera operator would say it: a band of the frame that
+ * is sharp, and everything above and below it that falls out of focus.
+ *
+ * The blur grows with the distance from that band, so the boat's deck can be
+ * the sharp thing while the water behind it softens.
  */
 
-import { Filter, type Renderer, type Texture, Sprite, Container } from 'pixi.js'
-import { respectsReducedMotion } from '../runtime/motion.js'
+import { Filter } from 'pixi.js'
+import { createFilterUniforms, filterVertex, setUniform } from './filterGlsl.js'
 
-const dofVertex = `#version 300 es
+const fragment = `#version 300 es
 precision highp float;
-in vec2 aVertexPosition;
-in vec2 aTextureCoord;
-out vec2 vTextureCoord;
-uniform mat3 projectionMatrix;
-void main(void) {
-  gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-  vTextureCoord = aTextureCoord;
-}
-`
 
-const dofFragment = `#version 300 es
-precision highp float;
 in vec2 vTextureCoord;
-out vec4 fragColor;
-uniform sampler2D uSampler;
-uniform sampler2D uDepthSampler;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform vec4 uInputPixel;
+
 uniform float uFocusDistance;
+uniform float uFocusRange;
 uniform float uAperture;
-uniform float uFocalLength;
-uniform vec2 uResolution;
 uniform float uMaxBlur;
 
-float getDepth(vec2 uv) {
-  return texture(uDepthSampler, uv).r;
-}
-
-float coc(float depth) {
-  // Circle of confusion
-  return uAperture * abs(depth - uFocusDistance) / max(0.001, depth);
-}
-
-vec3 bokeh(vec2 uv, float cocRadius) {
-  if (cocRadius < 0.5) return texture(uSampler, uv).rgb;
-  
-  vec3 color = vec3(0.0);
-  float totalWeight = 0.0;
-  
-  // Hexagonal bokeh pattern
-  for (int i = 0; i < 12; i++) {
-    float angle = float(i) * 3.14159 / 6.0;
-    vec2 offset = vec2(cos(angle), sin(angle)) * cocRadius * 0.0015;
-    vec3 sample = texture(uSampler, uv + offset).rgb;
-    float weight = 1.0 - length(offset) / (cocRadius * 0.0015);
-    color += sample * weight;
-    totalWeight += weight;
-  }
-  
-  return color / max(0.001, totalWeight);
-}
+const int TAPS = 8;
 
 void main(void) {
   vec2 uv = vTextureCoord;
-  float depth = getDepth(uv);
-  float cocRadius = coc(depth);
-  cocRadius = min(cocRadius, uMaxBlur);
-  
-  vec3 color = bokeh(uv, cocRadius);
-  float alpha = texture(uSampler, uv).a;
-  
-  fragColor = vec4(color, alpha);
+
+  float distance = abs(uv.y - uFocusDistance);
+  float falloff = clamp((distance - uFocusRange) / max(0.001, 1.0 - uFocusRange), 0.0, 1.0);
+  float radius = falloff * uAperture * uMaxBlur;
+
+  if (radius < 0.5) {
+    finalColor = texture(uTexture, uv);
+    return;
+  }
+
+  vec2 texel = uInputPixel.zw;
+  vec4 sum = texture(uTexture, uv);
+  float weight = 1.0;
+
+  for (int i = 0; i < TAPS; i++) {
+    float angle = float(i) * 0.7853981634;
+    vec2 offset = vec2(cos(angle), sin(angle)) * radius * texel;
+    sum += texture(uTexture, uv + offset);
+    weight += 1.0;
+  }
+
+  finalColor = sum / weight;
 }
 `
 
-export interface DepthOfFieldOptions {
-  renderer: Renderer
-  width: number
-  height: number
-  depthTexture?: Texture
-}
-
 export interface DepthOfFieldFilter {
   readonly filter: Filter
-  apply(renderer: Renderer, input: Texture, output: Texture, clear: boolean): void
   setEnabled(value: boolean): void
   enabled: boolean
   setFocusDistance(distance: number): void
   setAperture(aperture: number): void
-  setDepthTexture(texture: Texture): void
   updateFocus(worldY: number, horizonY: number, screenHeight: number): void
-  resize(width: number, height: number): void
   destroy(): void
 }
 
-export function createDepthOfFieldFilter(options: DepthOfFieldOptions): DepthOfFieldFilter {
+export function createDepthOfFieldFilter(): DepthOfFieldFilter {
+  const uniforms = createFilterUniforms({
+    uFocusDistance: { value: 0.5, type: 'f32' },
+    uFocusRange: { value: 0.12, type: 'f32' },
+    uAperture: { value: 0.02, type: 'f32' },
+    uMaxBlur: { value: 12, type: 'f32' },
+  })
+
   const filter = Filter.from({
-    gl: { vertex: dofVertex, fragment: dofFragment },
-    gpu: {
-      vertex: {
-        source: dofVertex.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-      fragment: {
-        source: dofFragment.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-    },
-    resources: {
-      uFocusDistance: 0.5,
-      uAperture: 0.02,
-      uFocalLength: 0.05,
-      uResolution: [options.width, options.height] as [number, number],
-      uMaxBlur: 0.015,
-      uDepthSampler: options.depthTexture ?? null,
-    },
+    gl: { vertex: filterVertex, fragment },
+    resources: { uDofUniforms: uniforms },
   })
 
   let _enabled = false
-  let _focusDistance = 0.5
-  let _aperture = 0.02
-  let _depthTexture = options.depthTexture ?? null
 
   return {
     filter,
-    apply(renderer: Renderer, input: Texture, output: Texture, clear: boolean) {
-      if (!_enabled || respectsReducedMotion() || !_depthTexture) {
-        const passthroughContainer = new Container()
-        const sprite = new Sprite(input)
-        passthroughContainer.addChild(sprite)
-        renderer.render({ container: passthroughContainer, target: output, clear })
-        passthroughContainer.destroy({ children: true })
-        return
-      }
-
-      filter.resources.uDepthSampler = _depthTexture
-      const dofContainer = new Container()
-      const dofSprite = new Sprite(input)
-      dofContainer.addChild(dofSprite)
-      dofContainer.filters = [filter]
-      renderer.render({ container: dofContainer, target: output, clear })
-      dofContainer.destroy({ children: true })
-    },
     setEnabled(value: boolean) {
       _enabled = value
+      filter.enabled = value
     },
     get enabled() {
       return _enabled
     },
     setFocusDistance(distance: number) {
-      _focusDistance = Math.max(0, Math.min(1, distance))
-      filter.resources.uFocusDistance = _focusDistance
+      setUniform(uniforms, 'uFocusDistance', clamp(distance, 0, 1))
     },
     setAperture(aperture: number) {
-      _aperture = Math.max(0.005, Math.min(0.1, aperture))
-      filter.resources.uAperture = _aperture
-    },
-    setDepthTexture(texture: Texture) {
-      _depthTexture = texture
-      filter.resources.uDepthSampler = texture
+      setUniform(uniforms, 'uAperture', clamp(aperture, 0.005, 0.1))
     },
     updateFocus(worldY: number, horizonY: number, screenHeight: number) {
-      const normalized = (worldY - horizonY) / (screenHeight - horizonY)
-      this.setFocusDistance(clamp(normalized, 0.1, 0.95))
-    },
-    resize(width: number, height: number) {
-      filter.resources.uResolution = [width, height]
+      const span = Math.max(1, screenHeight - horizonY)
+      setUniform(uniforms, 'uFocusDistance', clamp((worldY - horizonY) / span, 0, 1))
     },
     destroy() {
       filter.destroy()
@@ -171,6 +105,6 @@ export function createDepthOfFieldFilter(options: DepthOfFieldOptions): DepthOfF
   }
 }
 
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v))
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
 }

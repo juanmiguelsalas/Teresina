@@ -98,18 +98,16 @@ const LUT_TEXTURE_WIDTH = LUT_SIZE * LUT_SIZE // 256
 const LUT_TEXTURE_HEIGHT = LUT_SIZE // 16
 
 /**
- * Generate a 3D LUT texture from an EraGradeSpec for GPU color grading.
- * The LUT is laid out as 16 slices of 16x16, side by side in a 256x16 texture.
+ * Bake a grade into the bytes of a 3D LUT.
+ *
+ * The LUT is 16 slices of 16×16 laid out side by side in a 256×16 image. It
+ * carries colour only: every texel is opaque, because a canvas upload
+ * premultiplies, and a transparent LUT samples black — the whole frame goes
+ * black with it.
  */
-export function generateEraLUT(renderer: Renderer, grade: EraGradeSpec): Texture {
+export function buildEraLUTData(grade: EraGradeSpec): Uint8ClampedArray {
   const matrix = gradeMatrix(grade)
-
-  const canvas = document.createElement('canvas')
-  canvas.width = LUT_TEXTURE_WIDTH
-  canvas.height = LUT_TEXTURE_HEIGHT
-  const ctx = canvas.getContext('2d')!
-  const imageData = ctx.createImageData(LUT_TEXTURE_WIDTH, LUT_TEXTURE_HEIGHT)
-  const data = imageData.data
+  const data = new Uint8ClampedArray(LUT_TEXTURE_WIDTH * LUT_TEXTURE_HEIGHT * 4)
 
   for (let z = 0; z < LUT_SIZE; z++) {
     for (let y = 0; y < LUT_SIZE; y++) {
@@ -122,7 +120,6 @@ export function generateEraLUT(renderer: Renderer, grade: EraGradeSpec): Texture
         const outR = (m[0] ?? 0) * r + (m[1] ?? 0) * g + (m[2] ?? 0) * b + (m[4] ?? 0)
         const outG = (m[5] ?? 0) * r + (m[6] ?? 0) * g + (m[7] ?? 0) * b + (m[9] ?? 0)
         const outB = (m[10] ?? 0) * r + (m[11] ?? 0) * g + (m[12] ?? 0) * b + (m[14] ?? 0)
-        const outA = (m[15] ?? 0) * r + (m[16] ?? 0) * g + (m[17] ?? 0) * b + (m[19] ?? 0)
 
         const px = z * LUT_SIZE + x
         const py = y
@@ -131,11 +128,25 @@ export function generateEraLUT(renderer: Renderer, grade: EraGradeSpec): Texture
         data[idx] = Math.round(clamp(outR, 0, 1) * 255)
         data[idx + 1] = Math.round(clamp(outG, 0, 1) * 255)
         data[idx + 2] = Math.round(clamp(outB, 0, 1) * 255)
-        data[idx + 3] = Math.round(clamp(outA, 0, 1) * 255)
+        data[idx + 3] = 255
       }
     }
   }
 
+  return data
+}
+
+/**
+ * Generate a 3D LUT texture from an EraGradeSpec for GPU color grading.
+ * The LUT is laid out as 16 slices of 16x16, side by side in a 256x16 texture.
+ */
+export function generateEraLUT(renderer: Renderer, grade: EraGradeSpec): Texture {
+  const canvas = document.createElement('canvas')
+  canvas.width = LUT_TEXTURE_WIDTH
+  canvas.height = LUT_TEXTURE_HEIGHT
+  const ctx = canvas.getContext('2d')!
+  const imageData = ctx.createImageData(LUT_TEXTURE_WIDTH, LUT_TEXTURE_HEIGHT)
+  imageData.data.set(buildEraLUTData(grade))
   ctx.putImageData(imageData, 0, 0)
   const texture = Texture.from(canvas)
   texture.source.scaleMode = 'linear'

@@ -17,14 +17,13 @@
  * tested — without knowing anything about Pixi.
  */
 
-import { Container, Rectangle, Texture } from 'pixi.js'
+import { Container, Rectangle, type Texture } from 'pixi.js'
 import type { EmittedEvent } from '../../core/types.js'
 import type { SailTrim, Wind } from '../../core/types.js'
 import { Bragozzo } from '../actors/Bragozzo.js'
 import { OpenSea } from '../art/places/openSea.js'
 import type { Place } from '../art/place.js'
 import { ParticleField } from '../fx/ParticleFX.js'
-import { createPostFXStack } from '../fx/PostFXStack.js'
 import { createLensGlare, type LensGlare } from '../fx/LensGlare.js'
 import { HoldCounter } from '../ui/HoldCounter.js'
 import { RouteChart } from '../ui/RouteChart.js'
@@ -159,22 +158,10 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     )
     this.stack.interface.addChild(this.instruments)
 
-    // Initialize post-FX stack
-    this.postFX = createPostFXStack({
-      renderer: this.ctx.app.renderer,
-      width: this.ctx.width,
-      height: this.ctx.height,
-      initialEra: this.view.stamp.era,
-    })
-    this.setPostFX(this.postFX)
-
-    // Initialize lens glare (uses sun disc texture from sky)
-    const sunTexture = this.sky.getDiscTexture?.() ?? Texture.WHITE
+    // Initialize lens glare (follows the sun on the sky)
     this.lensGlare = createLensGlare({
-      renderer: this.ctx.app.renderer,
       width: this.ctx.width,
       height: this.ctx.height,
-      sourceTexture: sunTexture,
     })
     this.stack.world.addChild(this.lensGlare.container)
 
@@ -226,9 +213,6 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     if (this.lensGlare) {
       this.lensGlare.resize(width, height)
     }
-    if (this.postFX) {
-      this.postFX.resize(width, height)
-    }
   }
 
   override update(dtMs: number): void {
@@ -274,6 +258,8 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     this.sunStrength = this.daylight * (1 - this.atmosphere * 0.7)
     this.lensGlare?.setSunStrength(this.sunStrength)
     this.lensGlare?.setStorm(this.stormActive)
+    const disc = this.sky.getDiscPosition()
+    this.lensGlare?.setSourcePosition(disc.x, disc.y)
     // Camera doesn't have rotation, use 0 for lens glare
     this.lensGlare?.update(dt, 0)
 
@@ -283,17 +269,15 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
       this.currentBeatGroup = beatGroup
       const shouldEnable = DOF_BEAT_GROUPS.has(beatGroup ?? '')
       this.dofEnabled = shouldEnable
-      if (this.postFX && this.postFX.dofFilter) {
-        this.postFX.dofFilter.setEnabled(shouldEnable)
-        if (shouldEnable) {
-          this.postFX.dofFilter.setFocusDistance(0.6)
-          this.postFX.dofFilter.setAperture(0.02)
-        }
+      this.postFX.dofFilter.setEnabled(shouldEnable)
+      if (shouldEnable) {
+        this.postFX.dofFilter.setFocusDistance(0.6)
+        this.postFX.dofFilter.setAperture(0.02)
       }
     }
 
     // Update depth of field focus (track boat Y position)
-    if (this.dofEnabled && this.postFX && this.postFX.dofFilter) {
+    if (this.dofEnabled) {
       const boatY = this.boat.container.y
       const horizonY = this.ctx.height * HORIZON
       this.postFX.dofFilter.updateFocus(boatY, horizonY, this.ctx.height)
@@ -477,7 +461,7 @@ export class SeaScene extends PlaceScene<SeaView, SeaStage> implements SeaStage 
     this.setDaylight(view.dayProgress)
 
     // Update era in post-FX
-    if (this.postFX && view.stamp.era) {
+    if (view.stamp.era) {
       this.postFX.setEra(view.stamp.era)
     }
 

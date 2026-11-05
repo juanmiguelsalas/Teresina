@@ -472,6 +472,11 @@ export class Sky {
     return this.discHalo.texture
   }
 
+  /** Where the sun is on the stage, in stage pixels. */
+  getDiscPosition(): { x: number; y: number } {
+    return { x: this.discX, y: this.discY }
+  }
+
   getKeyPose(_progress: number): {
     cloudPositions: { x: number; y: number }[]
     discPosition: { x: number; y: number }

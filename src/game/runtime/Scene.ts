@@ -13,6 +13,7 @@
 import type { Application } from 'pixi.js'
 import type { EmittedEvent } from '../../core/types.js'
 import type { AssetRegistry } from '../assets/registry.js'
+import type { PostFXStack } from '../fx/PostFXStack.js'
 import { Camera } from './Camera.js'
 import { RenderStack } from './RenderStack.js'
 import { Sequencer } from './Sequencer.js'
@@ -40,6 +41,8 @@ export interface SceneContext {
   /** Stage size in CSS pixels. */
   width: number
   height: number
+  /** The post-processing stack the runtime applies to the frame. */
+  postFX: PostFXStack
 }
 
 /**

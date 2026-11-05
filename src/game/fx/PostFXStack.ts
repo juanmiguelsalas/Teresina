@@ -1,31 +1,30 @@
 /**
  * PostFX Stack.
  *
- * Orchestrates the full filter chain in order:
- * 1. ChromaticAberrationFilter - subtle R/B offset at edges
- * 2. BloomFilter - threshold 0.9, knee 0.1, radius 12
- * 3. Vignette - radial gradient Mesh (resolution independent)
- * 4. FilmGrainFilter - animated seed
- * 5. EraLUT (ColorGrading) - 3D LUT per era
+ * The stack turns the rendered scene into the picture the player sees:
+ *
+ *   1. Bloom - the bright pass, its blur, and the additive glow
+ *   2. Depth of field - the focus band, when a beat asks for it
+ *   3. Chromatic aberration - a red/blue split at the edges
+ *   4. Era LUT - the colour grade of the era the campaign is in
+ *   5. Film grain - the crawling noise over the whole frame
+ *   6. Vignette - the frame closing in at the edges
+ *
+ * The filters are hung on a container rather than rendered one by one: PixiJS
+ * owns the chain, and with it the ping-pong between the input and the output
+ * texture that a hand-rolled chain gets wrong.
  */
 
-import {
-  Container,
-  Filter,
-  Mesh,
-  MeshGeometry,
-  RenderTexture,
-  type Renderer,
-  Sprite,
-} from 'pixi.js'
+import { Container, RenderTexture, Sprite, type Filter, type Renderer } from 'pixi.js'
 import {
   createChromaticAberrationFilter,
   type ChromaticAberrationFilter,
 } from './ChromaticAberrationFilter.js'
 import { createBloomFilter, type BloomFilter } from './BloomFilter.js'
 import { createFilmGrainFilter, type FilmGrainFilter } from './FilmGrainFilter.js'
-import { generateAllEraLUTs, lutVertex, lutFragment } from './EraLUT.js'
+import { createEraLutFilter } from './EraLUT.js'
 import { createDepthOfFieldFilter, type DepthOfFieldFilter } from './DepthOfFieldFilter.js'
+import { createVignetteTexture } from './textures.js'
 import { respectsReducedMotion } from '../runtime/motion.js'
 import type { EraId } from '../../core/types.js'
 
@@ -41,10 +40,9 @@ export interface PostFXStack {
   readonly bloom: BloomFilter
   readonly filmGrain: FilmGrainFilter
   readonly eraLutFilter: Filter
-  readonly vignetteMesh: Mesh
-  readonly rootContainer: Container
   readonly dofFilter: DepthOfFieldFilter
-  apply(input: RenderTexture, output: RenderTexture, clear: boolean): void
+  readonly rootContainer: Container
+  apply(input: RenderTexture, output: RenderTexture | null, clear: boolean): void
   update(dt: number): void
   resize(width: number, height: number): void
   setEra(era: EraId): void
@@ -62,136 +60,82 @@ export interface PostFXStack {
 
 export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
   const renderer = options.renderer
-  const width = options.width
-  const height = options.height
+  let width = options.width
+  let height = options.height
   let currentEra = options.initialEra ?? 'e1'
 
-  // 1. Chromatic Aberration
   const chromaticAberration = createChromaticAberrationFilter()
-  chromaticAberration.setResolution(width, height)
   chromaticAberration.setAberration(0.0005)
 
-  // 2. Bloom
   const bloom = createBloomFilter(renderer, width, height)
   bloom.setThreshold(0.9)
   bloom.setKnee(0.1)
   bloom.setRadius(12)
   bloom.setIntensity(1.0)
 
-  // 3. Vignette - radial gradient Mesh (resolution independent)
-  const vignetteMesh = createVignetteMesh(renderer, width, height)
-
-  // 4. Film Grain
   const filmGrain = createFilmGrainFilter()
-  filmGrain.setResolution(width, height)
   filmGrain.setIntensity(0.045)
 
-  // 5. Era LUT (Color Grading)
-  const eraLuts = generateAllEraLUTs(renderer)
-  const eraLutTexture = eraLuts.get(currentEra)!
-  const eraLutFilter = Filter.from({
-    gl: { vertex: lutVertex, fragment: lutFragment },
-    gpu: {
-      vertex: {
-        source: lutVertex.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-      fragment: {
-        source: lutFragment.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-    },
-    resources: {
-      uLut: eraLutTexture,
-      uLutSize: 16.0,
-      uIntensity: 1.0,
-    },
+  const eraLut = createEraLutFilter(renderer, currentEra)
+  const eraLutFilter = eraLut.filter
+
+  const dofFilter = createDepthOfFieldFilter()
+
+  // The bloom writes the graded frame into this texture, which the filter
+  // chain then reads.
+  const compositeTarget = RenderTexture.create({
+    width,
+    height,
+    resolution: renderer.resolution,
   })
 
-  // 6. Depth of Field
-  const dofFilter = createDepthOfFieldFilter({ renderer, width, height })
+  const compositeSprite = new Sprite(compositeTarget)
+  const gradedContainer = new Container()
+  gradedContainer.addChild(compositeSprite)
+  gradedContainer.filters = [dofFilter.filter, chromaticAberration, eraLutFilter, filmGrain]
 
-  // Root container that holds the vignette mesh (drawn on top)
+  const vignette = new Sprite(createVignetteTexture())
+  vignette.width = width
+  vignette.height = height
+
   const rootContainer = new Container()
-  rootContainer.addChild(vignetteMesh)
+  rootContainer.addChild(gradedContainer, vignette)
 
   let _enabled = true
   let _vignetteIntensity = 0.35
-  let _eraIntensity = 1.0
+
+  const blitContainer = new Container()
+  const blitSprite = new Sprite()
+  blitContainer.addChild(blitSprite)
+
+  function syncFilterState(): void {
+    const live = _enabled && !respectsReducedMotion()
+    chromaticAberration.enabled = live
+    eraLutFilter.enabled = live
+    filmGrain.enabled = live
+    dofFilter.filter.enabled = live && dofFilter.enabled
+    vignette.visible = live
+    vignette.alpha = _vignetteIntensity
+  }
+
+  syncFilterState()
 
   return {
     chromaticAberration,
     bloom,
     filmGrain,
     eraLutFilter,
-    vignetteMesh,
-    rootContainer,
     dofFilter,
-    apply(input: RenderTexture, output: RenderTexture, clear: boolean) {
+    rootContainer,
+    apply(input: RenderTexture, output: RenderTexture | null, clear: boolean) {
       if (!_enabled || respectsReducedMotion()) {
-        // Simple blit
-        const tempContainer = new Container()
-        const sprite = new Sprite(input)
-        tempContainer.addChild(sprite)
-        renderer.render({ container: tempContainer, target: output, clear })
-        tempContainer.destroy({ children: true })
+        blitSprite.texture = input
+        renderer.render({ container: blitContainer, target: output ?? undefined, clear })
         return
       }
 
-      // Ping-pong between two temp targets to avoid read/write conflicts
-      const tempTargetA = RenderTexture.create({ width, height, resolution: 1 })
-      const tempTargetB = RenderTexture.create({ width, height, resolution: 1 })
-      let currentInput = input
-      let currentOutput = tempTargetA
-
-      // Pass 1: Chromatic Aberration
-      chromaticAberration.setResolution(width, height)
-      const caContainer = new Container()
-      const caSprite = new Sprite(currentInput)
-      caContainer.addChild(caSprite)
-      caContainer.filters = [chromaticAberration]
-      renderer.render({ container: caContainer, target: currentOutput, clear: true })
-      caContainer.destroy({ children: true })
-      currentInput = currentOutput
-      currentOutput = tempTargetB
-
-      // Pass 2: Bloom
-      bloom.apply(renderer, currentInput, currentOutput, true)
-      ;[currentInput, currentOutput] = [currentOutput, currentInput]
-
-      // Pass 3: Era LUT (Color Grading)
-      eraLutFilter.resources.uLutSize = 16.0
-      eraLutFilter.resources.uIntensity = _eraIntensity
-      const lutContainer = new Container()
-      const lutSprite = new Sprite(currentInput)
-      lutContainer.addChild(lutSprite)
-      lutContainer.filters = [eraLutFilter]
-      renderer.render({ container: lutContainer, target: currentOutput, clear: true })
-      lutContainer.destroy({ children: true })
-      ;[currentInput, currentOutput] = [currentOutput, currentInput]
-
-      // Pass 4: Film Grain
-      filmGrain.setResolution(width, height)
-      const fgContainer = new Container()
-      const fgSprite = new Sprite(currentInput)
-      fgContainer.addChild(fgSprite)
-      fgContainer.filters = [filmGrain]
-      renderer.render({ container: fgContainer, target: currentOutput, clear: true })
-      fgContainer.destroy({ children: true })
-      ;[currentInput, currentOutput] = [currentOutput, currentInput]
-
-      // Pass 5: Vignette (drawn as mesh on top) - render to output with vignette
-      const finalContainer = new Container()
-      const finalSprite = new Sprite(currentInput)
-      finalContainer.addChild(finalSprite, vignetteMesh)
-      const vigShader = vignetteMesh.shader
-      if (vigShader) {
-        vigShader.resources.uIntensity = _vignetteIntensity
-        vigShader.resources.uResolution = [width, height]
-      }
-      renderer.render({ container: finalContainer, target: output, clear })
-
-      tempTargetA.destroy()
-      tempTargetB.destroy()
-      finalContainer.destroy({ children: true })
+      bloom.apply(renderer, input, compositeTarget, true)
+      renderer.render({ container: rootContainer, target: output ?? undefined, clear })
     },
     update(dt: number) {
       if (_enabled && !respectsReducedMotion()) {
@@ -199,31 +143,26 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       }
     },
     resize(newWidth: number, newHeight: number) {
-      chromaticAberration.setResolution(newWidth, newHeight)
+      width = newWidth
+      height = newHeight
       bloom.resize(newWidth, newHeight)
-      filmGrain.setResolution(newWidth, newHeight)
-      const vigShader = vignetteMesh.shader
-      if (vigShader) {
-        vigShader.resources.uResolution = [newWidth, newHeight]
-      }
-      dofFilter.resize(newWidth, newHeight)
+      compositeTarget.resize(newWidth, newHeight)
+      vignette.width = newWidth
+      vignette.height = newHeight
     },
     setEra(era: EraId) {
       currentEra = era
-      const lut = eraLuts.get(era)
-      if (lut) {
-        eraLutFilter.resources.uLut = lut
-      }
+      eraLut.setEra(era)
     },
     get currentEra() {
       return currentEra
     },
     setVignetteIntensity(value: number) {
       _vignetteIntensity = value
+      vignette.alpha = value
     },
     setEraIntensity(value: number) {
-      _eraIntensity = value
-      eraLutFilter.resources.uIntensity = value
+      eraLut.setIntensity(value)
     },
     setBloomIntensity(value: number) {
       bloom.setIntensity(value)
@@ -239,6 +178,7 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
     },
     setEnabled(value: boolean) {
       _enabled = value
+      syncFilterState()
     },
     get enabled() {
       return _enabled
@@ -247,77 +187,11 @@ export function createPostFXStack(options: PostFXStackOptions): PostFXStack {
       chromaticAberration.destroy()
       bloom.destroy()
       filmGrain.destroy()
-      eraLutFilter.destroy()
-      vignetteMesh.destroy()
-      rootContainer.destroy({ children: true })
+      eraLut.destroy()
       dofFilter.destroy()
-      for (const lut of eraLuts.values()) {
-        lut.destroy()
-      }
-      eraLuts.clear()
+      compositeTarget.destroy()
+      blitContainer.destroy({ children: true })
+      rootContainer.destroy({ children: true })
     },
   }
-}
-
-function createVignetteMesh(renderer: Renderer, width: number, height: number): Mesh {
-  const geometry = new MeshGeometry({
-    positions: new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]),
-    uvs: new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]),
-    indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
-  })
-
-  const vignetteFragment = `#version 300 es
-  precision highp float;
-  in vec2 vTextureCoord;
-  out vec4 fragColor;
-  uniform float uIntensity;
-  uniform vec2 uResolution;
-  
-  void main(void) {
-    vec2 center = vec2(0.5, 0.5);
-    vec2 uv = vTextureCoord;
-    float aspect = uResolution.x / uResolution.y;
-    vec2 diff = (uv - center) * vec2(aspect, 1.0);
-    float dist = length(diff) * 1.414;
-    float vig = smoothstep(0.3, 1.0, dist);
-    float alpha = vig * uIntensity;
-    fragColor = vec4(0.0, 0.0, 0.0, alpha);
-  }
-  `
-
-  const vignetteVertex = `#version 300 es
-  precision highp float;
-  in vec2 aVertexPosition;
-  in vec2 aTextureCoord;
-  out vec2 vTextureCoord;
-  uniform mat3 projectionMatrix;
-  void main(void) {
-    gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-    vTextureCoord = aTextureCoord;
-  }
-  `
-
-  const filter = Filter.from({
-    gl: { vertex: vignetteVertex, fragment: vignetteFragment },
-    gpu: {
-      vertex: {
-        source: vignetteVertex.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-      fragment: {
-        source: vignetteFragment
-          .replace('#version 300 es', '')
-          .replace('precision highp float;', ''),
-      },
-    },
-    resources: {
-      uIntensity: 0.35,
-      uResolution: [width, height] as [number, number],
-    },
-  })
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mesh = new Mesh({ geometry, shader: filter as any })
-  mesh.state.blend = true
-  mesh.state.blendMode = 'normal'
-  return mesh
 }

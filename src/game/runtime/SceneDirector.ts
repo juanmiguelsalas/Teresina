@@ -33,12 +33,14 @@ export type SceneFactory = (view: unknown) => ManagedScene
 const SETTLE_ZOOM = 1.015
 
 interface TransitionState {
-  /** The transition instance in progress. */
-  instance: TransitionInstance
+  /** The transition instance in progress, once the incoming scene has arrived. */
+  instance: TransitionInstance | null
   /** The outgoing scene, if there is one. */
   outgoing: ManagedScene | null
   /** Whether the incoming scene has been added to the stage. */
   incomingAdded: boolean
+  /** The id of the outgoing scene, so the kind can be chosen on arrival. */
+  outgoingId: SceneId | null
 }
 
 export class SceneDirector {
@@ -133,7 +135,7 @@ export class SceneDirector {
   update(dtMs: number): void {
     const trans = this.transition
     if (trans) {
-      const done = trans.instance.update(dtMs)
+      const done = trans.instance ? trans.instance.update(dtMs) : false
 
       // The outgoing scene still lives until the transition is done.
       if (trans.outgoing && !done) trans.outgoing.update(dtMs)
@@ -195,14 +197,13 @@ export class SceneDirector {
     // A scene that was mid-fade-in arrives at full strength before it leaves.
     outgoing.stack.root.alpha = 1
 
-    // Determine transition kind based on scene IDs
-    const transitionKind = this.getTransitionKind(outgoing.id, this.currentId)
-    const config = getDefaultTransition(transitionKind)
-
     this.transition = {
-      instance: createTransition(config, outgoing.stack.root, new Container()),
+      // The kind depends on the scene that is coming, and that is not known
+      // yet. The transition is created when the incoming scene arrives.
+      instance: null,
       outgoing,
       incomingAdded: false,
+      outgoingId: outgoing.id,
     }
   }
 
@@ -258,26 +259,22 @@ export class SceneDirector {
       scene.camera.targetZoom = 1
     }
 
-    // If we have a pending transition, attach the incoming scene to it
+    // If we have a pending transition, the incoming scene takes its place and
+    // the transition starts. The kind is chosen now, because this is the
+    // moment the scene that is coming is known.
     if (this.transition) {
       const trans = this.transition
-      // Replace the placeholder incoming container with the actual scene
-      const placeholder = trans.instance.incoming
-      const parent = placeholder.parent
-      if (parent) {
-        const index = parent.getChildIndex(placeholder)
-        parent.removeChild(placeholder)
-        parent.addChildAt(scene.stack.root, index)
-      }
-      trans.instance.incoming = scene.stack.root
+      const kind = this.getTransitionKind(trans.outgoingId, scene.id)
+      const finalConfig = config ?? getDefaultTransition(kind)
+
+      trans.instance = createTransition(
+        finalConfig,
+        trans.outgoing?.stack.root ?? new Container(),
+        scene.stack.root,
+      )
       trans.incomingAdded = true
 
-      // If a custom transition config was provided, recreate the transition
-      if (config) {
-        const outgoingContainer = trans.instance.outgoing
-        trans.instance.destroy()
-        trans.instance = createTransition(config, outgoingContainer, scene.stack.root)
-      }
+      this.root.addChild(scene.stack.root)
     } else {
       // No outgoing scene, just fade in
       const defaultConfig = getDefaultTransition('scene')
@@ -286,6 +283,7 @@ export class SceneDirector {
         instance: createTransition(finalConfig, new Container(), scene.stack.root),
         outgoing: null,
         incomingAdded: true,
+        outgoingId: null,
       }
       this.root.addChild(scene.stack.root)
     }

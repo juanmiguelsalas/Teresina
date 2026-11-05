@@ -45,7 +45,11 @@ export function GameStage({ className, caption, fallback }: GameStageProps): JSX
         if (disposed) return
         detach = runtime.attach(host)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // A runtime that cannot start leaves an empty stage behind, and an
+        // empty stage looks like a bug in the drawing rather than a failure
+        // to start. Say so.
+        console.error('[teresina] the game runtime could not start', error)
         if (!disposed) setFailed(true)
       })
 

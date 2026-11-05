@@ -6,90 +6,64 @@
  */
 
 import { Filter } from 'pixi.js'
-
-const vertex = `#version 300 es
-precision highp float;
-in vec2 aVertexPosition;
-in vec2 aTextureCoord;
-out vec2 vTextureCoord;
-uniform mat3 projectionMatrix;
-void main(void) {
-  gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-  vTextureCoord = aTextureCoord;
-}
-`
+import { createFilterUniforms, filterVertex, setUniform } from './filterGlsl.js'
 
 const fragment = `#version 300 es
 precision highp float;
-in vec2 vTextureCoord;
-out vec4 fragColor;
-uniform sampler2D uSampler;
-uniform vec2 uResolution;
-uniform float uAberration;
-uniform float uCenterX;
-uniform float uCenterY;
 
-float vignette(vec2 uv, vec2 center) {
-  vec2 diff = uv - center;
-  float dist = length(diff * vec2(uResolution.y / uResolution.x, 1.0));
-  return smoothstep(0.3, 1.0, dist);
-}
+in vec2 vTextureCoord;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform vec4 uInputSize;
+
+uniform float uAberration;
+uniform vec2 uCenter;
 
 void main(void) {
   vec2 uv = vTextureCoord;
-  vec2 center = vec2(uCenterX, uCenterY);
-  float vig = vignette(uv, center);
-  float offset = uAberration * vig * vig;
+  vec2 aspect = vec2(uInputSize.y / max(1.0, uInputSize.x), 1.0);
+  vec2 delta = uv - uCenter;
 
-  vec2 dir = normalize(uv - center);
-  vec2 redUV = uv + dir * offset;
-  vec2 blueUV = uv - dir * offset;
+  float dist = length(delta * aspect) * 1.414;
+  float edge = smoothstep(0.25, 0.9, dist);
 
-  float r = texture(uSampler, redUV).r;
-  float g = texture(uSampler, uv).g;
-  float b = texture(uSampler, blueUV).b;
-  float a = texture(uSampler, uv).a;
+  vec2 dir = normalize(delta + vec2(0.00001));
+  vec2 offset = dir * uAberration * edge;
 
-  fragColor = vec4(r, g, b, a);
+  float r = texture(uTexture, uv + offset).r;
+  float g = texture(uTexture, uv).g;
+  float b = texture(uTexture, uv - offset).b;
+  float a = texture(uTexture, uv).a;
+
+  finalColor = vec4(r, g, b, a);
 }
 `
 
 export interface ChromaticAberrationFilter extends Filter {
-  setResolution(width: number, height: number): void
   setAberration(value: number): void
   setCenter(x: number, y: number): void
 }
 
 export function createChromaticAberrationFilter(): ChromaticAberrationFilter {
+  const uniforms = createFilterUniforms({
+    uAberration: { value: 0.0005, type: 'f32' },
+    uCenter: { value: new Float32Array([0.5, 0.5]), type: 'vec2<f32>' },
+  })
+
   const filter = Filter.from({
-    gl: { vertex, fragment },
-    gpu: {
-      vertex: {
-        source: vertex.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-      fragment: {
-        source: fragment.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-    },
-    resources: {
-      uResolution: [1920, 1080] as [number, number],
-      uAberration: 0.0005,
-      uCenterX: 0.5,
-      uCenterY: 0.5,
-    },
+    gl: { vertex: filterVertex, fragment },
+    resources: { uAberrationUniforms: uniforms },
   }) as ChromaticAberrationFilter
 
-  filter.setResolution = (width: number, height: number) => {
-    filter.resources.uResolution = [width, height]
+  filter.setAberration = (value: number): void => {
+    setUniform(uniforms, 'uAberration', value)
   }
 
-  filter.setAberration = (value: number) => {
-    filter.resources.uAberration = value
-  }
-
-  filter.setCenter = (x: number, y: number) => {
-    filter.resources.uCenterX = x
-    filter.resources.uCenterY = y
+  filter.setCenter = (x: number, y: number): void => {
+    const center = uniforms.uniforms.uCenter as Float32Array
+    center[0] = x
+    center[1] = y
   }
 
   return filter

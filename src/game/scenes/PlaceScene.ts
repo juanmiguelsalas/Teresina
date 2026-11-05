@@ -54,7 +54,9 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
   protected atmosphere = 0
 
   /** The post-processing stack for this scene. */
-  protected postFX: PostFXStack | null = null
+  protected get postFX(): PostFXStack {
+    return this.ctx.postFX
+  }
 
   constructor(ctx: SceneContext, initialView: TView) {
     super(ctx, initialView)
@@ -62,11 +64,6 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
 
   /** Build the place this scene is set in. */
   protected abstract createPlace(): Promise<Place>
-
-  /** Set the post-FX stack for this scene. */
-  setPostFX(postFX: PostFXStack): void {
-    this.postFX = postFX
-  }
 
   override async onEnter(): Promise<void> {
     this.sky.container.alpha = 1
@@ -139,18 +136,14 @@ export abstract class PlaceScene<TView = unknown, TStage = TView> extends GameSc
       this.place.resize(width + margin * 2, height)
       this.place.container.x = -margin
     }
-    if (this.postFX) {
-      this.postFX.resize(width, height)
-    }
+    this.postFX.resize(width, height)
   }
 
   override update(dtMs: number): void {
     this.sky.update(dtMs)
     this.weatherLayer?.update(dtMs)
     this.place?.update(dtMs)
-    if (this.postFX) {
-      this.postFX.update(dtMs / 1000)
-    }
+    this.postFX.update(dtMs / 1000)
   }
 
   /** The colours of the sky for the current hour. */

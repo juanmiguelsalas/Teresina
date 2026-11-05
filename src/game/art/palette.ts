@@ -102,6 +102,12 @@ export const HAZE_COOL = 0xc9dae1
 /** Sunlight broken on water. */
 export const GLINT = 0xfff1cf
 
+/** Lens flare ghost colours (chromatic aberration from the glass). */
+export const GHOST_WARM = 0xffd8a8
+export const GHOST_COOL = 0xa8d8ff
+export const GHOST_GREEN = 0xd8ffa8
+export const GHOST_MAGENTA = 0xffa8d8
+
 // --- The sea, painted wet ---------------------------------------------------
 
 /** The far water, where the sky lies on it. */

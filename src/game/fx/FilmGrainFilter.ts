@@ -1,33 +1,25 @@
 /**
  * Animated film grain filter.
  *
- * Seed advances each frame: seed += dt * 60
+ * The seed advances each frame, so the grain crawls instead of sitting still.
  * Keeps gradients from banding and gives a photographed feel.
  */
 
 import { Filter } from 'pixi.js'
 import { respectsReducedMotion } from '../runtime/motion.js'
-
-const vertex = `#version 300 es
-precision highp float;
-in vec2 aVertexPosition;
-in vec2 aTextureCoord;
-out vec2 vTextureCoord;
-uniform mat3 projectionMatrix;
-void main(void) {
-  gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-  vTextureCoord = aTextureCoord;
-}
-`
+import { createFilterUniforms, filterVertex, setUniform } from './filterGlsl.js'
 
 const fragment = `#version 300 es
 precision highp float;
+
 in vec2 vTextureCoord;
-out vec4 fragColor;
-uniform sampler2D uSampler;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform vec4 uInputPixel;
+
 uniform float uSeed;
 uniform float uIntensity;
-uniform vec2 uResolution;
 
 float rand(vec2 co) {
   return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
@@ -37,77 +29,52 @@ float noise(vec2 uv) {
   vec2 i = floor(uv);
   vec2 f = fract(uv);
   f = f * f * (3.0 - 2.0 * f);
+
   float a = rand(i);
   float b = rand(i + vec2(1.0, 0.0));
   float c = rand(i + vec2(0.0, 1.0));
   float d = rand(i + vec2(1.0, 1.0));
+
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
 void main(void) {
-  vec2 uv = vTextureCoord;
-  vec4 color = texture(uSampler, uv);
-  
-  // Animated grain: offset UV by seed for temporal variation
-  float grain = noise(uv * uResolution * 0.5 + uSeed) - 0.5;
+  vec4 color = texture(uTexture, vTextureCoord);
+
+  vec2 grainUv = gl_FragCoord.xy + vec2(uSeed, uSeed * 1.7);
+  float grain = noise(grainUv * 0.5) - 0.5;
   color.rgb += grain * uIntensity;
-  
-  fragColor = color;
+
+  finalColor = color;
 }
 `
 
 export interface FilmGrainFilter extends Filter {
-  setResolution(width: number, height: number): void
   setIntensity(value: number): void
   update(dt: number): void
-  setEnabled(value: boolean): void
-  enabled: boolean
 }
 
 export function createFilmGrainFilter(): FilmGrainFilter {
+  const uniforms = createFilterUniforms({
+    uSeed: { value: 7, type: 'f32' },
+    uIntensity: { value: 0.045, type: 'f32' },
+  })
+
   const filter = Filter.from({
-    gl: { vertex, fragment },
-    gpu: {
-      vertex: {
-        source: vertex.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-      fragment: {
-        source: fragment.replace('#version 300 es', '').replace('precision highp float;', ''),
-      },
-    },
-    resources: {
-      uIntensity: 0.045,
-      uSeed: 7,
-      uResolution: [1920, 1080] as [number, number],
-    },
+    gl: { vertex: filterVertex, fragment },
+    resources: { uFilmGrainUniforms: uniforms },
   }) as FilmGrainFilter
 
-  let _enabled = true
-
-  filter.setResolution = (width: number, height: number) => {
-    filter.resources.uResolution = [width, height]
+  filter.setIntensity = (value: number): void => {
+    setUniform(uniforms, 'uIntensity', value)
   }
 
-  filter.setIntensity = (value: number) => {
-    filter.resources.uIntensity = value
-  }
+  filter.update = (dt: number): void => {
+    if (respectsReducedMotion()) return
 
-  filter.update = (dt: number) => {
-    if (!_enabled || respectsReducedMotion()) return
-    const seed = (filter.resources.uSeed as number) + dt * 60
-    filter.resources.uSeed = seed
+    const seed = (uniforms.uniforms.uSeed as number) + dt * 60
+    setUniform(uniforms, 'uSeed', seed)
   }
-
-  filter.setEnabled = (value: boolean) => {
-    _enabled = value
-  }
-
-  Object.defineProperty(filter, 'enabled', {
-    get: () => _enabled,
-    set: (value: boolean) => {
-      _enabled = value
-    },
-  })
 
   return filter
 }

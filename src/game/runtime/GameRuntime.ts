@@ -13,7 +13,7 @@
  *   - the deterministic visual random source
  */
 
-import { Application, Container, RenderTexture, Sprite, UPDATE_PRIORITY } from 'pixi.js'
+import { Application, RenderTexture, UPDATE_PRIORITY } from 'pixi.js'
 import { scopedRng, type Rng } from '../../core/rng.js'
 import { AssetRegistry } from '../assets/registry.js'
 import { connectStoreBridge } from '../bridge/storeBridge.js'
@@ -62,9 +62,8 @@ export class GameRuntime {
       reducedMotion: respectsReducedMotion(),
       width: 1,
       height: 1,
+      postFX: this.postFX,
     }
-
-    this.app.stage.addChild(this.director.container)
 
     registerScenes(this.director, this.sceneContext)
     this.director.reducedMotion = respectsReducedMotion()
@@ -76,6 +75,12 @@ export class GameRuntime {
     })
 
     this.app.ticker.add(this.tick, this, UPDATE_PRIORITY.HIGH)
+
+    // The runtime draws the frame itself: the scene goes into a texture, the
+    // post-processing stack grades it, and only then does it reach the canvas.
+    // The application's own render would clear the canvas and put the raw
+    // scene back on top of that work, so it is taken off the ticker.
+    this.app.ticker.remove(this.app.render, this.app)
   }
 
   /** Create the runtime. There is only ever one. */
@@ -189,7 +194,11 @@ export class GameRuntime {
 
     // Recreate scene render target
     this.sceneRenderTarget?.destroy()
-    this.sceneRenderTarget = RenderTexture.create({ width, height, resolution: 1 })
+    this.sceneRenderTarget = RenderTexture.create({
+      width,
+      height,
+      resolution: this.app.renderer.resolution,
+    })
   }
 
   private tick = (): void => {
@@ -205,30 +214,17 @@ export class GameRuntime {
     scene.tickBeats(dtMs)
     scene.camera.apply(scene.stack)
 
-    // Render scene to texture for post-processing
-    if (this.sceneRenderTarget) {
-      this.app.renderer.render({
-        container: this.director.container,
-        target: this.sceneRenderTarget,
-        clear: true,
-      })
+    if (!this.sceneRenderTarget) return
 
-      // Apply post-FX stack (renders to screen)
-      const outputTarget = RenderTexture.create({
-        width: this.app.renderer.width,
-        height: this.app.renderer.height,
-        resolution: 1,
-      })
-      this.postFX.apply(this.sceneRenderTarget, outputTarget, false)
+    // The scene goes into a texture, and the stack grades that texture and
+    // puts the result on the canvas.
+    this.app.renderer.render({
+      container: this.director.container,
+      target: this.sceneRenderTarget,
+      clear: true,
+    })
 
-      // Render the final result to screen
-      const tempContainer = new Container()
-      const sprite = new Sprite(outputTarget)
-      tempContainer.addChild(sprite)
-      this.app.renderer.render({ container: tempContainer, clear: true })
-      tempContainer.destroy({ children: true })
-      outputTarget.destroy()
-    }
+    this.postFX.apply(this.sceneRenderTarget, null, true)
   }
 }
 

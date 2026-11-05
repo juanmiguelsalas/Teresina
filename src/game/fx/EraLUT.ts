@@ -5,7 +5,10 @@
  * for 3D LUT color grading.
  */
 
+import { Filter, type Renderer } from 'pixi.js'
 import { generateEraLUT, generateAllEraLUTs } from './EraGrade.js'
+import { createFilterUniforms, filterVertex, setUniform } from './filterGlsl.js'
+import type { EraId } from '../../core/types.js'
 
 export { generateEraLUT, generateAllEraLUTs }
 
@@ -15,54 +18,95 @@ export { generateEraLUT, generateAllEraLUTs }
  */
 export const lutFragment = `#version 300 es
 precision highp float;
+
 in vec2 vTextureCoord;
-out vec4 fragColor;
-uniform sampler2D uSampler;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
 uniform sampler2D uLut;
 uniform float uLutSize;
 uniform float uIntensity;
 
+vec3 sampleSlice(vec3 color, float slice) {
+  float size = uLutSize;
+  float texelWidth = 1.0 / (size * size);
+  float texelHeight = 1.0 / size;
+
+  float r = color.r * (size - 1.0) + 0.5;
+  float g = color.g * (size - 1.0) + 0.5;
+
+  float x = (slice * size + r) * texelWidth;
+  float y = g * texelHeight;
+
+  return texture(uLut, vec2(x, y)).rgb;
+}
+
 void main(void) {
-  vec4 color = texture(uSampler, vTextureCoord);
+  vec4 color = texture(uTexture, vTextureCoord);
+
   vec3 rgb = color.rgb;
-  
-  float sliceSize = 1.0 / uLutSize;
-  float slicePixelSize = sliceSize / uLutSize;
-  
-  // Normalize to [0, 1] range for LUT lookup
-  vec3 coord = rgb * (uLutSize - 1.0) / uLutSize + 0.5 / uLutSize;
-  
-  // Find the two slices to interpolate between
-  float sliceZ = coord.z * uLutSize;
-  float sliceZFloor = floor(sliceZ);
-  float sliceZFrac = sliceZ - sliceZFloor;
-  
-  // Compute UV coordinates for the two slices
-  vec2 uv0 = vec2(
-    (coord.x + sliceZFloor) * sliceSize,
-    coord.y * sliceSize
-  );
-  vec2 uv1 = vec2(
-    (coord.x + sliceZFloor + 1.0) * sliceSize,
-    coord.y * sliceSize
-  );
-  
-  vec3 lutColor0 = texture(uLut, uv0).rgb;
-  vec3 lutColor1 = texture(uLut, uv1).rgb;
-  vec3 lutColor = mix(lutColor0, lutColor1, sliceZFrac);
-  
-  fragColor = vec4(mix(rgb, lutColor, uIntensity), color.a);
+  if (color.a > 0.0) {
+    rgb /= color.a;
+  }
+
+  float size = uLutSize;
+  float blue = rgb.b * (size - 1.0);
+  float slice0 = floor(blue);
+  float slice1 = min(slice0 + 1.0, size - 1.0);
+
+  vec3 graded = mix(sampleSlice(rgb, slice0), sampleSlice(rgb, slice1), fract(blue));
+  vec3 result = mix(rgb, graded, uIntensity);
+
+  finalColor = vec4(result * color.a, color.a);
 }
 `
 
-export const lutVertex = `#version 300 es
-precision highp float;
-in vec2 aVertexPosition;
-in vec2 aTextureCoord;
-out vec2 vTextureCoord;
-uniform mat3 projectionMatrix;
-void main(void) {
-  gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-  vTextureCoord = aTextureCoord;
+export const lutVertex = filterVertex
+
+export interface EraLutFilter {
+  readonly filter: Filter
+  setEra(era: EraId): void
+  setIntensity(value: number): void
+  destroy(): void
 }
-`
+
+/** Build the LUT filter for the era grade. */
+export function createEraLutFilter(
+  renderer: Renderer,
+  initialEra: EraId,
+  lutSize = 16,
+): EraLutFilter {
+  const luts = generateAllEraLUTs(renderer)
+  const uniforms = createFilterUniforms({
+    uLutSize: { value: lutSize, type: 'f32' },
+    uIntensity: { value: 1.0, type: 'f32' },
+  })
+
+  const filter = Filter.from({
+    gl: { vertex: lutVertex, fragment: lutFragment },
+    resources: {
+      uLut: luts.get(initialEra)!.source,
+      uLutUniforms: uniforms,
+    },
+  })
+
+  return {
+    filter,
+    setEra(era: EraId) {
+      const lut = luts.get(era)
+      if (lut) {
+        filter.resources.uLut = lut.source
+      }
+    },
+    setIntensity(value: number) {
+      setUniform(uniforms, 'uIntensity', value)
+    },
+    destroy() {
+      filter.destroy()
+      for (const lut of luts.values()) {
+        lut.destroy()
+      }
+      luts.clear()
+    },
+  }
+}

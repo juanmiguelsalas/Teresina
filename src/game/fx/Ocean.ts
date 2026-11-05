@@ -16,37 +16,47 @@ import {
   Sprite,
   TilingSprite,
   Texture,
-  type MeshPlane,
-  type Shader,
 } from 'pixi.js'
 import { clamp, lerp } from '../runtime/Easing.js'
 import { respectsReducedMotion, setKeyPoseCallback } from '../runtime/motion.js'
-import {
-  createGerstnerPlane,
-  createGerstnerShader,
-  updateGerstnerMesh,
-  createDefaultWaveSpectrum,
-  getBreakingPositions,
-  type GerstnerWave,
-} from './GerstnerMesh.js'
+import { GerstnerSurface, createDefaultWaveSpectrum, type GerstnerWave } from './GerstnerMesh.js'
+import { setAddressMode } from './textures.js'
 
-/** Create a baked glint texture: horizontal dashes widening toward bottom. */
-function createGlintTexture(height: number): Texture {
-  const width = 4
+/** The size of the baked glint texture, in pixels. */
+const GLINT_TEXTURE_SIZE = 64
+
+/**
+ * Create the baked glint: a narrow column of dashes that fades out at its
+ * sides, so the sun's path on the water has edges.
+ */
+function createGlintTexture(size: number): Texture {
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = size
+  canvas.height = size
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#ffffff'
-  const dashes = 16
-  for (let i = 0; i < dashes; i++) {
-    const t = i / dashes
-    const y = height * Math.pow(t, 1.6)
-    const dashWidth = width * (0.3 + t * 0.7)
-    const x = (width - dashWidth) * 0.5
-    const h = Math.max(1, height * 0.015 * (1 + t * 2))
-    ctx.fillRect(x, y, dashWidth, h)
+
+  const rows = 16
+  for (let i = 0; i < rows; i++) {
+    const y = ((i + 0.5) / rows) * size
+    const jitter = ((i * 37) % 13) / 13 - 0.5
+    const dashWidth = size * (0.12 + jitter * 0.1)
+    const x = size * 0.5 + jitter * size * 0.14
+
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x - dashWidth * 0.5, y - 0.5, dashWidth, 1)
   }
+
+  // The column dissolves at its edges.
+  const falloff = ctx.createLinearGradient(0, 0, size, 0)
+  falloff.addColorStop(0, 'rgba(0,0,0,0)')
+  falloff.addColorStop(0.38, 'rgba(0,0,0,1)')
+  falloff.addColorStop(0.62, 'rgba(0,0,0,1)')
+  falloff.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.fillStyle = falloff
+  ctx.fillRect(0, 0, size, size)
+  ctx.globalCompositeOperation = 'source-over'
+
   return Texture.from(canvas)
 }
 
@@ -150,8 +160,7 @@ export class Ocean {
   private readonly foam = new Graphics()
 
   // Gerstner wave mesh (replaces 4 TilingSprite crest bands)
-  private gerstnerMesh: MeshPlane | null = null
-  private gerstnerShader: Shader | null = null
+  private gerstner: GerstnerSurface | null = null
   private gerstnerWaves: GerstnerWave[] = []
   private useGerstner = true
 
@@ -213,7 +222,7 @@ export class Ocean {
     }
 
     // Baked glint texture
-    const glintTexture = createGlintTexture(128)
+    const glintTexture = createGlintTexture(GLINT_TEXTURE_SIZE)
     this.glint = new TilingSprite({ texture: glintTexture, width: 1, height: 1 })
     this.glint.blendMode = 'add'
 
@@ -250,30 +259,38 @@ export class Ocean {
 
   /** Initialize the Gerstner mesh (call after resize when dimensions known) */
   private initGerstnerMesh(waterTexture: Texture): void {
-    if (this.gerstnerMesh) return
+    if (this.gerstner) return
 
     const seaHeight = Math.max(1, this.height - this.horizon)
     const meshWidth = this.width * 1.4
     const meshHeight = seaHeight * 1.2
 
-    this.gerstnerMesh = createGerstnerPlane(
-      meshWidth,
-      meshHeight,
-      64, // segmentsX
-      48, // segmentsY
-      waterTexture,
-    )
-    this.gerstnerMesh.x = -this.width * 0.2
-    this.gerstnerMesh.y = this.horizon - seaHeight * 0.1
-    this.gerstnerShader = createGerstnerShader()
+    // The water texture is tiled across the surface, so it has to wrap.
+    setAddressMode(waterTexture, 'repeat')
 
+    this.gerstner = new GerstnerSurface({
+      width: meshWidth,
+      height: meshHeight,
+      segmentsX: 48,
+      segmentsY: 32,
+      texture: waterTexture,
+      repeatX: Math.max(1, Math.round(meshWidth / 310)),
+      repeatY: 1,
+    })
+
+    // The crests are a drawing on the water, not a texture over it: they
+    // should sit under the light, not on top of it.
+    this.gerstner.mesh.alpha = 0.6
+
+    this.gerstner.mesh.x = -this.width * 0.2
+    this.gerstner.mesh.y = this.horizon - seaHeight * 0.1
     this.gerstnerWaves = createDefaultWaveSpectrum(this.swell)
 
     // Replace fallback bands with gerstner mesh
     for (const band of this.bands) {
       this.container.removeChild(band.sprite)
     }
-    this.container.addChildAt(this.gerstnerMesh, 1) // After body
+    this.container.addChildAt(this.gerstner.mesh, 1) // After body
   }
 
   resize(width: number, height: number, waterTexture?: Texture): void {
@@ -282,7 +299,7 @@ export class Ocean {
     this.horizon = this.height * 0.62
     this.layout()
 
-    if (this.useGerstner && waterTexture && !this.gerstnerMesh) {
+    if (this.useGerstner && waterTexture && !this.gerstner) {
       this.initGerstnerMesh(waterTexture)
     }
 
@@ -360,27 +377,8 @@ export class Ocean {
     const reduced = respectsReducedMotion()
     const seaHeight = Math.max(1, this.height - this.horizon)
 
-    if (this.useGerstner && this.gerstnerMesh && this.gerstnerShader) {
-      // Update Gerstner wave mesh
-      const sunDir = {
-        x: Math.sin(this.sunX * Math.PI * 2),
-        y: 0.3,
-        z: -Math.cos(this.sunX * Math.PI * 2),
-      }
-      const viewDir = { x: 0, y: 0.5, z: -1 }
-
-      updateGerstnerMesh(
-        this.gerstnerMesh,
-        this.gerstnerShader,
-        this.time,
-        this.gerstnerWaves,
-        this.foamStrength,
-        sunDir,
-        viewDir,
-      )
-
-      // Update mesh position to follow camera scroll
-      this.gerstnerMesh.x = -this.width * 0.2 + ((this.scroll * 0.3) % (this.width * 0.1))
+    if (this.useGerstner && this.gerstner) {
+      this.gerstner.update(this.gerstnerWaves, this.time, this.scroll)
     } else {
       // Fallback: animate crest bands
       for (const band of this.bands) {
@@ -396,14 +394,15 @@ export class Ocean {
     // Animate glint
     const glintStrength = this.sunStrength * (1 - this.swell / 6)
     if (glintStrength > 0.02) {
-      this.glint.tilePosition.y = (reduced ? 0 : this.time * 30) % 128
+      const columnWidth = Math.max(48, this.width * 0.2)
+      this.glint.tilePosition.y = (reduced ? 0 : this.time * 12) % GLINT_TEXTURE_SIZE
       this.glint.alpha = glintStrength * (reduced ? 1 : 0.6 + 0.4 * Math.sin(this.time * 2.1))
       this.glint.tint = this.palette.glint
-      this.glint.x = this.sunX * this.width - this.glint.width * 0.5
+      this.glint.x = this.sunX * this.width - columnWidth * 0.5
       this.glint.y = this.horizon
-      this.glint.width = this.width
+      this.glint.width = columnWidth
       this.glint.height = seaHeight
-      this.glint.tileScale.set(1, seaHeight / 128)
+      this.glint.tileScale.set(columnWidth / GLINT_TEXTURE_SIZE, seaHeight / GLINT_TEXTURE_SIZE)
     } else {
       this.glint.alpha = 0
     }
@@ -437,8 +436,13 @@ export class Ocean {
 
   /** Get breaking crest positions for foam particle spawning */
   getBreakingPositions(): { x: number; y: number }[] {
-    if (!this.useGerstner || !this.gerstnerMesh) return []
-    return getBreakingPositions(this.gerstnerMesh, this.time, this.gerstnerWaves, 0.6)
+    if (!this.useGerstner || !this.gerstner) return []
+
+    const local = this.gerstner.breakingPositions(this.gerstnerWaves, this.time, 0.6, this.scroll)
+    const offsetX = this.gerstner.mesh.x
+    const offsetY = this.gerstner.mesh.y
+
+    return local.map((point) => ({ x: point.x + offsetX, y: point.y + offsetY }))
   }
 
   /** Get the displacement filter for the scene to apply */
@@ -479,12 +483,9 @@ export class Ocean {
    * Destroy all resources to prevent memory leaks.
    */
   destroy(): void {
-    // Destroy Gerstner mesh and shader
-    if (this.gerstnerMesh) {
-      this.gerstnerMesh.destroy()
-      this.gerstnerMesh = null
-    }
-    this.gerstnerShader = null
+    // Destroy Gerstner mesh
+    this.gerstner?.destroy()
+    this.gerstner = null
     this.gerstnerWaves = []
 
     // Destroy fallback bands
