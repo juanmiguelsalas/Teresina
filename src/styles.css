@@ -25,6 +25,10 @@
     --space-md: 1rem;
     --space-lg: 1.5rem;
     --space-xl: 2.5rem;
+    /* Motion */
+    --dur-fast: 120ms;
+    --dur-entrance: 600ms;
+    --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   [data-density='compact'] {
@@ -112,7 +116,7 @@
   }
 
   .topnav {
-    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low;
+    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low/80 backdrop-blur-md;
   }
 
   .topnav-inner {
@@ -587,22 +591,19 @@
     @apply relative w-full max-w-4xl aspect-plate mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-space-xs;
   }
 
-  /* The animated game's stage.
-     The canvas is created once for the whole session and moved into whichever
-     stage is on screen, so there is exactly one WebGL context however many
-     screens the player visits. */
+  /* The game's stage: one vector plate per scene, no canvas. */
   .game-stage {
     @apply relative w-full overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest;
-    aspect-ratio: 1376 / 768;
+    aspect-ratio: 600 / 300;
   }
 
-  .game-stage__canvas {
-    @apply absolute inset-0 block h-full w-full;
-    touch-action: none;
+  /* Vector plate: the SVG fills the stage box without a canvas. */
+  .game-stage__plate {
+    @apply w-full h-full flex items-center justify-center;
   }
 
-  .game-stage[data-failed='true'] {
-    @apply bg-surface-container;
+  .game-stage__plate svg {
+    @apply w-full h-full block;
   }
 
   /* Same box without the plate clipping: SVG previews that size themselves. */
@@ -780,6 +781,144 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * Motion utilities — entrance & micro-interaction animations.     *
+ *   .ent-fade-up   staggered reveal (stagger via style delay)     *
+ *   .ent-fade-in   simple fade                                    *
+ *   .ent-scale-in  pop-in                                         *
+ *   .lift          hover lift + border glow                       *
+ *   .glow          persistent accent pulse                        *
+ *   .float         slow bobbing (decoration)                      *
+ * ---------------------------------------------------------------- */
+.ent-fade-up {
+  animation: fade-in-up var(--dur-entrance, 600ms) var(--ease-entrance, ease-out) both;
+}
+.ent-fade-in {
+  animation: fade-in var(--dur-entrance, 400ms) ease-out both;
+}
+.ent-scale-in {
+  animation: scale-in var(--dur-entrance, 400ms) var(--ease-pop, cubic-bezier(0.34, 1.56, 0.64, 1))
+    both;
+}
+
+.lift {
+  transition:
+    transform var(--dur-fast, 180ms) ease-out,
+    box-shadow var(--dur-fast, 180ms) ease-out,
+    border-color var(--dur-fast, 180ms) ease-out;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift, 0 8px 24px rgb(22 22 20 / 0.12));
+}
+
+.glow {
+  box-shadow: var(--shadow-glow, 0 0 14px rgb(166 116 58 / 0.35), 0 0 28px rgb(166 116 58 / 0.15));
+  animation: pulse-glow 2.5s ease-in-out infinite;
+}
+.glow-navy {
+  box-shadow: var(--shadow-glow-navy, 0 0 14px rgb(22 66 91 / 0.35), 0 0 28px rgb(22 66 91 / 0.15));
+  animation: pulse-glow-navy 2.5s ease-in-out infinite;
+}
+.float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Stagger helper: children reveal one after another. */
+.stagger > * {
+  opacity: 0;
+  animation: fade-in-up 500ms ease-out both;
+}
+.stagger > :nth-child(1) {
+  animation-delay: 60ms;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 140ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 220ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 300ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 380ms;
+}
+
+@keyframes pulse-glow-navy {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgb(22 66 91 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgb(22 66 91 / 0.6);
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * Animated meters — fill draws on mount, pulses when low.          *
+ * ---------------------------------------------------------------- */
+.meter-fill,
+.meter-fill-blue,
+.meter-fill-warn,
+.meter-fill-ochre,
+.meter-fill-teal {
+  animation: meter-fill 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.meter-fill-low {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- *
+ * Animated button & card variants                                  *
+ * ---------------------------------------------------------------- */
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255 255 255 / 0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+}
+.btn:hover::after {
+  transform: translateX(100%);
+}
+
+.card-glow {
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+.card-glow:hover {
+  border-color: rgba(166 116 58 / 0.5);
+  box-shadow: var(--shadow-glow-card, 0 10px 30px rgb(22 22 20 / 0.1));
+}
+
+/* Click ripple on animated buttons. */
+.ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255 255 255 / 0.35);
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes ripple {
+  to {
+    transform: translate(-50%, -50%) scale(4);
+    opacity: 0;
   }
 }
 

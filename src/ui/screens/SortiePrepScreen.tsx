@@ -27,7 +27,7 @@ import { travelCost } from '../../core/sea/weather.js'
 import { BLOCKS_PER_DAY } from '../../core/balance.js'
 
 import { ZONES } from '../../core/sea/catch.js'
-import { GameStage } from '../../game/GameStage.js'
+import { GameStageSvg } from '../components/GameStageSvg.js'
 
 /** Worst-case round-trip block cost for a zone, sail-only.
  *
@@ -131,7 +131,7 @@ export function SortiePrepScreen(): JSX.Element {
         </div>
 
         <figure className="relative m-0 mx-auto w-full max-w-4xl">
-          <GameStage caption={strings.prep.sceneAlt} />
+          <GameStageSvg scene="prep" caption={strings.prep.sceneAlt} />
           <figcaption className="plate-caption">{strings.prep.sceneAlt}</figcaption>
         </figure>
 

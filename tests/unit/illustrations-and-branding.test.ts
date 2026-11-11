@@ -8,13 +8,12 @@
  * all vector.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AppTab, DayChoice, useGameStore } from '../../src/app/store.js'
-import { sceneForState } from '../../src/game/bridge/sceneMap.js'
 import { TopNav } from '../../src/ui/components/TopNav.js'
 import { DawnScreen } from '../../src/ui/screens/DawnScreen.js'
 import { EpilogueScreen } from '../../src/ui/screens/EpilogueScreen.js'
@@ -31,17 +30,6 @@ import { EventModal } from '../../src/ui/components/EventModal.js'
 import { TitleScreen } from '../../src/ui/screens/TitleScreen.js'
 
 const PUBLIC_ILLUSTRATIONS_DIR = join(process.cwd(), 'public', 'assets', 'illustrations')
-
-const PLACE_MODULES = [
-  'src/game/art/places/openSea.ts',
-  'src/game/art/places/portCanal.ts',
-  'src/game/art/places/pescheria.ts',
-  'src/game/art/places/squero.ts',
-  'src/game/art/places/village.ts',
-  'src/game/art/places/netLoft.ts',
-  'src/game/art/places/chartTable.ts',
-  'src/game/art/places/boatProfile.ts',
-] as const
 
 const SCREEN_MODULES = [
   'src/ui/screens/TitleScreen.tsx',
@@ -113,29 +101,6 @@ describe('The art direction', () => {
     }
   })
 
-  it('draws every place in vector code', () => {
-    for (const file of PLACE_MODULES) {
-      const path = join(process.cwd(), file)
-      expect(existsSync(path), `${file} should exist`).toBe(true)
-      const source = readFileSync(path, 'utf-8')
-      expect(source, `${file} should not load a texture`).not.toMatch(/assets\.load\(/)
-      expect(source, `${file} should not reference an illustration file`).not.toMatch(
-        /\/assets\/illustrations\//,
-      )
-    }
-  })
-
-  it('gives every tab a scene, or none on purpose', () => {
-    expect(sceneForState(AppTab.Title, 'dawn')).toBe('title')
-    expect(sceneForState(AppTab.Harbor, 'land')).toBe('harbor')
-    expect(sceneForState(AppTab.Squero, 'land')).toBe('squero')
-    expect(sceneForState(AppTab.Settlement, 'land')).toBe('settlement')
-    expect(sceneForState(AppTab.Epilogue, 'land')).toBe('epilogue')
-    expect(sceneForState(AppTab.Prologue, 'dawn')).toBe('squero')
-    expect(sceneForState(AppTab.Charter, 'dawn')).toBeNull()
-    expect(sceneForState(AppTab.Logbook, 'dawn')).toBeNull()
-  })
-
   it('renders technical svg elevation drawing in squero blueprint with dynamic sails', () => {
     const html = renderToString(
       React.createElement(SqueroBlueprint, {
@@ -183,6 +148,6 @@ describe('The art direction', () => {
 
     expect(css).toMatch(/\.game-stage\s*\{[^}]*aspect-ratio/)
     expect(css).toMatch(/\.game-stage\s*\{[^}]*overflow-hidden/)
-    expect(css).toMatch(/\.game-stage__canvas\s*\{[^}]*absolute inset-0/)
+    expect(css).toMatch(/\.game-stage__plate\s*\{[^}]*flex/)
   })
 })

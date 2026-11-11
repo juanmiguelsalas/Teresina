@@ -14,7 +14,7 @@ import {
   ChipTone,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStage } from '../../game/GameStage.js'
+import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function HandoverScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -43,7 +43,7 @@ export function HandoverScreen(): JSX.Element {
           </Chip>
         </div>
 
-        <GameStage caption={strings.handover.altImage} />
+        <GameStageSvg scene="handover" caption={strings.handover.altImage} />
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>

@@ -9,6 +9,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
+  useState,
 } from 'react'
 
 export enum ButtonVariant {
@@ -109,7 +110,7 @@ export enum MeterTone {
   Teal = 'meter-fill-teal',
 }
 
-/** Horizontal bar. `value` is a 0–100 percentage. */
+/** Horizontal bar. `value` is a 0–100 percentage. Pulses when critically low. */
 export function Meter({
   value,
   tone = MeterTone.Primary,
@@ -120,6 +121,7 @@ export function Meter({
   label?: string
 }): JSX.Element {
   const pct = Math.max(0, Math.min(100, value))
+  const low = pct < 30
 
   return (
     <div
@@ -130,7 +132,7 @@ export function Meter({
       aria-valuenow={Math.round(pct)}
       aria-label={label}
     >
-      <div className={tone} style={{ width: `${pct}%` }} />
+      <div className={`${tone} ${low ? 'meter-fill-low' : ''}`} style={{ width: `${pct}%` }} />
     </div>
   )
 }
@@ -274,3 +276,123 @@ export function Select({
     </span>
   )
 }
+
+/* ---------------------------------------------------------------- *
+ * Animated kit — graphical, entertained layer on top of the base    *
+ * components. Every entry animates on mount; hover is physical.    *
+ * ---------------------------------------------------------------- */
+
+/** Button with press-scale, hover lift and a click ripple. */
+interface AnimatedButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  width?: ButtonWidth
+  icon?: string
+}
+
+export const AnimatedButton = forwardRef<HTMLButtonElement, AnimatedButtonProps>(
+  function AnimatedButton(
+    {
+      variant = ButtonVariant.Primary,
+      size = ButtonSize.Medium,
+      width = ButtonWidth.Auto,
+      icon,
+      className = '',
+      children,
+      type = 'button',
+      ...rest
+    },
+    ref,
+  ): JSX.Element {
+    const [ripple, setRipple] = useState<{ x: number; y: number } | null>(null)
+
+    const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>): void => {
+      const rect = e.currentTarget.getBoundingClientRect()
+      setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+    }
+
+    return (
+      <button
+        ref={ref}
+        type={type}
+        onPointerDown={handlePointerDown}
+        className={`${variant} ${size} ${width} lift ${className}`.trim()}
+        {...rest}
+      >
+        {icon && <Icon name={icon} className="text-[16px]" />}
+        {children}
+        {ripple && <span className="ripple" style={{ left: ripple.x, top: ripple.y }} />}
+      </button>
+    )
+  },
+)
+
+/** Section label that fades up on mount. */
+export function AnimatedSectionLabel({
+  icon,
+  children,
+  aside,
+  delay = 0,
+}: {
+  icon?: string
+  children: ReactNode
+  aside?: ReactNode
+  delay?: number
+}): JSX.Element {
+  return (
+    <div className="row mb-space-sm ent-fade-up" style={{ animationDelay: `${delay}ms` }}>
+      <h3 className="section-label flex items-center gap-space-xs">
+        {icon && <Icon name={icon} className="text-[16px] text-primary" />}
+        {children}
+      </h3>
+      {aside}
+    </div>
+  )
+}
+
+/** Card that lifts on hover and glows around the accent border. */
+export function CardGlow({
+  className = '',
+  children,
+  ...rest
+}: { className?: string } & HTMLAttributes<HTMLElement>): JSX.Element {
+  return (
+    <section className={`card card-glow ${className}`.trim()} {...rest}>
+      {children}
+    </section>
+  )
+}
+
+/** Chip that pops in on mount. */
+export function AnimatedChip({
+  tone = ChipTone.Neutral,
+  icon,
+  className = '',
+  children,
+  delay = 0,
+}: {
+  tone?: ChipTone
+  icon?: string
+  className?: string
+  children: ReactNode
+  delay?: number
+}): JSX.Element {
+  return (
+    <span
+      className={`${tone} ent-scale-in ${className}`.trim()}
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      {icon && <Icon name={icon} className="text-[14px]" />}
+      {children}
+    </span>
+  )
+}
+
+/** Reveal wrapper: children stagger up in sequence. */
+export function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`stagger ${className}`.trim()}>{children}</div>
+}
+
+/* ---------------------------------------------------------------- *
+ * Ripple keyframe (inline so the component stays self-contained)   *
+ * ---------------------------------------------------------------- */

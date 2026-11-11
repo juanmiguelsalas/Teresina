@@ -19,7 +19,7 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStage } from '../../game/GameStage.js'
+import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -159,7 +159,7 @@ export function DawnScreen(): JSX.Element {
             <SectionLabel icon="directions_boat">
               {strings.logbook.boat.conditionTitle}
             </SectionLabel>
-            <GameStage caption={strings.dawn.boatElevationAlt} />
+            <GameStageSvg scene="dawn" caption={strings.dawn.boatElevationAlt} />
           </Card>
         </aside>
       </div>

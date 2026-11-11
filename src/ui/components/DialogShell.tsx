@@ -28,10 +28,10 @@ export function DialogShell({
   }
 
   return (
-    <div className="overlay" onClick={handleOverlayClick}>
+    <div className="overlay ent-fade-in" onClick={handleOverlayClick}>
       <div
         ref={ref}
-        className={`modal ${className}`.trim()}
+        className={`modal ent-scale-in ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

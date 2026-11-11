@@ -11,11 +11,13 @@ import { getSpeciesName, useTranslation } from '../../i18n/index.js'
 import { getCanalHydro } from '../../core/harbor/canalBar.js'
 import { getMarketQuotes } from '../../core/harbor/marketQuotes.js'
 import {
+  AnimatedChip,
   Button,
   ButtonSize,
   ButtonVariant,
   ButtonWidth,
   Card,
+  CardGlow,
   CardTone,
   Chip,
   ChipTone,
@@ -28,7 +30,7 @@ import { OsteriaModal } from '../components/OsteriaModal.js'
 import { DialogShell } from '../components/DialogShell.js'
 import { DialogDismiss } from '../useDialog.js'
 import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
-import { GameStage } from '../../game/GameStage.js'
+import { GameStageSvg } from '../components/GameStageSvg.js'
 import { BarPassageStatus } from '../../core/harbor/canalBar.js'
 import { PriceTrend } from '../../core/harbor/marketQuotes.js'
 
@@ -183,12 +185,12 @@ export function HarborScreen(): JSX.Element {
 
         <div className="canvas-viewport relative">
           <figure className="plate m-0 max-w-4xl aspect-plate w-full mx-auto relative z-10">
-            <GameStage caption={strings.harbor.plateAlt} />
+            <GameStageSvg scene="harbor" caption={strings.harbor.plateAlt} />
             {landmarks.map((l, index) => (
               <button
                 key={l.id}
                 type="button"
-                className="hotspot"
+                className={`hotspot ${selectedLandmarkId === l.id ? 'glow-navy float' : ''}`}
                 style={{ left: `${l.x}%`, top: `${l.y}%` }}
                 aria-pressed={selectedLandmarkId === l.id}
                 title={l.name}
@@ -207,13 +209,15 @@ export function HarborScreen(): JSX.Element {
             <button
               key={l.id}
               type="button"
-              className="card-interactive"
+              className="card-interactive lift"
               aria-pressed={selectedLandmarkId === l.id}
               onClick={() => setSelectedLandmarkId(l.id)}
             >
               <span className="row">
                 <span className="flex items-center gap-space-xs">
-                  <span className="chip-solid">{index + 1}</span>
+                  <AnimatedChip tone={ChipTone.Solid} delay={index * 60}>
+                    {index + 1}
+                  </AnimatedChip>
                   <span className="kicker">{l.subtitle}</span>
                 </span>
                 <Icon name={l.icon} className="text-primary" />
@@ -335,7 +339,7 @@ export function HarborScreen(): JSX.Element {
           )}
         </Card>
 
-        <Card>
+        <CardGlow>
           <SectionLabel
             icon="directions_boat"
             aside={<Chip tone={ChipTone.Primary}>{game.era}</Chip>}
@@ -365,7 +369,7 @@ export function HarborScreen(): JSX.Element {
           >
             {strings.nav.squero}
           </Button>
-        </Card>
+        </CardGlow>
 
         <Card tone={CardTone.Inset}>
           <p className="section-label mb-space-sm">{strings.harbor.canalConditions}</p>

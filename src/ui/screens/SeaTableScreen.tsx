@@ -26,7 +26,7 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
-import { GameStage } from '../../game/GameStage.js'
+import { GameStageSvg } from '../components/GameStageSvg.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -260,7 +260,13 @@ export function SeaTableScreen(): JSX.Element {
         </RegisterCard>
 
         <figure className="relative m-0 mx-auto w-full max-w-4xl">
-          <GameStage caption={strings.art.alts.seaSailing} />
+          <GameStageSvg
+            scene="sea"
+            caption={strings.art.alts.seaSailing}
+            trim={currentTrim}
+            heading={currentHeading}
+            wind={currentWind}
+          />
           <figcaption className="plate-caption">{strings.art.alts.seaSailing}</figcaption>
         </figure>
 
