@@ -15,12 +15,16 @@ type SailTrim = 'reefed' | 'balanced' | 'full'
 
 export function BoatSvg({
   trim = 'balanced',
+  heel = 0,
+  animate = false,
   width = '100%',
   height = '100%',
   className = '',
   ...rest
 }: {
   trim?: SailTrim
+  heel?: number
+  animate?: boolean
   width?: string
   height?: string
   className?: string
@@ -33,8 +37,18 @@ export function BoatSvg({
         ? 'M 100 80 Q 130 55 160 80 Q 150 110 100 120 Z'
         : 'M 100 65 Q 135 35 170 65 Q 160 125 100 135 Z'
 
+  const combinedClass = [className, animate && 'fx-boat-heave'].filter(Boolean).join(' ')
+  const style = heel !== 0 ? { transform: `rotate(${heel}deg)`, transformOrigin: '110px 90px' } : {}
+
   return (
-    <svg width={width} height={height} viewBox="0 0 220 180" className={className} {...rest}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 220 180"
+      className={combinedClass}
+      style={style}
+      {...rest}
+    >
       <defs>
         <linearGradient id="hull-shade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={HULL_LIGHT} />

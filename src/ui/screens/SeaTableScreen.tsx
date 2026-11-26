@@ -27,6 +27,8 @@ import {
 } from '../components/kit.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
 import { GameStageSvg } from '../components/GameStageSvg.js'
+import { BarometerSvg } from '../components/svg/BarometerSvg.js'
+import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -266,6 +268,7 @@ export function SeaTableScreen(): JSX.Element {
             trim={currentTrim}
             heading={currentHeading}
             wind={currentWind}
+            tension={sortie.tension}
           />
           <figcaption className="plate-caption">{strings.art.alts.seaSailing}</figcaption>
         </figure>
@@ -300,7 +303,7 @@ export function SeaTableScreen(): JSX.Element {
             </div>
 
             <div className="grid-cards-3">
-              {currentHaul.map((hauled) => {
+              {currentHaul.map((hauled, index) => {
                 const isSelected = selectedKeeps.includes(hauled.cardId)
                 const card = hauled.card
                 const isFish = card.kind === 'fish'
@@ -310,7 +313,8 @@ export function SeaTableScreen(): JSX.Element {
                   <button
                     key={hauled.cardId}
                     type="button"
-                    className="card-interactive"
+                    className="card-interactive haul-card"
+                    style={{ animationDelay: `${index * 80}ms` }}
                     aria-pressed={isSelected}
                     onClick={() => toggleKeep(hauled.cardId)}
                   >
@@ -356,7 +360,10 @@ export function SeaTableScreen(): JSX.Element {
           <SectionLabel
             icon="speed"
             aside={
-              <Chip tone={isStorm ? ChipTone.Error : ChipTone.Neutral}>
+              <Chip
+                tone={isStorm ? ChipTone.Error : ChipTone.Neutral}
+                className={isStorm ? 'storm-warning' : ''}
+              >
                 {isStorm ? strings.sea.stormWarning : `${sortie.tension} / ${TENSION_MAX}`}
               </Chip>
             }
@@ -364,11 +371,15 @@ export function SeaTableScreen(): JSX.Element {
             {strings.sea.seaTension}
           </SectionLabel>
 
-          {/*
-            The barometer and the compass are drawn in the canvas now, where
-            they can move. This is the text mirror of them, for anyone who is
-            not reading the picture.
-          */}
+          <div className="flex items-center justify-center gap-space-lg mb-space-md">
+            <BarometerSvg tension={sortie.tension} maxTension={TENSION_MAX} size={140} />
+            <NauticalCompassSvg
+              direction={currentWind.direction}
+              strength={currentWind.strength}
+              size={140}
+            />
+          </div>
+
           <div className="stat-grid mb-space-md">
             <div className="stat">
               <span className="stat-label">{strings.sea.windAndWeather}</span>

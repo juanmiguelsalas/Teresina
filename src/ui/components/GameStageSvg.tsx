@@ -46,6 +46,7 @@ interface SeaSceneProps {
   trim?: SailTrim
   heading?: TackHeading
   wind?: Wind
+  tension?: number
 }
 
 export function GameStageSvg({
@@ -54,6 +55,7 @@ export function GameStageSvg({
   trim,
   heading,
   wind,
+  tension,
 }: {
   scene: SceneId
   caption?: string
@@ -63,7 +65,9 @@ export function GameStageSvg({
       <div className="game-stage__plate">
         {scene === 'title' && <TitleSvg />}
         {scene === 'harbor' && <HarborSvg />}
-        {scene === 'sea' && <SeaStageSvg trim={trim} heading={heading} wind={wind} />}
+        {scene === 'sea' && (
+          <SeaStageSvg trim={trim} heading={heading} wind={wind} tension={tension} />
+        )}
         {scene === 'squero' && <SqueroSvg />}
         {scene === 'dawn' && <DawnSvg />}
         {scene === 'prep' && <PrepSvg />}

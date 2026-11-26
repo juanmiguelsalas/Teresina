@@ -336,10 +336,19 @@
    * ---------------------------------------------------------------- */
   .btn {
     @apply inline-flex items-center justify-center gap-space-xs rounded px-space-md py-space-sm text-center font-serif text-sm font-semibold transition-colors;
+    transition:
+      transform 80ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
   }
 
   .btn:active:not(:disabled) {
-    @apply translate-y-px;
+    transform: scale(0.96);
+  }
+
+  .btn:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface;
   }
 
   .btn:disabled {
@@ -847,6 +856,60 @@
 .stagger > :nth-child(5) {
   animation-delay: 380ms;
 }
+.stagger > :nth-child(6) {
+  animation-delay: 460ms;
+}
+.stagger > :nth-child(7) {
+  animation-delay: 540ms;
+}
+.stagger > :nth-child(8) {
+  animation-delay: 620ms;
+}
+.stagger > :nth-child(9) {
+  animation-delay: 700ms;
+}
+.stagger > :nth-child(10) {
+  animation-delay: 780ms;
+}
+
+/* Haul card pop-in: more dramatic entrance for caught fish. */
+.haul-card {
+  opacity: 0;
+  animation: haul-pop-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.haul-card:nth-child(1) {
+  animation-delay: 0ms;
+}
+.haul-card:nth-child(2) {
+  animation-delay: 80ms;
+}
+.haul-card:nth-child(3) {
+  animation-delay: 160ms;
+}
+.haul-card:nth-child(4) {
+  animation-delay: 240ms;
+}
+.haul-card:nth-child(5) {
+  animation-delay: 320ms;
+}
+.haul-card:nth-child(6) {
+  animation-delay: 400ms;
+}
+
+@keyframes haul-pop-in {
+  0% {
+    transform: scale(0.6) translateY(20px);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05) translateY(-4px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
 
 @keyframes pulse-glow-navy {
   0%,
@@ -935,4 +998,57 @@
 html {
   scrollbar-width: thin;
   scrollbar-color: theme('colors.outline-variant') transparent;
+}
+
+/* Phase transition: smooth crossfade when game phase changes. */
+.phase-transition {
+  animation: phase-enter 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes phase-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tension pulse: flashes when tension increases. */
+.tension-pulse {
+  animation: tension-pulse 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tension-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(200, 50, 50, 0);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 16px rgba(200, 50, 50, 0.5);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(200, 50, 50, 0);
+  }
+}
+
+/* Storm warning pulse for high tension. */
+.storm-warning {
+  animation: storm-warning-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes storm-warning-pulse {
+  0%,
+  100% {
+    background-color: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  50% {
+    background-color: var(--color-error);
+    color: var(--color-on-error);
+  }
 }

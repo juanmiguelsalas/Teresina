@@ -35,10 +35,13 @@ function chopForWind(wind: Wind | undefined): number {
   return Math.min(0.35, wind.strength * 0.12)
 }
 
+const TENSION_DANGER = 7
+
 export function SeaStageSvg({
   trim = 'balanced',
   heading = 'beam',
   wind,
+  tension = 0,
   width = '100%',
   height = '100%',
   className = '',
@@ -47,12 +50,14 @@ export function SeaStageSvg({
   trim?: SailTrim
   heading?: TackHeading
   wind?: Wind
+  tension?: number
   width?: string
   height?: string
   className?: string
 } & SVGProps<SVGSVGElement>) {
   const heel = heelForHeading(heading)
   const chop = chopForWind(wind)
+  const isStorm = tension >= TENSION_DANGER
 
   return (
     <Plate width={width} height={height} className={className} {...rest}>
@@ -60,6 +65,16 @@ export function SeaStageSvg({
 
       <SkySvg hour={0.5} width="600" height="100" />
       <SeaSvg hour={0.5} width="600" height="200" y="100" chop={chop} />
+
+      {isStorm && (
+        <rect
+          width="600"
+          height="300"
+          fill="white"
+          className="fx-storm-flash"
+          style={{ mixBlendMode: 'screen' }}
+        />
+      )}
 
       <g transform="translate(0, 100)">
         <path
@@ -69,8 +84,8 @@ export function SeaStageSvg({
           strokeWidth="2"
           opacity={0.5 + chop}
         />
-        <g transform={`translate(200, 110) rotate(${heel} 100 70)`}>
-          <BoatSvg trim={trim} width="200" height="140" x={0} y={0} />
+        <g transform="translate(200, 110)">
+          <BoatSvg trim={trim} heel={heel} animate width="200" height="140" x={0} y={0} />
         </g>
 
         <g stroke={INK} strokeWidth="2" fill="none" opacity={0.5 + chop}>

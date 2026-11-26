@@ -19,24 +19,32 @@ import { SettlementScreen } from '../screens/SettlementScreen.js'
 export function GameShell(): JSX.Element {
   const phase = useGameStore((s) => s.game.phase)
 
-  switch (phase) {
-    case 'dawn':
-    case 'forecast':
-    case 'decide':
-      return <DawnScreen />
-    case 'prep':
-      return <SortiePrepScreen />
-    case 'sea':
-      return <SeaTableScreen />
-    case 'market':
-      return <MarketScreen />
-    case 'night':
-      return <NightScreen />
-    case 'land':
-      return <LandScreen />
-    case 'settlement':
-      return <SettlementScreen />
-    default:
-      return <DawnScreen />
-  }
+  const screen = (() => {
+    switch (phase) {
+      case 'dawn':
+      case 'forecast':
+      case 'decide':
+        return <DawnScreen />
+      case 'prep':
+        return <SortiePrepScreen />
+      case 'sea':
+        return <SeaTableScreen />
+      case 'market':
+        return <MarketScreen />
+      case 'night':
+        return <NightScreen />
+      case 'land':
+        return <LandScreen />
+      case 'settlement':
+        return <SettlementScreen />
+      default:
+        return <DawnScreen />
+    }
+  })()
+
+  return (
+    <div key={phase} className="phase-transition stagger">
+      {screen}
+    </div>
+  )
 }
