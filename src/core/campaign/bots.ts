@@ -37,7 +37,7 @@ export interface BotProfile {
 
 export const PROFILES: Record<BotId, BotProfile> = {
   cautious: {
-    sailIfVisibleTensionBelow: 3,
+    sailIfVisibleTensionBelow: 2,
     turnBackAtTension: 6,
     releasesSmallFish: true,
     keepsSmallFish: false,
@@ -53,8 +53,8 @@ export const PROFILES: Record<BotId, BotProfile> = {
     seizureLoss: 'heirloom',
   },
   greedy: {
-    sailIfVisibleTensionBelow: 6,
-    turnBackAtTension: 9,
+    sailIfVisibleTensionBelow: 8,
+    turnBackAtTension: 11,
     releasesSmallFish: false,
     keepsSmallFish: true,
     cautiousZone: false,

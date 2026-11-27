@@ -6,7 +6,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, MOSS, PAPER, STONE } from './palette'
+import { INK, MOSS, PAPER, SEA_DEEP, SEA_LIGHT, STONE } from './palette'
 import { BoatSvg } from './BoatSvg'
 import type { SVGProps } from 'react'
 
@@ -20,8 +20,8 @@ export function TitleSvg({
     <Plate width={width} height={height} className={className} {...rest}>
       <defs>
         <linearGradient id="title-wash" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#16425b" />
-          <stop offset="55%" stopColor="#2d5a6a" />
+          <stop offset="0%" stopColor={SEA_DEEP} />
+          <stop offset="55%" stopColor={SEA_LIGHT} />
           <stop offset="100%" stopColor={PAPER} />
         </linearGradient>
       </defs>
@@ -69,7 +69,7 @@ export function TitleSvg({
         y="285"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="14"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Bellaria — lago veneto

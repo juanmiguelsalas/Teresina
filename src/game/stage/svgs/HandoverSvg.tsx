@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER } from './palette'
+import { FOAM, INK, OCHRE, PAPER } from './palette'
 import type { SVGProps } from 'react'
 
 export function HandoverSvg({
@@ -22,7 +22,7 @@ export function HandoverSvg({
         width="220"
         height="160"
         rx="8"
-        fill="#efe8da"
+        fill={FOAM}
         stroke={INK}
         strokeWidth="2"
       />
@@ -32,7 +32,7 @@ export function HandoverSvg({
         width="220"
         height="160"
         rx="8"
-        fill="#efe8da"
+        fill={FOAM}
         stroke={INK}
         strokeWidth="2"
       />
@@ -59,7 +59,7 @@ export function HandoverSvg({
         y="280"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Consegna — il registro passa di mano

@@ -6,7 +6,7 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       :root {
-        --ground: #8B0000;
+        --ground: #8b0000;
         --ink: #ffffff;
         --font-display: 'Impact', 'Arial Black', sans-serif;
       }
@@ -50,11 +50,11 @@
       ></div>
     </div>
     <script>
-      const tl = gsap.timeline({ paused: true });
-      tl.to({}, { duration: 8, ease: 'none' });
-      window.__timelines = window.__timelines || {};
-      window.__timelines['main'] = tl;
-      tl.seek(0);
+      const tl = gsap.timeline({ paused: true })
+      tl.to({}, { duration: 8, ease: 'none' })
+      window.__timelines = window.__timelines || {}
+      window.__timelines['main'] = tl
+      tl.seek(0)
     </script>
   </body>
 </html>

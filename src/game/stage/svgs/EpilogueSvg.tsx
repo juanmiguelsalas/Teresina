@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER } from './palette'
+import { FOAM, INK, OCHRE, PAPER } from './palette'
 import type { SVGProps } from 'react'
 
 export function EpilogueSvg({
@@ -22,7 +22,7 @@ export function EpilogueSvg({
         width="480"
         height="140"
         rx="8"
-        fill="#efe8da"
+        fill={FOAM}
         stroke={INK}
         strokeWidth="2"
       />
@@ -39,7 +39,7 @@ export function EpilogueSvg({
         y="270"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="14"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Epilogo — l'ultima pagina del registro

@@ -63,7 +63,7 @@ export function repairOnCredit(
     amount: q.coins,
     issuedSeason: state.date.season,
     issuedYear: state.date.year,
-    dueInSeasons: 4,
+    dueInSeasons: 1,
     interestPerSeason: SQUERO.interestPerSeason,
     strikes: 0,
   }
@@ -106,7 +106,7 @@ export function replaceOnCredit(
     amount: total,
     issuedSeason: state.date.season,
     issuedYear: state.date.year,
-    dueInSeasons: 4,
+    dueInSeasons: 1,
     interestPerSeason: SQUERO.interestPerSeason,
     strikes: 0,
   }
@@ -132,7 +132,10 @@ export function repair(
   if (q.hiLoss > 0) {
     const hiKey = input.component
     if (hiKey === 'hull' || hiKey === 'rigging' || hiKey === 'sails' || hiKey === 'paint') {
-      state.boat.hi[hiKey as HiComponent] = Math.max(0, state.boat.hi[hiKey as HiComponent] - q.hiLoss)
+      state.boat.hi[hiKey as HiComponent] = Math.max(
+        0,
+        state.boat.hi[hiKey as HiComponent] - q.hiLoss,
+      )
     }
   }
   return { coins: q.coins, points, days: q.days }

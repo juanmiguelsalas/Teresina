@@ -1,4 +1,4 @@
-import type { EraPalette, EraId } from './types';
+import type { EraPalette, EraId } from './types'
 
 export const eraPalettes: EraPalette[] = [
   {
@@ -79,7 +79,7 @@ export const eraPalettes: EraPalette[] = [
     warning: '#9E3B26',
     mood: 'Clean workshop light',
   },
-];
+]
 
 export const eraPalette = (era: EraId): EraPalette =>
-  eraPalettes.find((p) => p.id === era) ?? eraPalettes[1]!;
+  eraPalettes.find((p) => p.id === era) ?? eraPalettes[1]!

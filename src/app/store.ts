@@ -102,9 +102,17 @@ export type NoteOutcome = ActionOutcome & {
   code: 'not_found' | 'insufficient_funds' | 'paid_success'
 }
 
-let workshopEntrySeq = 0
-
-const nextWorkshopEntryId = (): string => `work-${workshopEntrySeq++}`
+// Workshop ids must stay unique across reloads. Deriving the next number from
+// the existing log (instead of a module counter that resets on reload) keeps
+// React keys and log identity stable after loading a save.
+const nextWorkshopEntryId = (log: readonly WorkshopEntry[]): string => {
+  let max = 0
+  for (const entry of log) {
+    const match = /^work-(\d+)$/.exec(entry.id)
+    if (match) max = Math.max(max, Number(match[1]))
+  }
+  return `work-${max + 1}`
+}
 
 function withWorkshopEntry(game: GameState, entry: WorkshopEntry): GameState {
   return { ...game, workshopLog: [entry, ...game.workshopLog] }
@@ -650,7 +658,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const nextLandActions = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
       const entry: WorkshopEntry = {
-        id: nextWorkshopEntryId(),
+        id: nextWorkshopEntryId(game.workshopLog),
         textKey: 'squero.workshop.ordinaryRepair',
         params: { part: part.toUpperCase() },
         placeKey: 'squero.yards.bellaria',
@@ -702,7 +710,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           })
 
           const entry: WorkshopEntry = {
-            id: nextWorkshopEntryId(),
+            id: nextWorkshopEntryId(game.workshopLog),
             textKey: 'squero.workshop.replaceOnCredit',
             params: { component: input.component.toUpperCase() },
             placeKey: 'squero.yards.bellaria',
@@ -734,7 +742,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         }
 
         const entry: WorkshopEntry = {
-          id: nextWorkshopEntryId(),
+          id: nextWorkshopEntryId(game.workshopLog),
           textKey: 'squero.workshop.replace',
           params: { component: input.component.toUpperCase() },
           placeKey: 'squero.yards.bellaria',
@@ -782,7 +790,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         })
 
         const entry: WorkshopEntry = {
-          id: nextWorkshopEntryId(),
+          id: nextWorkshopEntryId(game.workshopLog),
           textKey: 'squero.workshop.repairOnCredit',
           params: {
             mode: repairMode,
@@ -823,7 +831,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: nextWorkshopEntryId(),
+        id: nextWorkshopEntryId(game.workshopLog),
         textKey: 'squero.workshop.repair',
         params: {
           mode: repairMode,
@@ -875,7 +883,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: nextWorkshopEntryId(),
+        id: nextWorkshopEntryId(game.workshopLog),
         textKey: 'squero.workshop.installEngine',
         params: { days: res.days, hiLoss: res.hiLoss },
         placeKey: 'squero.yards.navalWorkshop',
@@ -1095,7 +1103,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const entry: WorkshopEntry = {
-        id: nextWorkshopEntryId(),
+        id: nextWorkshopEntryId(game.workshopLog),
         textKey: 'squero.workshop.repaint',
         params: { symbol: design.symbol, pattern: design.pattern },
         placeKey: 'squero.yards.sailLoft',
@@ -1300,8 +1308,9 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
 
       const { game, actionsSinceDawn } = get()
+      const reflectionCount = game.log.filter((e) => e.id.includes('_reflection_')).length
       const logEntry: LogEntry = {
-        id: `log_${game.log.length + 1}_reflection_${workshopEntrySeq++}`,
+        id: `log_${game.log.length + 1}_reflection_${reflectionCount + 1}`,
         owner: getLogOwner(game.era),
         date: { ...game.date },
         era: game.era,

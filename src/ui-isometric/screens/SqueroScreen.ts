@@ -1,47 +1,48 @@
-import { Screen } from './Screen';
-import type { IsometricRenderer } from '../rendering/IsometricRenderer';
-import { IsoBuilding } from '../components/IsoBuilding';
-import { IsoMeter } from '../components/IsoMeter';
-import { IsoButton } from '../components/IsoButton';
-import { eraPalettes } from '../tokens/eraPalettes';
-import type { EraId, EraPalette } from '../tokens/types';
-import type { ComponentProps } from '../components/UIComponent';
+import { Screen } from './Screen'
+import type { IsometricRenderer } from '../rendering/IsometricRenderer'
+import { IsoBuilding } from '../components/IsoBuilding'
+import { IsoMeter } from '../components/IsoMeter'
+import { IsoButton } from '../components/IsoButton'
+import { eraPalettes } from '../tokens/eraPalettes'
+import type { EraId, EraPalette } from '../tokens/types'
+import type { ComponentProps } from '../components/UIComponent'
 
 export interface SqueroScreenProps extends ComponentProps {
-  era: EraId;
-  cash: number;
-  boatCondition: Record<string, number>;
-  hasEngine: boolean;
-  onRepair: (component: string, mode: 'traditional' | 'quick') => void;
-  onInstallEngine: (mode: 'careful' | 'quick') => void;
-  onDone: () => void;
+  era: EraId
+  cash: number
+  boatCondition: Record<string, number>
+  hasEngine: boolean
+  onRepair: (component: string, mode: 'traditional' | 'quick') => void
+  onInstallEngine: (mode: 'careful' | 'quick') => void
+  onDone: () => void
 }
 
 export class SqueroScreen extends Screen<SqueroScreenProps> {
-  private squero: IsoBuilding;
-  private conditionMeters: IsoMeter[] = [];
-  private cashMeter: IsoMeter;
-  private repairBtns: IsoButton[] = [];
-  private doneBtn: IsoButton;
+  private squero: IsoBuilding
+  private conditionMeters: IsoMeter[] = []
+  private cashMeter: IsoMeter
+  private repairBtns: IsoButton[] = []
+  private doneBtn: IsoButton
 
   constructor(props: SqueroScreenProps) {
-    super(props);
+    super(props)
 
-    const palette: EraPalette =
-      eraPalettes.find((p) => p.id === props.era) ?? eraPalettes[1]!;
+    const palette: EraPalette = eraPalettes.find((p) => p.id === props.era) ?? eraPalettes[1]!
 
     this.squero = new IsoBuilding({
       id: 'building-squero',
-      gx: 6, gy: 6,
-      footprintW: 4, footprintD: 4,
+      gx: 6,
+      gy: 6,
+      footprintW: 4,
+      footprintD: 4,
       height: 36,
       roofColor: '#8A5A34',
       wallColor: '#A79D8D',
       doorColor: '#9E3B26',
       label: 'Squero',
       eraTint: palette.ambient,
-    });
-    this.addChild(this.squero);
+    })
+    this.addChild(this.squero)
 
     this.cashMeter = new IsoMeter({
       id: 'hud-cash',
@@ -53,8 +54,8 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
       color: '#C8902E',
       width: 140,
       height: 12,
-    });
-    this.addChild(this.cashMeter);
+    })
+    this.addChild(this.cashMeter)
 
     const parts: Array<{ id: string; label: string }> = [
       { id: 'hull', label: 'Hull' },
@@ -62,7 +63,7 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
       { id: 'sails', label: 'Sails' },
       { id: 'paint', label: 'Paint' },
       { id: 'gear', label: 'Gear' },
-    ];
+    ]
 
     parts.forEach((part, i) => {
       const meter = new IsoMeter({
@@ -76,9 +77,9 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
         lowThreshold: 40,
         width: 160,
         height: 14,
-      });
-      this.addChild(meter);
-      this.conditionMeters.push(meter);
+      })
+      this.addChild(meter)
+      this.conditionMeters.push(meter)
 
       const btnTrad = new IsoButton({
         id: `btn-${part.id}-trad`,
@@ -90,9 +91,9 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
         color: '#8A5A34',
         textColor: '#EFE8DA',
         onClick: () => props.onRepair(part.id, 'traditional'),
-      });
-      this.addChild(btnTrad);
-      this.repairBtns.push(btnTrad);
+      })
+      this.addChild(btnTrad)
+      this.repairBtns.push(btnTrad)
 
       const btnQuick = new IsoButton({
         id: `btn-${part.id}-quick`,
@@ -104,10 +105,10 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
         color: '#8C8C88',
         textColor: '#EFE8DA',
         onClick: () => props.onRepair(part.id, 'quick'),
-      });
-      this.addChild(btnQuick);
-      this.repairBtns.push(btnQuick);
-    });
+      })
+      this.addChild(btnQuick)
+      this.repairBtns.push(btnQuick)
+    })
 
     if (!props.hasEngine && props.era !== 'prologue' && props.era !== 'e1') {
       const engineBtn = new IsoButton({
@@ -120,9 +121,9 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
         color: '#3E6E86',
         textColor: '#EFE8DA',
         onClick: () => props.onInstallEngine('careful'),
-      });
-      this.addChild(engineBtn);
-      this.repairBtns.push(engineBtn);
+      })
+      this.addChild(engineBtn)
+      this.repairBtns.push(engineBtn)
     }
 
     this.doneBtn = new IsoButton({
@@ -135,25 +136,25 @@ export class SqueroScreen extends Screen<SqueroScreenProps> {
       color: '#4E7F74',
       textColor: '#EFE8DA',
       onClick: props.onDone,
-    });
-    this.addChild(this.doneBtn);
+    })
+    this.addChild(this.doneBtn)
   }
 
   override render(renderer: IsometricRenderer, _deltaTime: number): void {
-    const { width, height } = renderer.getSize();
-    renderer.fillRect(-width / 2, -height / 2, width, height, '#A79D8D');
+    const { width, height } = renderer.getSize()
+    renderer.fillRect(-width / 2, -height / 2, width, height, '#A79D8D')
   }
 
   updateCondition(part: string, value: number): void {
-    const meter = this.conditionMeters.find((m) => m.getProps().label === part);
+    const meter = this.conditionMeters.find((m) => m.getProps().label === part)
     if (meter) {
-      meter.getProps().value = value;
-      meter.invalidate();
+      meter.getProps().value = value
+      meter.invalidate()
     }
   }
 
   updateCash(value: number): void {
-    this.cashMeter.getProps().value = value;
-    this.cashMeter.invalidate();
+    this.cashMeter.getProps().value = value
+    this.cashMeter.invalidate()
   }
 }

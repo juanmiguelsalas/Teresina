@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, MOSS, OCHRE, PAPER } from './palette'
+import { FOAM, INK, MOSS, OCHRE, PAPER } from './palette'
 import { BoatSvg } from './BoatSvg'
 import { SkySvg } from './SkySvg'
 import { SeaSvg } from './SeaSvg'
@@ -39,7 +39,7 @@ export function DawnSvg({
           width="110"
           height="70"
           rx="4"
-          fill="#efe8da"
+          fill={FOAM}
           stroke={INK}
           strokeWidth="2"
         />
@@ -60,7 +60,7 @@ export function DawnSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Alba — il vento e la marea del giorno

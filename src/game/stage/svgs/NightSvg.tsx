@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { OCHRE, STONE } from './palette'
+import { FOAM, HULL_DARK, OCHRE, STONE } from './palette'
 import { BoatSvg } from './BoatSvg'
 import type { SVGProps } from 'react'
 
@@ -22,13 +22,13 @@ export function NightSvg({
       <path
         d="M 0 135 Q 300 125 600 135"
         fill="none"
-        stroke="#3f2c20"
+        stroke={HULL_DARK}
         strokeWidth="2"
         opacity={0.6}
       />
 
       {/* Moon */}
-      <circle cx="460" cy="60" r="20" fill="#efe8da" opacity={0.7} />
+      <circle cx="460" cy="60" r="20" fill={FOAM} opacity={0.7} />
 
       <g transform="translate(0, 135)">
         {/* Quay */}
@@ -58,7 +58,7 @@ export function NightSvg({
         </g>
       </g>
 
-      <g stroke="#efe8da" strokeWidth="2" fill="none" opacity={0.4}>
+      <g stroke={FOAM} strokeWidth="2" fill="none" opacity={0.4}>
         <path d="M 40 170 Q 50 162 60 170" />
         <path d="M 60 170 Q 70 162 80 170" />
       </g>
@@ -68,7 +68,7 @@ export function NightSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#efe8da"
+        fill={FOAM}
         textAnchor="middle"
       >
         Notte — lanterne sul molo

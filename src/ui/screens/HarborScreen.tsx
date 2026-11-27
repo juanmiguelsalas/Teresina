@@ -223,9 +223,7 @@ export function HarborScreen(): JSX.Element {
                     </AnimatedChip>
                     <span className="kicker">{l.subtitle}</span>
                   </span>
-                  <span className="block mt-space-sm font-grotesk text-lg font-bold">
-                    {l.name}
-                  </span>
+                  <span className="block mt-space-sm font-grotesk text-lg font-bold">{l.name}</span>
                 </button>
               ))}
             </div>
@@ -294,8 +292,12 @@ export function HarborScreen(): JSX.Element {
               {activeLandmark.id === 'home' && (
                 <div className="stack gap-space-sm">
                   <div className="rounded border border-outline-variant/60 p-space-sm">
-                    <p className="font-grotesk font-bold text-sm">{strings.harbor.homeOptions.mealTitle}</p>
-                    <p className="muted text-xs mb-space-xs">{strings.harbor.homeOptions.mealDesc}</p>
+                    <p className="font-grotesk font-bold text-sm">
+                      {strings.harbor.homeOptions.mealTitle}
+                    </p>
+                    <p className="muted text-xs mb-space-xs">
+                      {strings.harbor.homeOptions.mealDesc}
+                    </p>
                     <Button
                       size={ButtonSize.Small}
                       width={ButtonWidth.Block}
@@ -308,8 +310,12 @@ export function HarborScreen(): JSX.Element {
                   </div>
 
                   <div className="rounded border border-outline-variant/60 p-space-sm">
-                    <p className="font-grotesk font-bold text-sm">{strings.harbor.homeOptions.mendingTitle}</p>
-                    <p className="muted text-xs mb-space-xs">{strings.harbor.homeOptions.mendingDesc}</p>
+                    <p className="font-grotesk font-bold text-sm">
+                      {strings.harbor.homeOptions.mendingTitle}
+                    </p>
+                    <p className="muted text-xs mb-space-xs">
+                      {strings.harbor.homeOptions.mendingDesc}
+                    </p>
                     <Button
                       size={ButtonSize.Small}
                       width={ButtonWidth.Block}
@@ -322,8 +328,12 @@ export function HarborScreen(): JSX.Element {
                   </div>
 
                   <div className="rounded border border-outline-variant/60 p-space-sm">
-                    <p className="font-grotesk font-bold text-sm">{strings.harbor.homeOptions.walkTitle}</p>
-                    <p className="muted text-xs mb-space-xs">{strings.harbor.homeOptions.walkDesc}</p>
+                    <p className="font-grotesk font-bold text-sm">
+                      {strings.harbor.homeOptions.walkTitle}
+                    </p>
+                    <p className="muted text-xs mb-space-xs">
+                      {strings.harbor.homeOptions.walkDesc}
+                    </p>
                     <Button
                       size={ButtonSize.Small}
                       width={ButtonWidth.Block}
@@ -377,7 +387,8 @@ export function HarborScreen(): JSX.Element {
                 <div className="row-divided text-sm">
                   <span className="text-on-surface-variant">{strings.harbor.tideLabel}</span>
                   <strong className="num">
-                    {strings.harbor.tidePhases[hydro.tidePhase]} ({hydro.tideHeightMeters >= 0 ? '+' : ''}
+                    {strings.harbor.tidePhases[hydro.tidePhase]} (
+                    {hydro.tideHeightMeters >= 0 ? '+' : ''}
                     {hydro.tideHeightMeters.toFixed(2)} m)
                   </strong>
                 </div>
@@ -386,7 +397,9 @@ export function HarborScreen(): JSX.Element {
                   <strong className="num">{hydro.barDepthMeters.toFixed(2)} m</strong>
                 </div>
                 <div className="row-divided text-sm">
-                  <span className="text-on-surface-variant">{strings.harbor.keelClearanceLabel}</span>
+                  <span className="text-on-surface-variant">
+                    {strings.harbor.keelClearanceLabel}
+                  </span>
                   <strong className="num">
                     {hydro.keelClearanceMeters >= 0 ? '+' : ''}
                     {hydro.keelClearanceMeters.toFixed(2)} m
@@ -433,19 +446,37 @@ export function HarborScreen(): JSX.Element {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-outline-variant text-on-surface-variant text-xs">
-                    <th className="py-space-xs px-space-xs">{strings.harbor.marketSpeciesHeader}</th>
-                    <th className="py-space-xs px-space-xs text-right">{strings.harbor.marketBaseHeader}</th>
-                    <th className="py-space-xs px-space-xs text-right">{strings.harbor.marketPriceHeader}</th>
-                    <th className="py-space-xs px-space-xs text-right">{strings.harbor.marketTrendHeader}</th>
+                    <th className="py-space-xs px-space-xs">
+                      {strings.harbor.marketSpeciesHeader}
+                    </th>
+                    <th className="py-space-xs px-space-xs text-right">
+                      {strings.harbor.marketBaseHeader}
+                    </th>
+                    <th className="py-space-xs px-space-xs text-right">
+                      {strings.harbor.marketPriceHeader}
+                    </th>
+                    <th className="py-space-xs px-space-xs text-right">
+                      {strings.harbor.marketTrendHeader}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {marketBulletin.quotes.map((q) => (
                     <tr key={q.species} className="border-b border-outline-variant/30">
-                      <td className="py-space-xs px-space-xs font-semibold">{getSpeciesName(useGameStore.getState().language, q.species)}</td>
-                      <td className="py-space-xs px-space-xs text-right num text-on-surface-variant">{q.basePriceCoins}</td>
-                      <td className="py-space-xs px-space-xs text-right num font-bold">{q.todayPriceCoins}</td>
-                      <td className={`py-space-xs px-space-xs text-right text-xs ${getTrendColor(q.trend)}`}>{strings.harbor.trends[q.trend]}</td>
+                      <td className="py-space-xs px-space-xs font-semibold">
+                        {getSpeciesName(useGameStore.getState().language, q.species)}
+                      </td>
+                      <td className="py-space-xs px-space-xs text-right num text-on-surface-variant">
+                        {q.basePriceCoins}
+                      </td>
+                      <td className="py-space-xs px-space-xs text-right num font-bold">
+                        {q.todayPriceCoins}
+                      </td>
+                      <td
+                        className={`py-space-xs px-space-xs text-right text-xs ${getTrendColor(q.trend)}`}
+                      >
+                        {strings.harbor.trends[q.trend]}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

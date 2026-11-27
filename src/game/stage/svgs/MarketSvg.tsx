@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER, STONE } from './palette'
+import { FOAM, INK, OCHRE, PAPER, SEA_LIGHT, STONE } from './palette'
 import { BoatSvg } from './BoatSvg'
 import { SkySvg } from './SkySvg'
 import { SeaSvg } from './SeaSvg'
@@ -39,14 +39,14 @@ export function MarketSvg({
           width="300"
           height="50"
           rx="4"
-          fill="#efe8da"
+          fill={FOAM}
           stroke={INK}
           strokeWidth="2"
         />
         <rect x="150" y="150" width="300" height="14" fill={OCHRE} rx="4" />
 
         {/* Fish on the counter */}
-        <g fill="#2d5a6a">
+        <g fill={SEA_LIGHT}>
           <ellipse cx="200" cy="178" rx="14" ry="9" />
           <ellipse cx="260" cy="176" rx="12" ry="8" />
           <ellipse cx="320" cy="180" rx="15" ry="10" />
@@ -65,7 +65,7 @@ export function MarketSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Pescheria — il pescato del giorno

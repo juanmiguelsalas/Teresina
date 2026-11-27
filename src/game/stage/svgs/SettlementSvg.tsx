@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER } from './palette'
+import { FOAM, INK, OCHRE, PAPER } from './palette'
 import type { SVGProps } from 'react'
 
 export function SettlementSvg({
@@ -23,7 +23,7 @@ export function SettlementSvg({
         width="480"
         height="180"
         rx="8"
-        fill="#efe8da"
+        fill={FOAM}
         stroke={INK}
         strokeWidth="2"
       />
@@ -53,7 +53,7 @@ export function SettlementSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Liquidazione — conti della stagione

@@ -1,4 +1,4 @@
-import type { ColorToken, EraId } from './types';
+import type { ColorToken, EraId } from './types'
 
 export const colors: ColorToken[] = [
   {
@@ -163,14 +163,17 @@ export const colors: ColorToken[] = [
     use: ['warm-cream', 'paper-variant'],
     minEra: 'prologue',
   },
-];
+]
 
 export const colorByName = (name: string): string | undefined =>
-  colors.find((c) => c.name === name)?.hex;
+  colors.find((c) => c.name === name)?.hex
 
 export const eraColors = (era: EraId) => {
   const allowed = colors.filter(
-    (c) => !c.minEra || ['prologue', 'e1', 'e2', 'e3', 'e4', 'epilogue'].indexOf(c.minEra!) <= ['prologue', 'e1', 'e2', 'e3', 'e4', 'epilogue'].indexOf(era)
-  );
-  return allowed;
-};
+    (c) =>
+      !c.minEra ||
+      ['prologue', 'e1', 'e2', 'e3', 'e4', 'epilogue'].indexOf(c.minEra!) <=
+        ['prologue', 'e1', 'e2', 'e3', 'e4', 'epilogue'].indexOf(era),
+  )
+  return allowed
+}

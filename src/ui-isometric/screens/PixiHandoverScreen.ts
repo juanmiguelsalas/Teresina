@@ -1,36 +1,36 @@
 /**
  * HandoverScreen — era transition summary.
  */
-import type { PixiIsometricRenderer } from '../rendering/PixiIsometricRenderer';
-import { PixiComponent, type ComponentProps } from '../components/PixiComponent';
-import { IsoLabel } from '../components/PixiIsoLabel';
-import { IsoButton } from '../components/PixiIsoButton';
-import type { EraId } from '../tokens/types';
+import type { PixiIsometricRenderer } from '../rendering/PixiIsometricRenderer'
+import { PixiComponent, type ComponentProps } from '../components/PixiComponent'
+import { IsoLabel } from '../components/PixiIsoLabel'
+import { IsoButton } from '../components/PixiIsoButton'
+import type { EraId } from '../tokens/types'
 
 export interface HandoverRecord {
-  from: EraId;
-  to: EraId;
-  knowledgePassed: string[];
-  knowledgeQuota: number;
-  recognitionBefore: number;
-  recognitionAfter: number;
-  prejudiceApplied: boolean;
-  inheritedNotes: number;
-  inheritedDebt: number;
+  from: EraId
+  to: EraId
+  knowledgePassed: string[]
+  knowledgeQuota: number
+  recognitionBefore: number
+  recognitionAfter: number
+  prejudiceApplied: boolean
+  inheritedNotes: number
+  inheritedDebt: number
 }
 
 export interface HandoverScreenProps extends ComponentProps {
-  record: HandoverRecord;
-  onContinue: () => void;
+  record: HandoverRecord
+  onContinue: () => void
 }
 
 export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
-  private continueBtn: IsoButton;
+  private continueBtn: IsoButton
 
   constructor(props: HandoverScreenProps) {
-    super(props);
+    super(props)
 
-    const { record } = props;
+    const { record } = props
 
     const eraLabel = new IsoLabel({
       id: 'handover-era',
@@ -41,8 +41,8 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
       fontFamily: 'IM Fell English, serif',
       fill: 0xc8902e,
       align: 'center',
-    });
-    this.addChild(eraLabel);
+    })
+    this.addChild(eraLabel)
 
     const knowLabel = new IsoLabel({
       id: 'handover-know',
@@ -53,8 +53,8 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
       fontFamily: 'EB Garamond, serif',
       fill: 0xefe8da,
       align: 'center',
-    });
-    this.addChild(knowLabel);
+    })
+    this.addChild(knowLabel)
 
     const recLabel = new IsoLabel({
       id: 'handover-rec',
@@ -65,8 +65,8 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
       fontFamily: 'EB Garamond, serif',
       fill: 0xefe8da,
       align: 'center',
-    });
-    this.addChild(recLabel);
+    })
+    this.addChild(recLabel)
 
     const debtLabel = new IsoLabel({
       id: 'handover-debt',
@@ -77,8 +77,8 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
       fontFamily: 'EB Garamond, serif',
       fill: 0x9e3b26,
       align: 'center',
-    });
-    this.addChild(debtLabel);
+    })
+    this.addChild(debtLabel)
 
     if (record.prejudiceApplied) {
       const prejLabel = new IsoLabel({
@@ -90,8 +90,8 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
         fontFamily: 'Space Mono, monospace',
         fill: 0xd2362a,
         align: 'center',
-      });
-      this.addChild(prejLabel);
+      })
+      this.addChild(prejLabel)
     }
 
     this.continueBtn = new IsoButton({
@@ -104,19 +104,19 @@ export class HandoverScreen extends PixiComponent<HandoverScreenProps> {
       color: 0x4e7f74,
       textColor: 0xefe8da,
       onClick: props.onContinue,
-    });
-    this.addChild(this.continueBtn);
+    })
+    this.addChild(this.continueBtn)
   }
 
   override render(renderer: PixiIsometricRenderer, _deltaTime: number): void {
-    this.clearGraphics();
-    const w = renderer.size.width;
-    const h = renderer.size.height;
-    const bg = renderer.drawHUDRect(-w / 2, -h / 2, w, h, 0x1e1b18);
-    const vignette = renderer.drawHUDRect(-w / 2 + 60, -h / 2 + 60, w - 120, h - 120, 0x000000, 0.3);
-    const border = renderer.strokeHUDRect(-w / 2 + 60, -h / 2 + 60, w - 120, h - 120, 0xc8902e, 1);
-    this.trackHUD(bg);
-    this.trackHUD(vignette);
-    this.trackHUD(border);
+    this.clearGraphics()
+    const w = renderer.size.width
+    const h = renderer.size.height
+    const bg = renderer.drawHUDRect(-w / 2, -h / 2, w, h, 0x1e1b18)
+    const vignette = renderer.drawHUDRect(-w / 2 + 60, -h / 2 + 60, w - 120, h - 120, 0x000000, 0.3)
+    const border = renderer.strokeHUDRect(-w / 2 + 60, -h / 2 + 60, w - 120, h - 120, 0xc8902e, 1)
+    this.trackHUD(bg)
+    this.trackHUD(vignette)
+    this.trackHUD(border)
   }
 }

@@ -1,30 +1,30 @@
-import { Screen } from './Screen';
-import type { IsometricRenderer } from '../rendering/IsometricRenderer';
-import { IsoLabel } from '../components/IsoLabel';
-import { IsoButton } from '../components/IsoButton';
-import type { EraId } from '../tokens/types';
-import type { ComponentProps } from '../components/UIComponent';
+import { Screen } from './Screen'
+import type { IsometricRenderer } from '../rendering/IsometricRenderer'
+import { IsoLabel } from '../components/IsoLabel'
+import { IsoButton } from '../components/IsoButton'
+import type { EraId } from '../tokens/types'
+import type { ComponentProps } from '../components/UIComponent'
 
 export interface LogEntry {
-  id: string;
-  owner: string;
-  date: string;
-  text: string;
-  importance: 1 | 2 | 3;
+  id: string
+  owner: string
+  date: string
+  text: string
+  importance: 1 | 2 | 3
 }
 
 export interface LogbookScreenProps extends ComponentProps {
-  era: EraId;
-  entries: LogEntry[];
-  scars: Array<{ id: string; component: string; severity: string; date: string }>;
-  onClose: () => void;
+  era: EraId
+  entries: LogEntry[]
+  scars: Array<{ id: string; component: string; severity: string; date: string }>
+  onClose: () => void
 }
 
 export class LogbookScreen extends Screen<LogbookScreenProps> {
-  private closeBtn: IsoButton;
+  private closeBtn: IsoButton
 
   constructor(props: LogbookScreenProps) {
-    super(props);
+    super(props)
 
     this.closeBtn = new IsoButton({
       id: 'btn-close',
@@ -36,10 +36,10 @@ export class LogbookScreen extends Screen<LogbookScreenProps> {
       color: '#9E3B26',
       textColor: '#EFE8DA',
       onClick: props.onClose,
-    });
-    this.addChild(this.closeBtn);
+    })
+    this.addChild(this.closeBtn)
 
-    const yStart = -80;
+    const yStart = -80
     props.entries.forEach((entry, i) => {
       const label = new IsoLabel({
         id: `log-entry-${i}`,
@@ -49,9 +49,9 @@ export class LogbookScreen extends Screen<LogbookScreenProps> {
         font: '12px "EB Garamond", serif',
         color: entry.importance === 3 ? '#C8902E' : '#EFE8DA',
         align: 'left',
-      });
-      this.addChild(label);
-    });
+      })
+      this.addChild(label)
+    })
 
     if (props.scars.length > 0) {
       const scarLabel = new IsoLabel({
@@ -62,8 +62,8 @@ export class LogbookScreen extends Screen<LogbookScreenProps> {
         font: 'bold 12px "IM Fell English", serif',
         color: '#9E3B26',
         align: 'left',
-      });
-      this.addChild(scarLabel);
+      })
+      this.addChild(scarLabel)
 
       props.scars.forEach((scar, i) => {
         const scarLabel = new IsoLabel({
@@ -74,15 +74,15 @@ export class LogbookScreen extends Screen<LogbookScreenProps> {
           font: '11px "Space Mono", monospace',
           color: '#94A3B8',
           align: 'left',
-        });
-        this.addChild(scarLabel);
-      });
+        })
+        this.addChild(scarLabel)
+      })
     }
   }
 
   override render(renderer: IsometricRenderer, _deltaTime: number): void {
-    const { width, height } = renderer.getSize();
-    renderer.fillRect(-width / 2 + 40, -height / 2 + 40, width - 80, height - 80, '#EFE8DA');
-    renderer.strokeRect(-width / 2 + 40, -height / 2 + 40, width - 80, height - 80, '#8A5A34', 2);
+    const { width, height } = renderer.getSize()
+    renderer.fillRect(-width / 2 + 40, -height / 2 + 40, width - 80, height - 80, '#EFE8DA')
+    renderer.strokeRect(-width / 2 + 40, -height / 2 + 40, width - 80, height - 80, '#8A5A34', 2)
   }
 }

@@ -257,7 +257,7 @@ export function settleSeason(
   let interest = 0
   for (const note of state.notes) {
     if (!isOverdue(note, previous.season, previous.year)) continue
-    const charge = note.amount * (ECONOMY.overdueInterestPerSeason || note.interestPerSeason)
+    const charge = note.amount * (ECONOMY.overdueInterestPerSeason ?? note.interestPerSeason)
     note.amount += charge
     interest += charge
   }

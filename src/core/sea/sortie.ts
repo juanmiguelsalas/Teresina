@@ -418,7 +418,8 @@ function travel(
 
       if (direction === 'back' && sortie.prevailingWind.direction === 'scirocco') {
         const lastRevealed = sortie.revealed.at(-1)
-        const lastTension = lastRevealed !== undefined ? cardOf(lastRevealed).returnTension ?? 0 : 0
+        const lastTension =
+          lastRevealed !== undefined ? (cardOf(lastRevealed).returnTension ?? 0) : 0
         addTension(sortie, lastTension, emitted)
       }
       if (sortie.block === before) {
@@ -463,11 +464,9 @@ function travel(
     if (stalled) {
       sortie.phase = 'stranded'
       emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: no wind and no crew' })
-    } else if (direction === 'back') {
-      // Storm interrupted the return journey and the boat cannot complete it.
-      sortie.phase = 'stranded'
-      emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: cannot complete return' })
     }
+    // A storm that interrupted the return leaves `pendingStorm` set; the
+    // caller resolves it (and may sink the boat) rather than stranding here.
     return
   }
   if (direction === 'out' || destination === TravelDestination.Zone) {

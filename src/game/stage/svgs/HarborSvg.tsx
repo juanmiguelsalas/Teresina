@@ -58,7 +58,7 @@ export function HarborSvg({
         y="285"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Bacino di Bellaria — molo e barca in porto

@@ -6,7 +6,7 @@
  * this strip over the sea.
  */
 
-import { INK, PAPER } from './palette'
+import { FOAM, INK, PAPER } from './palette'
 import type { SVGProps } from 'react'
 
 export function SkySvg({
@@ -44,7 +44,7 @@ export function SkySvg({
       <rect width="600" height="180" fill="url(#sky-wash)" />
 
       {/* Sun / moon hint */}
-      <circle cx="500" cy="55" r="22" fill="#efe8da" opacity={hour > 0.75 ? 0.35 : 0.85} />
+      <circle cx="500" cy="55" r="22" fill={FOAM} opacity={hour > 0.75 ? 0.35 : 0.85} />
       <circle cx="500" cy="55" r="6" fill={INK} opacity={0.35} />
 
       {/* Distant gulls — two strokes each */}

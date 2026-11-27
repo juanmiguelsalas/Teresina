@@ -9,7 +9,7 @@
  */
 
 import { Plate } from './Plate'
-import { FOAM, INK, PAPER, SEA_DEEP, SEA_LIGHT } from './palette'
+import { FOAM, INK, MOSS, PAPER, SEA_DEEP, SEA_LIGHT, STONE } from './palette'
 import type { SVGProps } from 'react'
 
 export function SeaSvg({
@@ -73,14 +73,14 @@ export function SeaSvg({
       <path
         d="M 0 120 Q 150 110 300 120 T 600 120"
         fill="none"
-        stroke="#6d6247"
+        stroke={MOSS}
         strokeWidth="2"
         opacity={0.5 + chop}
       />
       <path
         d="M 0 115 Q 200 105 400 115 T 600 115"
         fill="none"
-        stroke="#4a3728"
+        stroke={STONE}
         strokeWidth="1"
         opacity={0.4}
       />

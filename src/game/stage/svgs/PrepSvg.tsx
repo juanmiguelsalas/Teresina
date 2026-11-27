@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER, STONE } from './palette'
+import { HULL_LIGHT, INK, OCHRE, PAPER, STONE, TIMBER } from './palette'
 import { BoatSvg } from './BoatSvg'
 import { SkySvg } from './SkySvg'
 import { SeaSvg } from './SeaSvg'
@@ -44,7 +44,7 @@ export function PrepSvg({
           width="40"
           height="30"
           rx="2"
-          fill="#8d6a4c"
+          fill={HULL_LIGHT}
           stroke={INK}
           strokeWidth="2"
         />
@@ -54,7 +54,7 @@ export function PrepSvg({
           width="35"
           height="25"
           rx="2"
-          fill="#6b4a35"
+          fill={TIMBER}
           stroke={INK}
           strokeWidth="2"
         />
@@ -78,7 +78,7 @@ export function PrepSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Preparazione — viveri, rotta, equipaggio

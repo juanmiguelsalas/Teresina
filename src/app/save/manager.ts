@@ -105,7 +105,10 @@ export function loadFromSlot(driver: StorageDriver, slotId: SaveSlotId): SaveEnv
   try {
     const parsed = JSON.parse(raw) as unknown
     return migrateSaveEnvelope(parsed)
-  } catch {
+  } catch (err) {
+    // A corrupt save must not look like an empty slot: surface it so the
+    // player can be told, while still returning null to keep callers safe.
+    console.error(`loadFromSlot: slot "${slotId}" is corrupt and could not be loaded`, err)
     return null
   }
 }

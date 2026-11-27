@@ -4,7 +4,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, PAPER, STONE, TIMBER } from './palette'
+import { HULL_LIGHT, INK, PAPER, STONE, TIMBER } from './palette'
 import { BoatSvg } from './BoatSvg'
 import { SkySvg } from './SkySvg'
 import type { SVGProps } from 'react'
@@ -64,7 +64,7 @@ export function SqueroSvg({
           stroke={INK}
           strokeWidth="1"
         />
-        <rect x="30" y="180" width="8" height="40" fill="#8d6a4c" />
+        <rect x="30" y="180" width="8" height="40" fill={HULL_LIGHT} />
 
         {/* Planks along wall */}
         <rect x="430" y="150" width="140" height="6" fill={TIMBER} stroke={INK} strokeWidth="1" />
@@ -76,7 +76,7 @@ export function SqueroSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Squero di Bellaria — la Teresina in cantiere

@@ -12,6 +12,6 @@ export const spacing = {
   meterHeight: 16,
   buttonHeight: 36,
   buttonPadding: 12,
-} as const;
+} as const
 
-export type SpacingKey = keyof typeof spacing;
+export type SpacingKey = keyof typeof spacing

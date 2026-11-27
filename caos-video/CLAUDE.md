@@ -105,8 +105,8 @@ Then look at what you changed: `npx hyperframes snapshot --at <seconds>` (or `--
 2. Give timed visual elements `class="clip"`. The framework keys visibility off `data-start`, not the class, but the shared `.clip` CSS is what gives a scene its full-frame box, and `lint` warns without it
 3. Register one paused root timeline per composition on `window.__timelines`:
    ```js
-   window.__timelines = window.__timelines || {};
-   window.__timelines["composition-id"] = gsap.timeline({ paused: true });
+   window.__timelines = window.__timelines || {}
+   window.__timelines['composition-id'] = gsap.timeline({ paused: true })
    ```
    Scene timelines manually added to this root must not be paused. A paused
    child does not advance when the root is seeked. The runtime activates

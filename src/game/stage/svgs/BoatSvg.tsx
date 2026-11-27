@@ -8,7 +8,7 @@
  * re-posed for different moments of the day.
  */
 
-import { HULL_DARK, HULL_LIGHT, INK, MAST, NET, SAIL, SAIL_SHADE } from './palette'
+import { HULL_DARK, HULL_LIGHT, INK, MAST, NET, PAPER, SAIL, SAIL_SHADE } from './palette'
 import type { SVGProps } from 'react'
 
 type SailTrim = 'reefed' | 'balanced' | 'full'
@@ -64,7 +64,7 @@ export function BoatSvg({
       <path
         d="M 30 150 Q 110 165 190 150"
         fill="none"
-        stroke="#c7b591"
+        stroke={SAIL_SHADE}
         strokeWidth={2}
         opacity={0.4}
       />
@@ -126,7 +126,7 @@ export function BoatSvg({
         y="154"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="8"
-        fill="#f4f0e9"
+        fill={PAPER}
         textAnchor="middle"
       >
         TERESINA

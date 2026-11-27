@@ -9,6 +9,6 @@ export const isoMetrics = {
   buildingBaseHeight: 48,
   boatLength: 96,
   boatWidth: 40,
-} as const;
+} as const
 
-export type IsoMetricKey = keyof typeof isoMetrics;
+export type IsoMetricKey = keyof typeof isoMetrics

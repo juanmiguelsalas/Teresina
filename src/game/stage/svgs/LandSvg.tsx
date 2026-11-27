@@ -3,7 +3,7 @@
  */
 
 import { Plate } from './Plate'
-import { INK, OCHRE, PAPER, STONE } from './palette'
+import { INK, OCHRE, PAPER, SAIL_SHADE, STONE } from './palette'
 import { BoatSvg } from './BoatSvg'
 import { SkySvg } from './SkySvg'
 import type { SVGProps } from 'react'
@@ -32,11 +32,35 @@ export function LandSvg({
         <path d="M 40 180 L 600 180" stroke={INK} strokeWidth="1" opacity={0.4} />
 
         {/* House blocks */}
-        <rect x="150" y="150" width="60" height="35" fill="#c7b591" stroke={INK} strokeWidth="2" />
+        <rect
+          x="150"
+          y="150"
+          width="60"
+          height="35"
+          fill={SAIL_SHADE}
+          stroke={INK}
+          strokeWidth="2"
+        />
         <rect x="150" y="144" width="60" height="10" fill={OCHRE} />
-        <rect x="290" y="155" width="50" height="30" fill="#c7b591" stroke={INK} strokeWidth="2" />
+        <rect
+          x="290"
+          y="155"
+          width="50"
+          height="30"
+          fill={SAIL_SHADE}
+          stroke={INK}
+          strokeWidth="2"
+        />
         <rect x="290" y="149" width="50" height="10" fill={OCHRE} />
-        <rect x="440" y="145" width="70" height="40" fill="#c7b591" stroke={INK} strokeWidth="2" />
+        <rect
+          x="440"
+          y="145"
+          width="70"
+          height="40"
+          fill={SAIL_SHADE}
+          stroke={INK}
+          strokeWidth="2"
+        />
         <rect x="440" y="139" width="70" height="10" fill={OCHRE} />
 
         {/* Church tower */}
@@ -54,7 +78,7 @@ export function LandSvg({
         y="290"
         fontFamily="IM Fell English, Georgia, serif"
         fontSize="12"
-        fill="#161614"
+        fill={INK}
         textAnchor="middle"
       >
         Terra — il borgo di Bellaria
