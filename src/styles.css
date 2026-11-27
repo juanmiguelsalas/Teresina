@@ -1,8 +1,11 @@
 /**
- * Teresina — Modern Maritime design system.
+ * Teresina — "Lagoon by Lamplight" design system.
  *
- * The one stylesheet every screen shares. Fidelity target: the Stitch
- * project "Teresina Modern Maritime Redesign".
+ * The one stylesheet every screen shares. The UI is the lagoon at night,
+ * lit by the squero's oil lamps: deep night-water surfaces, lamp-gold
+ * brass accents, verdigris secondary, ember tertiary, foam text. The
+ * ink-wash plates read as framed etchings on a dark wall, and every era
+ * tints the night through --era-ambient.
  *
  *   tailwind.config.js   colour, spacing, type tokens (the only place a
  *                        raw colour value is written)
@@ -29,6 +32,40 @@
     --dur-fast: 120ms;
     --dur-entrance: 600ms;
     --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Era ambient (rgb, so the token tier can tint without hex). */
+    --era-ambient: rgb(227 181 108 / 0.09);
+    --era-ambient-mid: rgb(47 90 85 / 0.14);
+  }
+
+  /* Each era throws its own light on the night. */
+  [data-era='prologue'] {
+    --era-ambient: rgb(227 181 108 / 0.1);
+    --era-ambient-mid: rgb(158 59 38 / 0.1);
+  }
+
+  [data-era='e1'] {
+    --era-ambient: rgb(200 144 46 / 0.1);
+    --era-ambient-mid: rgb(30 52 68 / 0.16);
+  }
+
+  [data-era='e2'] {
+    --era-ambient: rgb(110 160 200 / 0.12);
+    --era-ambient-mid: rgb(47 93 124 / 0.16);
+  }
+
+  [data-era='e3'] {
+    --era-ambient: rgb(240 176 150 / 0.1);
+    --era-ambient-mid: rgb(175 90 110 / 0.1);
+  }
+
+  [data-era='e4'] {
+    --era-ambient: rgb(150 160 140 / 0.09);
+    --era-ambient-mid: rgb(70 90 80 / 0.14);
+  }
+
+  [data-era='epilogue'] {
+    --era-ambient: rgb(150 210 220 / 0.08);
+    --era-ambient-mid: rgb(47 90 85 / 0.1);
   }
 
   [data-density='compact'] {
@@ -112,11 +149,20 @@
    *   .app-footer      one line of archive colophon
    * ---------------------------------------------------------------- */
   .app-shell {
-    @apply flex min-h-dvh flex-col bg-background;
+    @apply flex min-h-dvh flex-col text-on-surface;
+    background-color: theme('colors.background');
+    /* A lamp above, water-glow below: the era tints both. */
+    background-image:
+      radial-gradient(110% 55% at 50% -8%, var(--era-ambient) 0%, transparent 62%),
+      radial-gradient(140% 70% at 50% 108%, var(--era-ambient-mid) 0%, transparent 55%);
+    background-attachment: fixed;
   }
 
   .topnav {
-    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/60 bg-surface-container-low/80 backdrop-blur-md;
+    @apply fixed left-0 right-0 top-0 z-50 border-b border-outline-variant/50 bg-surface/75 backdrop-blur-md;
+    box-shadow:
+      0 1px 0 rgb(227 181 108 / 0.12),
+      0 12px 32px rgb(0 0 0 / 0.35);
   }
 
   .topnav-inner {
@@ -129,10 +175,11 @@
 
   .topnav-title {
     @apply font-serif text-2xl font-bold tracking-tight text-primary;
+    text-shadow: 0 0 24px rgb(227 181 108 / 0.35);
   }
 
   .topnav-kpis {
-    @apply order-last flex w-full items-center gap-space-md overflow-x-auto rounded-lg border border-outline-variant/50 bg-surface-container px-space-md py-space-xs xl:order-none xl:w-auto xl:overflow-visible;
+    @apply order-last flex w-full items-center gap-space-md overflow-x-auto rounded-lg border border-outline-variant/40 bg-surface-container/70 px-space-md py-space-xs xl:order-none xl:w-auto xl:overflow-visible;
   }
 
   .kpi {
@@ -148,7 +195,7 @@
   }
 
   .topnav-tabs {
-    @apply order-last flex w-full items-center gap-space-xs overflow-x-auto rounded-lg border border-outline-variant/50 bg-surface-container-high/70 p-space-xs lg:order-none lg:w-auto;
+    @apply order-last flex w-full items-center gap-space-xs overflow-x-auto rounded-lg border border-outline-variant/40 bg-surface-container/60 p-space-xs lg:order-none lg:w-auto;
   }
 
   .topnav-tab {
@@ -163,8 +210,12 @@
     @apply cursor-default opacity-40;
   }
 
+  /* The active pier plank: brass fill under a soft lamp glow. */
   .topnav-tab[aria-current='page'] {
-    @apply border-b-2 border-primary bg-primary-container font-bold text-on-primary;
+    @apply bg-primary-container font-bold text-on-primary;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 0 18px rgb(227 181 108 / 0.25);
   }
 
   .icon-btn {
@@ -185,7 +236,7 @@
   }
 
   .app-footer {
-    @apply border-t border-outline-variant/60 bg-surface-container-low font-grotesk text-xs text-on-surface-variant;
+    @apply border-t border-outline-variant/50 bg-surface/60 font-grotesk text-xs text-on-surface-variant backdrop-blur-sm;
   }
 
   .app-footer-inner {
@@ -193,31 +244,46 @@
   }
 
   /* ---------------------------------------------------------------- *
-   * Surfaces
+   * Surfaces — dark panels under a thin top light, like wet wood     *
+   * catching the lamp.
    * ---------------------------------------------------------------- */
   .card {
-    @apply rounded-xl border border-outline-variant/60 bg-surface-container-low p-space-md;
+    @apply rounded-xl border border-outline-variant/50 bg-surface-container-low p-space-md;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.04),
+      0 1px 2px rgb(0 0 0 / 0.35);
   }
 
   .card-raised {
     @apply card bg-surface-container-lowest;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 2px 4px rgb(0 0 0 / 0.4),
+      0 10px 28px rgb(0 0 0 / 0.4);
   }
 
   .card-inset {
-    @apply rounded-lg border border-outline-variant/40 bg-surface-container p-space-md;
+    @apply rounded-lg border border-outline-variant/40 bg-surface-container/60 p-space-md;
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3);
   }
 
   .card-interactive {
-    @apply card text-left transition-colors;
+    @apply card text-left;
+    transition-property: background-color, border-color, box-shadow, color;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .card-interactive:hover:not(:disabled) {
-    @apply border-primary-container/50 bg-surface-container;
+    @apply border-primary-container/60 bg-surface-container;
   }
 
   .card-interactive[aria-pressed='true'],
   .card-interactive.is-selected {
     @apply border-primary-container bg-surface-container ring-1 ring-primary-container;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 0 22px rgb(227 181 108 / 0.15);
   }
 
   .card-interactive:disabled {
@@ -229,11 +295,14 @@
   }
 
   .card-register {
-    @apply relative rounded-xl border-2 border-outline/30 bg-surface-container-lowest p-space-md;
+    @apply relative rounded-xl border-2 border-outline/25 bg-surface-container-lowest p-space-md;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 2px 6px rgb(0 0 0 / 0.4);
   }
 
   .card-register-header {
-    @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/80 bg-surface-container px-space-md py-space-xs font-serif text-sm font-semibold text-on-surface-variant;
+    @apply -mx-space-md -mt-space-md mb-space-md flex items-center justify-between border-b border-outline-variant/60 bg-surface-container px-space-md py-space-xs font-serif text-sm font-semibold text-on-tertiary-fixed;
   }
 
   .stamp-badge {
@@ -277,6 +346,7 @@
 
   .display {
     @apply font-serif text-6xl font-bold tracking-tight text-on-surface md:text-7xl;
+    text-shadow: 0 0 36px rgb(227 181 108 / 0.28);
   }
 
   .lead {
@@ -335,12 +405,13 @@
    * Buttons
    * ---------------------------------------------------------------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-space-xs rounded px-space-md py-space-sm text-center font-serif text-sm font-semibold transition-colors;
+    @apply inline-flex items-center justify-center gap-space-xs rounded px-space-md py-space-sm text-center font-serif text-sm font-semibold;
     transition:
       transform 80ms cubic-bezier(0.34, 1.56, 0.64, 1),
       background-color 150ms ease,
       border-color 150ms ease,
-      box-shadow 150ms ease;
+      box-shadow 150ms ease,
+      filter 150ms ease;
   }
 
   .btn:active:not(:disabled) {
@@ -348,34 +419,50 @@
   }
 
   .btn:focus-visible {
-    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface;
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 
   .btn:disabled {
     @apply cursor-not-allowed opacity-50;
   }
 
+  /* Brass button: aged brass face, soot ink, a lamp shadow at rest. */
   .btn-primary {
     @apply btn bg-primary-container text-on-primary;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 4px 14px rgb(185 138 68 / 0.3);
   }
 
   .btn-primary:hover:not(:disabled) {
     @apply bg-primary;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 4px 20px rgb(227 181 108 / 0.4);
   }
 
   .btn-secondary {
     @apply btn border border-outline-variant bg-surface-container-lowest text-on-surface;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
 
   .btn-secondary:hover:not(:disabled) {
-    @apply bg-surface-container-high;
+    @apply border-outline bg-surface-container-high;
   }
 
   .btn-tonal {
     @apply btn bg-secondary-container text-on-secondary-container;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 1px 2px rgb(0 0 0 / 0.4);
   }
 
   .btn-tonal:hover:not(:disabled) {
+    filter: brightness(1.18);
+  }
+
+  .btn-tonal:active:not(:disabled) {
     @apply bg-secondary-fixed-dim;
   }
 
@@ -389,10 +476,13 @@
 
   .btn-danger {
     @apply btn bg-error text-on-error;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.15),
+      0 1px 2px rgb(0 0 0 / 0.5);
   }
 
   .btn-danger:hover:not(:disabled) {
-    @apply bg-on-error-container;
+    @apply bg-brick_red;
   }
 
   .btn-sm {
@@ -448,43 +538,53 @@
    *   [██████████░░░░]   .meter > .meter-fill
    * ---------------------------------------------------------------- */
   .meter {
-    @apply h-1.5 w-full overflow-hidden rounded-full bg-outline-variant/50;
-    box-shadow: inset 0 1px 2px rgb(30 27 24 / 0.1);
+    @apply h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest;
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55);
   }
 
   .meter-fill {
     @apply h-full rounded-full bg-primary-container duration-500;
     transition-property: width, box-shadow;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.3),
+      0 0 10px rgb(227 181 108 / 0.35);
   }
 
   .meter-fill-blue {
-    @apply h-full rounded-full bg-tertiary-container duration-500;
+    @apply h-full rounded-full bg-adriatic_blue duration-500;
     transition-property: width, box-shadow;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.25),
+      0 0 10px rgb(62 110 134 / 0.5);
   }
 
   .meter-fill-warn {
     @apply h-full rounded-full bg-error duration-500;
     transition-property: width, box-shadow;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.25),
+      0 0 10px rgb(193 75 54 / 0.5);
   }
 
   .meter-fill-ochre {
     @apply h-full rounded-full bg-ochre duration-500;
     transition-property: width, box-shadow;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.3),
+      0 0 10px rgb(200 144 46 / 0.5);
   }
 
   .meter-fill-teal {
-    @apply h-full rounded-full bg-tertiary duration-500;
+    @apply h-full rounded-full bg-verdigris duration-500;
     transition-property: width, box-shadow;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.25),
+      0 0 10px rgb(78 127 116 / 0.5);
   }
 
   .segments {
@@ -492,15 +592,18 @@
   }
 
   .segment {
-    @apply h-2 flex-1 rounded-sm bg-outline-variant/50;
+    @apply h-2 flex-1 rounded-sm bg-surface-container-highest;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
   }
 
   .segment.is-on {
-    @apply bg-tertiary-container;
+    @apply bg-verdigris;
+    box-shadow: 0 0 8px rgb(78 127 116 / 0.4);
   }
 
   .segment.is-hot {
     @apply bg-primary-container;
+    box-shadow: 0 0 8px rgb(227 181 108 / 0.4);
   }
 
   /* ---------------------------------------------------------------- *
@@ -508,10 +611,14 @@
    * ---------------------------------------------------------------- */
   .field {
     @apply w-full rounded border border-outline bg-surface-container-lowest px-space-sm py-space-sm text-sm text-on-surface;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
   }
 
   .field:focus {
     @apply border-primary-container outline-none ring-1 ring-primary-container;
+    box-shadow:
+      inset 0 2px 4px rgb(0 0 0 / 0.35),
+      0 0 12px rgb(227 181 108 / 0.2);
   }
 
   /* Native <select> with a themed arrow (see kit.tsx Select). */
@@ -547,7 +654,8 @@
   }
 
   .stat {
-    @apply rounded-lg bg-surface-container p-space-sm;
+    @apply rounded-lg bg-surface-container/60 p-space-sm;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
   }
 
   .stat-label {
@@ -567,14 +675,16 @@
   }
 
   /* ---------------------------------------------------------------- *
-   * Illustration frames
+   * Illustration frames — etchings hung on a dark wall: a brass       *
+   * hairline ring, deep drop, and paper grain over the artwork.
    * ---------------------------------------------------------------- */
   .plate {
     @apply relative overflow-hidden flex items-center justify-center rounded-xl border border-outline-variant/60 bg-surface-container-lowest shadow-plate;
     box-shadow:
-      0 2px 4px rgb(30 27 24 / 0.04),
-      0 8px 24px rgb(30 27 24 / 0.08),
-      inset 0 0 0 1px rgb(255 255 255 / 0.6);
+      0 0 0 1px rgb(227 181 108 / 0.09),
+      0 2px 4px rgb(0 0 0 / 0.45),
+      0 18px 44px rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
   }
 
   /* Paper print: vignette + feTurbulence grain baked as a data-uri SVG.
@@ -585,7 +695,7 @@
   .plate::after {
     @apply pointer-events-none absolute inset-0 z-[2] rounded-xl;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.10 0 0 0 0 0.08 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
-    box-shadow: inset 0 0 40px rgb(30 27 24 / 0.14);
+    box-shadow: inset 0 0 48px rgb(10 16 22 / 0.35);
   }
 
   .plate-img {
@@ -593,17 +703,21 @@
   }
 
   .plate-caption {
-    @apply absolute bottom-space-sm left-space-sm z-[3] rounded bg-on-surface/70 px-space-sm py-space-xs font-grotesk text-xs text-surface;
+    @apply absolute bottom-space-sm left-space-sm z-[3] rounded border border-outline-variant/50 bg-surface/85 px-space-sm py-space-xs font-grotesk text-xs text-on-surface;
   }
 
   .canvas-viewport {
     @apply relative w-full max-w-4xl aspect-plate mx-auto overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest flex items-center justify-center p-space-xs;
+    box-shadow: 0 0 0 1px rgb(227 181 108 / 0.09);
   }
 
   /* The game's stage: one vector plate per scene, no canvas. */
   .game-stage {
     @apply relative w-full overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest;
     aspect-ratio: 600 / 300;
+    box-shadow:
+      0 0 0 1px rgb(227 181 108 / 0.09),
+      0 12px 32px rgb(0 0 0 / 0.45);
   }
 
   /* Vector plate: the SVG fills the stage box without a canvas. */
@@ -624,16 +738,18 @@
     @apply absolute z-[4] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary-container font-grotesk text-xs font-bold text-on-primary transition-transform shadow-hotspot hover:scale-110 after:absolute after:-inset-2 after:content-[''];
   }
 
-  /* Selected landmark: darker fill, a halo, and lift — physical, not just chromatic. */
+  /* Selected landmark: lamp-gold fill, a dark halo, and lift — physical,
+     not just chromatic. */
   .hotspot[aria-pressed='true'] {
     @apply scale-110 bg-primary ring-4 ring-primary-fixed;
     box-shadow:
-      0 3px 6px rgb(30 27 24 / 0.25),
-      0 8px 16px rgb(30 27 24 / 0.2);
+      0 3px 6px rgb(0 0 0 / 0.35),
+      0 8px 18px rgb(0 0 0 / 0.3),
+      0 0 16px rgb(227 181 108 / 0.45);
   }
 
   /* The default primary ring vanishes on the primary-container fill.
-     Double outline: light core + dark rim, keyed to the artwork's paper. */
+     Double outline: dark core + light rim, keyed to the artwork's paper. */
   .hotspot:focus-visible {
     outline: none;
     box-shadow:
@@ -645,11 +761,16 @@
    * Overlays
    * ---------------------------------------------------------------- */
   .overlay {
-    @apply fixed inset-0 z-[60] flex items-center justify-center bg-on-surface/60 p-space-md;
+    @apply fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-space-md;
   }
 
   .modal {
-    @apply w-full max-w-lg rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-space-lg shadow-overlay;
+    @apply w-full max-w-lg rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-space-lg shadow-overlay;
+    box-shadow:
+      0 0 0 1px rgb(227 181 108 / 0.1),
+      0 8px 24px rgb(0 0 0 / 0.5),
+      0 32px 72px rgb(0 0 0 / 0.6),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
     max-height: theme('maxHeight.modal');
     overflow-y: auto;
   }
@@ -799,7 +920,8 @@
  *   .ent-fade-in   simple fade                                    *
  *   .ent-scale-in  pop-in                                         *
  *   .lift          hover lift + border glow                       *
- *   .glow          persistent accent pulse                        *
+ *   .glow          persistent lamp pulse                          *
+ *   .glow-navy     persistent verdigris pulse                     *
  *   .float         slow bobbing (decoration)                      *
  * ---------------------------------------------------------------- */
 .ent-fade-up {
@@ -813,6 +935,51 @@
     both;
 }
 
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
 .lift {
   transition:
     transform var(--dur-fast, 180ms) ease-out,
@@ -821,15 +988,19 @@
 }
 .lift:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-lift, 0 8px 24px rgb(22 22 20 / 0.12));
+  box-shadow: var(--shadow-lift, 0 12px 28px rgb(0 0 0 / 0.45));
 }
 
 .glow {
-  box-shadow: var(--shadow-glow, 0 0 14px rgb(166 116 58 / 0.35), 0 0 28px rgb(166 116 58 / 0.15));
+  box-shadow:
+    0 0 14px rgb(227 181 108 / 0.35),
+    0 0 28px rgb(227 181 108 / 0.15);
   animation: pulse-glow 2.5s ease-in-out infinite;
 }
 .glow-navy {
-  box-shadow: var(--shadow-glow-navy, 0 0 14px rgb(22 66 91 / 0.35), 0 0 28px rgb(22 66 91 / 0.15));
+  box-shadow:
+    0 0 14px rgb(78 127 116 / 0.4),
+    0 0 28px rgb(78 127 116 / 0.18);
   animation: pulse-glow-navy 2.5s ease-in-out infinite;
 }
 .float {
@@ -911,13 +1082,23 @@
   }
 }
 
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgb(227 181 108 / 0.3);
+  }
+  50% {
+    box-shadow: 0 0 24px rgb(227 181 108 / 0.55);
+  }
+}
+
 @keyframes pulse-glow-navy {
   0%,
   100% {
-    box-shadow: 0 0 12px rgb(22 66 91 / 0.35);
+    box-shadow: 0 0 12px rgb(78 127 116 / 0.35);
   }
   50% {
-    box-shadow: 0 0 24px rgb(22 66 91 / 0.6);
+    box-shadow: 0 0 24px rgb(78 127 116 / 0.6);
   }
 }
 
@@ -936,6 +1117,24 @@
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
+@keyframes meter-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.meter-fill,
+.meter-fill-blue,
+.meter-fill-warn,
+.meter-fill-ochre,
+.meter-fill-teal {
+  transform-origin: left center;
+}
+
 /* ---------------------------------------------------------------- *
  * Animated button & card variants                                  *
  * ---------------------------------------------------------------- */
@@ -947,7 +1146,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255 255 255 / 0.2), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2), transparent);
   transform: translateX(-100%);
   transition: transform 0.6s ease;
 }
@@ -962,8 +1161,8 @@
     transform 200ms ease;
 }
 .card-glow:hover {
-  border-color: rgba(166 116 58 / 0.5);
-  box-shadow: var(--shadow-glow-card, 0 10px 30px rgb(22 22 20 / 0.1));
+  border-color: rgb(227 181 108 / 0.5);
+  box-shadow: var(--shadow-glow-card, 0 10px 30px rgb(0 0 0 / 0.45));
 }
 
 /* Click ripple on animated buttons. */
@@ -972,7 +1171,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(255 255 255 / 0.35);
+  background: rgb(255 246 216 / 0.4);
   transform: translate(-50%, -50%) scale(0);
   animation: ripple 0.6s ease-out forwards;
   pointer-events: none;
@@ -991,7 +1190,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-outline-variant;
+  @apply rounded-full bg-surface-container-highest;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
 }
 
 /* Firefox ignores the pseudo-elements above. */
@@ -1024,15 +1227,15 @@ html {
 @keyframes tension-pulse {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 rgba(200, 50, 50, 0);
+    box-shadow: 0 0 0 rgb(208 74 54 / 0);
   }
   50% {
     transform: scale(1.1);
-    box-shadow: 0 0 16px rgba(200, 50, 50, 0.5);
+    box-shadow: 0 0 16px rgb(208 74 54 / 0.55);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 rgba(200, 50, 50, 0);
+    box-shadow: 0 0 0 rgb(208 74 54 / 0);
   }
 }
 
@@ -1044,11 +1247,11 @@ html {
 @keyframes storm-warning-pulse {
   0%,
   100% {
-    background-color: var(--color-error-container);
-    color: var(--color-on-error-container);
+    background-color: theme('colors.error-container');
+    color: theme('colors.on-error-container');
   }
   50% {
-    background-color: var(--color-error);
-    color: var(--color-on-error);
+    background-color: theme('colors.error');
+    color: theme('colors.on-error');
   }
 }
