@@ -735,17 +735,43 @@
   }
 
   .hotspot {
-    @apply absolute z-[4] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary-container font-grotesk text-xs font-bold text-on-primary transition-transform shadow-hotspot hover:scale-110 after:absolute after:-inset-2 after:content-[''];
+    @apply absolute z-[10] flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-surface bg-primary-container font-grotesk text-xs font-bold text-on-primary shadow-hotspot hover:scale-125 active:scale-90 transition-all duration-200 ease-out after:absolute after:-inset-2 after:content-[''];
   }
 
-  /* Selected landmark: lamp-gold fill, a dark halo, and lift — physical,
-     not just chromatic. */
+  .hotspot.selected,
   .hotspot[aria-pressed='true'] {
-    @apply scale-110 bg-primary ring-4 ring-primary-fixed;
+    @apply bg-primary ring-4 ring-primary-fixed scale-125;
     box-shadow:
-      0 3px 6px rgb(0 0 0 / 0.35),
-      0 8px 18px rgb(0 0 0 / 0.3),
-      0 0 16px rgb(227 181 108 / 0.45);
+      0 4px 8px rgb(0 0 0 / 0.4),
+      0 12px 24px rgb(0 0 0 / 0.35),
+      0 0 20px rgb(227 181 108 / 0.5);
+    animation: hotspot-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes hotspot-pulse {
+    0%, 100% {
+      box-shadow: 0 4px 8px rgb(0 0 0 / 0.4), 0 12px 24px rgb(0 0 0 / 0.35), 0 0 16px rgb(227 181 108 / 0.45);
+    }
+    50% {
+      box-shadow: 0 4px 8px rgb(0 0 0 / 0.4), 0 12px 24px rgb(0 0 0 / 0.35), 0 0 28px rgb(227 181 108 / 0.65);
+    }
+  }
+
+  .landmark-card {
+    @apply card-interactive rounded-xl p-space-md text-left transition-all duration-200 ease-out;
+  }
+
+  .landmark-card:hover:not(:disabled) {
+    @apply border-primary-container/60 bg-surface-container;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift, 0 12px 28px rgb(0 0 0 / 0.45));
+  }
+
+  .landmark-card.selected {
+    @apply border-primary-container bg-primary-fixed/20 ring-1 ring-primary-container;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 0 22px rgb(227 181 108 / 0.15);
   }
 
   /* The default primary ring vanishes on the primary-container fill.

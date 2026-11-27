@@ -11,6 +11,7 @@ export interface IsoTileProps extends ComponentProps {
   z?: number;
   highlight?: boolean;
   onClick?: () => void;
+  waterTint?: number;
 }
 
 export class IsoTile extends PixiComponent<IsoTileProps> {
@@ -26,16 +27,23 @@ export class IsoTile extends PixiComponent<IsoTileProps> {
   }
 
   override render(_renderer: PixiIsometricRenderer, _deltaTime: number): void {
-    const { gx, gy, z = 0, color = 0x22394a, borderColor, highlight = false } = this.getProps();
+    const { gx, gy, z = 0, color = 0x22394a, borderColor, highlight = false, waterTint = 1 } = this.getProps();
 
     // Clear previous graphics
     this.clearGraphics();
 
     const corners = tileCorners(gx, gy, z)!;
 
+    // Apply water tint multiplier to base color
+    const tinted = waterTint < 1
+      ? ((Math.floor(((color >> 16) & 0xff) * waterTint) << 16) |
+         (Math.floor(((color >> 8) & 0xff) * waterTint) << 8) |
+         Math.floor((color & 0xff) * waterTint)) >>> 0
+      : color;
+
     // Tile fill
     const fill = new Graphics();
-    fill.beginFill(color, 1);
+    fill.beginFill(tinted, 1);
     fill.moveTo(corners[0]!.sx, corners[0]!.sy);
     fill.lineTo(corners[1]!.sx, corners[1]!.sy);
     fill.lineTo(corners[2]!.sx, corners[2]!.sy);
@@ -82,6 +90,12 @@ export class IsoTile extends PixiComponent<IsoTileProps> {
 
   setColor(_color: number): void {
     // Mark dirty so next render picks up new color
+    this.invalidate();
+  }
+
+  setWaterTint(tint: number): void {
+    const p = this.getProps() as IsoTileProps & { waterTint?: number };
+    p.waterTint = tint;
     this.invalidate();
   }
 
