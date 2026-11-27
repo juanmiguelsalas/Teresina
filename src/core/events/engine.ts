@@ -178,6 +178,11 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     const left = state.flags.crewLeft
     return Array.isArray(left) && left.includes(c.crewLeft.id)
   }
+  const known = new Set(['all', 'any', 'not', 'flag', 'rep', 'cash', 'partnership', 'crew', 'crewLeft'])
+  const unreadable = Object.keys(c).some((k) => !known.has(k))
+  if (unreadable) {
+    throw new Error(`eventConditionMet: unreadable condition keys ${Object.keys(c).join(', ')}`)
+  }
   return false
 }
 

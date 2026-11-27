@@ -75,7 +75,6 @@ import {
   boatDebtDue,
   seedBoatNotes,
   settleSeason,
-  writeNote,
   type SettlementReport,
 } from '../economy.js'
 import {
@@ -1347,7 +1346,6 @@ export function visitSquero(
     // without, and the next visit asks again.
     const lent = replaceOnCredit(state, worst.c, reserve, at)
     if (!lent) return { coins: 0, credit: 0, days: 0 }
-    borrowFor(state, lent.credit)
     return { coins: 0, component: worst.c, credit: lent.credit, days: 0 }
   }
 
@@ -1356,7 +1354,6 @@ export function visitSquero(
 
   const lent = repairOnCredit(state, { component: worst.c, points, mode, reserve })
   if (!lent) return { coins: 0, credit: 0, days: 0 }
-  borrowFor(state, lent.credit)
   return {
     coins: 0,
     component: worst.c,
@@ -1370,34 +1367,6 @@ function replacePriceFor(state: GameState, component: ComponentId): number | nul
   const cost = (SQUERO.replaceCost as Partial<Record<ComponentId, number>>)[component]
   if (cost === undefined) return null
   return Math.round(cost * eraMultiplier(state.era))
-}
-
-/**
- * The yard's answer to a repair it cannot be paid for: a cambiale (§5.8).
- *
- * Written with `writeNote` and not `takeLoan`, because `takeLoan` refuses a
- * loan the family can already afford — right for a bot *deciding* to borrow,
- * wrong for a lender *billing* for work it has already done. Reading the two as
- * one call was a free-net bug: `replaceOnCredit` restores the component first,
- * so a family holding enough for the 15-coin net had `takeLoan` decline, no
- * cambiale written, and the net kept. Measured on a wrecked Era I boat with 40
- * coins: six consecutive visits each put the gear back to 90, charged nothing,
- * and left §5.8's credit line at its full 53.
- *
- * `bill: true`, because §5.8's credit line is unpaid *work* and not a loan. A
- * loan hands the family the money; a bill has already had the money, spent on
- * the boat. Without the flag the yard was paying the customer: every mend taken
- * on credit came with the price of the mend in the pocket, which is where most
- * of the careful household's unspent cash came from.
- */
-function borrowFor(state: GameState, coins: number): void {
-  writeNote(state, {
-    creditor: 'squero',
-    amount: coins,
-    dueInSeasons: 1,
-    interestPerSeason: 0,
-    bill: true,
-  })
 }
 
 /** Worst-first, and the gear first among equals: without it nothing else helps. */
