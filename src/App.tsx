@@ -12,7 +12,7 @@ import { AppTab, useGameStore } from './app/store.js'
 import { useDocumentLang } from './i18n/index.js'
 import { AppFooter } from './ui/components/AppFooter.js'
 import { EventModal } from './ui/components/EventModal.js'
-import { GameShell } from './ui/components/GameShell.js'
+import { IsometricGameUI } from './ui/components/IsometricGameUI.js'
 import { SaveModal } from './ui/components/SaveModal.js'
 import { TopNav } from './ui/components/TopNav.js'
 import { CharterScreen } from './ui/screens/CharterScreen.js'
@@ -50,7 +50,7 @@ function renderScreen(tab: AppTab): JSX.Element {
     case AppTab.SeaTable:
     case AppTab.Game:
     default:
-      return <GameShell />
+      return <IsometricGameUI />
   }
 }
 

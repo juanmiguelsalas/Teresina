@@ -1,3 +1,2 @@
-export { AnchorLayout, type Anchor, type AnchorSpec } from './layout';
-export { UIRoot, type UIRootOptions } from './UIRoot';
-export { gridSnap } from './layout';
+export { AnchorLayout, type Anchor, type AnchorSpec, gridSnap } from './layout';
+export { PixiUIRoot, type PixiUIRootOptions } from './PixiUIRoot';

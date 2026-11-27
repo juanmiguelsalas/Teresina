@@ -1,21 +1,20 @@
 /**
- * GameUI — connects the isometric UI system to the existing Zustand game
- * store. Subscribes to game state, maps phases/eras to screens, and routes
- * UI actions back to store actions.
+ * GameUI — connects the PixiJS isometric UI system to the existing Zustand
+ * game store. Subscribes to game state, maps phases/eras to screens, and
+ * routes UI actions back to store actions.
  */
 import { useGameStore, AppTab, DayChoice, SqueroWorkMode, SqueroPaymentMethod } from '../../app/store';
-import { UIRoot } from '../layout/UIRoot';
-import { TitleScreen } from '../screens/TitleScreen';
-import { HarborScreen } from '../screens/HarborScreen';
-import { SeaScreen } from '../screens/SeaScreen';
-import { MarketScreen } from '../screens/MarketScreen';
-import { SqueroScreen } from '../screens/SqueroScreen';
-import { LogbookScreen } from '../screens/LogbookScreen';
-import { HandoverScreen } from '../screens/HandoverScreen';
-import { EpilogueScreen } from '../screens/EpilogueScreen';
+import { PixiUIRoot } from '../layout/PixiUIRoot';
+import { TitleScreen as PixiTitleScreen } from '../screens/PixiTitleScreen';
+import { HarborScreen as PixiHarborScreen } from '../screens/PixiHarborScreen';
+import { SeaScreen as PixiSeaScreen } from '../screens/PixiSeaScreen';
+import { MarketScreen as PixiMarketScreen } from '../screens/PixiMarketScreen';
+import { SqueroScreen as PixiSqueroScreen } from '../screens/PixiSqueroScreen';
+import { LogbookScreen as PixiLogbookScreen } from '../screens/PixiLogbookScreen';
+import { HandoverScreen as PixiHandoverScreen } from '../screens/PixiHandoverScreen';
+import { EpilogueScreen as PixiEpilogueScreen, type EpiloguePart } from '../screens/PixiEpilogueScreen';
 import type { EraId, ComponentId } from '../../core/types';
-import type { UIComponent } from '../components/UIComponent';
-import type { Screen } from '../screens/Screen';
+import type { PixiComponent } from '../components/PixiComponent';
 
 export interface GameUIOptions {
   canvas: HTMLCanvasElement;
@@ -24,28 +23,37 @@ export interface GameUIOptions {
 type StoreState = ReturnType<typeof useGameStore.getState>;
 
 export class GameUI {
-  private root: UIRoot;
+  private root: PixiUIRoot;
   private canvas: HTMLCanvasElement;
   private unsubStore: (() => void) | null = null;
   private currentScreen: string = '';
+  private _lastState: StoreState | null = null;
 
   constructor(options: GameUIOptions) {
     this.canvas = options.canvas;
-    this.root = new UIRoot({ canvas: options.canvas });
+    this.root = new PixiUIRoot({ canvas: options.canvas, width: 800, height: 600 });
 
     this.root.setOnClick((sx, sy, component) => {
       this.handleClick(sx, sy, component);
     });
+  }
 
+  /** Async init — call once before mount(). */
+  async init(): Promise<void> {
+    await this.root.init();
     this.root.start();
   }
 
-  private handleClick(sx: number, sy: number, component: UIComponent | null): void {
+  private handleClick(sx: number, sy: number, component: PixiComponent | null): void {
     if (!component) return;
     if (component.getId() === 'title-start') {
-      const screen = this.root.getScreen() as TitleScreen | null;
+      const screen = this.root.getScreen() as PixiTitleScreen | null;
       screen?.onStart?.();
     }
+  }
+
+  getScreen(): PixiComponent | null {
+    return this.root.getScreen();
   }
 
   mount(): void {
@@ -55,7 +63,18 @@ export class GameUI {
         prevState.activeTab !== state.activeTab ||
         prevState.game.era !== state.game.era ||
         prevState.game.phase !== state.game.phase ||
-        prevState.game.cash !== state.game.cash
+        prevState.game.cash !== state.game.cash ||
+        JSON.stringify(prevState.game.boat.condition) !== JSON.stringify(state.game.boat.condition) ||
+        prevState.game.boat.hasEngine !== state.game.boat.hasEngine ||
+        prevState.game.recognition !== state.game.recognition ||
+        prevState.game.notes.length !== state.game.notes.length ||
+        prevState.game.log.length !== state.game.log.length ||
+        prevState.game.scars.length !== state.game.scars.length ||
+        prevState.game.sortie?.zone !== state.game.sortie?.zone ||
+        prevState.game.sortie?.tension !== state.game.sortie?.tension ||
+        prevState.game.sortie?.stamina !== state.game.sortie?.stamina ||
+        prevState.game.sortie?.fuel !== state.game.sortie?.fuel ||
+        prevState.game.sortie?.prevailingWind?.direction !== state.game.sortie?.prevailingWind?.direction
       ) {
         this.syncToUI(state);
       }
@@ -76,23 +95,30 @@ export class GameUI {
     else if (activeTab === AppTab.SeaTable || activeTab === AppTab.Game) screenId = 'sea';
     else screenId = 'harbor';
 
-    if (screenId === this.currentScreen) {
+    // When era changes on the same screen, force recreation so era-dependent
+    // visuals (label, palette) are rebuilt with the new era.
+    const prevState = this._lastState;
+    const eraChanged = prevState && prevState.game.era !== state.game.era;
+
+    if (screenId === this.currentScreen && !eraChanged) {
       this.updateScreenProps(state);
       return;
     }
 
     this.currentScreen = screenId;
     const screen = this.createScreen(screenId, state);
-    this.root.setScreen(screen as unknown as UIComponent);
+    this.root.setScreen(screen);
+    this._lastState = state;
   }
 
-  private createScreen(screenId: string, state: StoreState): Screen {
+  private createScreen(screenId: string, state: StoreState): PixiComponent {
     const { game } = state;
     const era = game.era as EraId;
+    const prevState = this._lastState;
 
     switch (screenId) {
       case 'title': {
-        const screen = new TitleScreen();
+        const screen = new PixiTitleScreen();
         screen.onStart = () => {
           useGameStore.getState().initGame();
         };
@@ -100,20 +126,20 @@ export class GameUI {
       }
 
       case 'harbor': {
-        const screen = new HarborScreen({
+        const screen = new PixiHarborScreen({
           era,
           cash: game.cash,
           boatCondition: game.boat.condition,
           onGoToSea: () => {
             useGameStore.getState().decideDay(DayChoice.Sea);
-            this.root.setScreen(new SeaScreen({
+            this.root.setScreen(new PixiSeaScreen({
               era,
-              zone: 'sotto_costa',
-              tension: 0,
-              stamina: 8,
-              fuel: 0,
+              zone: state.game.sortie?.zone ?? 'sotto_costa',
+              tension: state.game.sortie?.tension ?? 0,
+              stamina: state.game.sortie?.stamina ?? 8,
+              fuel: state.game.sortie?.fuel ?? 0,
               boatCondition: game.boat.condition,
-              weather: 'Calm',
+              weather: this.formatWeather(state.game.sortie?.prevailingWind),
               onReturn: () => {
                 useGameStore.getState().concludeSortie();
                 useGameStore.getState().setActiveTab(AppTab.Harbor);
@@ -123,7 +149,7 @@ export class GameUI {
               },
               onMoveZone: (_zone) => console.log('Move to', _zone),
               onSailTrim: (_trim) => console.log('Trim', _trim),
-            }) as unknown as UIComponent);
+            }));
           },
           onVisitSquero: () => {
             useGameStore.getState().setActiveTab(AppTab.Squero);
@@ -145,14 +171,14 @@ export class GameUI {
       }
 
       case 'sea': {
-        const screen = new SeaScreen({
+        const screen = new PixiSeaScreen({
           era,
-          zone: 'sotto_costa',
-          tension: 0,
-          stamina: 8,
-          fuel: 0,
+          zone: state.game.sortie?.zone ?? 'sotto_costa',
+          tension: state.game.sortie?.tension ?? 0,
+          stamina: state.game.sortie?.stamina ?? 8,
+          fuel: state.game.sortie?.fuel ?? 0,
           boatCondition: game.boat.condition,
-          weather: 'Calm',
+          weather: this.formatWeather(state.game.sortie?.prevailingWind),
           onReturn: () => {
             useGameStore.getState().concludeSortie();
             useGameStore.getState().setActiveTab(AppTab.Harbor);
@@ -167,7 +193,7 @@ export class GameUI {
       }
 
       case 'market': {
-        const screen = new MarketScreen({
+        const screen = new PixiMarketScreen({
           era,
           cash: game.cash,
           catchValue: 0,
@@ -187,7 +213,7 @@ export class GameUI {
       }
 
       case 'squero': {
-        const screen = new SqueroScreen({
+        const screen = new PixiSqueroScreen({
           era,
           cash: game.cash,
           boatCondition: game.boat.condition,
@@ -208,7 +234,7 @@ export class GameUI {
       }
 
       case 'logbook': {
-        const screen = new LogbookScreen({
+        const screen = new PixiLogbookScreen({
           era,
           entries: game.log.map((e) => ({
             id: e.id,
@@ -229,15 +255,15 @@ export class GameUI {
       }
 
       case 'handover': {
-        const screen = new HandoverScreen({
+        const screen = new PixiHandoverScreen({
           record: {
-            from: 'e1',
-            to: 'e2',
-            knowledgePassed: [],
+            from: prevState?.game.era ?? state.game.era,
+            to: state.game.era,
+            knowledgePassed: this.extractKnowledgePassed(prevState, state),
             knowledgeQuota: 0,
-            recognitionBefore: game.recognition,
-            recognitionAfter: game.recognition,
-            prejudiceApplied: false,
+            recognitionBefore: prevState?.game.recognition ?? state.game.recognition,
+            recognitionAfter: state.game.recognition,
+            prejudiceApplied: state.game.flags.fleetPrejudice === true,
             inheritedNotes: game.notes.length,
             inheritedDebt: game.notes.reduce((sum, n) => sum + n.amount, 0),
           },
@@ -249,15 +275,9 @@ export class GameUI {
       }
 
       case 'epilogue': {
-        const screen = new EpilogueScreen({
-          parts: [
-            { id: 'keel', name: 'Keel', option: 'conserve' },
-            { id: 'frames', name: 'Frames', option: 'traditional' },
-            { id: 'planking', name: 'Planking', option: 'faithful' },
-            { id: 'mainsail', name: 'Mainsail', option: 'modern' },
-            { id: 'foresail', name: 'Foresail', option: 'conserve' },
-          ],
-          memories: ['First voyage', 'The storm of 1956', 'The last haul'],
+        const screen = new PixiEpilogueScreen({
+          parts: this.deriveEpilogueParts(game.boat.condition),
+          memories: this.deriveEpilogueMemories(game.log),
           honest: true,
           onFinish: (_assignments, _honest) => {
             useGameStore.getState().setActiveTab(AppTab.Title);
@@ -272,6 +292,53 @@ export class GameUI {
     }
   }
 
+  private formatWeather(wind: { direction: string; strength: number } | undefined): string {
+    if (!wind) return 'Calm';
+    const dir = wind.direction;
+    const str = wind.strength;
+    if (str === 0) return 'Calm';
+    return `${dir} ${str}`;
+  }
+
+  private extractKnowledgePassed(prevState: StoreState | null, state: StoreState): string[] {
+    if (!prevState) return [];
+    const newEntries = state.game.log.filter(
+      (entry) => !prevState.game.log.some((e) => e.id === entry.id)
+    );
+    return newEntries
+      .filter((e) => e.importance >= 2)
+      .map((e) => e.templateKey);
+  }
+
+  private deriveEpilogueParts(condition: Record<string, number>): EpiloguePart[] {
+    const options: EpiloguePart['option'][] = ['conserve', 'traditional', 'faithful', 'modern'];
+    const components: { id: string; name: string; key: string }[] = [
+      { id: 'hull', name: 'Hull', key: 'hull' },
+      { id: 'rigging', name: 'Rigging', key: 'rigging' },
+      { id: 'sails', name: 'Sails', key: 'sails' },
+      { id: 'paint', name: 'Paint', key: 'paint' },
+      { id: 'gear', name: 'Gear', key: 'gear' },
+    ];
+    return components
+      .filter((c) => (condition[c.key] ?? 100) < 70)
+      .map((c, idx) => ({
+        id: c.id,
+        name: c.name,
+        option: options[idx % options.length] ?? 'conserve',
+      }));
+  }
+
+  private deriveEpilogueMemories(log: Array<{ importance: number; templateKey: string }>): [string, string, string] {
+    const memories = log
+      .filter((e) => e.importance === 3)
+      .map((e) => e.templateKey);
+    return [
+      memories[0] ?? 'First voyage',
+      memories[1] ?? 'The storm of 1956',
+      memories[2] ?? 'The last haul',
+    ];
+  }
+
   private updateScreenProps(state: StoreState): void {
     const screen = this.root.getScreen();
     if (!screen) return;
@@ -280,6 +347,11 @@ export class GameUI {
       updateCash?: (v: number) => void;
       updateCondition?: (part: string, v: number) => void;
       updateTension?: (v: number) => void;
+      updateEra?: (era: string) => void;
+      updateZone?: (zone: string) => void;
+      updateWeather?: (weather: string) => void;
+      updateStamina?: (v: number) => void;
+      updateFuel?: (v: number) => void;
     };
 
     if (updatable.updateCash) {
@@ -293,7 +365,27 @@ export class GameUI {
     }
 
     if (updatable.updateTension) {
-      updatable.updateTension(0);
+      updatable.updateTension(state.game.sortie?.tension ?? 0);
+    }
+
+    if (updatable.updateEra) {
+      updatable.updateEra(state.game.era);
+    }
+
+    if (updatable.updateZone) {
+      updatable.updateZone(state.game.sortie?.zone ?? '');
+    }
+
+    if (updatable.updateWeather) {
+      updatable.updateWeather(state.game.sortie?.prevailingWind?.direction ?? 'calm');
+    }
+
+    if (updatable.updateStamina) {
+      updatable.updateStamina(state.game.sortie?.stamina ?? 0);
+    }
+
+    if (updatable.updateFuel) {
+      updatable.updateFuel(state.game.sortie?.fuel ?? 0);
     }
   }
 

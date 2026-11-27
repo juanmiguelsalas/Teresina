@@ -417,7 +417,9 @@ function travel(
       }
 
       if (direction === 'back' && sortie.prevailingWind.direction === 'scirocco') {
-        addTension(sortie, cardOf(sortie.revealed.at(-1)!).returnTension ?? 0, emitted)
+        const lastRevealed = sortie.revealed.at(-1)
+        const lastTension = lastRevealed !== undefined ? cardOf(lastRevealed).returnTension ?? 0 : 0
+        addTension(sortie, lastTension, emitted)
       }
       if (sortie.block === before) {
         completed = false
@@ -447,18 +449,24 @@ function travel(
     wind: sortie.prevailingWind,
   })
 
-  for (const id of sortie.revealed) {
+  sortie.windWornCards ??= []
+  for (const id of sortie.revealed.filter((id) => !sortie.windWornCards!.includes(id))) {
     const card = cardOf(id)
     if (card.wind === null || (card.strength ?? 0) < 3) continue
     for (const [component, amount] of Object.entries(wearPerStrength3())) {
       wear(state.boat, component as ComponentId, amount ?? 0)
     }
+    sortie.windWornCards.push(id)
   }
 
   if (remaining > 0) {
     if (stalled) {
       sortie.phase = 'stranded'
       emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: no wind and no crew' })
+    } else if (direction === 'back') {
+      // Storm interrupted the return journey and the boat cannot complete it.
+      sortie.phase = 'stranded'
+      emitted.push({ type: 'FORCED_RETURN', reason: 'stranded: cannot complete return' })
     }
     return
   }
@@ -591,6 +599,7 @@ function prepSortie(
     distanceFromPort: 0,
     unitsUnderSail: 0,
     cardCounter: 0,
+    windWornCards: [],
   }
   state.sortie = sortie
 

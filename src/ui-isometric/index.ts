@@ -1,10 +1,13 @@
 export { Signal, Computed, Effect, trackSignal } from './core';
-export { IsometricRenderer, type ScreenPoint, type TileCoord } from './rendering';
 export {
-  gridToScreen, screenToGrid, tileCorners, tileCenter, lerp, clamp, screenShake,
+  PixiIsometricRenderer, type PixiRendererOptions,
+} from './rendering/PixiIsometricRenderer';
+export type { ScreenPoint, TileCoord } from './rendering/PixiIsometricRenderer';
+export {
+  gridToScreen, screenToGrid, tileCorners, tileCenter, lerp, clamp,
 } from './rendering/isoMath';
 export {
-  UIComponent, type ComponentProps, type ComponentState,
+  PixiComponent, type ComponentProps, type ComponentState,
   IsoTile, IsoGrid, type IsoTileProps, type IsoGridProps,
   IsoBuilding, type IsoBuildingProps,
   IsoBoat, type IsoBoatProps, type ScarOverlay, type ComponentId,
@@ -12,17 +15,18 @@ export {
   IsoLabel, type IsoLabelProps,
   IsoButton, type IsoButtonProps,
 } from './components';
-export { Screen } from './screens/Screen';
-export { TitleScreen } from './screens/TitleScreen';
-export { HarborScreen, type HarborScreenProps } from './screens/HarborScreen';
-export { SeaScreen, type SeaScreenProps } from './screens/SeaScreen';
-export { MarketScreen, type MarketScreenProps } from './screens/MarketScreen';
-export { SqueroScreen, type SqueroScreenProps } from './screens/SqueroScreen';
-export { LogbookScreen, type LogbookScreenProps, type LogEntry } from './screens/LogbookScreen';
-export { HandoverScreen, type HandoverScreenProps, type HandoverRecord } from './screens/HandoverScreen';
-export { EpilogueScreen, type EpilogueScreenProps, type EpiloguePart } from './screens/EpilogueScreen';
+export { PixiUIRoot, type PixiUIRootOptions } from './layout/PixiUIRoot';
 export { AnchorLayout, type Anchor, type AnchorSpec, gridSnap } from './layout/layout';
-export { UIRoot, type UIRootOptions } from './layout/UIRoot';
 export { GameUI, type GameUIOptions } from './system/GameUI';
+export {
+  PixiTitleScreen,
+  PixiHarborScreen, type HarborScreenProps,
+  PixiSeaScreen, type SeaScreenProps,
+  PixiMarketScreen, type MarketScreenProps,
+  PixiSqueroScreen, type SqueroScreenProps,
+  PixiLogbookScreen, type LogbookScreenProps, type LogEntry,
+  PixiHandoverScreen, type HandoverScreenProps, type HandoverRecord,
+  PixiEpilogueScreen, type EpilogueScreenProps, type EpiloguePart,
+} from './screens';
 export { colors, spacing, typography, eraPalettes, isoMetrics } from './tokens';
 export type { EraId, ColorToken, EraPalette, IsoMetrics } from './tokens/types';

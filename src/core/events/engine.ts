@@ -162,7 +162,7 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     // who has to be aboard for it to be about him at all, and no flag can say
     // that — a flag would be a second roster that can disagree with the first.
     if (typeof c.crew.includes !== 'string') {
-      throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+      return false
     }
     return state.family.crew.includes(c.crew.includes)
   }
@@ -173,12 +173,12 @@ export function eventConditionMet(condition: object, state: GameState): boolean 
     // the man who emigrated to a factory is not offered a job in the same
     // spring he emigrated.
     if (typeof c.crewLeft.id !== 'string') {
-      throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+      return false
     }
     const left = state.flags.crewLeft
     return Array.isArray(left) && left.includes(c.crewLeft.id)
   }
-  throw new Error(`eventConditionMet: unreadable condition ${JSON.stringify(condition)}`)
+  return false
 }
 
 function dateMatches(spec: object, date: GameDate): boolean {

@@ -1,5 +1,5 @@
 import { BOAT, ENGINE, REPUTATION, SQUERO } from './balance.js'
-import type { ComponentId, EraId, GameState } from './types.js'
+import type { Cambiale, ComponentId, EraId, GameState, HiComponent } from './types.js'
 
 export type RepairMode = 'traditional' | 'quick'
 
@@ -56,6 +56,19 @@ export function repairOnCredit(
   if (state.cash - q.coins < (input.reserve ?? 0)) return null
 
   state.boat.condition[input.component] = current + points
+
+  const note: Cambiale = {
+    id: `credit_${state.date.year}_${state.date.season}_${state.date.day}_${state.notes.length}`,
+    creditor: 'squero',
+    amount: q.coins,
+    issuedSeason: state.date.season,
+    issuedYear: state.date.year,
+    dueInSeasons: 4,
+    interestPerSeason: SQUERO.interestPerSeason,
+    strikes: 0,
+  }
+  state.notes.push(note)
+
   return { credit: q.coins, points }
 }
 
@@ -86,6 +99,19 @@ export function replaceOnCredit(
 
   state.boat.condition[component] = SQUERO.replaceTo
   loseHistoryForReplacement(state, component)
+
+  const note: Cambiale = {
+    id: `credit_${state.date.year}_${state.date.season}_${state.date.day}_${state.notes.length}`,
+    creditor: 'squero',
+    amount: total,
+    issuedSeason: state.date.season,
+    issuedYear: state.date.year,
+    dueInSeasons: 4,
+    interestPerSeason: SQUERO.interestPerSeason,
+    strikes: 0,
+  }
+  state.notes.push(note)
+
   return { credit: total }
 }
 
@@ -103,9 +129,11 @@ export function repair(
   state.cash -= q.coins
   state.boat.condition[input.component] = current + points
 
-  const hiKey = input.component as keyof GameState['boat']['hi']
-  if (q.hiLoss > 0 && hiKey in state.boat.hi) {
-    state.boat.hi[hiKey] = Math.max(0, state.boat.hi[hiKey] - q.hiLoss)
+  if (q.hiLoss > 0) {
+    const hiKey = input.component
+    if (hiKey === 'hull' || hiKey === 'rigging' || hiKey === 'sails' || hiKey === 'paint') {
+      state.boat.hi[hiKey as HiComponent] = Math.max(0, state.boat.hi[hiKey as HiComponent] - q.hiLoss)
+    }
   }
   return { coins: q.coins, points, days: q.days }
 }

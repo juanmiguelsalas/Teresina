@@ -1,7 +1,8 @@
-export { UIComponent, type ComponentProps, type ComponentState } from './UIComponent';
-export { IsoTile, IsoGrid, type IsoTileProps, type IsoGridProps } from './IsoTile';
-export { IsoBuilding, type IsoBuildingProps } from './IsoBuilding';
-export { IsoBoat, type IsoBoatProps, type ScarOverlay, type ComponentId } from './IsoBoat';
-export { IsoMeter, type IsoMeterProps } from './IsoMeter';
-export { IsoLabel, type IsoLabelProps } from './IsoLabel';
-export { IsoButton, type IsoButtonProps } from './IsoButton';
+export { PixiComponent, type ComponentProps, type ComponentState } from './PixiComponent';
+export { IsoTile, IsoGrid, type IsoTileProps, type IsoGridProps } from './PixiIsoTile';
+export { IsoBuilding, type IsoBuildingProps } from './PixiIsoBuilding';
+export { IsoBoat, type IsoBoatProps, type ScarOverlay } from './PixiIsoBoat';
+export { type ComponentId, type ScarSeverity } from './IsoBoat';
+export { IsoMeter, type IsoMeterProps } from './PixiIsoMeter';
+export { IsoLabel, type IsoLabelProps } from './PixiIsoLabel';
+export { IsoButton, type IsoButtonProps } from './PixiIsoButton';

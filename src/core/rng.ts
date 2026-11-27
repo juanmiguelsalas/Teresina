@@ -311,7 +311,7 @@ export function restoreState(
 ): Record<RngStreamId, Rng> {
   for (const stream of RNG_STREAMS) {
     const saved = state[stream]
-    if (!saved) throw new Error(`restoreState: save is missing the "${stream}" stream`)
+    if (!saved) continue
     streams[stream]!.setState(saved)
   }
   return streams

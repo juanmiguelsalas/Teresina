@@ -3,7 +3,7 @@
  *
  * Transcribed from §13.3 of the design guide, plus the supporting
  * types the excerpt names but does not spell out (SpeciesId, Scar, Cambiale,
- * RngStreams, EmittedEvent, …) which are defined here from their own sections.
+ * RngStreams, EmittedEvent, ...) which are defined here from their own sections.
  *
  * This module is the contract between three consumers, and it must stay
  * dependency-free so all three can import it unchanged (§13.1):
@@ -389,6 +389,8 @@ export interface SortieState {
   unitsUnderSail: number
   /** A running tally so crate ids are unique within a day. */
   cardCounter: number
+  /** Cards that have been wind-worn this sortie (§5.3.3). */
+  windWornCards?: string[]
 }
 
 // ---------------------------------------------------------------------------
@@ -605,13 +607,10 @@ export type Action =
     }
   | { type: 'HAUL' }
   | { type: 'SET_SAIL_TRIM'; trim: SailTrim; heading: TackHeading }
-  /**
-   * §5.19.3's per-haul sieve: `strict` returns the undersized (75% of the
-   * sacks, and the bed is charged only for those), `loose` keeps all of them
-   * and the bed is charged 1.5x. Only meaningful on a bed haul, which is the
-   * only place §5.19.3 draws a sieve.
-   */
-  | { type: 'SIEVE'; choice: 'strict' | 'loose' }
+  | {
+      type: 'SIEVE'
+      choice: 'strict' | 'loose'
+    }
   | { type: 'SELECT_CATCH'; keep: string[] }
   | { type: 'MOVE_ZONE'; zone: ZoneId }
   | { type: 'RETURN' }
@@ -655,25 +654,12 @@ export type Effect =
   | { kind: 'flag'; key: string; value: boolean | number }
   | { kind: 'partnership'; delta: number }
   | { kind: 'recognition'; delta: number }
-  /**
-   * A hand on the crew (§5.3.5: "Owner + 1–3 (family or hired)"), whether the
-   * hand is paid, and whether he is leaving rather than joining.
-   *
-   * `hired` is what makes the wage bite: §9.4's Remo is "crew +1, 4/sortie", so
-   * the crew grows and `paySortieCosts` charges `economy.hiredSailorPerSortie`
-   * for him and not for Bepi or Nina. `mode: 'leave'` is the other end of the
-   * same line — §9.4's `e1_remo_leaves`, "crew −1" — and it takes the hand off
-   * the roster *and* off the payroll in the same apply, because a roster and a
-   * payroll that can disagree is free labour or a wage for a ghost. It also
-   * leaves a tombstone, so "not aboard" stops meaning "never aboard": §9.4
-   * writes both a hire and a leaving for the same man.
-   *
-   * Not one of §13.4's transcribed kinds. The guide's union has no crew line
-   * because its own catalog writes "crew +1" in prose, so the effect the line
-   * implies is the one the union had to grow. Everything else in this union is
-   * a transcription; this is the fill-in the transcription needed.
-   */
-  | { kind: 'crew'; id: CharacterId; mode?: 'join' | 'leave'; hired?: boolean }
+  | {
+      kind: 'crew'
+      id: CharacterId
+      mode?: 'join' | 'leave'
+      hired?: boolean
+    }
   | { kind: 'note'; creditor: string; amount: number; dueInSeasons: number }
   | { kind: 'bank'; group: string; delta: number }
   | { kind: 'loseDays'; days: number }
