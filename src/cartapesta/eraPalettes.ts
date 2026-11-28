@@ -1,4 +1,26 @@
-import type { EraPalette, EraId } from './types'
+/**
+ * Era palettes for the paper diorama.
+ *
+ * Each era tints the 3D set (ambient, water, land, hull, accent, warning).
+ * Relocated here from the retired isometric renderer so cartapesta owns its
+ * own tokens.
+ */
+
+export type EraId = 'prologue' | 'e1' | 'e2' | 'e3' | 'e4' | 'epilogue'
+
+export interface EraPalette {
+  id: EraId
+  label: string
+  startYear: number
+  ambient: string
+  ambientMid: string
+  water: string
+  land: string
+  hull: string
+  accent: string
+  warning: string
+  mood: string
+}
 
 export const eraPalettes: EraPalette[] = [
   {

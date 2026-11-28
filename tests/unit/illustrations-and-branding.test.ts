@@ -1,11 +1,12 @@
 /**
  * Tests for the art direction.
  *
- * The game is drawn, not photographed: every place is vector art on the one
- * canvas, and there is no raster plate anywhere behind the animation. These
- * tests hold that line — they assert that each screen mounts the stage, that
- * no screen falls back to a bitmap, and that the places the scenes draw are
- * all vector.
+ * The game is drawn, not photographed: every place is now a 3D paper diorama
+ * (cartapesta) on one fixed WebGL canvas behind the DOM, and there is no
+ * per-screen 2D plate and no raster image anywhere. These tests hold that line
+ * — they assert that the scene screens no longer mount a 2D stage, that no
+ * screen falls back to a bitmap, and that the one canvas is fixed behind the
+ * UI.
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
@@ -60,7 +61,7 @@ describe('The art direction', () => {
     expect(html).toContain('TERESINA')
   })
 
-  it('mounts the live stage on every scene screen', () => {
+  it('leaves the stage to the 3D diorama on every scene screen', () => {
     useGameStore.getState().initGame('test-stage', 'e1')
     useGameStore.getState().decideDay(DayChoice.Sea)
     useGameStore.getState().prepSortie({
@@ -87,7 +88,7 @@ describe('The art direction', () => {
 
     for (const [name, make] of screens) {
       const html = renderToString(make())
-      expect(html, `${name} should mount the stage`).toContain('game-stage')
+      expect(html, `${name} should not mount a 2D stage`).not.toContain('game-stage')
       expect(html, `${name} should not show a raster plate`).not.toContain('plate-img')
     }
   })
@@ -142,12 +143,12 @@ describe('The art direction', () => {
     expect(html).not.toContain('benedizione_barche_bellaria_1952.webp')
   })
 
-  it('keeps the stage clipped to its frame', () => {
-    const cssPath = join(process.cwd(), 'src', 'styles.css')
+  it('keeps the one 3D canvas fixed behind the UI', () => {
+    const cssPath = join(process.cwd(), 'src', 'cartapesta', 'paper.css')
     const css = readFileSync(cssPath, 'utf-8')
 
-    expect(css).toMatch(/\.game-stage\s*\{[^}]*aspect-ratio/)
-    expect(css).toMatch(/\.game-stage\s*\{[^}]*overflow-hidden/)
-    expect(css).toMatch(/\.game-stage__plate\s*\{[^}]*flex/)
+    expect(css).toMatch(/\.cartapesta-canvas\s*\{[^}]*position:\s*fixed/)
+    expect(css).toMatch(/\.cartapesta-canvas\s*\{[^}]*pointer-events:\s*none/)
+    expect(css).toMatch(/\.cartapesta-canvas\s*\{[^}]*z-index:\s*0/)
   })
 })

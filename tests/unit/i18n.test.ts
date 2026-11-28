@@ -220,12 +220,10 @@ describe('shared chrome strings (audit #11)', () => {
     'footer.colophon',
     'footer.registry',
     'title.eyebrow',
-    'title.caption',
     'title.erasHeading',
     'title.eraSelected',
     'title.eraAvailable',
     'art.alts.blessing',
-    'art.alts.seaSailing',
   ]
 
   it.each(CHROME_PATHS)('%s exists in every language', (path) => {

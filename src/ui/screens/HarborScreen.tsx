@@ -32,7 +32,7 @@ import { OsteriaModal } from '../components/OsteriaModal.js'
 import { DialogShell } from '../components/DialogShell.js'
 import { DialogDismiss } from '../useDialog.js'
 import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
+
 import { BarPassageStatus } from '../../core/harbor/canalBar.js'
 import { PriceTrend } from '../../core/harbor/marketQuotes.js'
 
@@ -188,7 +188,6 @@ export function HarborScreen(): JSX.Element {
         <section className="grid grid-cols-[1fr_320px] gap-space-lg">
           <div className="stack gap-space-lg">
             <figure className="plate relative overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest aspect-plate mx-auto shadow-plate">
-              <GameStageSvg scene="harbor" caption={strings.harbor.plateAlt} />
               {landmarks.map((l, index) => (
                 <button
                   key={l.id}

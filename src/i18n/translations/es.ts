@@ -83,7 +83,6 @@ export const es: TranslationDictionary = {
     alts: {
       blessing:
         'Fiesta de la Madonna della Marina y Bendición de las barcas (Bellaria, verano de 1952)',
-      seaSailing: 'Bragozzo Teresina navegando en mar abierto',
     },
   },
   title: {
@@ -104,7 +103,6 @@ export const es: TranslationDictionary = {
       e4: 'Era IV — Draga Vongolara (1983)',
     },
     eyebrow: 'Simulador histórico de pesca y vida generacional',
-    caption: 'Canal portuario de Bellaria-Igea Marina • Otoño de 1952',
     erasHeading: 'Dossiers de las eras',
     eraSelected: 'Seleccionada',
     eraAvailable: 'Disponible',
@@ -145,7 +143,6 @@ export const es: TranslationDictionary = {
       boldOnly: 'Solo los más audaces se atreven a salir.',
       oldMenOsteria: 'Los viejos se quedan en la taberna.',
     },
-    boatElevationAlt: 'Perfil de alzado del bragozzo Teresina',
     windDirections: {
       bora: 'Bora',
       scirocco: 'Siroco',
@@ -158,7 +155,6 @@ export const es: TranslationDictionary = {
     },
   },
   prep: {
-    sceneAlt: 'La carta de la laguna, con las zonas de pesca marcadas',
     title: 'Preparativos — Planificación de la Marea',
     subtitle: 'Calcula los tiempos y provisiones antes de largar amarras del muelle.',
     backToDawn: 'Volver al Alba',
@@ -324,7 +320,6 @@ export const es: TranslationDictionary = {
     targetLabel: 'Objetivo:',
   },
   market: {
-    sceneAlt: 'La pescheria de Bellaria, el pescado en las mesas',
     title: 'La Pescheria — La Lonja del Pescado',
     subtitle:
       'Bancos de subasta en la desembocadura del canal. Las cajas se tasan por especie, tamaño y frescura.',
@@ -371,7 +366,6 @@ export const es: TranslationDictionary = {
     },
   },
   land: {
-    sceneAlt: 'La plaza del pueblo de Bellaria al anochecer',
     title: 'Il Borgo — Día en Tierra en Bellaria',
     subtitle:
       'Velas aferradas. Aprovecha las horas de sol para descansar, coser redes, visitar a la familia, repintar la barca y charlar con los vecinos.',
@@ -437,8 +431,6 @@ export const es: TranslationDictionary = {
     noDueDebt: 'Sin deudas vencidas',
     creditorLabel: 'Acreedor:',
     interludeTitle: 'Interludio de %{season}',
-    interludePlateAlt: 'Cosiendo redes a lo largo del Canal Lombardo',
-    interludePlateCaption: 'Canal Lombardo • Remiendo y secado de las redes de cáñamo',
     seasonalInterludes: {
       spring: {
         text: 'Con el renacer de la primavera y los primeros vientos templados, las paranzas se hacen a la mar. Las redes nuevas están listas y la marinería mira al horizonte con esperanza.',
@@ -460,7 +452,6 @@ export const es: TranslationDictionary = {
     },
   },
   night: {
-    sceneAlt: 'El canal portuario de Bellaria de noche, los faroles en el muelle',
     title: 'Notte al Porto — Noche en el Puerto',
     subtitle:
       'Las amarras aguantan firmes en el canal. La tripulación duerme, el candil se apaga y las cuentas descansan.',
@@ -494,14 +485,11 @@ export const es: TranslationDictionary = {
       'Bajo la varenga de proa, Mastro Anzolo ha claveteado una moneda de 10 liras de 1947 con el olivo y el pegaso. Amuleto propiciatorio de regreso seguro a puerto.',
     enterCampaign: 'Entrar en campaña (1952)',
     startPrompt: 'Comienza la singladura generacional de la Teresina.',
-    plateCaption: 'Ficha de casco n.º 14 • Canale degli Angeli (Eslora 11.20 m)',
-    plateAlt: 'Astillero de Murano – Botadura del Bragozzo Teresina, 1948',
   },
   harbor: {
     lifeKicker: 'Vida en tierra',
     title: 'El Canal Portuario y el Pueblo de Bellaria',
     plateCaption: 'Grabado al aguafuerte y buril de 1952',
-    plateAlt: 'Canal portuario de Bellaria 1952',
     canalConditions: 'Estado del Canal Uso',
     tideLabel: 'Marea',
     barAccessLabel: 'Paso de la Barra',
@@ -639,7 +627,6 @@ export const es: TranslationDictionary = {
       plateDraftLine: 'CALADO DEL CASCO: 0.55 m • CALADO CON TIMÓN: 1.45 m',
       plateNorth: 'N (Tramontana)',
       plateBase: 'BASE (FONDO)',
-      plateAlt: 'El bragozzo Teresina carenando en el varadero de Bellaria',
     },
     diagnostics: {
       title: 'Diagnóstico y Servicios del Taller',
@@ -899,7 +886,6 @@ export const es: TranslationDictionary = {
     subtitle:
       'La época previa llega a su fin. La estirpe Scarpa y el bragozzo Teresina prosiguen su singladura.',
     yearBadge: 'Año',
-    altImage: 'El bragozzo Teresina dispuesto para la nueva época',
     cashDebts: 'Fondos y Deudas',
     inheritedDebt: 'Deuda heredada:',
     notesCount: 'letras',
@@ -915,7 +901,6 @@ export const es: TranslationDictionary = {
     subtitle:
       'Cuarenta años de mareas, redes y letras de cambio. La historia de los Scarpa y su bragozzo arriba a puerto seguro.',
     completedBadge: 'Campaña Concluida',
-    altImage: 'El canal portuario en la serenidad vespertina',
     legacyEconomic: 'Patrimonio Económico',
     debtsHonored: 'Todas las deudas fueron honradas puntualmente.',
     debtsRemaining: 'Deudas pendientes: %{amount} monedas.',

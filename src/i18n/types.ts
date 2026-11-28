@@ -101,7 +101,6 @@ export interface TranslationDictionary {
   art: {
     alts: {
       blessing: string
-      seaSailing: string
     }
   }
   title: {
@@ -121,7 +120,6 @@ export interface TranslationDictionary {
       e4: string
     }
     eyebrow: string
-    caption: string
     erasHeading: string
     eraSelected: string
     eraAvailable: string
@@ -160,11 +158,9 @@ export interface TranslationDictionary {
       boldOnly: string
       oldMenOsteria: string
     }
-    boatElevationAlt: string
     windDirections: Record<string, string>
   }
   prep: {
-    sceneAlt: string
     title: string
     subtitle: string
     backToDawn: string
@@ -316,7 +312,6 @@ export interface TranslationDictionary {
     targetLabel: string
   }
   market: {
-    sceneAlt: string
     title: string
     subtitle: string
     sidebarTitle: string
@@ -347,7 +342,6 @@ export interface TranslationDictionary {
     }
   }
   land: {
-    sceneAlt: string
     title: string
     subtitle: string
     dayLabel: string
@@ -405,8 +399,6 @@ export interface TranslationDictionary {
     noDueDebt: string
     creditorLabel: string
     interludeTitle: string
-    interludePlateAlt: string
-    interludePlateCaption: string
     seasonalInterludes: {
       spring: { text: string; quote: string }
       summer: { text: string; quote: string }
@@ -415,7 +407,6 @@ export interface TranslationDictionary {
     }
   }
   night: {
-    sceneAlt: string
     title: string
     subtitle: string
     treasuryNightfall: string
@@ -446,14 +437,11 @@ export interface TranslationDictionary {
     builderDesc: string
     enterCampaign: string
     startPrompt: string
-    plateCaption: string
-    plateAlt: string
   }
   harbor: {
     lifeKicker: string
     title: string
     plateCaption: string
-    plateAlt: string
     canalConditions: string
     tideLabel: string
     barAccessLabel: string
@@ -568,7 +556,6 @@ export interface TranslationDictionary {
       plateDraftLine: string
       plateNorth: string
       plateBase: string
-      plateAlt: string
     }
     diagnostics: {
       title: string
@@ -781,7 +768,6 @@ export interface TranslationDictionary {
     kicker: string
     subtitle: string
     yearBadge: string
-    altImage: string
     cashDebts: string
     inheritedDebt: string
     notesCount: string
@@ -796,7 +782,6 @@ export interface TranslationDictionary {
     title: string
     subtitle: string
     completedBadge: string
-    altImage: string
     legacyEconomic: string
     debtsHonored: string
     debtsRemaining: string

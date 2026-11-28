@@ -80,7 +80,6 @@ export const en: TranslationDictionary = {
     alts: {
       blessing:
         'Feast of the Madonna della Marina and Blessing of the Boats (Bellaria, Summer 1952)',
-      seaSailing: 'Bragozzo Teresina sailing the open Adriatic waters',
     },
   },
   title: {
@@ -100,7 +99,6 @@ export const en: TranslationDictionary = {
       e4: 'Era IV — Clam Dredger (1983)',
     },
     eyebrow: 'Historical fishing & generational life simulator',
-    caption: 'Port canal of Bellaria-Igea Marina • Autumn 1952',
     erasHeading: 'Era dossiers',
     eraSelected: 'Selected',
     eraAvailable: 'Available',
@@ -140,7 +138,6 @@ export const en: TranslationDictionary = {
       boldOnly: 'Only the bold are going out.',
       oldMenOsteria: 'The old men are staying at the osteria.',
     },
-    boatElevationAlt: 'Elevation profile of the Bragozzo Teresina',
     windDirections: {
       bora: 'Bora',
       scirocco: 'Sirocco',
@@ -153,7 +150,6 @@ export const en: TranslationDictionary = {
     },
   },
   prep: {
-    sceneAlt: 'The chart of the lagoon, with the fishing grounds marked',
     title: 'Preparativi — Outbound Sortie Prep',
     subtitle: "Calculate your day's budget before untying from the quay.",
     backToDawn: 'Back to Dawn',
@@ -318,7 +314,6 @@ export const en: TranslationDictionary = {
     targetLabel: 'Target:',
   },
   market: {
-    sceneAlt: 'The pescheria of Bellaria, the catch on the boards',
     title: 'La Pescheria — The Fish Market',
     subtitle:
       'The auction tables at the canal mouth. Crates are inspected and priced by species, size and freshness.',
@@ -365,7 +360,6 @@ export const en: TranslationDictionary = {
     },
   },
   land: {
-    sceneAlt: 'The village square of Bellaria at dusk',
     title: 'Il Borgo — Ashore in Bellaria',
     subtitle:
       'The sails are furled. Spend the daylight hours resting, maintaining gear, visiting family, repainting the boat, and checking with neighbors.',
@@ -429,8 +423,6 @@ export const en: TranslationDictionary = {
     noDueDebt: 'No matured debts',
     creditorLabel: 'Creditor:',
     interludeTitle: '%{season} Interlude',
-    interludePlateAlt: 'Mending nets along Canal Lombardo',
-    interludePlateCaption: 'Canal Lombardo • Mending and drying large hemp nets',
     seasonalInterludes: {
       spring: {
         text: 'With the awakening of spring and mild breezes, the luggers head out to sea. New nets are rigged and the crew looks to the horizon with hope.',
@@ -452,7 +444,6 @@ export const en: TranslationDictionary = {
     },
   },
   night: {
-    sceneAlt: 'Bellaria port canal at night, the lamps along the quay',
     title: 'Notte al Porto — Night in Harbor',
     subtitle:
       'The moorings hold steady in the canal. The crew sleeps, the oil lamp is extinguished, and the ledger rests.',
@@ -486,14 +477,11 @@ export const en: TranslationDictionary = {
       'Beneath the forward floor timber, Mastro Anzolo hammered a 10-Lire coin from 1947 showing the olive branch and Pegasus. A propitiatory mark for safe harbor return.',
     enterCampaign: 'Enter Campaign (1952)',
     startPrompt: 'Begin the generational saga of the Teresina.',
-    plateCaption: 'Hull Survey Sheet #14 • Canale degli Angeli (LOA 11.20 m)',
-    plateAlt: 'Murano Shipyard – Launch of the Bragozzo Teresina, 1948',
   },
   harbor: {
     lifeKicker: 'Life Ashore',
     title: 'The Port Canal & Village of Bellaria',
     plateCaption: 'Etching & burin engraving, 1952',
-    plateAlt: 'Port canal of Bellaria, 1952',
     canalConditions: 'Uso Canal Conditions',
     tideLabel: 'Tide',
     barAccessLabel: 'Bar Crossing',
@@ -630,7 +618,6 @@ export const en: TranslationDictionary = {
       plateDraftLine: 'HULL DRAFT: 0.55 m • DRAFT WITH RUDDER: 1.45 m',
       plateNorth: 'N (North)',
       plateBase: 'BASE (BOTTOM)',
-      plateAlt: 'Bragozzo Teresina careening in the small slipway of Bellaria',
     },
     diagnostics: {
       title: 'Workshop Diagnostics & Services',
@@ -889,7 +876,6 @@ export const en: TranslationDictionary = {
     subtitle:
       'The previous era draws to a close. The Scarpa lineage and bragozzo Teresina sail onward.',
     yearBadge: 'Year',
-    altImage: 'Bragozzo Teresina ready for the new era',
     cashDebts: 'Treasury & Debts',
     inheritedDebt: 'Inherited debt:',
     notesCount: 'notes',
@@ -905,7 +891,6 @@ export const en: TranslationDictionary = {
     subtitle:
       'Forty years of tides, nets, and promissory notes. The journey of the Scarpa family and their bragozzo reaches its final haven.',
     completedBadge: 'Campaign Completed',
-    altImage: 'The port canal in evening stillness',
     legacyEconomic: 'Economic Legacy',
     debtsHonored: 'All debts were faithfully cleared.',
     debtsRemaining: 'Remaining debts: %{amount} coins.',

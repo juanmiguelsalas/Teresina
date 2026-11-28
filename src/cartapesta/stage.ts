@@ -8,9 +8,34 @@
 
 import * as THREE from 'three'
 import type { GateWeave } from './animation/twelveFps.js'
+import type { SetId } from './sets/mapping.js'
 
 const CAMERA_BASE = new THREE.Vector3(6.2, 5.4, 7.6)
 const CAMERA_TARGET = new THREE.Vector3(0, 0.6, 0)
+
+/**
+ * Per-set camera framing: a small offset from the base 3/4 view so each
+ * diorama is composed, not just centred. Values are metres on the table.
+ */
+const FRAMING: Record<SetId, [number, number, number]> = {
+  title: [0, 0.2, 0.4],
+  prologue: [0, 0.1, 0.2],
+  dawn: [-0.3, 0.15, 0],
+  prep: [0.2, 0.1, 0.3],
+  sea: [0, 0.35, 0.5],
+  harbor: [0.3, 0.2, 0.2],
+  market: [-0.2, 0.1, 0.3],
+  squero: [0.2, 0.25, 0.1],
+  charter: [0, 0.1, 0.2],
+  settlement: [-0.3, 0.15, 0.2],
+  logbook: [0.2, 0.2, 0.3],
+  handover: [0, 0.15, 0.2],
+  epilogue: [0, 0.1, 0.3],
+  tavern: [0, 0.1, 0.2],
+  event: [0, 0.1, 0.2],
+  drawer: [0, 0.05, 0.2],
+  settings: [0, 0.1, 0.2],
+}
 
 export class Stage {
   readonly scene = new THREE.Scene()
@@ -21,6 +46,10 @@ export class Stage {
   private readonly key: THREE.DirectionalLight
   private readonly fill: THREE.HemisphereLight
   private readonly lamp: THREE.PointLight
+
+  private readonly frameOffset = new THREE.Vector3()
+  private readonly pointer = new THREE.Vector2()
+  private readonly smoothPointer = new THREE.Vector2()
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -61,8 +90,28 @@ export class Stage {
     this.camera.updateProjectionMatrix()
   }
 
+  /** Frame the camera for a set change (called by the runtime on rebuild). */
+  setFraming(id: SetId): void {
+    const [x, y, z] = FRAMING[id] ?? FRAMING.title
+    this.frameOffset.set(x, y, z)
+  }
+
+  /** Normalised pointer (-1..1) for a subtle parallax sway. */
+  setPointer(x: number, y: number): void {
+    this.pointer.set(x, y)
+  }
+
   render(weave: GateWeave): void {
-    this.camera.position.set(CAMERA_BASE.x + weave.x, CAMERA_BASE.y + weave.y, CAMERA_BASE.z)
+    this.smoothPointer.lerp(this.pointer, 0.05)
+
+    const px = this.smoothPointer.x * 0.35
+    const py = this.smoothPointer.y * 0.25
+
+    this.camera.position.set(
+      CAMERA_BASE.x + this.frameOffset.x + weave.x + px,
+      CAMERA_BASE.y + this.frameOffset.y + weave.y + py,
+      CAMERA_BASE.z + this.frameOffset.z,
+    )
     this.camera.lookAt(CAMERA_TARGET)
     this.camera.rotation.z += weave.roll
     this.renderer.render(this.scene, this.camera)

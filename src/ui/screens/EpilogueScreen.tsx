@@ -14,7 +14,6 @@ import {
   ChipTone,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function EpilogueScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -41,8 +40,6 @@ export function EpilogueScreen(): JSX.Element {
             {strings.epilogue.completedBadge}
           </Chip>
         </div>
-
-        <GameStageSvg scene="epilogue" caption={strings.epilogue.altImage} />
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>

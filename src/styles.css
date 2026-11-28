@@ -711,24 +711,6 @@
     box-shadow: 0 0 0 1px rgb(227 181 108 / 0.09);
   }
 
-  /* The game's stage: one vector plate per scene, no canvas. */
-  .game-stage {
-    @apply relative w-full overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest;
-    aspect-ratio: 600 / 300;
-    box-shadow:
-      0 0 0 1px rgb(227 181 108 / 0.09),
-      0 12px 32px rgb(0 0 0 / 0.45);
-  }
-
-  /* Vector plate: the SVG fills the stage box without a canvas. */
-  .game-stage__plate {
-    @apply w-full h-full flex items-center justify-center;
-  }
-
-  .game-stage__plate svg {
-    @apply w-full h-full block;
-  }
-
   /* Same box without the plate clipping: SVG previews that size themselves. */
   .canvas-viewport--flat {
     @apply relative mx-auto flex w-full justify-center rounded-lg bg-surface-container-low p-space-md;

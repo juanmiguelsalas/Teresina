@@ -22,7 +22,6 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 const REPAINT_COST = BALANCE.squero.repaintCost ?? 10
 
@@ -214,8 +213,6 @@ export function LandScreen(): JSX.Element {
   return (
     <div className="page-grid">
       <div className="stack">
-        <GameStageSvg scene="land" caption={strings.land.sceneAlt} />
-
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>

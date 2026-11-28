@@ -17,7 +17,6 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function SettlementScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -104,13 +103,6 @@ export function SettlementScreen(): JSX.Element {
 
         <div className="stack">
           <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-            <figure className="m-0 w-full">
-              <GameStageSvg scene="settlement" caption={strings.settlement.interludePlateAlt} />
-              <figcaption className="plate-caption">
-                {strings.settlement.interludePlateCaption}
-              </figcaption>
-            </figure>
-
             <div className="stack gap-space-sm p-space-lg">
               <h2 className="heading-3 flex items-center gap-space-xs">
                 <Icon name="ac_unit" className="text-tertiary" />

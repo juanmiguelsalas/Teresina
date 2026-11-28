@@ -11,7 +11,7 @@ import { buildSet } from './sets/build.js'
 import { setFor } from './sets/mapping.js'
 import type { SetId, TabId } from './sets/mapping.js'
 import { paletteForEra } from './tokens.js'
-import type { EraId } from '../ui-isometric/tokens/types.js'
+import type { EraId } from './eraPalettes.js'
 import { gateWeave, steppedTime } from './animation/twelveFps.js'
 
 export interface RuntimeState {
@@ -54,6 +54,16 @@ export class CartapestaRuntime {
     this.startedAt = performance.now()
     this.sync()
     this.loop()
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pointermove', this.onPointerMove, { passive: true })
+    }
+  }
+
+  private onPointerMove = (event: PointerEvent): void => {
+    const nx = (event.clientX / window.innerWidth) * 2 - 1
+    const ny = (event.clientY / window.innerHeight) * 2 - 1
+    this.stage.setPointer(nx, ny)
   }
 
   private loop = (): void => {
@@ -95,6 +105,7 @@ export class CartapestaRuntime {
 
     this.current = group
     this.stage.root.add(group)
+    this.stage.setFraming(id)
   }
 
   private disposeGroup(group: THREE.Group): void {
@@ -116,6 +127,10 @@ export class CartapestaRuntime {
     this.disposed = true
     cancelAnimationFrame(this.raf)
     this.observer?.disconnect()
+
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointermove', this.onPointerMove)
+    }
 
     if (this.current) {
       this.disposeGroup(this.current)

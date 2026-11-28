@@ -83,7 +83,6 @@ export const it: TranslationDictionary = {
     alts: {
       blessing:
         'Festa della Madonna della Marina e Benedizione delle Barche (Bellaria, Estate 1952)',
-      seaSailing: 'Bragozzo Teresina in navigazione in mare aperto',
     },
   },
   title: {
@@ -103,7 +102,6 @@ export const it: TranslationDictionary = {
       e4: 'Era IV — Vongolara (1983)',
     },
     eyebrow: 'Simulatore storico di pesca & vita generazionale',
-    caption: 'Portocanale di Bellaria-Igea Marina • Autunno 1952',
     erasHeading: 'Dossier delle ere',
     eraSelected: 'Selezionata',
     eraAvailable: 'Disponibile',
@@ -144,7 +142,6 @@ export const it: TranslationDictionary = {
       boldOnly: 'Solo i più audaci stanno uscendo.',
       oldMenOsteria: "I vecchi restano all'osteria.",
     },
-    boatElevationAlt: 'Profilo di elevazione del Bragozzo Teresina',
     windDirections: {
       bora: 'Bora',
       scirocco: 'Scirocco',
@@ -157,7 +154,6 @@ export const it: TranslationDictionary = {
     },
   },
   prep: {
-    sceneAlt: 'La carta della laguna, con le zone di pesca segnate',
     title: 'Preparativi — Armamento per la Battuta',
     subtitle: 'Calcola il tempo e le risorse prima di mollare gli ormeggi dalla banchina.',
     backToDawn: 'Torna all’Alba',
@@ -323,7 +319,6 @@ export const it: TranslationDictionary = {
     targetLabel: 'Obiettivo:',
   },
   market: {
-    sceneAlt: 'La pescheria di Bellaria, il pesce sui banchi',
     title: 'La Pescheria — Il Mercato Ittico',
     subtitle:
       'I banchi d’asta all’imbocco del porto canale. Le casse sono periziate per specie, calibro e freschezza.',
@@ -370,7 +365,6 @@ export const it: TranslationDictionary = {
     },
   },
   land: {
-    sceneAlt: 'La piazza del borgo di Bellaria al crepuscolo',
     title: 'Il Borgo — Giornata a Terra a Bellaria',
     subtitle:
       'Vele ammainate. Impiega la luce del giorno per riposare, rammendare le reti, visitare la famiglia, ridipingere la barca e parlare coi paesani.',
@@ -437,8 +431,6 @@ export const it: TranslationDictionary = {
     noDueDebt: 'Nessun debito scaduto',
     creditorLabel: 'Creditore:',
     interludeTitle: 'Interludio di %{season}',
-    interludePlateAlt: 'Rammendo Reti lungo il Canal Lombardo',
-    interludePlateCaption: 'Canal Lombardo • Rammendo e asciugatura delle grandi reti di canapa',
     seasonalInterludes: {
       spring: {
         text: 'Con il risveglio di primavera e le prime brezze miti, le paranze riprendono il mare. Le reti nuove sono armate e la ciurma torna a guardare l’orizzonte con speranza.',
@@ -460,7 +452,6 @@ export const it: TranslationDictionary = {
     },
   },
   night: {
-    sceneAlt: 'Il portocanale di Bellaria di notte, i lampioni sulla banchina',
     title: 'Notte al Porto — Silenzio nel Canale',
     subtitle:
       'Le gomene reggono salde lungo il molo. L’equipaggio dorme, la lanterna è spenta, i conti riposano.',
@@ -494,14 +485,11 @@ export const it: TranslationDictionary = {
       "Sotto il madiere prodiero, Mastro Anzolo ha martellato una moneta da 10 Lire del 1947 raffigurante l'olivo e il pegaso. Segno propiziatorio di ritorno in porto.",
     enterCampaign: 'Entra in campagna (1952)',
     startPrompt: "Inizia l'avventura generazionale della Teresina.",
-    plateCaption: 'Scheda scafo n. 14 • Canale degli Angeli (L.F.T 11.20 m)',
-    plateAlt: 'Cantiere Navale di Murano – Varo del Bragozzo Teresina, 1948',
   },
   harbor: {
     lifeKicker: 'Vita di terra',
     title: 'Il Portocanale & il Borgo di Bellaria',
     plateCaption: 'Acquaforte & bulino del 1952',
-    plateAlt: 'Portocanale di Bellaria 1952',
     canalConditions: 'Condizioni Canale Uso',
     tideLabel: 'Marea',
     barAccessLabel: 'Accesso alla Barra',
@@ -639,7 +627,6 @@ export const it: TranslationDictionary = {
       plateDraftLine: 'PESCAGGIO CORPO: 0.55 m • PESCAGGIO CON TIMONE: 1.45 m',
       plateNorth: 'N (Tramontana)',
       plateBase: 'BASE (FONDO)',
-      plateAlt: 'Il bragozzo Teresina al calafato nel piccolo squero di Bellaria',
     },
     diagnostics: {
       title: 'Diagnostica & Servizi di Bottega',
@@ -899,7 +886,6 @@ export const it: TranslationDictionary = {
     subtitle:
       "L'era precedente si chiude. La famiglia Scarpa e il bragozzo Teresina continuano la rotta.",
     yearBadge: 'Anno',
-    altImage: 'Il bragozzo Teresina pronto per la nuova era',
     cashDebts: 'Cassa & Debiti',
     inheritedDebt: 'Debito ereditato:',
     notesCount: 'cambiali',
@@ -915,7 +901,6 @@ export const it: TranslationDictionary = {
     subtitle:
       "Quarant'anni di mare, di reti e di cambiali. La storia della famiglia Scarpa e del loro bragozzo giunge al porto finale.",
     completedBadge: 'Campagna Completata',
-    altImage: 'Il portocanale nella quiete serale',
     legacyEconomic: 'Eredità Economica',
     debtsHonored: 'Tutti i debiti sono stati onorati.',
     debtsRemaining: 'Debiti residui: %{amount} monete.',

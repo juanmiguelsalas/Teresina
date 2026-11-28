@@ -17,7 +17,6 @@ import {
   Icon,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function PrologueScreen(): JSX.Element {
   const setActiveTab = useGameStore((s) => s.setActiveTab)
@@ -53,11 +52,6 @@ export function PrologueScreen(): JSX.Element {
 
       <div className="page-grid">
         <Card tone={CardTone.Raised} className="overflow-hidden p-0">
-          <figure className="m-0 w-full">
-            <GameStageSvg scene="prologue" caption={p.plateAlt} />
-            <figcaption className="plate-caption">{p.plateCaption}</figcaption>
-          </figure>
-
           <div className="flex items-center gap-space-md p-space-lg">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-container font-grotesk font-bold text-on-primary">
               AZ

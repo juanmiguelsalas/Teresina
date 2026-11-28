@@ -16,7 +16,6 @@ import {
   Icon,
   MeterRow,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -27,8 +26,6 @@ export function NightScreen(): JSX.Element {
 
   return (
     <div className="mx-auto max-w-3xl stack">
-      <GameStageSvg scene="night" caption={strings.night.sceneAlt} />
-
       <Card tone={CardTone.Raised}>
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
           <div className="flex items-center gap-space-md">

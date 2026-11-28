@@ -26,7 +26,7 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
+
 import { BarometerSvg } from '../components/svg/BarometerSvg.js'
 import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
 
@@ -260,18 +260,6 @@ export function SeaTableScreen(): JSX.Element {
             })}
           </div>
         </RegisterCard>
-
-        <figure className="relative m-0 mx-auto w-full max-w-4xl">
-          <GameStageSvg
-            scene="sea"
-            caption={strings.art.alts.seaSailing}
-            trim={currentTrim}
-            heading={currentHeading}
-            wind={currentWind}
-            tension={sortie.tension}
-          />
-          <figcaption className="plate-caption">{strings.art.alts.seaSailing}</figcaption>
-        </figure>
 
         {/* Haul triage */}
         {hasPendingHaul && (

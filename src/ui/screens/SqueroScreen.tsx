@@ -17,7 +17,6 @@ import { SailEditorScreen } from './SailEditorScreen.js'
 import { SqueroBlueprint } from './squero/SqueroBlueprint.js'
 import { SqueroDiagnostics } from './squero/SqueroDiagnostics.js'
 import { SqueroWorkshopLog } from './squero/SqueroWorkshopLog.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export enum SqueroTab {
   Blueprint = 'blueprint',
@@ -199,11 +198,6 @@ export function SqueroScreen({ initialTab = SqueroTab.Blueprint }: SqueroScreenP
 
       {currentTab === SqueroTab.Repairs && (
         <div className="stack">
-          <figure className="relative m-0 mx-auto w-full max-w-4xl">
-            <GameStageSvg scene="squero" caption={sq.blueprint.plateAlt} />
-            <figcaption className="plate-caption">{sq.blueprint.plateAlt}</figcaption>
-          </figure>
-
           <div className="page-grid">
             <SqueroDiagnostics
               activePin={activePin}

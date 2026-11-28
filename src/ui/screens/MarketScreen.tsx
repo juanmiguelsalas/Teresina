@@ -23,7 +23,6 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 interface MarketBuyerSpec {
   name: string
@@ -91,11 +90,6 @@ export function MarketScreen(): JSX.Element {
   return (
     <div className="page-grid">
       <div className="stack">
-        <figure className="relative m-0 mx-auto w-full max-w-4xl">
-          <GameStageSvg scene="market" caption={strings.market.sceneAlt} />
-          <figcaption className="plate-caption">{strings.market.title}</figcaption>
-        </figure>
-
         <RegisterCard
           regTitle={strings.market.title}
           regCode="REG. ASTA // N. 204"

@@ -7,8 +7,8 @@
  * through `eraPalettes`, exactly like the old isometric renderer.
  */
 
-import { eraPalettes } from '../ui-isometric/tokens/eraPalettes.js'
-import type { EraId } from '../ui-isometric/tokens/types.js'
+import { eraPalettes } from './eraPalettes.js'
+import type { EraId } from './eraPalettes.js'
 
 export interface PaperPalette {
   ambient: string

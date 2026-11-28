@@ -14,7 +14,6 @@ import {
   ChipTone,
   SectionLabel,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 export function HandoverScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -42,8 +41,6 @@ export function HandoverScreen(): JSX.Element {
             {strings.handover.yearBadge.replace('%{year}', String(game.date.year))}
           </Chip>
         </div>
-
-        <GameStageSvg scene="handover" caption={strings.handover.altImage} />
 
         <div className="grid-cards-3">
           <Card tone={CardTone.Inset}>

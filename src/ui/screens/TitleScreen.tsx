@@ -23,7 +23,6 @@ import {
   Reveal,
   Select,
 } from '../components/kit.js'
-import { GameStageSvg } from '../components/GameStageSvg.js'
 
 const DEFAULT_SEED = 'teresina-1948'
 
@@ -65,11 +64,6 @@ export function TitleScreen(): JSX.Element {
     <div className="stack gap-space-xl">
       {/* Hero */}
       <section className="grid items-center gap-space-xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <figure className="relative m-0 mx-auto w-full max-w-4xl float">
-          <GameStageSvg scene="title" caption={strings.title.caption} />
-          <figcaption className="plate-caption">{strings.title.caption}</figcaption>
-        </figure>
-
         <Reveal className="stack gap-space-lg">
           <div className="ent-fade-up" style={{ animationDelay: '60ms' }}>
             <p className="kicker flex items-center gap-space-xs">
