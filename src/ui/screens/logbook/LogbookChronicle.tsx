@@ -16,6 +16,7 @@ import {
   ChipTone,
   Icon,
 } from '../../components/kit.js'
+import { WindowPortal } from '../../components/WindowPortal.js'
 import type { Catalog } from '../../../i18n/types.js'
 
 export interface LogbookChronicleProps {
@@ -83,6 +84,7 @@ export function LogbookChronicle({
 
   return (
     <Card tone={CardTone.Raised} className="stack">
+      <WindowPortal shape="arch" size="md" position="top-right" />
       {/* Header and counter */}
       <div className="row border-b border-outline-variant/60 pb-space-sm">
         <div>

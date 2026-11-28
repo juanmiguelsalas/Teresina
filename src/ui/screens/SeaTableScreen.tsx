@@ -29,6 +29,7 @@ import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
 
 import { BarometerSvg } from '../components/svg/BarometerSvg.js'
 import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
+import { WindowPortal } from '../components/WindowPortal.js'
 
 enum TrawlDepth {
   Surface = 'surface',
@@ -385,6 +386,7 @@ export function SeaTableScreen(): JSX.Element {
         {/* Helm orders */}
         <Card tone={CardTone.Raised}>
           <SectionLabel icon="navigation">{strings.sea.vesselActions}</SectionLabel>
+          <WindowPortal shape="circle" size="md" position="bottom-right" />
 
           <div className="stack gap-space-sm">
             {hasPendingStorm && (

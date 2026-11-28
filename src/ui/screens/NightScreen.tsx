@@ -16,6 +16,7 @@ import {
   Icon,
   MeterRow,
 } from '../components/kit.js'
+import { WindowPortal } from '../components/WindowPortal.js'
 
 export function NightScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -27,6 +28,7 @@ export function NightScreen(): JSX.Element {
   return (
     <div className="mx-auto max-w-3xl stack">
       <Card tone={CardTone.Raised}>
+        <WindowPortal shape="arch" size="lg" position="center" />
         <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
           <div className="flex items-center gap-space-md">
             <Icon name="bedtime" className="text-[32px] text-primary" />

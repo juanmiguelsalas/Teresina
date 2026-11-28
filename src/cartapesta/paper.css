@@ -35,6 +35,13 @@
   z-index: 1;
 }
 
+/* Windows (modals) must stay full-screen fixed overlays, not in-flow blocks.
+   Equal specificity to the rule above, later in source, so it wins. */
+.app-shell[data-cartapesta='true'] > .overlay {
+  position: fixed;
+  z-index: 60;
+}
+
 /* Paper grain: a faint fiber overlay, no image required. */
 .app-shell[data-cartapesta='true']::before {
   content: '';
@@ -84,4 +91,184 @@
 .app-shell[data-cartapesta='true'] nav {
   background: var(--paper-raised);
   border-bottom: 1px solid var(--paper-edge);
+}
+
+/* ---------------------------------------------------------------- *
+ * 3D depth — the flat paper UI floats in the diorama.
+ *
+ * usePointerTilt writes --tilt-x / --tilt-y (degrees) on the shell.
+ * Each layer rotates on its own perspective with a different gain so
+ * the interface parallaxes against the 3D set behind it. Transforms
+ * live on the layers, never on the shell, so the fixed WebGL canvas
+ * and the modal overlay keep their viewport behaviour.
+ * ---------------------------------------------------------------- */
+.app-shell[data-cartapesta='true'] {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --scene-perspective: 1400px;
+}
+
+/* Top nav: card stock hovering just above the table. Higher z-index so
+   its dropdowns win over the page (both sit at z-index 1 otherwise). */
+.app-shell[data-cartapesta='true'] .topnav {
+  z-index: 40;
+  transform: perspective(var(--scene-perspective)) rotateX(calc(var(--tilt-x) * 0.45))
+    rotateY(calc(var(--tilt-y) * 0.45)) translateZ(24px);
+  transform-origin: top center;
+  transition: transform 140ms ease-out;
+}
+
+/* Page content sits deeper in the scene and takes the full tilt. */
+.app-shell[data-cartapesta='true'] .page {
+  transform: perspective(var(--scene-perspective)) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-origin: center top;
+  transition: transform 140ms ease-out;
+}
+
+/* Footer is the far edge of the table. */
+.app-shell[data-cartapesta='true'] .app-footer {
+  transform: perspective(var(--scene-perspective)) rotateX(calc(var(--tilt-x) * 0.6))
+    rotateY(calc(var(--tilt-y) * 0.6)) translateZ(-24px);
+  transition: transform 140ms ease-out;
+}
+
+/* Cards lift toward the viewer on hover, counter-tilting for a tactile pop. */
+.app-shell[data-cartapesta='true'] .card-interactive:hover:not(:disabled),
+.app-shell[data-cartapesta='true'] .card-glow:hover {
+  transform: perspective(900px) translateZ(26px) rotateX(calc(var(--tilt-x) * -0.6))
+    rotateY(calc(var(--tilt-y) * -0.6));
+}
+
+/* Windows (modals) float above the set as 3D panels. The dark overlay
+   stays flat and full-screen; only the panel itself tilts. */
+.app-shell[data-cartapesta='true'] .modal {
+  transform: perspective(var(--scene-perspective)) translateZ(140px)
+    rotateX(calc(var(--tilt-x) * -0.7)) rotateY(calc(var(--tilt-y) * -0.7));
+  transition: transform 160ms ease-out;
+}
+
+/* Modal entrance uses the standalone `scale` property so it composes with
+   the tilt transform instead of clobbering it. */
+.app-shell[data-cartapesta='true'] .modal.ent-scale-in {
+  animation: modal-in 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Reduced motion: no tilt, no 3D — flat paper again. */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell[data-cartapesta='true'] .topnav,
+  .app-shell[data-cartapesta='true'] .page,
+  .app-shell[data-cartapesta='true'] .app-footer,
+  .app-shell[data-cartapesta='true'] .modal,
+  .app-shell[data-cartapesta='true'] .card-interactive:hover:not(:disabled),
+  .app-shell[data-cartapesta='true'] .card-glow:hover {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * WindowPortal — die-cut holes in paper UI revealing the 3D diorama.
+ *
+ * Uses CSS mask-image to cut transparency through the card/modal
+ * background. The portal sits in a relative-positioned card with
+ * overflow:hidden, so the mask clips to the card bounds.
+ * ---------------------------------------------------------------- */
+
+.window-portal {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  mask-mode: alpha;
+  -webkit-mask-mode: alpha;
+  background: transparent;
+}
+
+.window-portal--circle {
+  --portal-mask: radial-gradient(circle at center, black 55%, transparent 70%);
+  mask-image: var(--portal-mask);
+  -webkit-mask-image: var(--portal-mask);
+}
+
+.window-portal--rounded-rect {
+  --portal-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 100'%3E%3Crect width='140' height='100' rx='12' fill='black'/%3E%3C/svg%3E");
+  mask-image: var(--portal-mask);
+  -webkit-mask-image: var(--portal-mask);
+  mask-size: cover;
+  -webkit-mask-size: cover;
+}
+
+.window-portal--arch {
+  --portal-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 140'%3E%3Cpath d='M0 140h160V40a40 40 0 0 0-80 0V140z' fill='black'/%3E%3C/svg%3E");
+  mask-image: var(--portal-mask);
+  -webkit-mask-image: var(--portal-mask);
+  mask-size: cover;
+  -webkit-mask-size: cover;
+}
+
+.window-portal--custom {
+  mask-image: var(--portal-custom-mask);
+  -webkit-mask-image: var(--portal-custom-mask);
+}
+
+.window-portal--sm {
+  width: 80px;
+  height: 80px;
+}
+
+.window-portal--md {
+  width: 140px;
+  height: 100px;
+}
+
+.window-portal--lg {
+  width: 220px;
+  height: 160px;
+}
+
+.window-portal--xl {
+  width: 300px;
+  height: 220px;
+}
+
+/* Ensure cards with portals have proper stacking context */
+.app-shell[data-cartapesta='true'] .card:has(.window-portal),
+.app-shell[data-cartapesta='true'] .card-dashed:has(.window-portal),
+.app-shell[data-cartapesta='true'] .modal:has(.window-portal) {
+  isolation: isolate;
+}
+
+/* Subtle glow around portal edges for paper-craft feel */
+.window-portal::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, rgb(227 181 108 / 0.15) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.card:hover .window-portal::before,
+.modal:hover .window-portal::before {
+  opacity: 1;
+}
+
+/* Reduced motion: disable portal glow animation */
+@media (prefers-reduced-motion: reduce) {
+  .window-portal::before {
+    transition: none;
+  }
 }

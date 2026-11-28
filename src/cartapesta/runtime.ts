@@ -24,16 +24,17 @@ export class CartapestaRuntime {
   private readonly stage: Stage
   private readonly getState: () => RuntimeState
   private readonly observer: ResizeObserver | null
+  private readonly timer: THREE.Timer
   private current: THREE.Group | null = null
   private setId: SetId | null = null
   private era: EraId | null = null
   private raf = 0
-  private startedAt = 0
   private disposed = false
 
   constructor(canvas: HTMLCanvasElement, getState: () => RuntimeState) {
     this.stage = new Stage(canvas)
     this.getState = getState
+    this.timer = new THREE.Timer()
 
     const parent = canvas.parentElement ?? canvas
     this.observer =
@@ -51,7 +52,7 @@ export class CartapestaRuntime {
   }
 
   start(): void {
-    this.startedAt = performance.now()
+    this.timer.connect(document)
     this.sync()
     this.loop()
 
@@ -71,8 +72,9 @@ export class CartapestaRuntime {
 
     this.sync()
 
-    const elapsed = (performance.now() - this.startedAt) / 1000
-    const step = steppedTime(elapsed)
+    this.timer.update()
+    const dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.1)
+    const step = steppedTime(this.timer.getElapsed())
     const weave = gateWeave(Math.floor(step * 12))
 
     if (this.current) {
@@ -127,6 +129,7 @@ export class CartapestaRuntime {
     this.disposed = true
     cancelAnimationFrame(this.raf)
     this.observer?.disconnect()
+    this.timer.dispose()
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('pointermove', this.onPointerMove)

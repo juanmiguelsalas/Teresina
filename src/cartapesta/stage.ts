@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { GateWeave } from './animation/twelveFps.js'
 import type { SetId } from './sets/mapping.js'
 
@@ -57,8 +58,10 @@ export class Stage {
       Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, 2),
     )
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.0
 
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
     this.camera.position.copy(CAMERA_BASE)
@@ -67,10 +70,15 @@ export class Stage {
     this.key = new THREE.DirectionalLight(0xffe0b0, 2.4)
     this.key.position.set(5, 8, 4)
     this.key.castShadow = true
-    this.key.shadow.mapSize.set(1024, 1024)
+    this.key.shadow.mapSize.set(2048, 2048)
     this.key.shadow.camera.near = 1
-    this.key.shadow.camera.far = 30
+    this.key.shadow.camera.far = 20
+    this.key.shadow.camera.left = -5
+    this.key.shadow.camera.right = 5
+    this.key.shadow.camera.top = 3.5
+    this.key.shadow.camera.bottom = -3.5
     this.scene.add(this.key)
+    this.scene.add(this.key.target)
 
     this.fill = new THREE.HemisphereLight(0x445566, 0x221a12, 0.7)
     this.scene.add(this.fill)
@@ -78,6 +86,12 @@ export class Stage {
     this.lamp = new THREE.PointLight(0xffc070, 1.2, 20)
     this.lamp.position.set(-3, 3.2, 2)
     this.scene.add(this.lamp)
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    const room = new RoomEnvironment()
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture
+    room.dispose()
+    pmrem.dispose()
 
     this.scene.add(this.root)
   }

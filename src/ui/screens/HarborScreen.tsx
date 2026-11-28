@@ -32,6 +32,7 @@ import { OsteriaModal } from '../components/OsteriaModal.js'
 import { DialogShell } from '../components/DialogShell.js'
 import { DialogDismiss } from '../useDialog.js'
 import { SoundDriver, SoundFx } from '../audio/SoundDriver.js'
+import { WindowPortal } from '../components/WindowPortal.js'
 
 import { BarPassageStatus } from '../../core/harbor/canalBar.js'
 import { PriceTrend } from '../../core/harbor/marketQuotes.js'
@@ -202,6 +203,7 @@ export function HarborScreen(): JSX.Element {
                   {index + 1}
                 </button>
               ))}
+              <WindowPortal shape="arch" size="xl" position="center" />
               <figcaption className="plate-caption">{strings.harbor.plateCaption}</figcaption>
             </figure>
 

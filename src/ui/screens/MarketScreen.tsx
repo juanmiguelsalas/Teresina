@@ -23,6 +23,7 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { FishArtSvg, FishSvgSize } from '../components/svg/FishArtSvg.js'
+import { WindowPortal } from '../components/WindowPortal.js'
 
 interface MarketBuyerSpec {
   name: string
@@ -95,6 +96,7 @@ export function MarketScreen(): JSX.Element {
           regCode="REG. ASTA // N. 204"
           icon="storefront"
         >
+          <WindowPortal shape="circle" size="sm" position="top-right" />
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
             <div>
               <h1 className="heading-2">{strings.market.title}</h1>

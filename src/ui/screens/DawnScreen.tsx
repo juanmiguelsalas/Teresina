@@ -18,6 +18,7 @@ import {
   ChipTone,
   Icon,
 } from '../components/kit.js'
+import { WindowPortal } from '../components/WindowPortal.js'
 
 export function DawnScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
@@ -34,6 +35,7 @@ export function DawnScreen(): JSX.Element {
         <div className="stack">
           {/* Day header + forecast */}
           <Card tone={CardTone.Raised}>
+            <WindowPortal shape="circle" size="xl" position="center" />
             <div className="row mb-space-md">
               <div className="flex items-center gap-space-md">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary">

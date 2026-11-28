@@ -8,8 +8,10 @@
  *   └──────────── AppFooter ──────────────────┘
  */
 
+import { useRef } from 'react'
 import { AppTab, useGameStore } from './app/store.js'
 import { useDocumentLang } from './i18n/index.js'
+import { usePointerTilt } from './ui/usePointerTilt.js'
 import { AppFooter } from './ui/components/AppFooter.js'
 import { CartapestaBackdrop } from './ui/components/CartapestaBackdrop.js'
 import { EventModal } from './ui/components/EventModal.js'
@@ -58,10 +60,12 @@ function renderScreen(tab: AppTab): JSX.Element {
 export function App(): JSX.Element {
   const activeTab = useGameStore((s) => s.activeTab)
   const era = useGameStore((s) => s.game.era)
+  const shellRef = useRef<HTMLDivElement>(null)
   useDocumentLang()
+  usePointerTilt(shellRef)
 
   return (
-    <div className="app-shell" data-era={era} data-cartapesta="true">
+    <div ref={shellRef} className="app-shell" data-era={era} data-cartapesta="true">
       <CartapestaBackdrop />
       <TopNav />
       <main className="page">{renderScreen(activeTab)}</main>

@@ -19,6 +19,7 @@ import { getDailyRumors, type TavernRumor } from '../../core/tavern/rumors.js'
 import { DialogDismiss } from '../useDialog.js'
 import { DialogShell } from './DialogShell.js'
 import { Button, ButtonSize, ButtonVariant, Card, CardTone, Chip, ChipTone, Icon } from './kit.js'
+import { WindowPortal } from './WindowPortal.js'
 import { OSTERIA } from '../../core/balance.js'
 
 export enum OsteriaTab {
@@ -142,6 +143,7 @@ export function OsteriaModal({ onClose }: OsteriaModalProps): JSX.Element {
       dismiss={DialogDismiss.Allowed}
       className="max-w-xl w-full p-space-lg stack"
     >
+      <WindowPortal shape="rounded-rect" size="md" position="top-right" />
       {/* Tavern Header */}
       <div className="flex items-start justify-between border-b border-outline-variant/30 pb-space-sm">
         <div>

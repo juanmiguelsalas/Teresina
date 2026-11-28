@@ -8,6 +8,7 @@ import { Card, CardTone, Chip, ChipTone, Icon, MeterRow, MeterTone } from '../..
 import { useTranslation } from '../../../i18n/index.js'
 import { fromSailColor, fromSailSymbol } from './heraldic.js'
 import { TeresinaBoatSvg } from './TeresinaBoatSvg.js'
+import { WindowPortal } from '../../components/WindowPortal.js'
 
 export interface SqueroBlueprintProps {
   activePin: number | null
@@ -140,6 +141,7 @@ export function SqueroBlueprint({
           {/* Blueprint technical SVG with interactive diagnostic hotspots */}
           <div className="relative w-full max-w-4xl aspect-plate">
             <TeresinaBoatSvg sail={sail} activePin={activePin} />
+            <WindowPortal shape="rounded-rect" size="lg" position="center" />
 
             {pins.map((pin) => (
               <button
