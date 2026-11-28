@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './fonts.css'
 import './styles.css'
+import './cartapesta/paper.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root not found')

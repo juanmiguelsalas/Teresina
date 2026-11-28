@@ -11,8 +11,9 @@
 import { AppTab, useGameStore } from './app/store.js'
 import { useDocumentLang } from './i18n/index.js'
 import { AppFooter } from './ui/components/AppFooter.js'
+import { CartapestaBackdrop } from './ui/components/CartapestaBackdrop.js'
 import { EventModal } from './ui/components/EventModal.js'
-import { IsometricGameUI } from './ui/components/IsometricGameUI.js'
+import { GameShell } from './ui/components/GameShell.js'
 import { SaveModal } from './ui/components/SaveModal.js'
 import { TopNav } from './ui/components/TopNav.js'
 import { CharterScreen } from './ui/screens/CharterScreen.js'
@@ -50,7 +51,7 @@ function renderScreen(tab: AppTab): JSX.Element {
     case AppTab.SeaTable:
     case AppTab.Game:
     default:
-      return <IsometricGameUI />
+      return <GameShell />
   }
 }
 
@@ -60,7 +61,8 @@ export function App(): JSX.Element {
   useDocumentLang()
 
   return (
-    <div className="app-shell" data-era={era}>
+    <div className="app-shell" data-era={era} data-cartapesta="true">
+      <CartapestaBackdrop />
       <TopNav />
       <main className="page">{renderScreen(activeTab)}</main>
       <AppFooter />

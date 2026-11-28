@@ -1,0 +1,85 @@
+/**
+ * Cartapesta paper theme.
+ *
+ * A thin skin over the existing "Lagoon by Lamplight" component classes: the
+ * dark night-water surfaces become warm paper, ink text, and cut-card panels.
+ * It changes no markup, so every screen and every test keeps working; it only
+ * repaints the room the diorama sits in.
+ */
+
+.app-shell[data-cartapesta='true'] {
+  --paper: #efe6d2;
+  --paper-raised: #f7f0df;
+  --paper-edge: #d8c9a8;
+  --ink: #2a2118;
+  --ink-soft: #6b5b45;
+
+  position: relative;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 0%, #f3ead6 0%, #e7dcc4 60%, #d9cbb0 100%);
+  color: var(--ink);
+}
+
+/* The 3D set sits behind everything, fixed to the viewport. */
+.cartapesta-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.app-shell[data-cartapesta='true'] > *:not(.cartapesta-canvas) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Paper grain: a faint fiber overlay, no image required. */
+.app-shell[data-cartapesta='true']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.02) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px);
+}
+
+/* Cards become cut paper with a soft drop shadow. */
+.app-shell[data-cartapesta='true'] .card,
+.app-shell[data-cartapesta='true'] .card-dashed {
+  background: var(--paper-raised);
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 var(--paper-edge),
+    0 6px 14px rgb(60 45 25 / 0.12);
+  color: var(--ink);
+}
+
+.app-shell[data-cartapesta='true'] .kicker,
+.app-shell[data-cartapesta='true'] .muted {
+  color: var(--ink-soft);
+}
+
+/* Buttons read as paper tabs pinned to the table. */
+.app-shell[data-cartapesta='true'] button {
+  border-radius: 2px;
+  box-shadow: 0 2px 0 rgb(60 45 25 / 0.18);
+}
+
+.app-shell[data-cartapesta='true'] .chip {
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  color: var(--ink);
+}
+
+/* The top nav becomes a strip of card stock. */
+.app-shell[data-cartapesta='true'] header,
+.app-shell[data-cartapesta='true'] nav {
+  background: var(--paper-raised);
+  border-bottom: 1px solid var(--paper-edge);
+}
