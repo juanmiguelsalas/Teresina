@@ -73,7 +73,7 @@ export class CartapestaRuntime {
     this.sync()
 
     this.timer.update()
-    const dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.1)
+    const _dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.1)
     const step = steppedTime(this.timer.getElapsed())
     const weave = gateWeave(Math.floor(step * 12))
 

@@ -76,6 +76,11 @@ export class LocalStorageDriver implements StorageDriver {
 
     return matchedKeys
   }
+
+  /** Clears the in-memory fallback store (for testing/SSR cleanup). */
+  clearMemoryStore(): void {
+    this.memoryStore.clear()
+  }
 }
 
 export const defaultStorageDriver = new LocalStorageDriver()

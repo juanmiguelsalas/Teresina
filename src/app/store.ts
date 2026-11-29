@@ -67,7 +67,13 @@ import {
   type PassengerVerdict,
 } from '../core/harbor/passengers.js'
 import { defaultStorageDriver } from './save/driver.js'
-import { deleteSlot, listAllSlots, loadFromSlot, saveToSlot } from './save/manager.js'
+import {
+  deleteSlot,
+  listAllSlots,
+  loadFromSlot,
+  saveToSlot,
+  saveToSlotSync,
+} from './save/manager.js'
 import type { SaveMetadata, SaveSlotId } from './save/types.js'
 
 export enum DayChoice {
@@ -308,6 +314,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       })
       const dawn = setupDawn(game)
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', game, [])
 
       set({
@@ -337,6 +344,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         phase: nextPhase as GameState['phase'],
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Live)', nextGame, nextActions)
 
       set({
@@ -368,6 +376,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         const nextGame = { ...result.state, phase: 'sea' as const }
         const nextActions = [...actionsSinceDawn, prepAction]
 
+        // Fire-and-forget debounced autosave
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
 
         set({
@@ -392,6 +401,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextGame = { ...result.state, phase: result.state.phase }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (At Sea)', nextGame, nextActions)
 
       set({
@@ -426,6 +436,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const action: Action = { type: 'END_PHASE' }
       const nextActions = [...actionsSinceDawn, action]
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, nextActions)
 
       set({
@@ -461,6 +472,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const sellAction: Action = { type: 'END_PHASE' }
       const nextActions = [...actionsSinceDawn, sellAction]
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Market)', nextGame, nextActions)
 
       set({
@@ -487,6 +499,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         }
         const dawn = setupDawn(nextGame)
 
+        // Fire-and-forget debounced autosave
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, [])
 
         const events = [
@@ -518,6 +531,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         landLog: [],
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Settlement)', nextGame, [])
 
       set({
@@ -553,6 +567,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
             landLog: [],
           }
           const dawn = setupDawn(nextGame)
+          // Fire-and-forget debounced autosave
           saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Handover)', nextGame, [])
           set({
             game: nextGame,
@@ -583,6 +598,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       }
       const dawn = setupDawn(nextGame)
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, [])
 
       set({
@@ -667,6 +683,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         costCoins,
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', nextGame, actionsSinceDawn)
 
       set({
@@ -722,6 +739,8 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
           const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
+          // Fire-and-forget debounced autosave
+          // Fire-and-forget debounced autosave
           saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
           set({
@@ -806,6 +825,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
         const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
+        // Fire-and-forget debounced autosave
         saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
         set({
@@ -848,6 +868,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
       set({
@@ -895,6 +916,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextLand = game.phase === 'land' ? landActionsLeft - 1 : landActionsLeft
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Squero)', game, actionsSinceDawn)
 
       set({
@@ -937,6 +959,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       nextGame.flags[PASSENGER_SATISFACTION_FLAG] = passengerSatisfaction(game.flags) + satisfaction
       nextGame.flags[PASSENGER_CARRIED_FLAG] = { ...carried, [id]: (carried[id] ?? 0) + 1 }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Charter)', nextGame, actionsSinceDawn)
 
       set({
@@ -966,6 +989,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
@@ -989,6 +1013,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
       set({ game: nextGame })
     },
@@ -1011,6 +1036,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Land)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
@@ -1035,6 +1061,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Harbor)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
@@ -1063,6 +1090,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Repaint)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
@@ -1077,6 +1105,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         ...game,
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (NPC Sail)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, landActionsLeft: landActionsLeft - 1 })
@@ -1088,6 +1117,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         return
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Hotel)', game, actionsSinceDawn)
 
       set({ game, landActionsLeft: landActionsLeft - 1 })
@@ -1112,6 +1142,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         costCoins: cost > 0 ? cost : undefined,
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Sail)', nextGame, actionsSinceDawn)
 
       set({
@@ -1134,6 +1165,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextGame = { ...game }
       applyChoice(nextGame, event, choice, [])
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Event)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, pendingEvent: null })
@@ -1147,6 +1179,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
       const nextGame = { ...game }
       skipEvent(nextGame, pendingEvent.event)
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Event)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame, pendingEvent: null })
@@ -1156,6 +1189,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const { game, actionsSinceDawn } = get()
       const nextGame: GameState = { ...game, phase: 'night' }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Night)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
@@ -1165,6 +1199,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
       const { game, actionsSinceDawn } = get()
       const nextGame: GameState = { ...game, phase: 'dawn' }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Alba)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
@@ -1194,26 +1229,28 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
 
     saveGame: (slotId: SaveSlotId, name: string): void => {
       const { game, actionsSinceDawn } = get()
-      saveToSlot(defaultStorageDriver, slotId, name, game, actionsSinceDawn)
+      // Explicit user save: synchronous, no debounce
+      saveToSlotSync(defaultStorageDriver, slotId, name, game, actionsSinceDawn)
     },
 
     loadGame: (slotId: SaveSlotId): boolean => {
-      const envelope = loadFromSlot(defaultStorageDriver, slotId)
-      if (!envelope) {
+      const result = loadFromSlot(defaultStorageDriver, slotId)
+      if (!result.envelope) {
+        // result.error will be 'corrupt' or 'validation_failed' if there was an issue
         return false
       }
 
-      const dawn = setupDawn(envelope.state)
+      const dawn = setupDawn(result.envelope.state)
 
       set({
-        game: envelope.state,
+        game: result.envelope.state,
         context: dawn.context,
         streams: dawn.streams,
         forecast: dawn.forecast,
         emitted: dawn.emitted,
         saleResult: null,
         settlementReport: null,
-        actionsSinceDawn: envelope.actionsSinceDawn,
+        actionsSinceDawn: result.envelope.actionsSinceDawn,
         activeTab: AppTab.Game,
         saveModalOpen: false,
         landActionsLeft: LAND_ACTIONS_MAX,
@@ -1276,6 +1313,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         log: [...game.log, logEntry],
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
@@ -1296,6 +1334,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         },
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })
@@ -1324,6 +1363,7 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
         log: [...game.log, logEntry],
       }
 
+      // Fire-and-forget debounced autosave
       saveToSlot(defaultStorageDriver, 'auto', 'Autosave (Logbook)', nextGame, actionsSinceDawn)
 
       set({ game: nextGame })

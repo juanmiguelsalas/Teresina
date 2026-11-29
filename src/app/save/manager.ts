@@ -6,6 +6,7 @@
  */
 
 import { migrateSaveEnvelope } from './migrations.js'
+import { validateGameState } from './validation.js'
 import {
   CURRENT_GAME_VERSION,
   CURRENT_SAVE_VERSION,
@@ -17,6 +18,22 @@ import {
 import type { Action, GameState } from '../../core/types.js'
 
 const SAVE_KEY_PREFIX = 'teresina_save_'
+
+// Debounce configuration: batch rapid saves within this window.
+const SAVE_DEBOUNCE_MS = 50
+
+interface PendingSave {
+  driver: StorageDriver
+  slotId: SaveSlotId
+  name: string
+  state: GameState
+  actionsSinceDawn: Action[]
+  resolve: (envelope: SaveEnvelope) => void
+  reject: (err: Error) => void
+}
+
+const pendingSaves = new Map<SaveSlotId, PendingSave>()
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 function slotStorageKey(slotId: SaveSlotId): string {
   return `${SAVE_KEY_PREFIX}${slotId}`
@@ -49,10 +66,60 @@ export function extractMeta(envelope: SaveEnvelope): SaveMetadata {
   }
 }
 
+function flushPendingSaves(): void {
+  debounceTimer = null
+  for (const pending of pendingSaves.values()) {
+    const { driver, slotId, name, state, actionsSinceDawn, resolve, reject } = pending
+    try {
+      const envelope = doSaveToSlot(driver, slotId, name, state, actionsSinceDawn)
+      resolve(envelope)
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error(String(err)))
+    }
+  }
+  pendingSaves.clear()
+}
+
 /**
  * Persists a game snapshot to a designated slot.
+ * Uses a short debounce to batch rapid autosaves (e.g. end-of-day transitions).
  */
 export function saveToSlot(
+  driver: StorageDriver,
+  slotId: SaveSlotId,
+  name: string,
+  state: GameState,
+  actionsSinceDawn: Action[] = [],
+): Promise<SaveEnvelope> {
+  return new Promise((resolve, reject) => {
+    pendingSaves.set(slotId, { driver, slotId, name, state, actionsSinceDawn, resolve, reject })
+    if (debounceTimer === null) {
+      debounceTimer = setTimeout(flushPendingSaves, SAVE_DEBOUNCE_MS)
+    }
+  })
+}
+
+/**
+ * Synchronous version of saveToSlot for cases where debouncing is not desired
+ * (e.g. explicit user save, export).
+ */
+export function saveToSlotSync(
+  driver: StorageDriver,
+  slotId: SaveSlotId,
+  name: string,
+  state: GameState,
+  actionsSinceDawn: Action[] = [],
+): SaveEnvelope {
+  // Cancel any pending debounced save for this slot to avoid double-writing.
+  pendingSaves.delete(slotId)
+  if (pendingSaves.size === 0 && debounceTimer !== null) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
+  return doSaveToSlot(driver, slotId, name, state, actionsSinceDawn)
+}
+
+function doSaveToSlot(
   driver: StorageDriver,
   slotId: SaveSlotId,
   name: string,
@@ -92,24 +159,43 @@ export function saveToSlot(
 }
 
 /**
- * Loads and migrates a save envelope from the specified slot.
+ * Result of loading a save slot.
  */
-export function loadFromSlot(driver: StorageDriver, slotId: SaveSlotId): SaveEnvelope | null {
+export interface LoadSlotResult {
+  /** The loaded envelope, if successful. */
+  envelope: SaveEnvelope | null
+  /** Error code if loading failed. */
+  error: 'corrupt' | 'validation_failed' | null
+}
+
+/**
+ * Loads and migrates a save envelope from the specified slot.
+ * Distinguishes between empty slot, corrupt data, and validation failure.
+ */
+export function loadFromSlot(driver: StorageDriver, slotId: SaveSlotId): LoadSlotResult {
   const key = slotStorageKey(slotId)
   const raw = driver.getItem(key)
 
   if (!raw) {
-    return null
+    return { envelope: null, error: null }
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (err) {
+    console.error(`loadFromSlot: slot "${slotId}" contains invalid JSON`, err)
+    return { envelope: null, error: 'corrupt' }
   }
 
   try {
-    const parsed = JSON.parse(raw) as unknown
-    return migrateSaveEnvelope(parsed)
+    const envelope = migrateSaveEnvelope(parsed)
+    // Validate the migrated state
+    validateGameState(envelope.state)
+    return { envelope, error: null }
   } catch (err) {
-    // A corrupt save must not look like an empty slot: surface it so the
-    // player can be told, while still returning null to keep callers safe.
-    console.error(`loadFromSlot: slot "${slotId}" is corrupt and could not be loaded`, err)
-    return null
+    console.error(`loadFromSlot: slot "${slotId}" failed validation`, err)
+    return { envelope: null, error: 'validation_failed' }
   }
 }
 
@@ -150,12 +236,12 @@ export function listAllSlots(driver: StorageDriver): SaveMetadata[] {
  * Exports a save envelope as a formatted JSON string.
  */
 export function exportSaveJson(driver: StorageDriver, slotId: SaveSlotId): string | null {
-  const envelope = loadFromSlot(driver, slotId)
-  if (!envelope) {
+  const result = loadFromSlot(driver, slotId)
+  if (!result.envelope) {
     return null
   }
 
-  return JSON.stringify(envelope, null, 2)
+  return JSON.stringify(result.envelope, null, 2)
 }
 
 /**

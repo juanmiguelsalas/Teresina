@@ -11,6 +11,7 @@ import {
   listAllSlots,
   loadFromSlot,
   saveToSlot,
+  saveToSlotSync,
 } from '../../src/app/save/manager.js'
 import { migrateSaveEnvelope } from '../../src/app/save/migrations.js'
 import { CURRENT_SAVE_VERSION } from '../../src/app/save/types.js'
@@ -135,7 +136,7 @@ describe('Storage driver and migration pipeline', () => {
 })
 
 describe('Save Manager operations', () => {
-  it('saves and loads slot with accurate metadata', () => {
+  it('saves and loads slot with accurate metadata', async () => {
     const driver = new LocalStorageDriver()
     const state = createCampaignState({
       seed: 'manager-test',
@@ -145,13 +146,13 @@ describe('Save Manager operations', () => {
     })
 
     state.cash = 142
-    saveToSlot(driver, 'slot_1', 'Family Voyage', state, [{ type: 'HAUL' }])
+    await saveToSlot(driver, 'slot_1', 'Family Voyage', state, [{ type: 'HAUL' }])
 
     const loaded = loadFromSlot(driver, 'slot_1')
-    expect(loaded).not.toBeNull()
-    expect(loaded?.name).toBe('Family Voyage')
-    expect(loaded?.state.cash).toBe(142)
-    expect(loaded?.actionsSinceDawn.length).toBe(1)
+    expect(loaded.envelope).not.toBeNull()
+    expect(loaded.envelope?.name).toBe('Family Voyage')
+    expect(loaded.envelope?.state.cash).toBe(142)
+    expect(loaded.envelope?.actionsSinceDawn.length).toBe(1)
 
     const metas = listAllSlots(driver)
     expect(metas.length).toBe(1)
@@ -160,7 +161,7 @@ describe('Save Manager operations', () => {
     expect(metas[0]?.slotId).toBe('slot_1')
   })
 
-  it('exports and imports JSON save envelopes', () => {
+  it('exports and imports JSON save envelopes', async () => {
     const driver = new LocalStorageDriver()
     const state = createCampaignState({
       seed: 'export-test',
@@ -169,7 +170,7 @@ describe('Save Manager operations', () => {
       years: 3,
     })
 
-    saveToSlot(driver, 'slot_2', 'Exportable', state)
+    await saveToSlot(driver, 'slot_2', 'Exportable', state)
     const jsonStr = exportSaveJson(driver, 'slot_2')
     expect(jsonStr).not.toBeNull()
 
@@ -177,7 +178,7 @@ describe('Save Manager operations', () => {
     expect(imported.slotId).toBe('slot_3')
 
     const reloaded = loadFromSlot(driver, 'slot_3')
-    expect(reloaded?.slotId).toBe('slot_3')
+    expect(reloaded.envelope?.slotId).toBe('slot_3')
   })
 
   it('deletes slots cleanly', () => {
@@ -189,17 +190,20 @@ describe('Save Manager operations', () => {
       years: 3,
     })
 
-    saveToSlot(driver, 'slot_1', 'To Delete', state)
-    expect(loadFromSlot(driver, 'slot_1')).not.toBeNull()
+    saveToSlotSync(driver, 'slot_1', 'To Delete', state)
+    expect(loadFromSlot(driver, 'slot_1').envelope).not.toBeNull()
 
     deleteSlot(driver, 'slot_1')
-    expect(loadFromSlot(driver, 'slot_1')).toBeNull()
+    expect(loadFromSlot(driver, 'slot_1').envelope).toBeNull()
   })
 })
 
 describe('GameStore autosave and mid-sortie resume', () => {
-  it('creates dawn autosave and tracks actionsSinceDawn', () => {
+  it('creates dawn autosave and tracks actionsSinceDawn', async () => {
     useGameStore.getState().initGame('resume-test', 'e1')
+
+    // Wait for debounced autosave to complete (debounce is 50ms, give it some margin)
+    await new Promise((r) => setTimeout(r, 200))
 
     const metas = useGameStore.getState().getSlotMetas()
     const autoMeta = metas.find((m) => m.slotId === 'auto')

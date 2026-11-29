@@ -1,14 +1,9 @@
-import { CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 
 export type PortalShape = 'circle' | 'rounded-rect' | 'arch' | 'custom'
 export type PortalSize = 'sm' | 'md' | 'lg' | 'xl'
 export type PortalPosition =
-  | 'top-left'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-right'
-  | 'center'
-  | { x: string; y: string }
+  'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center' | { x: string; y: string }
 
 interface WindowPortalProps {
   shape?: PortalShape

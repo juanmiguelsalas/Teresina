@@ -5,6 +5,7 @@
  */
 
 import { CURRENT_GAME_VERSION, CURRENT_SAVE_VERSION, type SaveEnvelope } from './types.js'
+import { validateGameState } from './validation.js'
 import type { GameState, WorkshopEntry } from '../../core/types.js'
 
 /**
@@ -57,6 +58,7 @@ function migrateV2ToV3(envelope: SaveEnvelope): SaveEnvelope {
 
 /**
  * Validates and upgrades any parsed save data to the current envelope standard.
+ * Always validates the final state, even for current-version saves.
  */
 export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
   if (!data || typeof data !== 'object') {
@@ -67,13 +69,6 @@ export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
 
   if (!candidate.state || typeof candidate.state !== 'object') {
     throw new Error('Save migration error: candidate missing game state')
-  }
-
-  // Already current: return the parsed data unchanged, exactly as stored.
-  // A current-version save must never be re-normalized behind the caller's
-  // back (timestamps, paths, or fields could drift between versions).
-  if (candidate.saveVersion === CURRENT_SAVE_VERSION) {
-    return candidate as SaveEnvelope
   }
 
   let envelope: SaveEnvelope = {
@@ -101,5 +96,10 @@ export function migrateSaveEnvelope(data: unknown): SaveEnvelope {
   }
 
   envelope.saveVersion = CURRENT_SAVE_VERSION
+
+  // Always validate the final state, even for current-version saves.
+  // This catches corrupted or malicious saves that happen to have the right version number.
+  validateGameState(envelope.state)
+
   return envelope
 }

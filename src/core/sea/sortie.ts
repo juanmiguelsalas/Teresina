@@ -695,7 +695,7 @@ function haul(input: SeaInput, emitted: EmittedEvent[]): void {
   }
 
   const { leakChance } = hullPenalty(state.boat.condition.hull ?? 100)
-  if (leakChance > 0 && streams.catch.chance(leakChance)) {
+  if (leakChance > 0 && streams.weather.chance(leakChance)) {
     sortie.stamina = Math.max(0, sortie.stamina - 1)
     emitted.push({ type: 'LEAK', stamina: sortie.stamina })
   }

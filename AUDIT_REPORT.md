@@ -194,20 +194,20 @@ unwinnable in bad weather.
 
 ## 7. Fix log (all verified findings resolved)
 
-| # | Finding | Fix |
-|---|---------|-----|
-| 1 | `PixiIsometricRenderer.destroy()` crash on partial init | Guard on `initialized`; only `app.destroy()` a fully-booted app; reset `booting`/`initialized` (PixiIsometricRenderer.ts). |
-| 2 | `strokeIsoTile`/`strokeHUDRect` invisible outlines | Define path **before** `stroke()` (Pixi v8 order). |
-| 3 | `init()` re-entrancy | `booting` flag + try/catch around `app.init()`. |
-| 4 | `screenToGrid` z-sign error | `gy` uses `+ z/16`. |
-| 5 | `setShake` overwritten by `setCamera` | Combined `applyTransform()` for camera+shake. |
-| 6 | `workshopEntrySeq` not persisted → duplicate ids | Derive ids from existing log (`nextWorkshopEntryId(log)` + reflection count). |
-| 7 | Overdue interest `\|\|` swallows 0 | `??`. |
-| 8 | `phase-language-walk` broken by Pixi renderer | `IsometricGameUI` falls back to DOM `GameShell` when canvas unsupported (jsdom / no WebGL). |
-| 9 | Era I cautious 52% / greedy 0% (pre-existing) | `squero` credit `dueInSeasons` 4→1 (spec "next season"); removed the "stranded: cannot complete return" hunk that masked storm sinkings; re-tuned cautious (sail<2) and greedy (sail<8/turn 11) bots. Now 7-family cautious 77%, greedy 67% — both in band. |
-| 10 | Save/load errors swallowed | `loadFromSlot` logs corrupt-slot errors. |
-| 11 | Hardcoded SVG hex | Replaced exact-match hex with existing palette tokens across 15 SVGs. |
-| 12 | Prettier drift (77 files) | `prettier --write .`. |
+| #   | Finding                                                 | Fix                                                                                                                                                                                                                                                         |
+| --- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `PixiIsometricRenderer.destroy()` crash on partial init | Guard on `initialized`; only `app.destroy()` a fully-booted app; reset `booting`/`initialized` (PixiIsometricRenderer.ts).                                                                                                                                  |
+| 2   | `strokeIsoTile`/`strokeHUDRect` invisible outlines      | Define path **before** `stroke()` (Pixi v8 order).                                                                                                                                                                                                          |
+| 3   | `init()` re-entrancy                                    | `booting` flag + try/catch around `app.init()`.                                                                                                                                                                                                             |
+| 4   | `screenToGrid` z-sign error                             | `gy` uses `+ z/16`.                                                                                                                                                                                                                                         |
+| 5   | `setShake` overwritten by `setCamera`                   | Combined `applyTransform()` for camera+shake.                                                                                                                                                                                                               |
+| 6   | `workshopEntrySeq` not persisted → duplicate ids        | Derive ids from existing log (`nextWorkshopEntryId(log)` + reflection count).                                                                                                                                                                               |
+| 7   | Overdue interest `\|\|` swallows 0                      | `??`.                                                                                                                                                                                                                                                       |
+| 8   | `phase-language-walk` broken by Pixi renderer           | `IsometricGameUI` falls back to DOM `GameShell` when canvas unsupported (jsdom / no WebGL).                                                                                                                                                                 |
+| 9   | Era I cautious 52% / greedy 0% (pre-existing)           | `squero` credit `dueInSeasons` 4→1 (spec "next season"); removed the "stranded: cannot complete return" hunk that masked storm sinkings; re-tuned cautious (sail<2) and greedy (sail<8/turn 11) bots. Now 7-family cautious 77%, greedy 67% — both in band. |
+| 10  | Save/load errors swallowed                              | `loadFromSlot` logs corrupt-slot errors.                                                                                                                                                                                                                    |
+| 11  | Hardcoded SVG hex                                       | Replaced exact-match hex with existing palette tokens across 15 SVGs.                                                                                                                                                                                       |
+| 12  | Prettier drift (77 files)                               | `prettier --write .`.                                                                                                                                                                                                                                       |
 
 Not changed (intentional / out of scope): dual palette files (numeric for Pixi,
 CSS for SVG — renderer-specific by design); day-deck reshuffle and clam pricing
