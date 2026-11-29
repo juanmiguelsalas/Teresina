@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react'
-import { AppTab, useGameStore } from '../../app/store.js'
+import { AppTab, DayChoice, useGameStore } from '../../app/store.js'
 import { blockClock } from '../lab.js'
 import type { SailTrim, TackHeading, Wind as WindType } from '../../core/types.js'
 import { formatLogEvent, getSpeciesName, useTranslation } from '../../i18n/index.js'
@@ -68,6 +68,7 @@ const TENSION_DANGER = 7
 
 export function SeaTableScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
+  const decideDay = useGameStore((s) => s.decideDay)
   const stepSea = useGameStore((s) => s.stepSea)
   const concludeSortie = useGameStore((s) => s.concludeSortie)
   const emitted = useGameStore((s) => s.emitted)
@@ -97,6 +98,13 @@ export function SeaTableScreen(): JSX.Element {
     })
   }
 
+  const handleStartFishing = (): void => {
+    if (game.phase === 'dawn' || game.phase === 'forecast' || game.phase === 'decide') {
+      decideDay(DayChoice.Sea)
+    }
+    setActiveTab(AppTab.Game)
+  }
+
   if (!sortie) {
     return (
       <Card tone={CardTone.Raised} className="mx-auto max-w-lg text-center">
@@ -106,11 +114,16 @@ export function SeaTableScreen(): JSX.Element {
           {strings.sea.sortieTitle} — Il Bragozzo Teresina è ormeggiato nel porto-canale di
           Bellaria.
         </p>
-        <div className="flex justify-center gap-space-sm">
+        <div className="flex flex-wrap justify-center gap-space-sm">
+          <Button icon="sailing" onClick={handleStartFishing}>
+            {strings.dawn.goToSea}
+          </Button>
           <Button variant={ButtonVariant.Secondary} onClick={() => setActiveTab(AppTab.Squero)}>
             {strings.nav.squero}
           </Button>
-          <Button onClick={() => setActiveTab(AppTab.Harbor)}>{strings.nav.harbor}</Button>
+          <Button variant={ButtonVariant.Secondary} onClick={() => setActiveTab(AppTab.Harbor)}>
+            {strings.nav.harbor}
+          </Button>
         </div>
       </Card>
     )
@@ -127,7 +140,8 @@ export function SeaTableScreen(): JSX.Element {
   const isStorm = sortie.tension >= TENSION_DANGER || hasPendingStorm
   const isStranded = sortie.phase === 'stranded'
   const isSunk = sortie.phase === 'sunk'
-  const isTerminated = isStranded || isSunk
+  const isArrived = sortie.phase === 'arrived'
+  const isTerminated = isStranded || isSunk || isArrived
 
   const canHaul =
     sortie.phase === 'fishing' &&
@@ -438,8 +452,29 @@ export function SeaTableScreen(): JSX.Element {
 
             {!isTerminated && !hasPendingHaul && !hasPendingStorm && !hasPendingSieve && (
               <>
+                <Button
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  disabled={!canHaul}
+                  icon="set_meal"
+                  onClick={handleHaul}
+                >
+                  {strings.sea.haulNets}
+                </Button>
+
+                <Button
+                  variant={ButtonVariant.Secondary}
+                  size={ButtonSize.Large}
+                  width={ButtonWidth.Block}
+                  disabled={!canReturn}
+                  icon="anchor"
+                  onClick={handleReturn}
+                >
+                  {strings.sea.returnToPort}
+                </Button>
+
                 {canHaul && (
-                  <div className="card-inset mb-space-sm">
+                  <div className="card-inset mt-space-xs">
                     <div className="row mb-space-xs font-serif text-sm font-semibold text-on-surface-variant">
                       <span>{strings.sea.tacticTitle}</span>
                       <Stamp tone={StampTone.Ochre}>{strings.sea.tacticStamp}</Stamp>
@@ -533,33 +568,12 @@ export function SeaTableScreen(): JSX.Element {
                     </div>
                   </div>
                 )}
-
-                <Button
-                  size={ButtonSize.Large}
-                  width={ButtonWidth.Block}
-                  disabled={!canHaul}
-                  icon="set_meal"
-                  onClick={handleHaul}
-                >
-                  {strings.sea.haulNets}
-                </Button>
-
-                <Button
-                  variant={ButtonVariant.Secondary}
-                  size={ButtonSize.Large}
-                  width={ButtonWidth.Block}
-                  disabled={!canReturn}
-                  icon="anchor"
-                  onClick={handleReturn}
-                >
-                  {strings.sea.returnToPort}
-                </Button>
               </>
             )}
 
             {isTerminated && (
               <Button
-                variant={ButtonVariant.Danger}
+                variant={isArrived ? ButtonVariant.Primary : ButtonVariant.Danger}
                 size={ButtonSize.Large}
                 width={ButtonWidth.Block}
                 icon="navigation"

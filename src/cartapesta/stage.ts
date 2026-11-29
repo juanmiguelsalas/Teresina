@@ -61,6 +61,7 @@ export class Stage {
 
   private readonly key: THREE.DirectionalLight
   private readonly fill: THREE.HemisphereLight
+  private readonly rim: THREE.DirectionalLight
   private readonly lamp: THREE.PointLight
 
   private readonly baseSpherical = new THREE.Spherical()
@@ -80,10 +81,11 @@ export class Stage {
       Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, 2),
     )
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.0
+    this.renderer.toneMappingExposure = 1.04
+    this.scene.fog = new THREE.FogExp2(0xeadfce, 0.018)
 
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
     this.camera.position.copy(CAMERA_BASE)
@@ -103,11 +105,17 @@ export class Stage {
     this.key.shadow.camera.right = 5
     this.key.shadow.camera.top = 3.5
     this.key.shadow.camera.bottom = -3.5
+    this.key.shadow.bias = -0.0005
+    this.key.shadow.normalBias = 0.02
     this.scene.add(this.key)
     this.scene.add(this.key.target)
 
-    this.fill = new THREE.HemisphereLight(0x445566, 0x221a12, 0.7)
+    this.fill = new THREE.HemisphereLight(0x668099, 0x2a2016, 0.78)
     this.scene.add(this.fill)
+
+    this.rim = new THREE.DirectionalLight(0xc2d8f0, 0.85)
+    this.rim.position.set(-6, 4.5, -6)
+    this.scene.add(this.rim)
 
     this.lamp = new THREE.PointLight(0xffc070, 1.2, 20)
     this.lamp.position.set(-3, 3.2, 2)
@@ -194,6 +202,7 @@ export class Stage {
       this.key.color.set('#b8c8e8')
       this.lamp.intensity = 2.2
       this.fill.intensity = 0.45
+      this.rim.intensity = 0.55
       return
     }
 
@@ -202,13 +211,15 @@ export class Stage {
       this.key.color.set('#ffd4a0')
       this.lamp.intensity = 1.4
       this.fill.intensity = 0.65
+      this.rim.intensity = 0.85
       return
     }
 
     this.key.intensity = 2.4 - storm * 1.1
     this.key.color.set(storm > 0.6 ? '#c8d2dc' : '#ffe0b0')
     this.lamp.intensity = 1.1 + storm * 0.9
-    this.fill.intensity = 0.7 - storm * 0.25
+    this.fill.intensity = 0.78 - storm * 0.25
+    this.rim.intensity = 0.85 - storm * 0.2
   }
 
   render(weave: GateWeave, dt = 1 / 60): void {

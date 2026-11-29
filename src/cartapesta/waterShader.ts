@@ -1,9 +1,9 @@
 /**
- * Stylized Cartapesta wave shader.
+ * Adriatic Cartapesta water shader.
  *
- * Displaces a subdivided sea plane with two directional swells whose amplitude
- * and chop scale with wind strength and sortie tension, while keeping a crisp
- * paper-and-clay look with subtle foam crests.
+ * Subdivided sea plane with multi-directional swells, analytical surface
+ * normals, Fresnel sky reflection, sun specular glints, and animated foam
+ * crests + subtle boat wake.
  */
 
 import * as THREE from 'three'
@@ -17,6 +17,18 @@ const VERTEX_SHADER = /* glsl */ `
 
   varying float vCrest;
   varying vec2 vUv;
+  varying vec3 vNormalDir;
+  varying vec3 vViewDir;
+  varying float vRadial;
+
+  float waveHeight(vec2 xz, float c, float s, float t) {
+    float along = xz.x * c + xz.y * s;
+    float across = -xz.x * s + xz.y * c;
+    float w1 = sin(along * 1.9 + t * 2.1);
+    float w2 = cos(across * 2.7 - t * 1.6) * 0.55;
+    float w3 = sin((along + across) * 3.8 + t * 2.9) * 0.25;
+    return (w1 + w2 + w3) * uWaveAmp;
+  }
 
   void main() {
     vUv = uv;
@@ -24,39 +36,74 @@ const VERTEX_SHADER = /* glsl */ `
 
     float c = cos(uWindAngle);
     float s = sin(uWindAngle);
-    float along = pos.x * c + pos.z * s;
-    float across = -pos.x * s + pos.z * c;
+    vec2 xz = vec2(pos.x, pos.z);
 
-    float w1 = sin(along * 1.9 + uTime * 2.1);
-    float w2 = cos(across * 2.7 - uTime * 1.6) * 0.55;
-    float height = (w1 + w2) * uWaveAmp;
+    float h = waveHeight(xz, c, s, uTime);
+    float eps = 0.08;
+    float hx = waveHeight(xz + vec2(eps, 0.0), c, s, uTime);
+    float hz = waveHeight(xz + vec2(0.0, eps), c, s, uTime);
 
-    pos.y += height;
-    vCrest = clamp((w1 + w2 + 1.0) * 0.5, 0.0, 1.0);
+    pos.y += h;
+    vCrest = clamp((h / max(uWaveAmp, 0.001) + 1.4) * 0.36, 0.0, 1.0);
+    vRadial = length(xz);
 
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vec3 localNormal = normalize(vec3(h - hx, eps, h - hz));
+    vNormalDir = normalize(normalMatrix * localNormal);
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    vViewDir = normalize(-mvPos.xyz);
+
+    gl_Position = projectionMatrix * mvPos;
   }
 `
 
 const FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
   uniform vec3 uWaterColor;
   uniform vec3 uFoamColor;
   uniform float uFoamThreshold;
 
   varying float vCrest;
   varying vec2 vUv;
+  varying vec3 vNormalDir;
+  varying vec3 vViewDir;
+  varying float vRadial;
 
   void main() {
-    float edgeFade = smoothstep(0.0, 0.08, vUv.x)
-                   * smoothstep(1.0, 0.92, vUv.x)
-                   * smoothstep(0.0, 0.08, vUv.y)
-                   * smoothstep(1.0, 0.92, vUv.y);
+    float edgeFade = smoothstep(0.0, 0.07, vUv.x)
+                   * smoothstep(1.0, 0.93, vUv.x)
+                   * smoothstep(0.0, 0.07, vUv.y)
+                   * smoothstep(1.0, 0.93, vUv.y);
 
-    float foam = smoothstep(uFoamThreshold, 1.0, vCrest);
-    vec3 base = mix(uWaterColor * 0.86, uWaterColor * 1.12, vCrest);
-    vec3 col = mix(base, uFoamColor, foam * 0.45);
+    vec3 N = normalize(vNormalDir);
+    vec3 V = normalize(vViewDir);
+    vec3 L = normalize(vec3(0.45, 0.78, 0.42));
+    vec3 H = normalize(L + V);
 
-    gl_FragColor = vec4(col, 0.94 * edgeFade + 0.06);
+    // Deep trough to sunlit crest gradient
+    vec3 deepCol = uWaterColor * 0.68;
+    vec3 shallowCol = uWaterColor * 1.24;
+    vec3 base = mix(deepCol, shallowCol, vCrest);
+
+    // Fresnel sky reflection + warm sun specular glint
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 skyTint = mix(uFoamColor, vec3(0.78, 0.88, 0.96), 0.55);
+    base = mix(base, skyTint, fresnel * 0.42);
+
+    float spec = pow(max(dot(N, H), 0.0), 44.0);
+    base += vec3(1.0, 0.95, 0.84) * spec * 0.55;
+
+    // Subtle animated surface ripple + hull wake ring
+    float ripple = sin(vUv.x * 48.0 + uTime * 2.3) * cos(vUv.y * 34.0 - uTime * 1.9);
+    float crestFoam = smoothstep(uFoamThreshold, 1.0, vCrest + ripple * 0.05);
+    float wakeRing = smoothstep(1.55, 1.1, vRadial)
+                   * smoothstep(0.55, 0.95, vRadial)
+                   * (0.5 + 0.5 * sin(vRadial * 14.0 - uTime * 3.2));
+
+    float foam = clamp(crestFoam * 0.55 + wakeRing * 0.35, 0.0, 1.0);
+    vec3 col = mix(base, uFoamColor, foam);
+
+    gl_FragColor = vec4(col, 0.93 * edgeFade + 0.05);
   }
 `
 
@@ -95,7 +142,7 @@ export function makeAnimatedSea(
   width = 8,
   depth = 5,
 ): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(width, depth, 32, 20)
+  const geo = new THREE.PlaneGeometry(width, depth, 72, 48)
   geo.rotateX(-Math.PI / 2)
 
   const mat = createWaterMaterial(waterHex, foamHex)
