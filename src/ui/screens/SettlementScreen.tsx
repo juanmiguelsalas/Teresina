@@ -44,7 +44,7 @@ export function SettlementScreen(): JSX.Element {
   }
 
   return (
-    <div className="stack gap-space-lg">
+    <div className="stack gap-space-lg hud-drawer">
       <div className="row flex-wrap">
         <div>
           <p className="kicker">{strings.settlement.adRegKicker}</p>

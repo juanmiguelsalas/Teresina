@@ -4,7 +4,7 @@
  * Zone assignment, voyage time budget, provisions and cast-off.
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
 import { useTranslation } from '../../i18n/index.js'
@@ -68,12 +68,19 @@ export function SortiePrepScreen(): JSX.Element {
   const game = useGameStore((s) => s.game)
   const prepSortie = useGameStore((s) => s.prepSortie)
   const backToDawn = useGameStore((s) => s.backToDawn)
+  const selectedSeaZone = useGameStore((s) => s.selectedSeaZone)
   const { strings } = useTranslation()
 
   const availableZones = game.era === 'e4' ? [...BASE_ZONES, ...CLAM_BED_ZONES] : BASE_ZONES
   const [selectedZone, setSelectedZone] = useState<ZoneId>('sotto_costa')
   const [paired, setPaired] = useState<boolean>(false)
   const [provisions, setProvisions] = useState<'standard' | 'short'>('standard')
+
+  useEffect(() => {
+    if (selectedSeaZone && availableZones.some((z) => z.id === selectedSeaZone)) {
+      setSelectedZone(selectedSeaZone)
+    }
+  }, [selectedSeaZone, availableZones])
 
   const currentZone = availableZones.find((z) => z.id === selectedZone) ?? availableZones[0]!
   const availableBlocks = BLOCKS_PER_DAY

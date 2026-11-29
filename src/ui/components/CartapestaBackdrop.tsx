@@ -1,51 +1,117 @@
 /**
- * CartapestaBackdrop — the 3D paper diorama behind the DOM paper UI.
+ * CartapestaBackdrop — interactive 3D paper diorama centerpiece.
  *
- * Mounts a single fixed <canvas> and drives CartapestaRuntime from the game
- * store. If the host cannot create a WebGL context (jsdom, very old browsers),
- * it renders nothing and the DOM screens stand alone, exactly like the old
- * isometric fallback.
+ * Mounts a single fixed <canvas>, drives CartapestaRuntime from the game store,
+ * and routes 3D raycast clicks (sail trim, zone buoys, boat inspection) back to
+ * store actions. Falls back to nothing when WebGL is unavailable.
  */
 
 import { useEffect, useRef, useState } from 'react'
 import { CartapestaRuntime } from '../../cartapesta/runtime.js'
-import { useGameStore } from '../../app/store.js'
+import { AppTab, useGameStore } from '../../app/store.js'
+import type { SailTrim, ZoneId } from '../../core/types.js'
+
+const NEXT_TRIM: Record<SailTrim, SailTrim> = {
+  reefed: 'balanced',
+  balanced: 'full',
+  full: 'reefed',
+}
 
 function canHostWebGL(): boolean {
-  if (typeof document === 'undefined') return false
+  if (typeof document === 'undefined') {
+    return false
+  }
 
   try {
     const canvas = document.createElement('canvas')
-
     return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
   } catch {
     return false
   }
 }
 
+function handle3DInteract(interactId: string): void {
+  const store = useGameStore.getState()
+  const { game, stepSea, setActiveTab, setSelectedSeaZone } = store
+
+  if (interactId === 'boat:sail' && game.phase === 'sea' && game.sortie) {
+    const cur: SailTrim = game.sortie.sailTrim ?? 'balanced'
+    const heading = game.sortie.tackHeading ?? 'beam'
+    stepSea({ type: 'SET_SAIL_TRIM', trim: NEXT_TRIM[cur], heading })
+    return
+  }
+
+  if (interactId === 'boat:hull' || interactId === 'boat:gear') {
+    if (game.phase !== 'sea') {
+      setActiveTab(AppTab.Squero)
+    }
+    return
+  }
+
+  if (interactId.startsWith('zone:')) {
+    const zone = interactId.slice(5) as ZoneId
+    setSelectedSeaZone(zone)
+  }
+}
+
 export function CartapestaBackdrop(): JSX.Element | null {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const runtimeRef = useRef<CartapestaRuntime | null>(null)
   const [supported] = useState(canHostWebGL)
+  const cameraResetTick = useGameStore((s) => s.cameraResetTick)
 
   useEffect(() => {
-    if (!supported) return
+    if (!supported) {
+      return
+    }
 
     const canvas = canvasRef.current
+    if (!canvas) {
+      return
+    }
 
-    if (!canvas) return
+    const runtime = new CartapestaRuntime(
+      canvas,
+      () => {
+        const state = useGameStore.getState()
+        return {
+          activeTab: state.activeTab,
+          phase: state.game.phase,
+          era: state.game.era,
+          boat: state.game.boat,
+          sail: state.game.sail,
+          sortie: state.game.sortie,
+          stopMotionProps: state.stopMotionProps,
+        }
+      },
+      handle3DInteract,
+    )
 
-    const runtime = new CartapestaRuntime(canvas, () => {
-      const state = useGameStore.getState()
-
-      return { activeTab: state.activeTab, phase: state.game.phase, era: state.game.era }
-    })
-
+    runtimeRef.current = runtime
     runtime.start()
 
-    return () => runtime.dispose()
+    return () => {
+      runtimeRef.current = null
+      runtime.dispose()
+    }
   }, [supported])
 
-  if (!supported) return null
+  useEffect(() => {
+    if (cameraResetTick > 0) {
+      runtimeRef.current?.resetCamera()
+    }
+  }, [cameraResetTick])
 
-  return <canvas ref={canvasRef} className="cartapesta-canvas" aria-hidden="true" />
+  if (!supported) {
+    return null
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="cartapesta-canvas"
+      data-interactive="true"
+      aria-hidden="true"
+    />
+  )
 }

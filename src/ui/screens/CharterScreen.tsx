@@ -171,7 +171,8 @@ export function CharterScreen(): JSX.Element {
   )
 
   return (
-    <div className="page-grid">
+    <div className="hud-drawer">
+      <div className="page-grid">
       <div className="stack">
         <Card tone={CardTone.Raised}>
           <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
@@ -359,6 +360,7 @@ export function CharterScreen(): JSX.Element {
           </Button>
         </Card>
       </aside>
+      </div>
     </div>
   )
 }

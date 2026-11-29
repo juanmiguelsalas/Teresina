@@ -1,9 +1,8 @@
 /**
- * Stage: renderer, camera, lights and the table.
+ * Stage: renderer, orbital camera, dynamic mood lighting, and the table.
  *
- * One warm key light (the lamp) plus a cool fill, soft shadows, and a
- * perspective camera at a 3/4 table view. The renderer is created only in a
- * browser; the React wrapper probes for WebGL before constructing this.
+ * Supports smooth 60fps preset tweening per SetId, clamped user drag-orbit and
+ * scroll-zoom, and era/phase/storm lighting shifts.
  */
 
 import * as THREE from 'three'
@@ -12,12 +11,16 @@ import type { GateWeave } from './animation/twelveFps.js'
 import type { SetId } from './sets/mapping.js'
 
 const CAMERA_BASE = new THREE.Vector3(6.2, 5.4, 7.6)
-const CAMERA_TARGET = new THREE.Vector3(0, 0.6, 0)
+const CAMERA_TARGET = new THREE.Vector3(0, 0.55, 0)
 
-/**
- * Per-set camera framing: a small offset from the base 3/4 view so each
- * diorama is composed, not just centred. Values are metres on the table.
- */
+const MIN_RADIUS = 5.5
+const MAX_RADIUS = 15.0
+const MIN_PHI = 0.38
+const MAX_PHI = 1.28
+const ORBIT_SENSITIVITY = 0.006
+const ZOOM_SENSITIVITY = 0.008
+const TWEEN_SPEED = 6.5
+
 const FRAMING: Record<SetId, [number, number, number]> = {
   title: [0, 0.2, 0.4],
   prologue: [0, 0.1, 0.2],
@@ -26,7 +29,7 @@ const FRAMING: Record<SetId, [number, number, number]> = {
   sea: [0, 0.35, 0.5],
   harbor: [0.3, 0.2, 0.2],
   market: [-0.2, 0.1, 0.3],
-  squero: [0.2, 0.25, 0.1],
+  squero: [0.35, 0.2, -0.3],
   charter: [0, 0.1, 0.2],
   settlement: [-0.3, 0.15, 0.2],
   logbook: [0.2, 0.2, 0.3],
@@ -36,6 +39,18 @@ const FRAMING: Record<SetId, [number, number, number]> = {
   event: [0, 0.1, 0.2],
   drawer: [0, 0.05, 0.2],
   settings: [0, 0.1, 0.2],
+}
+
+export function clampOrbit(
+  theta: number,
+  phi: number,
+  radius: number,
+): { theta: number; phi: number; radius: number } {
+  return {
+    theta,
+    phi: Math.max(MIN_PHI, Math.min(MAX_PHI, phi)),
+    radius: Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, radius)),
+  }
 }
 
 export class Stage {
@@ -48,9 +63,16 @@ export class Stage {
   private readonly fill: THREE.HemisphereLight
   private readonly lamp: THREE.PointLight
 
-  private readonly frameOffset = new THREE.Vector3()
+  private readonly baseSpherical = new THREE.Spherical()
+  private readonly curSpherical = new THREE.Spherical()
+  private readonly targetSpherical = new THREE.Spherical()
   private readonly pointer = new THREE.Vector2()
   private readonly smoothPointer = new THREE.Vector2()
+  private readonly lookTarget = CAMERA_TARGET.clone()
+
+  private userThetaOffset = 0
+  private userPhiOffset = 0
+  private userRadiusOffset = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -66,6 +88,10 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
     this.camera.position.copy(CAMERA_BASE)
     this.camera.lookAt(CAMERA_TARGET)
+
+    this.baseSpherical.setFromVector3(CAMERA_BASE.clone().sub(CAMERA_TARGET))
+    this.curSpherical.copy(this.baseSpherical)
+    this.targetSpherical.copy(this.baseSpherical)
 
     this.key = new THREE.DirectionalLight(0xffe0b0, 2.4)
     this.key.position.set(5, 8, 4)
@@ -97,36 +123,108 @@ export class Stage {
   }
 
   resize(width: number, height: number): void {
-    if (width <= 0 || height <= 0) return
+    if (width <= 0 || height <= 0) {
+      return
+    }
 
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
   }
 
-  /** Frame the camera for a set change (called by the runtime on rebuild). */
   setFraming(id: SetId): void {
     const [x, y, z] = FRAMING[id] ?? FRAMING.title
-    this.frameOffset.set(x, y, z)
+    const offset = new THREE.Vector3(
+      CAMERA_BASE.x + x,
+      CAMERA_BASE.y + y,
+      CAMERA_BASE.z + z,
+    ).sub(CAMERA_TARGET)
+
+    this.baseSpherical.setFromVector3(offset)
+    this.syncTargetSpherical()
   }
 
-  /** Normalised pointer (-1..1) for a subtle parallax sway. */
+  orbitDelta(dx: number, dy: number): void {
+    this.userThetaOffset -= dx * ORBIT_SENSITIVITY
+    this.userPhiOffset -= dy * ORBIT_SENSITIVITY
+    this.syncTargetSpherical()
+  }
+
+  zoomDelta(deltaY: number): void {
+    this.userRadiusOffset += deltaY * ZOOM_SENSITIVITY
+    const clamped = clampOrbit(
+      this.baseSpherical.theta + this.userThetaOffset,
+      this.baseSpherical.phi + this.userPhiOffset,
+      this.baseSpherical.radius + this.userRadiusOffset,
+    )
+    this.userRadiusOffset = clamped.radius - this.baseSpherical.radius
+    this.syncTargetSpherical()
+  }
+
+  resetCamera(): void {
+    this.userThetaOffset = 0
+    this.userPhiOffset = 0
+    this.userRadiusOffset = 0
+    this.syncTargetSpherical()
+  }
+
+  private syncTargetSpherical(): void {
+    const clamped = clampOrbit(
+      this.baseSpherical.theta + this.userThetaOffset,
+      this.baseSpherical.phi + this.userPhiOffset,
+      this.baseSpherical.radius + this.userRadiusOffset,
+    )
+
+    this.userPhiOffset = clamped.phi - this.baseSpherical.phi
+    this.userRadiusOffset = clamped.radius - this.baseSpherical.radius
+
+    this.targetSpherical.set(clamped.radius, clamped.phi, clamped.theta)
+  }
+
   setPointer(x: number, y: number): void {
     this.pointer.set(x, y)
   }
 
-  render(weave: GateWeave): void {
+  /** Shift key/fill/lamp mood for phase and storm tension. */
+  setMood(phase: string, tension = 0): void {
+    const storm = Math.min(tension / 10, 1)
+
+    if (phase === 'night' || phase === 'settlement') {
+      this.key.intensity = 1.1
+      this.key.color.set('#b8c8e8')
+      this.lamp.intensity = 2.2
+      this.fill.intensity = 0.45
+      return
+    }
+
+    if (phase === 'dawn' || phase === 'forecast' || phase === 'decide') {
+      this.key.intensity = 2.2
+      this.key.color.set('#ffd4a0')
+      this.lamp.intensity = 1.4
+      this.fill.intensity = 0.65
+      return
+    }
+
+    this.key.intensity = 2.4 - storm * 1.1
+    this.key.color.set(storm > 0.6 ? '#c8d2dc' : '#ffe0b0')
+    this.lamp.intensity = 1.1 + storm * 0.9
+    this.fill.intensity = 0.7 - storm * 0.25
+  }
+
+  render(weave: GateWeave, dt = 1 / 60): void {
     this.smoothPointer.lerp(this.pointer, 0.05)
+    const alpha = 1 - Math.exp(-TWEEN_SPEED * Math.min(dt, 0.1))
 
-    const px = this.smoothPointer.x * 0.35
-    const py = this.smoothPointer.y * 0.25
+    this.curSpherical.radius += (this.targetSpherical.radius - this.curSpherical.radius) * alpha
+    this.curSpherical.phi += (this.targetSpherical.phi - this.curSpherical.phi) * alpha
+    this.curSpherical.theta += (this.targetSpherical.theta - this.curSpherical.theta) * alpha
 
-    this.camera.position.set(
-      CAMERA_BASE.x + this.frameOffset.x + weave.x + px,
-      CAMERA_BASE.y + this.frameOffset.y + weave.y + py,
-      CAMERA_BASE.z + this.frameOffset.z,
-    )
-    this.camera.lookAt(CAMERA_TARGET)
+    const pos = new THREE.Vector3().setFromSpherical(this.curSpherical).add(this.lookTarget)
+    const px = this.smoothPointer.x * 0.22
+    const py = this.smoothPointer.y * 0.16
+
+    this.camera.position.set(pos.x + weave.x + px, pos.y + weave.y + py, pos.z)
+    this.camera.lookAt(this.lookTarget)
     this.camera.rotation.z += weave.roll
     this.renderer.render(this.scene, this.camera)
   }

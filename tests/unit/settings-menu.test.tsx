@@ -30,7 +30,7 @@ describe('SettingsMenu', () => {
 
     const toggles = screen.getAllByRole('menuitemcheckbox')
 
-    expect(toggles).toHaveLength(2)
+    expect(toggles).toHaveLength(3)
     for (const toggle of toggles) {
       expect(toggle).toHaveAttribute('aria-checked')
     }

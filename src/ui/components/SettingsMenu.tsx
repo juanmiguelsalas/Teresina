@@ -53,6 +53,8 @@ export function SettingsMenu(): JSX.Element {
   const dyslexia = useDyslexia()
   const setSaveModal = useGameStore((s) => s.setSaveModal)
   const setActiveTab = useGameStore((s) => s.setActiveTab)
+  const stopMotionProps = useGameStore((s) => s.stopMotionProps)
+  const toggleStopMotionProps = useGameStore((s) => s.toggleStopMotionProps)
 
   // Close on outside click or Escape; Escape hands focus back to the gear.
   useEffect(() => {
@@ -124,6 +126,12 @@ export function SettingsMenu(): JSX.Element {
             }
             pressed={density === 'compact'}
             onClick={toggleDensity}
+          />
+          <MenuItem
+            icon="movie"
+            label="Cartapesta 12 fps"
+            pressed={stopMotionProps}
+            onClick={toggleStopMotionProps}
           />
           <div className="my-space-xs border-t border-outline-variant/40" />
           <MenuItem

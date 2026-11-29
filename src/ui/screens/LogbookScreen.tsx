@@ -69,7 +69,7 @@ export function LogbookScreen({ initialTab = LogbookTab.Today }: LogbookScreenPr
   }
 
   return (
-    <div className="stack">
+    <div className="stack hud-drawer">
       {/* Top title and section navigation */}
       <div className="row flex-wrap">
         <h1 className="heading-2 flex items-center gap-space-sm text-primary">

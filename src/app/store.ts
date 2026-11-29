@@ -188,7 +188,13 @@ export interface GameStoreState {
   landActionsLeft: number
   charterTaken: { id: PassengerId; verdict: PassengerVerdict }[]
   pendingEvent: { event: GameEvent } | null
+  stopMotionProps: boolean
+  cameraResetTick: number
+  selectedSeaZone: ZoneId | null
 
+  toggleStopMotionProps: () => void
+  requestCameraReset: () => void
+  setSelectedSeaZone: (zone: ZoneId | null) => void
   initGame: (seed?: string, era?: EraId) => void
   decideDay: (choice: DayChoice) => void
   prepSortie: (config: SortieConfig) => void
@@ -277,6 +283,18 @@ function getInitialLanguage(): Language {
   return Language.EN
 }
 
+function getInitialStopMotion(): boolean {
+  try {
+    const saved = localStorage.getItem('teresina-stop-motion')
+    if (saved === 'false') {
+      return false
+    }
+  } catch {
+    // Local storage unavailable
+  }
+  return true
+}
+
 export const useGameStore = create<GameStoreState>((set, get, api) => {
   api.getInitialState = () => get()
 
@@ -304,6 +322,27 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
     landActionsLeft: LAND_ACTIONS_MAX,
     charterTaken: [],
     pendingEvent: null,
+    stopMotionProps: getInitialStopMotion(),
+    cameraResetTick: 0,
+    selectedSeaZone: null,
+
+    toggleStopMotionProps: (): void => {
+      const next = !get().stopMotionProps
+      try {
+        localStorage.setItem('teresina-stop-motion', String(next))
+      } catch {
+        // Local storage unavailable
+      }
+      set({ stopMotionProps: next })
+    },
+
+    requestCameraReset: (): void => {
+      set((s) => ({ cameraResetTick: s.cameraResetTick + 1 }))
+    },
+
+    setSelectedSeaZone: (zone: ZoneId | null): void => {
+      set({ selectedSeaZone: zone })
+    },
 
     initGame: (seed = DEFAULT_SEED, era = DEFAULT_ERA): void => {
       const game = createCampaignState({
