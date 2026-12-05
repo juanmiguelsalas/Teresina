@@ -78,6 +78,8 @@ export const es: TranslationDictionary = {
   footer: {
     colophon: 'Chioggia • Laguna Véneta y Mar Adriático',
     registry: 'Registro Náutico n.º 418',
+    resetView: 'Restablecer vista 3D',
+    stopMotion: 'Animación 12 fps',
   },
   art: {
     alts: {
@@ -170,6 +172,7 @@ export const es: TranslationDictionary = {
     provisionsTitle: 'Provisiones:',
     provisionsStandard: 'Estándar',
     provisionsShort: 'Raciones escasas (ahorra monedas, menor resistencia)',
+    fuelLabel: 'Combustible',
     castOff: 'Zarpar (Partenza)',
     crewRegisterTitle: 'Rol de Navegación y Despacho',
     crewRegisterCode: 'ARMO // N. 1952',
@@ -284,7 +287,6 @@ export const es: TranslationDictionary = {
     routePlanCode: 'REG. MARE // 1952',
     tacticTitle: 'Firme de Calada',
     tacticStamp: 'Táctica',
-    netDepth: 'Profundidad de Red:',
     windHeading: 'Rumbo con Respecto al Viento:',
     sailTrimLabel: 'Trimeo y Aparejo de Velas:',
     trims: {
@@ -297,27 +299,16 @@ export const es: TranslationDictionary = {
       balanced: 'Velocidad y desgaste nominales',
       full: '+Velocidad / Alto desgaste de jarcia con viento fuerte',
     },
-    depths: {
-      surface: 'Superficie',
-      midwater: 'Aguas Medias',
-      bottom: 'Fondo',
-    },
     headings: {
       bow: 'Ceñida',
       beam: 'Través',
       quarter: 'Aleta',
-    },
-    depthSummaries: {
-      surface: 'Pelágicos (Sardinas, Agujas)',
-      midwater: 'Mixto (Lubinas, Caballas)',
-      bottom: 'Fondo (Galeras, Sepias)',
     },
     headingSummaries: {
       bow: '+2 Tensión / Máxima Velocidad',
       beam: 'Equilibrio Estable (Neutro)',
       quarter: '-1 Tensión / Calada Lenta',
     },
-    targetLabel: 'Objetivo:',
   },
   market: {
     title: 'La Pescheria — La Lonja del Pescado',

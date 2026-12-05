@@ -303,8 +303,12 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
   rigPivot.add(mast)
 
   // Shrouds from masthead to gunwales
-  rigPivot.add(makeStay(new THREE.Vector3(0, 1.95, 0), new THREE.Vector3(-0.46, 0.06, -0.15), ropeMat))
-  rigPivot.add(makeStay(new THREE.Vector3(0, 1.95, 0), new THREE.Vector3(0.46, 0.06, -0.15), ropeMat))
+  rigPivot.add(
+    makeStay(new THREE.Vector3(0, 1.95, 0), new THREE.Vector3(-0.46, 0.06, -0.15), ropeMat),
+  )
+  rigPivot.add(
+    makeStay(new THREE.Vector3(0, 1.95, 0), new THREE.Vector3(0.46, 0.06, -0.15), ropeMat),
+  )
 
   const sailMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(p.accent),
@@ -318,12 +322,12 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
   rigPivot.add(sailGroup)
 
   const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.38, 8), inkMat)
-  yard.rotation.z = Math.PI / 2 - 0.18
+  yard.rotation.x = Math.PI / 2 - 0.18
   yard.position.y = 0.56
   sailGroup.add(yard)
 
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 1.24, 8), inkMat)
-  boom.rotation.z = Math.PI / 2
+  boom.rotation.x = Math.PI / 2
   boom.position.y = -0.56
   sailGroup.add(boom)
 
@@ -346,18 +350,24 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
   group.add(makeStay(new THREE.Vector3(0, 1.5, 0.85), new THREE.Vector3(0, 0.5, 1.35), ropeMat))
 
   const foreYard = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.84, 8), inkMat)
-  foreYard.rotation.z = Math.PI / 2 - 0.2
+  foreYard.rotation.x = Math.PI / 2 - 0.2
   foreYard.position.y = 1.12
   forePivot.add(foreYard)
 
+  const foreSailHolder = new THREE.Group()
+  foreSailHolder.position.set(0, 1.12, 0)
+  forePivot.add(foreSailHolder)
+
   const foresail = makeSailMesh(0.72, 0.72, sailMat)
-  foresail.position.set(0, 0.76, 0)
+  foresail.position.set(0, -0.36, 0)
   foresail.rotation.y = Math.PI / 2
   tagInteract(foresail, 'boat:sail')
-  forePivot.add(foresail)
+  foreSailHolder.add(foresail)
 
   let currentTex: THREE.CanvasTexture | null = null
+  let lastSailRef: SailDesign | undefined
   let lastSailKey = ''
+  let lastHullCond = -1
 
   const applySailDesign = (design: SailDesign): void => {
     const key = JSON.stringify(design)
@@ -391,11 +401,15 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
 
       // Darken hull slightly as condition drops below 60.
       const hullCond = Math.max(0, Math.min(100, boat.condition.hull))
-      const wear = 0.72 + (hullCond / 100) * 0.28
-      hullMat.color.set(p.hull).multiplyScalar(wear)
+      if (hullCond !== lastHullCond) {
+        lastHullCond = hullCond
+        const wear = 0.72 + (hullCond / 100) * 0.28
+        hullMat.color.set(p.hull).multiplyScalar(wear)
+      }
     }
 
-    if (sail) {
+    if (sail && sail !== lastSailRef) {
+      lastSailRef = sail
       applySailDesign(sail)
     }
 
@@ -404,7 +418,7 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
 
     const scaleY = TRIM_SCALE[trim] ?? 0.82
     sailGroup.scale.y = scaleY
-    foresail.scale.y = scaleY
+    foreSailHolder.scale.y = scaleY
 
     const yaw = TACK_ANGLE[tack] ?? 0.15
     rigPivot.rotation.y = yaw

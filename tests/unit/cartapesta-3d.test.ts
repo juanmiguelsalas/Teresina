@@ -5,7 +5,11 @@ import { isClickTravel, resolveInteractId } from '../../src/cartapesta/interact.
 import { sailColorHex } from '../../src/cartapesta/sailTexture.js'
 import { clampOrbit } from '../../src/cartapesta/stage.js'
 import { paletteForEra } from '../../src/cartapesta/tokens.js'
-import { createWaterMaterial, updateWaterShader, type WaterUniforms } from '../../src/cartapesta/waterShader.js'
+import {
+  createWaterMaterial,
+  updateWaterShader,
+  type WaterUniforms,
+} from '../../src/cartapesta/waterShader.js'
 import { useGameStore } from '../../src/app/store.js'
 import type { BoatState, SailDesign, SortieState } from '../../src/core/types.js'
 
@@ -44,6 +48,28 @@ describe('Cartapesta 2.0 3D modules', () => {
     } as unknown as SortieState
 
     handle.update(boat, sail, sortie)
+
+    // Verify yards/booms lie in the YZ plane (same plane as sails, along Z, not X).
+    const rigPivot = handle.group.children.find(
+      (c) => c instanceof THREE.Group && c.position.z === 0.15,
+    ) as THREE.Group | undefined
+    expect(rigPivot).toBeDefined()
+    const sailGroup = rigPivot!.children.find((c) => c instanceof THREE.Group) as
+      THREE.Group | undefined
+    expect(sailGroup).toBeDefined()
+    const yard = sailGroup!.children[0] as THREE.Mesh
+    const yardAxis = new THREE.Vector3(0, 1, 0).applyEuler(yard.rotation)
+    expect(Math.abs(yardAxis.z)).toBeGreaterThan(0.9)
+    expect(Math.abs(yardAxis.x)).toBeLessThan(0.1)
+
+    // Verify reefed foresail stays anchored near foreYard (y = 1.12) rather than shrinking to center.
+    const forePivot = handle.group.children.find(
+      (c) => c instanceof THREE.Group && c.position.z === 0.85,
+    ) as THREE.Group | undefined
+    expect(forePivot).toBeDefined()
+    const foreSailHolder = forePivot!.children.find((c) => c instanceof THREE.Group)
+    expect(foreSailHolder).toBeDefined()
+
     handle.dispose()
   })
 

@@ -129,7 +129,7 @@ export function SettingsMenu(): JSX.Element {
           />
           <MenuItem
             icon="movie"
-            label="Cartapesta 12 fps"
+            label={strings.footer.stopMotion}
             pressed={stopMotionProps}
             onClick={toggleStopMotionProps}
           />

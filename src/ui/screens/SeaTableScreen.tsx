@@ -31,34 +31,8 @@ import { BarometerSvg } from '../components/svg/BarometerSvg.js'
 import { NauticalCompassSvg } from '../components/svg/NauticalCompassSvg.js'
 import { WindowPortal } from '../components/WindowPortal.js'
 
-enum TrawlDepth {
-  Surface = 'surface',
-  Midwater = 'midwater',
-  Bottom = 'bottom',
-}
-
-interface TrawlOption<T> {
-  id: T
-  label: string
-}
-
-const DEPTH_OPTIONS: readonly TrawlOption<TrawlDepth>[] = [
-  { id: TrawlDepth.Surface, label: 'Superficie' },
-  { id: TrawlDepth.Midwater, label: 'Mezzo' },
-  { id: TrawlDepth.Bottom, label: 'Fondo' },
-]
-
-const HEADING_OPTIONS: readonly TrawlOption<TackHeading>[] = [
-  { id: 'bow', label: 'Bolina' },
-  { id: 'beam', label: 'Traverso' },
-  { id: 'quarter', label: 'Poppa' },
-]
-
-const TRIM_OPTIONS: readonly TrawlOption<SailTrim>[] = [
-  { id: 'reefed', label: 'Rizzati' },
-  { id: 'balanced', label: 'Equilibrato' },
-  { id: 'full', label: 'Vela Piena' },
-]
+const HEADING_IDS: readonly TackHeading[] = ['bow', 'beam', 'quarter']
+const TRIM_IDS: readonly SailTrim[] = ['reefed', 'balanced', 'full']
 
 const DAYLIGHT_BLOCKS = [0, 1, 2, 3, 4, 5, 6, 7] as const
 const SUNSET_BLOCK = 6
@@ -77,7 +51,6 @@ export function SeaTableScreen(): JSX.Element {
 
   const sortie = game.sortie
   const [selectedKeeps, setSelectedKeeps] = useState<string[]>([])
-  const [trawlDepth, setTrawlDepth] = useState<TrawlDepth>(TrawlDepth.Midwater)
 
   const currentTrim: SailTrim = sortie?.sailTrim ?? 'balanced'
   const currentHeading: TackHeading = sortie?.tackHeading ?? 'beam'
@@ -110,10 +83,7 @@ export function SeaTableScreen(): JSX.Element {
       <Card tone={CardTone.Raised} className="mx-auto max-w-lg text-center">
         <Icon name="directions_boat" className="text-[40px] text-primary" />
         <h2 className="heading-3 mt-space-sm">{strings.sea.noActiveSortie}</h2>
-        <p className="muted my-space-md">
-          {strings.sea.sortieTitle} — Il Bragozzo Teresina è ormeggiato nel porto-canale di
-          Bellaria.
-        </p>
+        <p className="muted my-space-md">{strings.sea.sortieTitle}</p>
         <div className="flex flex-wrap justify-center gap-space-sm">
           <Button icon="sailing" onClick={handleStartFishing}>
             {strings.dawn.goToSea}
@@ -485,18 +455,18 @@ export function SeaTableScreen(): JSX.Element {
                         {strings.sea.sailTrimLabel}
                       </span>
                       <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
-                        {TRIM_OPTIONS.map((opt) => (
+                        {TRIM_IDS.map((trimId) => (
                           <button
-                            key={opt.id}
+                            key={trimId}
                             type="button"
                             className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              currentTrim === opt.id
+                              currentTrim === trimId
                                 ? 'border-primary bg-primary-container font-bold text-on-primary'
                                 : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
                             }`}
-                            onClick={() => handleUpdateTrim(opt.id)}
+                            onClick={() => handleUpdateTrim(trimId)}
                           >
-                            <span>{strings.sea.trims[opt.id]}</span>
+                            <span>{strings.sea.trims[trimId]}</span>
                           </button>
                         ))}
                       </div>
@@ -507,40 +477,18 @@ export function SeaTableScreen(): JSX.Element {
                         {strings.sea.windHeading}:
                       </span>
                       <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
-                        {HEADING_OPTIONS.map((opt) => (
+                        {HEADING_IDS.map((headingId) => (
                           <button
-                            key={opt.id}
+                            key={headingId}
                             type="button"
                             className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              currentHeading === opt.id
+                              currentHeading === headingId
                                 ? 'border-primary bg-primary-container font-bold text-on-primary'
                                 : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
                             }`}
-                            onClick={() => handleUpdateHeading(opt.id)}
+                            onClick={() => handleUpdateHeading(headingId)}
                           >
-                            <span>{strings.sea.headings[opt.id]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mb-space-xs">
-                      <span className="text-xs font-medium text-outline">
-                        {strings.sea.netDepth}:
-                      </span>
-                      <div className="mt-space-xs grid grid-cols-3 gap-space-xs">
-                        {DEPTH_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className={`rounded border px-space-xs py-space-xs text-center font-grotesk text-xs transition-colors ${
-                              trawlDepth === opt.id
-                                ? 'border-primary bg-primary-container font-bold text-on-primary'
-                                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'
-                            }`}
-                            onClick={() => setTrawlDepth(opt.id)}
-                          >
-                            <span>{strings.sea.depths[opt.id]}</span>
+                            <span>{strings.sea.headings[headingId]}</span>
                           </button>
                         ))}
                       </div>
@@ -548,12 +496,6 @@ export function SeaTableScreen(): JSX.Element {
 
                     <div className="mt-space-xs rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs text-on-surface-variant">
                       <div className="flex justify-between font-mono">
-                        <span>{strings.sea.targetLabel}:</span>
-                        <strong className="text-on-surface">
-                          {strings.sea.depthSummaries[trawlDepth]}
-                        </strong>
-                      </div>
-                      <div className="mt-space-xs flex justify-between font-mono">
                         <span>{strings.sea.windHeading}:</span>
                         <strong className="text-on-surface">
                           {strings.sea.headingSummaries[currentHeading]}

@@ -27,11 +27,7 @@ export function sailColorHex(name: SailColorName): string {
   return SAIL_HEX[name] ?? SAIL_HEX.ochre
 }
 
-function drawPattern(
-  ctx: CanvasRenderingContext2D,
-  pattern: SailPattern,
-  color: string,
-): void {
+function drawPattern(ctx: CanvasRenderingContext2D, pattern: SailPattern, color: string): void {
   if (pattern === 'none') {
     return
   }
@@ -110,15 +106,24 @@ function drawSymbol(
         ctx.stroke()
       }
       break
-    case 'moon':
-      ctx.beginPath()
-      ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.globalCompositeOperation = 'destination-out'
-      ctx.beginPath()
-      ctx.arc(cx + r * 0.38, cy - r * 0.1, r * 0.72, 0, Math.PI * 2)
-      ctx.fill()
+    case 'moon': {
+      const off = document.createElement('canvas')
+      off.width = TEX_SIZE
+      off.height = TEX_SIZE
+      const octx = off.getContext('2d')
+      if (octx) {
+        octx.fillStyle = color
+        octx.beginPath()
+        octx.arc(cx, cy, r * 0.85, 0, Math.PI * 2)
+        octx.fill()
+        octx.globalCompositeOperation = 'destination-out'
+        octx.beginPath()
+        octx.arc(cx + r * 0.38, cy - r * 0.1, r * 0.72, 0, Math.PI * 2)
+        octx.fill()
+        ctx.drawImage(off, 0, 0)
+      }
       break
+    }
     case 'heart':
       ctx.beginPath()
       ctx.moveTo(cx, cy + r * 0.75)

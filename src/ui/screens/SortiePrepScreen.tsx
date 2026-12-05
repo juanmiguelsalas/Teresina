@@ -4,7 +4,7 @@
  * Zone assignment, voyage time budget, provisions and cast-off.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useGameStore } from '../../app/store.js'
 import type { CharacterId, ZoneId } from '../../core/types.js'
 import { useTranslation } from '../../i18n/index.js'
@@ -24,7 +24,7 @@ import {
   StampTone,
 } from '../components/kit.js'
 import { travelCost } from '../../core/sea/weather.js'
-import { BLOCKS_PER_DAY } from '../../core/balance.js'
+import { BLOCKS_PER_DAY, FUEL_PER_BLOCK, hiredSailorWage } from '../../core/balance.js'
 
 import { ZONES } from '../../core/sea/catch.js'
 
@@ -71,10 +71,14 @@ export function SortiePrepScreen(): JSX.Element {
   const selectedSeaZone = useGameStore((s) => s.selectedSeaZone)
   const { strings } = useTranslation()
 
-  const availableZones = game.era === 'e4' ? [...BASE_ZONES, ...CLAM_BED_ZONES] : BASE_ZONES
+  const availableZones = useMemo(
+    () => (game.era === 'e4' ? [...BASE_ZONES, ...CLAM_BED_ZONES] : BASE_ZONES),
+    [game.era],
+  )
   const [selectedZone, setSelectedZone] = useState<ZoneId>('sotto_costa')
   const [paired, setPaired] = useState<boolean>(false)
   const [provisions, setProvisions] = useState<'standard' | 'short'>('standard')
+  const [fuel, setFuel] = useState<number>(0)
 
   useEffect(() => {
     if (selectedSeaZone && availableZones.some((z) => z.id === selectedSeaZone)) {
@@ -82,13 +86,23 @@ export function SortiePrepScreen(): JSX.Element {
     }
   }, [selectedSeaZone, availableZones])
 
+  const hiredCrew = Array.isArray(game.flags.hiredCrew) ? game.flags.hiredCrew : []
+  const baseCrew = [...new Set([...game.family.crew, ...hiredCrew])] as CharacterId[]
+  const activeCrew: CharacterId[] =
+    paired && !baseCrew.includes('tonino') ? [...baseCrew, 'tonino'] : baseCrew
+
   const currentZone = availableZones.find((z) => z.id === selectedZone) ?? availableZones[0]!
   const availableBlocks = BLOCKS_PER_DAY
   const roundTripBlocks = worstCaseRoundTripBlocks(currentZone.id)
   const fishingBlocks = Math.max(0, availableBlocks - roundTripBlocks)
 
   const isPairAllowed = currentZone.distance >= 2 && (game.era === 'e1' || game.era === 'e2')
-  const totalSortieCost = provisions === 'standard' ? 2 : 0
+  const maxFuel = game.boat.hasEngine ? BLOCKS_PER_DAY * FUEL_PER_BLOCK : 0
+  const clampedFuel = Math.max(0, Math.min(maxFuel, fuel))
+  const totalSortieCost =
+    (provisions === 'standard' ? 2 : 0) +
+    clampedFuel * FUEL_PER_BLOCK +
+    hiredCrew.length * hiredSailorWage(game.era)
   const canAfford = game.cash >= totalSortieCost
 
   const handleZoneSelect = (zoneId: ZoneId): void => {
@@ -103,13 +117,12 @@ export function SortiePrepScreen(): JSX.Element {
     if (!canAfford) {
       return
     }
-    const crew: CharacterId[] = paired ? ['bepi', 'nina', 'tonino'] : ['bepi', 'nina']
     prepSortie({
       zone: selectedZone,
-      crew,
+      crew: activeCrew,
       paired,
       provisions,
-      fuel: 0,
+      fuel: clampedFuel,
     })
   }
 
@@ -212,26 +225,30 @@ export function SortiePrepScreen(): JSX.Element {
                 <Stamp tone={StampTone.Ochre}>OK</Stamp>
               </div>
               <div className="stack gap-space-xs">
-                {(['bepi', 'nina', 'tonino'] as const)
-                  .filter((id) => (id === 'tonino' ? paired : true))
-                  .map((id) => {
-                    const member = strings.prep.crewRoster[id]
-                    return (
-                      <div
-                        key={id}
-                        className="flex flex-col gap-0.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs"
-                      >
-                        <div className="row">
-                          <span className="flex items-center gap-space-xs font-bold text-on-surface">
-                            <Icon name="person" className="text-[14px] text-primary" />
-                            <span>{member.name}</span>
-                          </span>
+                {activeCrew.map((id) => {
+                  const member = strings.prep.crewRoster[
+                    id as keyof typeof strings.prep.crewRoster
+                  ] ?? { name: id, role: '', trait: '' }
+                  return (
+                    <div
+                      key={id}
+                      className="flex flex-col gap-0.5 rounded border border-outline-variant/60 bg-surface-container-lowest p-space-xs text-xs"
+                    >
+                      <div className="row">
+                        <span className="flex items-center gap-space-xs font-bold text-on-surface">
+                          <Icon name="person" className="text-[14px] text-primary" />
+                          <span>{member.name}</span>
+                        </span>
+                        {member.role && (
                           <span className="font-mono text-outline">{member.role}</span>
-                        </div>
-                        <span className="text-on-surface-variant opacity-80">{member.trait}</span>
+                        )}
                       </div>
-                    )
-                  })}
+                      {member.trait && (
+                        <span className="text-on-surface-variant opacity-80">{member.trait}</span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
@@ -277,6 +294,22 @@ export function SortiePrepScreen(): JSX.Element {
                 {strings.prep.provisionsShort}
               </label>
             </fieldset>
+
+            {game.boat.hasEngine && (
+              <label className="card-inset flex items-center justify-between gap-space-sm text-sm">
+                <span className="font-medium">
+                  {strings.prep.fuelLabel} ({clampedFuel} / {maxFuel})
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={maxFuel}
+                  value={clampedFuel}
+                  onChange={(e) => setFuel(Number(e.target.value) || 0)}
+                  className="w-20 rounded border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-right font-mono text-sm"
+                />
+              </label>
+            )}
 
             {!canAfford && (
               <p className="text-xs text-error">

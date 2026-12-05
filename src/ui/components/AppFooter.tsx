@@ -21,7 +21,7 @@ export function AppFooter(): JSX.Element {
             type="button"
             className="hud-cam-reset"
             onClick={requestCameraReset}
-            title="Reset 3D view"
+            title={strings.footer.resetView}
           >
             <Icon name="center_focus_strong" className="text-[14px]" />
             <span>3D</span>

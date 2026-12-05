@@ -173,193 +173,196 @@ export function CharterScreen(): JSX.Element {
   return (
     <div className="hud-drawer">
       <div className="page-grid">
-      <div className="stack">
-        <Card tone={CardTone.Raised}>
-          <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
-            <div>
-              <h1 className="heading-2">{charter.title}</h1>
-              <p className="muted">{charter.subtitle}</p>
-            </div>
-            <div className="flex flex-wrap gap-space-xs">
-              {open && (
-                <Chip tone={landActionsLeft > 0 ? ChipTone.Teal : ChipTone.Neutral} icon="schedule">
-                  {landActionsLeft} · {charter.ridesToday}
-                </Chip>
-              )}
-              <Chip tone={ChipTone.Neutral} icon="directions_boat">
-                {charter.ridesLabel}: {rides}
-              </Chip>
-              <Chip tone={ChipTone.Neutral} icon="favorite">
-                {charter.satisfactionLabel}: {satisfaction}
-              </Chip>
-              <Chip tone={ChipTone.Neutral} icon="calendar_today">
-                {seasonName} {game.date.day}, {game.date.year}
-              </Chip>
-            </div>
-          </div>
-
-          {!open ? (
-            <div className="card-inset stack gap-space-xs">
-              <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
-                <Icon name="anchor" className="text-primary" />
-                {charter.closedTitle}
-              </h3>
-              <p className="muted">{charter.closedDesc}</p>
-            </div>
-          ) : (
-            <>
-              <SectionLabel
-                icon="groups"
-                aside={
-                  <span className="text-xs text-on-surface-variant">
-                    +{fare} {strings.common.coins}
-                  </span>
-                }
-              >
-                {charter.quayTitle}
-              </SectionLabel>
-
-              {slate.every((id) => verdictOf(id) !== null) ? (
-                <p className="muted card-inset">{charter.quayEmpty}</p>
-              ) : (
-                <div className="grid-cards-2">
-                  {slate.map((id) => {
-                    const card = passengerCard(id)
-                    const text = passengerLines(lang, id)
-                    const taken = verdictOf(id)
-                    const decision = taken === null ? null : passengerDecision(card, taken)
-
-                    return (
-                      <div key={id} className="card stack gap-space-sm">
-                        <h3 className="font-grotesk font-bold">{text.title}</h3>
-                        <p className="muted flex-1">{text.prompt}</p>
-
-                        {taken === null || decision === null ? (
-                          <div className="stack gap-space-xs">
-                            {PASSENGER_VERDICTS.map((verdict) => (
-                              <Button
-                                key={verdict}
-                                size={ButtonSize.Small}
-                                width={ButtonWidth.Block}
-                                variant={
-                                  verdict === 'good'
-                                    ? ButtonVariant.Primary
-                                    : ButtonVariant.Secondary
-                                }
-                                disabled={landActionsLeft <= 0}
-                                onClick={() => handleRide(id, verdict)}
-                              >
-                                {verdict === 'good' ? text.goodChoice : text.badChoice}
-                              </Button>
-                            ))}
-                          </div>
-                        ) : (
-                          <RideReceipt
-                            lines={decisionLines(decision, {
-                              cash: charter.effects.cash,
-                              morale: charter.effects.morale,
-                              recognition: charter.effects.recognition,
-                              faction: (faction) => strings.logbook.reputation[faction],
-                            })}
-                            satisfaction={rideSatisfaction(card, taken, game.knowledge.owner)}
-                            satisfactionLabel={charter.satisfactionLabel}
-                            earned={
-                              fare + (decision.cash ?? 0) > 0
-                                ? `${charter.earnedLabel} ${fare + (decision.cash ?? 0)} ${strings.common.coins}`
-                                : null
-                            }
-                          />
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </>
-          )}
-
-          {feedback !== null && (
-            <div className="mt-space-md">
-              <Chip tone={ChipTone.Info} icon="sailing">
-                {feedback}
-              </Chip>
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          {' '}
-          <SectionLabel icon="library_add">{charter.deckTitle}</SectionLabel>
-          <p className="muted mb-space-md">{charter.deckSubtitle}</p>
-          {knowsTales && (
-            <div className="mb-space-md">
-              <Chip tone={ChipTone.Primary} icon="auto_stories">
-                {charter.talesChip}
-              </Chip>
-            </div>
-          )}
-          <div className="grid-cards-3">
-            {PASSENGER_IDS.map((id) => {
-              const card = passengerCard(id)
-              const text = passengerLines(lang, id)
-              const times = carried[id] ?? 0
-
-              return (
-                <div key={id} className="card stack gap-space-xs">
-                  <h3 className="font-grotesk font-bold">{text.title}</h3>
-                  <p className="muted text-sm">{text.prompt}</p>
-
-                  <p className="flex items-start gap-space-xs text-sm">
-                    <Icon name="check_circle" className="text-[16px] text-primary" />
-                    <span className="flex-1">{text.goodChoice}</span>
-                    <span className="num text-xs">
-                      {card.goodChoice.satisfaction > 0 ? '+' : ''}
-                      {card.goodChoice.satisfaction}
-                    </span>
-                  </p>
-                  <p className="flex items-start gap-space-xs text-sm">
-                    <Icon name="cancel" className="text-[16px] text-error" />
-                    <span className="flex-1">{text.badChoice}</span>
-                    <span className="num text-xs">{card.badChoice.satisfaction}</span>
-                  </p>
-
-                  <Chip tone={times > 0 ? ChipTone.Teal : ChipTone.Neutral} icon="person">
-                    {times > 0 ? t('charter.carriedTimes', { count: times }) : charter.neverMet}
+        <div className="stack">
+          <Card tone={CardTone.Raised}>
+            <div className="row mb-space-md border-b border-outline-variant/60 pb-space-sm">
+              <div>
+                <h1 className="heading-2">{charter.title}</h1>
+                <p className="muted">{charter.subtitle}</p>
+              </div>
+              <div className="flex flex-wrap gap-space-xs">
+                {open && (
+                  <Chip
+                    tone={landActionsLeft > 0 ? ChipTone.Teal : ChipTone.Neutral}
+                    icon="schedule"
+                  >
+                    {landActionsLeft} · {charter.ridesToday}
                   </Chip>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
-      </div>
-
-      <aside className="stack">
-        <Card tone={CardTone.Raised}>
-          <SectionLabel icon="checklist">{strings.land.actionsLogTitle}</SectionLabel>
-
-          {charterTaken.length === 0 ? (
-            <p className="muted mb-space-md">{strings.land.noActivities}</p>
-          ) : (
-            <div className="card-inset mb-space-md">
-              {charterTaken.map((ride) => (
-                <p key={ride.id} className="log-row py-space-xs text-sm">
-                  • {passengerLines(lang, ride.id).title}
-                </p>
-              ))}
+                )}
+                <Chip tone={ChipTone.Neutral} icon="directions_boat">
+                  {charter.ridesLabel}: {rides}
+                </Chip>
+                <Chip tone={ChipTone.Neutral} icon="favorite">
+                  {charter.satisfactionLabel}: {satisfaction}
+                </Chip>
+                <Chip tone={ChipTone.Neutral} icon="calendar_today">
+                  {seasonName} {game.date.day}, {game.date.year}
+                </Chip>
+              </div>
             </div>
-          )}
 
-          <Button
-            size={ButtonSize.Small}
-            width={ButtonWidth.Block}
-            variant={ButtonVariant.Secondary}
-            icon="arrow_back"
-            onClick={() => setActiveTab(AppTab.Game)}
-          >
-            {strings.common.back}
-          </Button>
-        </Card>
-      </aside>
+            {!open ? (
+              <div className="card-inset stack gap-space-xs">
+                <h3 className="flex items-center gap-space-xs font-grotesk font-bold">
+                  <Icon name="anchor" className="text-primary" />
+                  {charter.closedTitle}
+                </h3>
+                <p className="muted">{charter.closedDesc}</p>
+              </div>
+            ) : (
+              <>
+                <SectionLabel
+                  icon="groups"
+                  aside={
+                    <span className="text-xs text-on-surface-variant">
+                      +{fare} {strings.common.coins}
+                    </span>
+                  }
+                >
+                  {charter.quayTitle}
+                </SectionLabel>
+
+                {slate.every((id) => verdictOf(id) !== null) ? (
+                  <p className="muted card-inset">{charter.quayEmpty}</p>
+                ) : (
+                  <div className="grid-cards-2">
+                    {slate.map((id) => {
+                      const card = passengerCard(id)
+                      const text = passengerLines(lang, id)
+                      const taken = verdictOf(id)
+                      const decision = taken === null ? null : passengerDecision(card, taken)
+
+                      return (
+                        <div key={id} className="card stack gap-space-sm">
+                          <h3 className="font-grotesk font-bold">{text.title}</h3>
+                          <p className="muted flex-1">{text.prompt}</p>
+
+                          {taken === null || decision === null ? (
+                            <div className="stack gap-space-xs">
+                              {PASSENGER_VERDICTS.map((verdict) => (
+                                <Button
+                                  key={verdict}
+                                  size={ButtonSize.Small}
+                                  width={ButtonWidth.Block}
+                                  variant={
+                                    verdict === 'good'
+                                      ? ButtonVariant.Primary
+                                      : ButtonVariant.Secondary
+                                  }
+                                  disabled={landActionsLeft <= 0}
+                                  onClick={() => handleRide(id, verdict)}
+                                >
+                                  {verdict === 'good' ? text.goodChoice : text.badChoice}
+                                </Button>
+                              ))}
+                            </div>
+                          ) : (
+                            <RideReceipt
+                              lines={decisionLines(decision, {
+                                cash: charter.effects.cash,
+                                morale: charter.effects.morale,
+                                recognition: charter.effects.recognition,
+                                faction: (faction) => strings.logbook.reputation[faction],
+                              })}
+                              satisfaction={rideSatisfaction(card, taken, game.knowledge.owner)}
+                              satisfactionLabel={charter.satisfactionLabel}
+                              earned={
+                                fare + (decision.cash ?? 0) > 0
+                                  ? `${charter.earnedLabel} ${fare + (decision.cash ?? 0)} ${strings.common.coins}`
+                                  : null
+                              }
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {feedback !== null && (
+              <div className="mt-space-md">
+                <Chip tone={ChipTone.Info} icon="sailing">
+                  {feedback}
+                </Chip>
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            {' '}
+            <SectionLabel icon="library_add">{charter.deckTitle}</SectionLabel>
+            <p className="muted mb-space-md">{charter.deckSubtitle}</p>
+            {knowsTales && (
+              <div className="mb-space-md">
+                <Chip tone={ChipTone.Primary} icon="auto_stories">
+                  {charter.talesChip}
+                </Chip>
+              </div>
+            )}
+            <div className="grid-cards-3">
+              {PASSENGER_IDS.map((id) => {
+                const card = passengerCard(id)
+                const text = passengerLines(lang, id)
+                const times = carried[id] ?? 0
+
+                return (
+                  <div key={id} className="card stack gap-space-xs">
+                    <h3 className="font-grotesk font-bold">{text.title}</h3>
+                    <p className="muted text-sm">{text.prompt}</p>
+
+                    <p className="flex items-start gap-space-xs text-sm">
+                      <Icon name="check_circle" className="text-[16px] text-primary" />
+                      <span className="flex-1">{text.goodChoice}</span>
+                      <span className="num text-xs">
+                        {card.goodChoice.satisfaction > 0 ? '+' : ''}
+                        {card.goodChoice.satisfaction}
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-space-xs text-sm">
+                      <Icon name="cancel" className="text-[16px] text-error" />
+                      <span className="flex-1">{text.badChoice}</span>
+                      <span className="num text-xs">{card.badChoice.satisfaction}</span>
+                    </p>
+
+                    <Chip tone={times > 0 ? ChipTone.Teal : ChipTone.Neutral} icon="person">
+                      {times > 0 ? t('charter.carriedTimes', { count: times }) : charter.neverMet}
+                    </Chip>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        </div>
+
+        <aside className="stack">
+          <Card tone={CardTone.Raised}>
+            <SectionLabel icon="checklist">{strings.land.actionsLogTitle}</SectionLabel>
+
+            {charterTaken.length === 0 ? (
+              <p className="muted mb-space-md">{strings.land.noActivities}</p>
+            ) : (
+              <div className="card-inset mb-space-md">
+                {charterTaken.map((ride) => (
+                  <p key={ride.id} className="log-row py-space-xs text-sm">
+                    • {passengerLines(lang, ride.id).title}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            <Button
+              size={ButtonSize.Small}
+              width={ButtonWidth.Block}
+              variant={ButtonVariant.Secondary}
+              icon="arrow_back"
+              onClick={() => setActiveTab(AppTab.Game)}
+            >
+              {strings.common.back}
+            </Button>
+          </Card>
+        </aside>
       </div>
     </div>
   )

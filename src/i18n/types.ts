@@ -97,6 +97,8 @@ export interface TranslationDictionary {
   footer: {
     colophon: string
     registry: string
+    resetView: string
+    stopMotion: string
   }
   art: {
     alts: {
@@ -175,6 +177,7 @@ export interface TranslationDictionary {
     provisionsTitle: string
     provisionsStandard: string
     provisionsShort: string
+    fuelLabel: string
     castOff: string
     crewRegisterTitle: string
     crewRegisterCode: string
@@ -276,7 +279,6 @@ export interface TranslationDictionary {
     routePlanCode: string
     tacticTitle: string
     tacticStamp: string
-    netDepth: string
     windHeading: string
     sailTrimLabel: string
     trims: {
@@ -289,27 +291,16 @@ export interface TranslationDictionary {
       balanced: string
       full: string
     }
-    depths: {
-      surface: string
-      midwater: string
-      bottom: string
-    }
     headings: {
       bow: string
       beam: string
       quarter: string
-    }
-    depthSummaries: {
-      surface: string
-      midwater: string
-      bottom: string
     }
     headingSummaries: {
       bow: string
       beam: string
       quarter: string
     }
-    targetLabel: string
   }
   market: {
     title: string

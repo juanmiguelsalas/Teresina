@@ -170,9 +170,7 @@ export class CartapestaRuntime {
     const elapsed = this.timer.getElapsed()
     const useStepped = state.stopMotionProps ?? true
     const propTime = useStepped ? steppedTime(elapsed) : elapsed
-    const weave = useStepped
-      ? gateWeave(Math.floor(propTime * 12))
-      : { x: 0, y: 0, roll: 0 }
+    const weave = useStepped ? gateWeave(Math.floor(propTime * 12)) : { x: 0, y: 0, roll: 0 }
 
     if (this.current) {
       const bragozzo = this.current.userData.bragozzo as BragozzoHandle | undefined
@@ -194,7 +192,11 @@ export class CartapestaRuntime {
 
       const props = (this.current.userData.props as THREE.Object3D[] | undefined) ?? []
       for (let i = 0; i < props.length; i++) {
-        props[i]!.position.y += Math.sin(propTime * 2 + i) * 0.0005
+        const prop = props[i]!
+        if (prop.userData.baseY === undefined) {
+          prop.userData.baseY = prop.position.y
+        }
+        prop.position.y = (prop.userData.baseY as number) + Math.sin(propTime * 2 + i) * 0.025
       }
     }
 

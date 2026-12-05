@@ -75,6 +75,8 @@ export const en: TranslationDictionary = {
   footer: {
     colophon: 'Chioggia • Venetian Lagoon & Adriatic Sea',
     registry: 'Nautical Register no. 418',
+    resetView: 'Reset 3D view',
+    stopMotion: 'Stop-motion 12 fps',
   },
   art: {
     alts: {
@@ -164,6 +166,7 @@ export const en: TranslationDictionary = {
     provisionsTitle: 'Provisions:',
     provisionsStandard: 'Standard',
     provisionsShort: 'Short rations (saves coins, lower stamina)',
+    fuelLabel: 'Fuel',
     castOff: 'Cast Off (Partenza)',
     crewRegisterTitle: 'Crew Roster & Provisions Log',
     crewRegisterCode: 'ARMO // N. 1952',
@@ -278,7 +281,6 @@ export const en: TranslationDictionary = {
     routePlanCode: 'REG. MARE // 1952',
     tacticTitle: 'Haul Configuration',
     tacticStamp: 'Tactics',
-    netDepth: 'Net Depth:',
     windHeading: 'Point of Sail:',
     sailTrimLabel: 'Sail Trim & Rigging:',
     trims: {
@@ -291,27 +293,16 @@ export const en: TranslationDictionary = {
       balanced: 'Nominal Speed & Wear',
       full: '+Speed / High Rigging Wear in Strong Winds',
     },
-    depths: {
-      surface: 'Surface',
-      midwater: 'Midwater',
-      bottom: 'Sea Floor',
-    },
     headings: {
       bow: 'Close-hauled',
       beam: 'Beam Reach',
       quarter: 'Broad Reach',
-    },
-    depthSummaries: {
-      surface: 'Pelagics (Sardines, Garfish)',
-      midwater: 'Mixed (Seabass, Mackerel)',
-      bottom: 'Benthic (Mantis Shrimp, Cuttlefish)',
     },
     headingSummaries: {
       bow: '+2 Tension / Max Speed',
       beam: 'Stable Trim (Neutral)',
       quarter: '-1 Tension / Slow Haul',
     },
-    targetLabel: 'Target:',
   },
   market: {
     title: 'La Pescheria — The Fish Market',

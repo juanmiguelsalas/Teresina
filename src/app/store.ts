@@ -410,8 +410,9 @@ export const useGameStore = create<GameStoreState>((set, get, api) => {
           fuel: config.fuel,
         }
 
-        paySortieCosts(game, config.provisions, config.fuel, config.crew)
-        const result = seaStep({ state: game, streams, context }, prepAction)
+        const draft = { ...game }
+        paySortieCosts(draft, config.provisions, config.fuel, config.crew)
+        const result = seaStep({ state: draft, streams, context }, prepAction)
         const nextGame = { ...result.state, phase: 'sea' as const }
         const nextActions = [...actionsSinceDawn, prepAction]
 

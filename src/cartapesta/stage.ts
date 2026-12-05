@@ -142,11 +142,9 @@ export class Stage {
 
   setFraming(id: SetId): void {
     const [x, y, z] = FRAMING[id] ?? FRAMING.title
-    const offset = new THREE.Vector3(
-      CAMERA_BASE.x + x,
-      CAMERA_BASE.y + y,
-      CAMERA_BASE.z + z,
-    ).sub(CAMERA_TARGET)
+    const offset = new THREE.Vector3(CAMERA_BASE.x + x, CAMERA_BASE.y + y, CAMERA_BASE.z + z).sub(
+      CAMERA_TARGET,
+    )
 
     this.baseSpherical.setFromVector3(offset)
     this.syncTargetSpherical()
@@ -241,6 +239,8 @@ export class Stage {
   }
 
   dispose(): void {
+    this.scene.environment?.dispose()
+    this.scene.environment = null
     this.renderer.dispose()
     this.scene.clear()
   }

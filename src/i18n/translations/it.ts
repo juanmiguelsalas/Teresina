@@ -78,6 +78,8 @@ export const it: TranslationDictionary = {
   footer: {
     colophon: 'Chioggia • Laguna Veneta & Mare Adriatico',
     registry: 'Registro Nautico n. 418',
+    resetView: 'Reimposta vista 3D',
+    stopMotion: 'Animazione 12 fps',
   },
   art: {
     alts: {
@@ -169,6 +171,7 @@ export const it: TranslationDictionary = {
     provisionsTitle: 'Cambusa:',
     provisionsStandard: 'Standard',
     provisionsShort: 'Razioni ridotte (risparmia monete, minor resistenza)',
+    fuelLabel: 'Carburante',
     castOff: 'Molla gli Ormeggi (Partenza)',
     crewRegisterTitle: "Ruolo d'Equipaggio e Cambusa",
     crewRegisterCode: 'ARMO // N. 1952',
@@ -283,7 +286,6 @@ export const it: TranslationDictionary = {
     routePlanCode: 'REG. MARE // 1952',
     tacticTitle: 'Assetto di Calata',
     tacticStamp: 'Tattica',
-    netDepth: 'Profondità Rete:',
     windHeading: 'Andatura Vento:',
     sailTrimLabel: 'Regolazione e Assetto Velico:',
     trims: {
@@ -296,27 +298,16 @@ export const it: TranslationDictionary = {
       balanced: 'Velocità e usura nominali',
       full: '+Velocità / Rischio usura sartiame con vento forte',
     },
-    depths: {
-      surface: 'Superficie',
-      midwater: 'Mezzo',
-      bottom: 'Fondo',
-    },
     headings: {
       bow: 'Bolina',
       beam: 'Traverso',
       quarter: 'Poppa',
-    },
-    depthSummaries: {
-      surface: 'Pelagici (Sarde, Aguglie)',
-      midwater: 'Misto (Spigole, Sgombri)',
-      bottom: 'Fondale (Canocchie, Seppie)',
     },
     headingSummaries: {
       bow: '+2 Tensione / Max Velocità',
       beam: 'Assetto Stabile (Neutro)',
       quarter: '-1 Tensione / Calata Lenta',
     },
-    targetLabel: 'Obiettivo:',
   },
   market: {
     title: 'La Pescheria — Il Mercato Ittico',
