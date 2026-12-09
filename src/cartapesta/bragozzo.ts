@@ -186,7 +186,7 @@ export function createBragozzo(p: PaperPalette): BragozzoHandle {
   const group = new THREE.Group()
   group.name = 'cartapesta-bragozzo'
 
-  const hullMat = M.wood(p.hull)
+  const hullMat = M.varnish(p.hull)
   hullMat.side = THREE.DoubleSide
 
   const trimMat = M.wood(p.accent)

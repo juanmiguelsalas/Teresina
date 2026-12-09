@@ -149,6 +149,47 @@ export function water(color: string): THREE.MeshStandardMaterial {
   })
 }
 
+/** Varnished hull wood: clearcoat over grain so the bragozzo reads as painted. */
+export function varnish(color: string): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: 0.34,
+    metalness: 0.04,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.18,
+    bumpMap: getWoodBump(),
+    bumpScale: 0.02,
+  })
+}
+
+/** Glazed window pane: high clearcoat, faint tint, reads as old glass. */
+export function glass(color: string): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: 0.08,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.5,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.4,
+  })
+}
+
+/** Iridescent fish skin: sheen rim over clay, like wet scales. */
+export function fishSkin(color: string): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: 0.45,
+    metalness: 0.05,
+    sheen: 0.5,
+    sheenColor: new THREE.Color('#ffd9a0'),
+    sheenRoughness: 0.4,
+    bumpMap: getPaperBump(),
+    bumpScale: 0.012,
+  })
+}
+
 export function brass(color = '#C8902E'): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color: new THREE.Color(color),

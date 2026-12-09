@@ -14,6 +14,7 @@ import type { EraId } from './eraPalettes.js'
 import { gateWeave, steppedTime } from './animation/twelveFps.js'
 import type { BragozzoHandle } from './bragozzo.js'
 import { updateWaterShader } from './waterShader.js'
+import { stormIntensity, updateRain } from './weather/rain.js'
 import { DioramaRaycaster, isClickTravel, type InteractHandler } from './interact.js'
 
 export interface RuntimeState {
@@ -90,6 +91,11 @@ export class CartapestaRuntime {
 
   resetCamera(): void {
     this.stage.resetCamera()
+  }
+
+  /** Toggle the bloom + era grade post chain (QA A/B and dev diagnostics). */
+  setPostfxEnabled(enabled: boolean): void {
+    this.stage.setPostfxEnabled(enabled)
   }
 
   private onWindowPointerMove = (event: PointerEvent): void => {
@@ -169,6 +175,7 @@ export class CartapestaRuntime {
     const dt = Math.min(Math.max(this.timer.getDelta(), 0), 0.1)
     const elapsed = this.timer.getElapsed()
     const useStepped = state.stopMotionProps ?? true
+    this.stage.setGrainStepped(useStepped)
     const propTime = useStepped ? steppedTime(elapsed) : elapsed
     const weave = useStepped ? gateWeave(Math.floor(propTime * 12)) : { x: 0, y: 0, roll: 0 }
 
@@ -198,6 +205,11 @@ export class CartapestaRuntime {
         }
         prop.position.y = (prop.userData.baseY as number) + Math.sin(propTime * 2 + i) * 0.025
       }
+
+      const rain = this.current.userData.rain as THREE.LineSegments | undefined
+      if (rain) {
+        updateRain(rain, propTime, stormIntensity(state.sortie?.tension ?? 0))
+      }
     }
 
     this.stage.setMood(state.phase, state.sortie?.tension ?? 0)
@@ -207,6 +219,7 @@ export class CartapestaRuntime {
 
   private sync(): RuntimeState {
     const state = this.getState()
+    this.stage.setEra(state.era)
     const nextSet = setFor(state.activeTab as TabId, state.phase)
 
     if (nextSet !== this.setId || state.era !== this.era) {

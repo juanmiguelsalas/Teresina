@@ -145,7 +145,7 @@ export function makeHouse(p: PaperPalette, tint?: string): THREE.Group {
 /** A carved wooden boat with curved hull and paper lugsail. */
 export function makeBoat(p: PaperPalette): THREE.Group {
   const g = new THREE.Group()
-  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.3, 1.85, 16), M.wood(p.hull))
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.3, 1.85, 16), M.varnish(p.hull))
 
   hull.rotation.z = Math.PI / 2
   hull.scale.set(1, 1, 0.68)
@@ -176,7 +176,7 @@ export function makeBoat(p: PaperPalette): THREE.Group {
 /** A sculpted clay fish token with dorsal fin, tail fluke, and eyes. */
 export function makeFish(p: PaperPalette, color: string, size = 1): THREE.Group {
   const g = new THREE.Group()
-  const mat = M.clay(color)
+  const mat = M.fishSkin(color)
 
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mat)
   body.scale.set(1.65, 0.78, 0.46)

@@ -90,8 +90,17 @@ export function CartapestaBackdrop(): JSX.Element | null {
     runtimeRef.current = runtime
     runtime.start()
 
+    const isDev = process.env.NODE_ENV !== 'production'
+    if (isDev) {
+      // Dev-only QA handle: lets tooling A/B the post chain from the console.
+      ;(window as unknown as { __teresina3d?: CartapestaRuntime }).__teresina3d = runtime
+    }
+
     return () => {
       runtimeRef.current = null
+      if (isDev) {
+        delete (window as unknown as { __teresina3d?: CartapestaRuntime }).__teresina3d
+      }
       runtime.dispose()
     }
   }, [supported])

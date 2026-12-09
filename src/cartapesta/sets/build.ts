@@ -14,6 +14,7 @@ import * as K from '../kitbash.js'
 import * as M from '../materials.js'
 import { createBragozzo, type BragozzoHandle } from '../bragozzo.js'
 import { makeAnimatedSea } from '../waterShader.js'
+import { makeRain } from '../weather/rain.js'
 
 export interface SetContext {
   palette: PaperPalette
@@ -55,10 +56,12 @@ function attachLive(
   bragozzo?: BragozzoHandle,
   seaMesh?: THREE.Mesh,
   props: THREE.Object3D[] = [],
+  rain?: THREE.LineSegments,
 ): THREE.Group {
   g.userData.bragozzo = bragozzo
   g.userData.seaMesh = seaMesh
   g.userData.props = props
+  g.userData.rain = rain
   return g
 }
 
@@ -173,7 +176,11 @@ function sea(p: PaperPalette): THREE.Group {
     props.push(fish)
   }
 
-  return attachLive(g, boat, seaMesh, props)
+  // Storm curtain: hidden until the sortie tension opens the sky.
+  const rain = makeRain()
+  g.add(rain)
+
+  return attachLive(g, boat, seaMesh, props, rain)
 }
 
 function harbor(p: PaperPalette): THREE.Group {

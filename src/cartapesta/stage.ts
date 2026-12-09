@@ -7,8 +7,16 @@
 
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import type { GateWeave } from './animation/twelveFps.js'
+import { steppedTime } from './animation/twelveFps.js'
 import type { SetId } from './sets/mapping.js'
+import type { EraId } from './eraPalettes.js'
+import { gradeForEra, stormGrade, updateGradePass, createGradePass } from './post/grade.js'
 
 const CAMERA_BASE = new THREE.Vector3(6.2, 5.4, 7.6)
 const CAMERA_TARGET = new THREE.Vector3(0, 0.55, 0)
@@ -63,6 +71,10 @@ export class Stage {
   private readonly fill: THREE.HemisphereLight
   private readonly rim: THREE.DirectionalLight
   private readonly lamp: THREE.PointLight
+  private readonly composer: EffectComposer
+  private readonly bloom: UnrealBloomPass
+  private readonly grade: ShaderPass
+  private readonly gradeResolution = new THREE.Vector2(1, 1)
 
   private readonly baseSpherical = new THREE.Spherical()
   private readonly curSpherical = new THREE.Spherical()
@@ -75,13 +87,18 @@ export class Stage {
   private userPhiOffset = 0
   private userRadiusOffset = 0
 
+  private elapsed = 0
+  private era: EraId = 'e1'
+  private storm = 0
+  private grainStepped = true
+
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(
       Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, 2),
     )
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.04
@@ -127,6 +144,16 @@ export class Stage {
     room.dispose()
     pmrem.dispose()
 
+    // Post chain: bloom on the lamp/sun/emissive props, then the era grade
+    // (vignette + projector grain + tint), then OutputPass for tone mapping.
+    this.composer = new EffectComposer(this.renderer)
+    this.composer.addPass(new RenderPass(this.scene, this.camera))
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.55, 0.85)
+    this.composer.addPass(this.bloom)
+    this.grade = createGradePass()
+    this.composer.addPass(this.grade)
+    this.composer.addPass(new OutputPass())
+
     this.scene.add(this.root)
   }
 
@@ -136,8 +163,26 @@ export class Stage {
     }
 
     this.renderer.setSize(width, height, false)
+    this.composer.setSize(width, height)
+    this.gradeResolution.set(width, height)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
+  }
+
+  /** Current era drives the grade tint; called by the runtime on era swaps. */
+  setEra(era: EraId): void {
+    this.era = era
+  }
+
+  /** Grain rides the 12fps stop-motion grid unless the user opts out. */
+  setGrainStepped(stepped: boolean): void {
+    this.grainStepped = stepped
+  }
+
+  /** A/B switch for the bloom + grade passes (QA and dev diagnostics). */
+  setPostfxEnabled(enabled: boolean): void {
+    this.bloom.enabled = enabled
+    this.grade.enabled = enabled
   }
 
   setFraming(id: SetId): void {
@@ -194,8 +239,13 @@ export class Stage {
   /** Shift key/fill/lamp mood for phase and storm tension. */
   setMood(phase: string, tension = 0): void {
     const storm = Math.min(tension / 10, 1)
+    const night = phase === 'night' || phase === 'settlement'
 
-    if (phase === 'night' || phase === 'settlement') {
+    this.storm = storm
+    // Night lamps and storm lightning bleed a little more into the bloom.
+    this.bloom.strength = (night ? 0.5 : 0.32) + storm * 0.18
+
+    if (night) {
       this.key.intensity = 1.1
       this.key.color.set('#b8c8e8')
       this.lamp.intensity = 2.2
@@ -221,6 +271,15 @@ export class Stage {
   }
 
   render(weave: GateWeave, dt = 1 / 60): void {
+    this.elapsed += dt
+    const grainTime = this.grainStepped ? steppedTime(this.elapsed) : this.elapsed
+    updateGradePass(
+      this.grade,
+      stormGrade(gradeForEra(this.era), this.storm),
+      grainTime,
+      this.gradeResolution,
+    )
+
     this.smoothPointer.lerp(this.pointer, 0.05)
     const alpha = 1 - Math.exp(-TWEEN_SPEED * Math.min(dt, 0.1))
 
@@ -235,12 +294,13 @@ export class Stage {
     this.camera.position.set(pos.x + weave.x + px, pos.y + weave.y + py, pos.z)
     this.camera.lookAt(this.lookTarget)
     this.camera.rotation.z += weave.roll
-    this.renderer.render(this.scene, this.camera)
+    this.composer.render(dt)
   }
 
   dispose(): void {
     this.scene.environment?.dispose()
     this.scene.environment = null
+    this.composer.dispose()
     this.renderer.dispose()
     this.scene.clear()
   }
