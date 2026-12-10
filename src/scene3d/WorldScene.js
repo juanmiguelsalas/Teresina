@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ZONES, CLAM_BANKS_INIT, WEATHER_DECK } from '../data/gameData.js';
 import { createOceanSystem, getOceanHeightJS } from './OceanShader.js';
 import { createSkyDome } from './SkyShader.js';
 import { createPBRTextures, createSailTextureController } from './Textures.js';
 import { buildDetailedBragozzo, tryLoadBlenderModel } from './BragozzoBuilder.js';
 import { FlotillaManager } from './FlotillaManager.js';
+import { modelToGlbUrl, revokeGlbUrl } from '../sc3d/scultaService.js';
 
 export class World3D {
   constructor(canvas, getState) {
@@ -19,6 +21,7 @@ export class World3D {
     this.boatPhys = { x: 0, z: 6, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
     this.flotillaManager = null;
     this.animating = true;
+    this.scultaModels = [];
   }
 
   init(callbacks) {
@@ -219,6 +222,23 @@ export class World3D {
     });
   }
 
+  async loadScultaModel(code, position = { x: 0, y: 0, z: 0 }, opts = {}) {
+    const url = await modelToGlbUrl(code, opts);
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(url);
+    revokeGlbUrl(url);
+    gltf.scene.position.set(position.x, position.y, position.z);
+    gltf.scene.name = opts.name || 'sculta-model';
+    this.scene.add(gltf.scene);
+    this.scultaModels.push({ gltf, url });
+    return gltf;
+  }
+
+  async loadScultaModelAtBoat(code, opts = {}) {
+    const G = this.getState();
+    return this.loadScultaModel(code, { x: this.boatPhys.x, y: 0, z: this.boatPhys.z }, opts);
+  }
+
   animate() {
     if (!this.animating) return;
     requestAnimationFrame(() => this.animate());
@@ -354,6 +374,19 @@ export class World3D {
 
   dispose() {
     this.animating = false;
+    this.scultaModels.forEach(({ gltf }) => {
+      this.scene.remove(gltf.scene);
+      gltf.scene.traverse((node) => {
+        if (node.isMesh) {
+          node.geometry.dispose();
+          if (node.material) {
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            mats.forEach((m) => m.dispose());
+          }
+        }
+      });
+    });
+    this.scultaModels = [];
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('resize', this._onResize);

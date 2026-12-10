@@ -15,6 +15,7 @@ export default function App() {
   const [logs, setLogs] = useState(['Botadura en Murano (1948). ¡Todo listo para zarpar!']);
   const [camLabel, setCamLabel] = useState('Órbita');
   const [seaPhys, setSeaPhys] = useState({ x: 0, z: 6 });
+  const [castToast, setCastToast] = useState(null);
 
   useEffect(() => {
     engine.bind({
@@ -171,11 +172,23 @@ export default function App() {
             const info = engine.prepareStorm();
             if (info.fatal) setModal({ type: 'defeat', payload: null });
             else setModal({ type: 'storm', payload: { ...info, escortName: info.hasEscort ? worldRef.current?.setStormEscort(true) : null } });
+          } else {
+            setCastToast({ msg: 'Red echada. Captura registrada en bodega.', t: Date.now() });
+            setTimeout(() => setCastToast(null), 2500);
           }
           refresh();
         }}
         onReturn={() => engine.finishSeaDay()}
       />
+
+      {castToast && (
+        <div className="card" style={{
+          position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+          background: 'var(--ok)', color: '#0b2a1e', padding: '10px 16px',
+          borderRadius: 8,           border: '1px solid var(--ok)', zIndex: 50,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.35)', fontWeight: 600, fontSize: '0.95rem'
+        }}>{castToast.msg}</div>
+      )}
 
       <PhaseModal modal={modal} state={engine.state} actions={actions} />
     </>
