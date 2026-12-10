@@ -1,0 +1,156 @@
+import * as THREE from 'three';
+
+export const WAVES = [
+  { dx: 0.72, dz: -0.69, steep: 0.22, len: 28.0 },
+  { dx: -0.52, dz: -0.85, steep: 0.18, len: 17.5 },
+  { dx: 0.91, dz: 0.41, steep: 0.14, len: 10.5 },
+  { dx: -0.25, dz: 0.96, steep: 0.11, len: 6.2 }
+];
+
+export function getOceanHeightJS(x, z, t, amp) {
+  let y = 0;
+  for (let i = 0; i < WAVES.length; i++) {
+    const w = WAVES[i];
+    const k = (2 * Math.PI) / w.len;
+    const c = Math.sqrt(9.8 / k);
+    const a = (w.steep * amp) / k;
+    y += a * Math.sin(k * (w.dx * x + w.dz * z - c * t));
+  }
+  return y;
+}
+
+export function createOceanSystem(skyUniforms) {
+  const uniforms = {
+    uTime: { value: 0 },
+    uAmp: { value: 0.55 },
+    uSunDir: skyUniforms.uSunDir,
+    uSunColor: skyUniforms.uSunColor,
+    uSkyZenith: skyUniforms.uSkyZenith,
+    uSkyHorizon: skyUniforms.uSkyHorizon,
+    uFogDensity: { value: 0.0014 },
+    uBoatPos: { value: new THREE.Vector3(0, 0, 6) },
+    uBoatHeading: { value: 0 },
+    uBoatSpeed: { value: 0 }
+  };
+
+  const geo = new THREE.PlaneGeometry(1300, 1300, 170, 170);
+  geo.rotateX(-Math.PI / 2);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uAmp;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vCrest;
+
+      vec3 gerstner(vec2 dir, float steep, float len, vec3 p, inout vec3 tang, inout vec3 bino) {
+        float k = 6.2831853 / len;
+        float c = sqrt(9.8 / k);
+        vec2 d = normalize(dir);
+        float f = k * (dot(d, p.xz) - c * uTime);
+        float a = (steep * uAmp) / k;
+        float s = sin(f); float cs = cos(f);
+        float wa = k * a;
+        tang += vec3(-d.x * d.x * wa * s, d.x * wa * cs, -d.x * d.y * wa * s);
+        bino += vec3(-d.x * d.y * wa * s, d.y * wa * cs, -d.y * d.y * wa * s);
+        return vec3(d.x * a * cs, a * s, d.y * a * cs);
+      }
+
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec3 p = wp.xyz;
+        vec3 tang = vec3(1.0, 0.0, 0.0);
+        vec3 bino = vec3(0.0, 0.0, 1.0);
+
+        vec3 disp = vec3(0.0);
+        disp += gerstner(vec2(0.72, -0.69), 0.22, 28.0, p, tang, bino);
+        disp += gerstner(vec2(-0.52, -0.85), 0.18, 17.5, p, tang, bino);
+        disp += gerstner(vec2(0.91, 0.41), 0.14, 10.5, p, tang, bino);
+        disp += gerstner(vec2(-0.25, 0.96), 0.11, 6.2, p, tang, bino);
+
+        p += disp;
+        vWorldPos = p;
+        vNormal = normalize(cross(bino, tang));
+        vCrest = disp.y;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uSkyZenith;
+      uniform vec3 uSkyHorizon;
+      uniform float uFogDensity;
+      uniform float uAmp;
+      uniform vec3 uBoatPos;
+      uniform float uBoatHeading;
+      uniform float uBoatSpeed;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vCrest;
+
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
+                   mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+      }
+
+      void main() {
+        // Micro-oleaje superficial (ripples)
+        vec2 uv1 = vWorldPos.xz * 0.42 + vec2(uTime * 0.35, -uTime * 0.25);
+        vec2 uv2 = vWorldPos.xz * 0.95 + vec2(-uTime * 0.28, uTime * 0.41);
+        float rx = (noise(uv1) - 0.5) * 0.14 + (noise(uv2) - 0.5) * 0.08;
+        float rz = (noise(uv1 + 13.7) - 0.5) * 0.14 + (noise(uv2 + 7.3) - 0.5) * 0.08;
+
+        vec3 N = normalize(vNormal + vec3(rx, 0.0, rz));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+
+        float offshore = smoothstep(20.0, -140.0, vWorldPos.z);
+        vec3 shallowCol = vec3(0.05, 0.24, 0.245);
+        vec3 deepCol = vec3(0.014, 0.09, 0.17);
+        vec3 waterBase = mix(shallowCol, deepCol, offshore);
+
+        float sss = pow(max(dot(V, -L + N * 0.55), 0.0), 3.0) * clamp(vCrest * 0.9 + 0.12, 0.0, 1.0);
+        waterBase += vec3(0.04, 0.28, 0.26) * sss * 0.8;
+
+        float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+        vec3 R = reflect(-V, N);
+        vec3 reflCol = mix(uSkyHorizon, uSkyZenith, pow(clamp(R.y, 0.0, 1.0), 0.65));
+        vec3 col = mix(waterBase, reflCol, clamp(fresnel * 0.9, 0.0, 0.94));
+
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), 300.0) * 3.2 + pow(max(dot(N, H), 0.0), 42.0) * 0.22;
+        col += uSunColor * spec;
+
+        float whitecap = smoothstep(0.42, 0.98, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1);
+        col = mix(col, vec3(0.88, 0.92, 0.94), whitecap * 0.44);
+
+        vec2 rel = vWorldPos.xz - uBoatPos.xz;
+        float cs = cos(uBoatHeading); float sn = sin(uBoatHeading);
+        vec2 localB = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
+        float wakeCone = smoothstep(3.8, 0.2, abs(localB.x) - max(0.0, localB.y) * 0.26)
+                       * smoothstep(0.0, 4.0, localB.y) * smoothstep(28.0, 3.0, localB.y);
+        float bowRing = smoothstep(2.4, 0.6, length(localB * vec2(1.4, 0.42)));
+        float wakeFoam = wakeCone * clamp(uBoatSpeed / 8.0, 0.15, 1.0) + bowRing * 0.28;
+        col = mix(col, vec3(0.86, 0.91, 0.93), clamp(wakeFoam * 0.48, 0.0, 0.58));
+
+        float dist = length(cameraPosition - vWorldPos);
+        float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+        col = mix(col, uSkyHorizon, clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, 0, -140);
+  return { mesh, uniforms };
+}
