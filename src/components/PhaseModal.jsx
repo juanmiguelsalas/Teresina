@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SEASONS, ERAS, ZONES, HERALDRY_COLORS, HERALDRY_GEOM, HERALDRY_EMBLEMS } from '../data/gameData.js';
 import { SABERES } from '../data/narrativeData.js';
-import { getHI } from '../engine/gameState.js';
+import { getHI, computeLegacyScore, loadLegacy, hasLegacyDebt } from '../engine/gameState.js';
 
 export default function PhaseModal({ modal, state: G, actions }) {
   const [prepZone, setPrepZone] = useState(G.eraIdx === 3 ? 'uso' : 'sotto');
@@ -12,11 +12,31 @@ export default function PhaseModal({ modal, state: G, actions }) {
 
   const [heraldry, setHeraldry] = useState(G.ship.heraldry);
 
-  if (!modal || modal.type === 'hidden') return null;
+  // Resincroniza estado local del formulario al abrir preparativos, cambiar de era o reiniciar.
+  useEffect(() => {
+    if (G.eraIdx === 3) {
+      const openBank = G.clamBanks.find((b) => !b.closed);
+      if (openBank && !G.clamBanks.some((b) => b.id === prepZone && !b.closed)) {
+        setPrepZone(openBank.id);
+      }
+    } else if (!ZONES[prepZone]) {
+      setPrepZone('sotto');
+    }
+    if (G.eraIdx !== 0 || G.dayState.paranzaDaysUsed >= 2) {
+      setPrepParanza(false);
+    }
+  }, [modal?.type, G.eraIdx, G.dayState.paranzaDaysUsed, G.clamBanks]);
+
+  useEffect(() => {
+    setHeraldry(G.ship.heraldry);
+  }, [G.ship.heraldry, G.year]);
+
+  if (!modal || modal.type === 'hidden') { return null; }
 
   const renderContent = () => {
     switch (modal.type) {
-      case 'prologue':
+      case 'prologue': {
+        const legacy = loadLegacy();
         return (
           <>
             <h1>Teresina — Murano, Abril de 1948</h1>
@@ -25,11 +45,19 @@ export default function PhaseModal({ modal, state: G, actions }) {
             </div>
             <div className="grid-2">
               <div className="subcard"><h3>El Bragozzo</h3><p>9,80 m, roble del Alpago, alerce del Cadore y moneda de 10 liras de 1947 bajo la varenga.</p></div>
-              <div className="subcard"><h3>Campaña (1948–1992)</h3><p>Caja inicial: <strong>25 monedas</strong> · Deuda: <strong>6 letras de 24 monedas</strong>.</p></div>
+              <div className="subcard"><h3>Campaña (1948–1990)</h3><p>Caja inicial: <strong>25 monedas</strong> · Deuda: <strong>6 letras de 24 monedas</strong>.</p></div>
             </div>
+            {hasLegacyDebt(legacy) && (
+              <div className="subcard">
+                <strong>Herencia del mar:</strong> la dinastía anterior sobrepescó. Los bancos arrancan más flacos
+                (sotto {legacy.fishDebt.sotto || 0}%, mezzo {legacy.fishDebt.mezzo || 0}%, largo {legacy.fishDebt.largo || 0}% menos de tope).
+              </div>
+            )}
+            {legacy.runs > 0 && <p><small>Dinastías previas: {legacy.runs} · Mejor legado: {legacy.bestScore} pts</small></p>}
             <div className="row-actions"><button className="primary" onClick={actions.startAlba}>Soltar Amarras</button></div>
           </>
         );
+      }
 
       case 'alba':
         return (
@@ -57,8 +85,22 @@ export default function PhaseModal({ modal, state: G, actions }) {
             <h2>Crónica del Adriático — {ev.title}</h2>
             <p>{ev.text}</p>
             <div className="row-actions">
-              <button className="primary" onClick={() => actions.resolveEvent(ev.optA)}>{ev.optA.label}</button>
-              <button onClick={() => actions.resolveEvent(ev.optB)}>{ev.optB.label}</button>
+              <button className="primary" onClick={() => actions.resolveEvent('A')}>{ev.optA.label}</button>
+              <button onClick={() => actions.resolveEvent('B')}>{ev.optB.label}</button>
+            </div>
+          </>
+        );
+      }
+
+      case 'dilemma': {
+        const d = modal.payload;
+        return (
+          <>
+            <h2>Dilema de Faena — {d.title}</h2>
+            <p>{d.text}</p>
+            <div className="row-actions">
+              <button className="primary" onClick={() => actions.resolveDilemma('A')}>{d.optA.label}</button>
+              <button onClick={() => actions.resolveDilemma('B')}>{d.optB.label}</button>
             </div>
           </>
         );
@@ -66,15 +108,21 @@ export default function PhaseModal({ modal, state: G, actions }) {
 
       case 'prep': {
         const isEra4 = G.eraIdx === 3;
+        const allClamsClosed = isEra4 && G.clamBanks.every((b) => b.closed);
         return (
           <>
             <h2>Preparativos</h2>
+            {allClamsClosed && (
+              <p className="badge bad" style={{ marginBottom: 10 }}>
+                Todos los bancos de chirlas están cerrados. Quédate en tierra hasta la próxima temporada.
+              </p>
+            )}
             <div className="grid-2">
               <div className="subcard">
                 <label><strong>Caladero / Banco:</strong></label>
-                <select value={prepZone} onChange={e => setPrepZone(e.target.value)} style={{ width: '100%', marginTop: 6 }}>
+                <select value={prepZone} disabled={allClamsClosed} onChange={e => setPrepZone(e.target.value)} style={{ width: '100%', marginTop: 6 }}>
                   {isEra4
-                    ? G.clamBanks.map(b => <option key={b.id} value={b.id} disabled={b.closed}>{b.name} ({Math.round(b.biomass)}/{b.cap})</option>)
+                    ? G.clamBanks.map(b => <option key={b.id} value={b.id} disabled={b.closed}>{b.name} ({Math.round(b.biomass)}/{b.cap}){b.closed ? ' [CERRADO]' : ''}</option>)
                     : Object.values(ZONES).map(z => <option key={z.id} value={z.id}>{z.name} — Banco {Math.round(G.fishBankHealth[z.id])}%</option>)
                   }
                 </select>
@@ -104,7 +152,7 @@ export default function PhaseModal({ modal, state: G, actions }) {
               </div>
             </div>
             <div className="row-actions">
-              <button className="primary" onClick={() => actions.depart({ zoneId: prepZone, rations: prepRations, paranza: prepParanza, cribaMode: isEra4 ? prepCriba : null, fuelReq: prepFuel })}>
+              <button className="primary" disabled={allClamsClosed} onClick={() => actions.depart({ zoneId: prepZone, rations: prepRations, paranza: prepParanza, cribaMode: isEra4 ? prepCriba : null, fuelReq: prepFuel })}>
                 Zarpar (3D)
               </button>
               <button onClick={actions.backToAlba}>Volver</button>
@@ -154,11 +202,7 @@ export default function PhaseModal({ modal, state: G, actions }) {
         );
 
       case 'lonja': {
-        let raw = G.dayState.hold.reduce((s, h) => s + h.qty * h.unitValue * (h.freshness / 100), 0);
-        if (G.dayState.paranza) raw *= 0.5;
-        const vL = Math.round(raw * (0.9 + G.factions.Pescheria / 250));
-        const vT = Math.round(raw * (G.factions.Pueblo >= 60 ? 1.15 : 1.0));
-        const vH = Math.round(raw * (G.eraIdx >= 2 && G.dayState.hotelContract ? 1.35 : 0.95));
+        const { vL, vT, vH } = actions.getLonjaPrices();
         return (
           <>
             <h2>Lonja (Pescheria) — Subasta</h2>
@@ -203,7 +247,7 @@ export default function PhaseModal({ modal, state: G, actions }) {
                 {G.eraIdx >= 1 && !G.ship.hasMotor && <button className="gold" onClick={() => actions.squeroAction('motor')}>Motor Ansaldo (180 m. / pagaré)</button>}
               </div>
               <div className="subcard">
-                <h3>Heráldica 3D (6 mon.)</h3>
+                <h3>Heráldica 3D (6 mon., 1 acc., +25 pintura)</h3>
                 <select value={heraldry.base} onChange={e => setHeraldry({ ...heraldry, base: e.target.value })}>
                   {HERALDRY_COLORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>{' '}
@@ -247,7 +291,9 @@ export default function PhaseModal({ modal, state: G, actions }) {
         );
       }
 
-      case 'epilogue':
+      case 'epilogue': {
+        const score = computeLegacyScore(G);
+        const best = Math.max(loadLegacy().bestScore, score.total);
         return (
           <>
             <h1>Epílogo — 1990+: Museo de la Laguna</h1>
@@ -258,18 +304,28 @@ export default function PhaseModal({ modal, state: G, actions }) {
               <li>Unidad Familiar: <strong>{G.heir.familyUnity}%</strong></li>
               <li>Saberes: <strong>{G.knowledge.map(id => SABERES[id]?.name).join(', ')}</strong></li>
             </ul></div>
+            <h2>Legado: {score.total} pts — {score.rank}</h2>
+            <div className="subcard"><ul>
+              {score.parts.map(p => <li key={p.label}>{p.label}: <strong>{p.value}</strong>/100</li>)}
+            </ul>
+              <small>Récord: {best} pts · Los bancos que dejes exhaustos heredarán la siguiente dinastía.</small>
+            </div>
             <div className="row-actions"><button className="primary" onClick={actions.reset}>Nueva Dinastía (1948)</button></div>
           </>
         );
+      }
 
-      case 'defeat':
+      case 'defeat': {
+        const score = computeLegacyScore(G);
         return (
           <>
             <h1 style={{ color: 'var(--bad)' }}>Fin de la Travesía ({G.year})</h1>
             <p>{G.stats.sunk ? 'La Teresina se hundió en el temporal.' : 'Embargo judicial: aparejos a 0.'}</p>
+            <p>Legado: <strong>{score.total} pts</strong> — {score.rank}. El mar recordará lo que sacaste de él.</p>
             <div className="row-actions"><button className="danger" onClick={actions.reset}>Reintentar (1948)</button></div>
           </>
         );
+      }
 
       case 'factions':
         return (

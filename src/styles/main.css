@@ -106,7 +106,11 @@ button.gold { background: var(--gold); color: #fff; border-color: #6b4c14; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 select, input { font-family: Georgia, serif; padding: 5px; border: 1px solid #7d6746; border-radius: 4px; background: #fffaf0; }
 
+.hud-drawer-toggle { display: none; }
+
 @media (max-width: 820px) {
+  .hud-drawer-toggle { display: inline-block; }
   #hud-right { display: none; }
+  #hud-right.open { display: flex; z-index: 20; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
 }

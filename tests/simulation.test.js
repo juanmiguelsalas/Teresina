@@ -1,0 +1,234 @@
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+// Mock mínimo de localStorage para ejecutar GameEngine en Node.
+const storage = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+  setItem: (k, v) => { storage.set(k, String(v)); },
+  removeItem: (k) => { storage.delete(k); },
+  clear: () => { storage.clear(); }
+};
+
+const { GameEngine } = await import('../src/engine/simulation.js');
+const { loadGame } = await import('../src/engine/gameState.js');
+
+function freshEngine() {
+  localStorage.clear();
+  return new GameEngine();
+}
+
+describe('GameEngine — regresión de auditoría', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('teachHeir actualiza heir.familyUnity y no duplica chioggia_blood', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    const beforeUnity = G.heir.familyUnity;
+
+    engine.teachHeir('sea');
+
+    assert.equal(G.heir.familyUnity, beforeUnity + 5);
+    assert.equal(G.familyUnity, undefined);
+    assert.equal(G.knowledge.filter((k) => k === 'chioggia_blood').length, 1);
+  });
+
+  it('teachHeir("sea") desbloquea bricole_memory cuando seaCall >= 50', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.heir.seaCall = 45;
+
+    engine.teachHeir('sea');
+
+    assert.equal(G.heir.seaCall, 55);
+    assert.ok(G.knowledge.includes('bricole_memory'));
+  });
+
+  it('resolveHistoricalEvent actualiza heir.familyUnity y aplica casco / HI prometidos', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.ship.casco = 70;
+    G.dilemmaState.pending = { kind: 'event', id: 'ev_marejada_54' };
+
+    engine.resolveHistoricalEvent('B');
+    assert.equal(G.ship.casco, 78);
+
+    const beforeUnity = G.heir.familyUnity;
+    G.ship.velas = 70;
+    G.dilemmaState.pending = { kind: 'event', id: 'ev_petroleo_73' };
+    engine.resolveHistoricalEvent('B');
+
+    assert.equal(G.heir.familyUnity, beforeUnity + 2);
+    assert.equal(G.familyUnity, undefined);
+    assert.equal(G.ship.velas, 74);
+  });
+
+  it('SABERES aplican sus efectos mecánicos', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.dayState.activeWeather = { id: 'bora_3', name: 'Bora F3', wind: 'Bora', force: 3, fog: 0, bonus: 2 };
+
+    // chioggia_blood: -10% daño de temporales (forzando sin escolta)
+    G.factions.Flotilla = 0;
+    G.ship.recognition = 0;
+    const withBlood = engine.prepareStorm().baseDmg;
+    G.knowledge = [];
+    G.dayState.stormCount = 0;
+    const withoutBlood = engine.prepareStorm().baseDmg;
+    assert.ok(withBlood < withoutBlood);
+
+    // bricole_memory: no pierde frescura en bloque >= 6
+    G.knowledge = ['bricole_memory'];
+    G.block = 7;
+    G.dayState.hold = [{ name: 'Sepia', size: 'M', qty: 1, unitValue: 10, freshness: 100 }];
+    engine.finishSeaDay();
+    assert.equal(G.dayState.hold[0].freshness, 100);
+
+    // ansaldo_ear: -20% desgaste de motor
+    G.knowledge = ['ansaldo_ear'];
+    G.ship.hasMotor = true;
+    G.ship.motor = 100;
+    G.dayState.hold = [];
+    engine.finishSeaDay();
+    assert.equal(G.ship.motor, 98.8);
+
+    // hotel_etiquette: +10% valor de venta en lonja
+    G.knowledge = ['hotel_etiquette'];
+    G.eraIdx = 2;
+    G.factions.Pescheria = 50;
+    G.factions.Pueblo = 50;
+    G.dayState.paranza = false;
+    G.dayState.hold = [{ name: 'Rombo', size: 'L', qty: 1, unitValue: 100, freshness: 100 }];
+    const withEtiq = engine.getLonjaPrices();
+    G.knowledge = [];
+    const withoutEtiq = engine.getLonjaPrices();
+    assert.ok(withEtiq.vH > withoutEtiq.vH);
+
+    // lagoon_steward: +15% recuperación de chirlas en liquidación
+    G.knowledge = ['lagoon_steward'];
+    G.clamBanks[0].biomass = 50;
+    engine.runSeasonalSettlement();
+    assert.ok(G.clamBanks[0].biomass > 62);
+  });
+
+  it('promises: p2_respect se desbloquea en Era II y p1_debt_free en advanceYear', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.eraIdx = 1;
+    G.factions.Flotilla = 65;
+    G.ship.recognition = 22;
+    G.dayState.hold = [];
+
+    engine.finishSeaDay();
+    assert.equal(G.promises.p2_respect, true);
+    assert.equal(G.factions.Flotilla, 65);
+
+    // p1_debt_free cuando advanceYear liquida la última letra original
+    G.eraIdx = 0;
+    G.year = 1948;
+    G.money = 100;
+    G.bills = [{ amount: 24, due: 'Verano 1948', orig: true }];
+    G.promises.p1_debt_free = false;
+    engine.advanceYear([]);
+    assert.equal(G.promises.p1_debt_free, true);
+  });
+
+  it('advanceYear resetea taughtThisSeason y sincroniza visuales al pasar a Era IV', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    let synced = 0;
+    engine.bind({ onVisualSync: () => { synced++; } });
+
+    G.eraIdx = 2;
+    G.year = 1980;
+    G.heir.taughtThisSeason = true;
+
+    engine.advanceYear([]);
+
+    assert.equal(G.eraIdx, 3);
+    assert.equal(G.heir.taughtThisSeason, false);
+    assert.ok(synced >= 1);
+  });
+
+  it('persiste derrota fatal, settlement e interlude correctamente', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.dayState.activeWeather = { id: 'bora_3', name: 'Bora F3', wind: 'Bora', force: 3, fog: 0, bonus: 2 };
+    G.dayState.stormCount = 1;
+    G.ship.casco = 20;
+
+    const info = engine.prepareStorm();
+    assert.equal(info.fatal, true);
+    assert.equal(G.phase, 'defeat');
+    assert.equal(loadGame().phase, 'defeat');
+
+    const eng2 = freshEngine();
+    eng2.runSeasonalSettlement();
+    assert.equal(eng2.state.phase, 'settlement');
+    assert.ok(loadGame().pendingModal);
+  });
+
+  it('patrulla multa siempre en banco cerrado aunque Capitaneria >= 42', () => {
+    const engine = freshEngine();
+    engine.state.factions.Capitaneria = 80;
+    engine.state.money = 50;
+
+    const res = engine.resolvePatrolInspection(true);
+    assert.equal(res.fine, 20);
+    assert.equal(engine.state.money, 30);
+  });
+
+  it('resolveCriba solo descarta menudos de la calada actual y respeta bankCapPenalty', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.bankCapPenalty.sotto = 20;
+    G.fishBankHealth.sotto = 79;
+    G.dayState.hold = [
+      { name: 'Sardina', size: 'S', qty: 1, unitValue: 4, freshness: 100, castId: 1 },
+      { name: 'Sardina', size: 'S', qty: 1, unitValue: 4, freshness: 100, castId: 2 }
+    ];
+    G.dayState.lastCastId = 2;
+
+    engine.resolveCriba(true, 1, 'sotto');
+
+    assert.equal(G.dayState.hold.length, 1);
+    assert.equal(G.dayState.hold[0].castId, 1);
+    assert.equal(G.fishBankHealth.sotto, 80);
+  });
+
+  it('performCast en Era IV rechaza bancos cerrados', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.eraIdx = 3;
+    G.dayState.zoneId = 'uso';
+    G.dayState.activeWeather = { id: 'maestral_1', name: 'Maestral F1', wind: 'Maestral', force: 1, fog: 0, bonus: 0 };
+    G.clamBanks[0].closed = true;
+
+    const res = engine.performCast();
+    assert.equal(res.status, 'closed');
+    assert.equal(G.dayState.hold.length, 0);
+  });
+
+  it('squeroAction y paintHeraldry consumen acciones y cierran el día al llegar a 0', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.money = 100;
+    G.ship.pintura = 50;
+    G.dayState.tierraActionsLeft = 1;
+    let ended = false;
+    engine.bind({
+      onPhaseChange: (p) => {
+        if (p === 'alba' || p === 'event' || p === 'dilemma' || p === 'settlement') {
+          ended = true;
+        }
+      }
+    });
+
+    engine.paintHeraldry({ base: 'azul', accent: 'blanco', geom: 'Diagonal', emblem: 'Media luna' });
+    assert.equal(G.ship.pintura, 75);
+    assert.equal(G.money, 92);
+    assert.equal(ended, true);
+  });
+});

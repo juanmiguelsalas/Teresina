@@ -152,9 +152,9 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x2a2d30, metalness: 0.75, roughness: 0.45 });
   const sparMat = new THREE.MeshStandardMaterial({ color: 0x86592d, roughness: 0.78 });
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0x5c4a32, roughness: 0.95 });
-  const sailMat = isCompanion
-    ? new THREE.MeshStandardMaterial({ color: 0xb86b35, bumpMap: textures.canvasBump, bumpScale: 0.015, side: THREE.DoubleSide, roughness: 0.85 })
-    : new THREE.MeshStandardMaterial({ map: sailTex, bumpMap: textures.canvasBump, bumpScale: 0.015, side: THREE.DoubleSide, roughness: 0.85 });
+  const sailMat = sailTex
+    ? new THREE.MeshStandardMaterial({ map: sailTex, bumpMap: textures.canvasBump, bumpScale: 0.015, side: THREE.DoubleSide, roughness: 0.85 })
+    : new THREE.MeshStandardMaterial({ color: 0xb86b35, bumpMap: textures.canvasBump, bumpScale: 0.015, side: THREE.DoubleSide, roughness: 0.85 });
 
   const sails = [];
   function addLugRig(zMast, mastH, foreLen, aftLen, footY, tiltX) {
@@ -209,7 +209,26 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
   const hullScarsGroup = new THREE.Group();
   boat.add(hullScarsGroup);
 
-  return { group: boat, proceduralRoot, rudderGroup, sails, lanternLight, exhaustGroup, dredgeGroup, hullScarsGroup };
+  return { group: boat, proceduralRoot, rudderGroup, sails, lanternLight, exhaustGroup, dredgeGroup, hullScarsGroup, trimMat };
+}
+
+// Hincha las velas con el viento: puff ~ 0.3 (brisa) a 1.0 (temporal).
+const PUFF_EPS = 0.005;
+
+export function flutterSails(rig, puff) {
+  if (rig._lastPuff !== undefined && Math.abs(puff - rig._lastPuff) < PUFF_EPS) { return; }
+  rig._lastPuff = puff;
+  rig.sails.forEach((s) => {
+    const attr = s.mesh.geometry.attributes.position;
+    const uvs = s.mesh.geometry.attributes.uv;
+    for (let i = 0; i < attr.count; i++) {
+      const u = uvs.getX(i);
+      const v = uvs.getY(i);
+      attr.setX(i, s.basePos[i * 3] + Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * puff);
+    }
+    attr.needsUpdate = true;
+    s.mesh.geometry.computeVertexNormals();
+  });
 }
 
 /**

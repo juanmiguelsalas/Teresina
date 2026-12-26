@@ -136,6 +136,17 @@ export function createSailTextureController() {
     } else if (h.emblem === 'Ojo apotropaico') {
       ctx.beginPath(); ctx.ellipse(0,0,84,44,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#17384f'; ctx.beginPath(); ctx.arc(0,0,24,0,Math.PI*2); ctx.fill();
+    } else if (h.emblem === 'Cruz / Ancla') {
+      ctx.beginPath(); ctx.moveTo(0,-72); ctx.lineTo(0,68); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-44,-32); ctx.lineTo(44,-32); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,30,42,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,-72,14,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    } else if (h.emblem === 'Caballa') {
+      ctx.beginPath(); ctx.ellipse(-10,0,72,26,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(56,0); ctx.lineTo(90,-28); ctx.lineTo(90,28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#18120c'; ctx.beginPath(); ctx.arc(-48,-5,6,0,Math.PI*2); ctx.fill();
+    } else if (h.emblem === 'Media luna') {
+      ctx.beginPath(); ctx.arc(0,0,66,0.25*Math.PI,1.75*Math.PI); ctx.arc(24,0,52,1.65*Math.PI,0.35*Math.PI,true); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(0,0,58,0,Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#18120c'; ctx.font = 'bold 52px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

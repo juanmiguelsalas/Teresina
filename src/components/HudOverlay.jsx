@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { SEASONS, ERAS, WEATHER_DECK } from '../data/gameData.js';
 import { getHI } from '../engine/gameState.js';
 
@@ -16,9 +16,20 @@ export default function HudOverlay({
   onCast,
   onReturn
 }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const era = ERAS[G.eraIdx];
   const hi = getHI(G);
   const totalDebt = G.bills.reduce((a, b) => a + b.amount, 0);
+
+  const helmBind = (key) => ({
+    onMouseDown: () => onHelmKey(key, true),
+    onMouseUp: () => onHelmKey(key, false),
+    onMouseLeave: () => onHelmKey(key, false),
+    onBlur: () => onHelmKey(key, false),
+    onTouchStart: (e) => { e.preventDefault(); onHelmKey(key, true); },
+    onTouchEnd: () => onHelmKey(key, false),
+    onTouchCancel: () => onHelmKey(key, false)
+  });
 
   const parts = [
     ['Casco', G.ship.casco],
@@ -47,13 +58,16 @@ export default function HudOverlay({
         </div>
 
         <div className="card hud-actions">
+          <button className="hud-drawer-toggle" onClick={() => setDrawerOpen((v) => !v)}>
+            {drawerOpen ? 'Ocultar Barco' : 'Barco / Mar'}
+          </button>
           <button onClick={onToggleCam}>Cámara: {camLabel}</button>
           <button onClick={onOpenFactions}>Facciones y Saberes</button>
           <button className="danger" onClick={onReset}>Reiniciar</button>
         </div>
       </div>
 
-      <div id="hud-right">
+      <div id="hud-right" className={drawerOpen ? 'open' : ''}>
         <div className="card">
           <div className="card-header">
             <strong>Bragozzo "Teresina"</strong>
@@ -107,9 +121,9 @@ export default function HudOverlay({
               <strong>W/S</strong> avante · <strong>A/D</strong> timón · Arrastra ratón para orbitar · Rueda para zoom
             </div>
             <div className="helm-pad">
-              <button onMouseDown={() => onHelmKey('a', true)} onMouseUp={() => onHelmKey('a', false)}>◄ Babor (A)</button>
-              <button className="primary" onMouseDown={() => onHelmKey('w', true)} onMouseUp={() => onHelmKey('w', false)}>▲ Avante (W)</button>
-              <button onMouseDown={() => onHelmKey('d', true)} onMouseUp={() => onHelmKey('d', false)}>Estribor (D) ►</button>
+              <button {...helmBind('a')}>◄ Babor (A)</button>
+              <button className="primary" {...helmBind('w')}>▲ Avante (W)</button>
+              <button {...helmBind('d')}>Estribor (D) ►</button>
               <button className="gold" onClick={onAutopilot}>Rumbo Automático</button>
               <button className="primary" disabled={dist >= 24 || G.block >= 8} onClick={onCast}>Echar Aparejo (1 blq)</button>
               <button onClick={onReturn}>Regresar a Puerto</button>

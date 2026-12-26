@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ZONES, CLAM_BANKS_INIT } from '../data/gameData.js';
 import { getOceanHeightJS } from './OceanShader.js';
-import { buildDetailedBragozzo } from './BragozzoBuilder.js';
+import { buildDetailedBragozzo, flutterSails } from './BragozzoBuilder.js';
+import { createGlowSprite } from './HarborLights.js';
 
 const LINEAGES = [
   { name: 'San Marco (Tiozzo)', sailColor: 0x24577a, trimColor: 0xe8e0cf, homeZone: 'sotto' },
@@ -75,19 +76,24 @@ export class FlotillaManager {
     this.scene = scene;
     this.textures = textures;
     this.npcs = [];
+    this.sailTextures = [];
     this.escortTargetIdx = -1;
     this.inspectionCooldown = 0;
 
     // Crear 3 bragozzi de linajes históricos
     LINEAGES.forEach((lin, idx) => {
       const sailTex = makeLineageSailTexture(lin.sailColor, lin.trimColor);
+      this.sailTextures.push(sailTex);
       const rig = buildDetailedBragozzo({ textures, sailTex, isCompanion: true });
       rig.group.visible = false;
+      rig.group.rotation.order = 'YXZ';
       this.scene.add(rig.group);
+      const glow = createGlowSprite(rig.group, rig.lanternLight.position, 3.5);
 
       this.npcs.push({
         lineage: lin,
         rig,
+        glow,
         active: false,
         x: -22 + idx * 22,
         z: 6,
@@ -100,9 +106,17 @@ export class FlotillaManager {
 
     // Patrullera de Capitanería
     this.patrol = buildCapitaneriaPatrolBoat();
+    this.patrol.group.rotation.order = 'YXZ';
     this.patrol.group.visible = false;
     this.scene.add(this.patrol.group);
     this.patrolState = { x: 26, z: -65, heading: Math.PI / 2, angle: 0 };
+  }
+
+  dispose() {
+    this.sailTextures.forEach((tex) => tex.dispose());
+    this.sailTextures = [];
+    this.npcs.forEach((n) => this.scene.remove(n.rig.group));
+    this.scene.remove(this.patrol.group);
   }
 
   spawnForDay(G) {
@@ -150,7 +164,7 @@ export class FlotillaManager {
     this.escortTargetIdx = -1;
   }
 
-  update(dt, t, waveAmp, G, playerPhys, onPatrolIntercept) {
+  update(dt, t, waveAmp, G, playerPhys, onPatrolIntercept, lamps = 0, puff = 0.3) {
     if (G.phase !== 'mar') {
       this.hideAll();
       return;
@@ -193,10 +207,14 @@ export class FlotillaManager {
       }
 
       const y = getOceanHeightJS(npc.x, npc.z, t, waveAmp);
+      const bowX = npc.x - Math.sin(npc.heading) * 4.2;
+      const bowZ = npc.z - Math.cos(npc.heading) * 4.2;
+      const yBow = getOceanHeightJS(bowX, bowZ, t, waveAmp);
       npc.rig.group.position.set(npc.x, y - 0.15, npc.z);
-      npc.rig.group.rotation.y = npc.heading;
-      npc.rig.group.rotation.z = Math.sin(t * 1.5 + idx) * 0.04 * waveAmp;
-      npc.rig.lanternLight.intensity = G.block >= 5 ? 2.5 : 0;
+      npc.rig.group.rotation.set((yBow - y) * 0.12, npc.heading, Math.sin(t * 1.5 + idx) * 0.04 * waveAmp);
+      npc.rig.lanternLight.intensity = lamps * 2.5;
+      npc.glow.material.opacity = lamps * 0.8;
+      flutterSails(npc.rig, puff);
     });
 
     // 2. Actualizar Patrullera de Capitanería

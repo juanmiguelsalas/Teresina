@@ -1,6 +1,40 @@
 import { SEASONS, ERAS, WEATHER_DECK, ZONES, FISH_SPECIES } from '../data/gameData.js';
-import { HISTORICAL_EVENTS, SABERES } from '../data/narrativeData.js';
-import { createInitialState, loadGame, saveGame, clearSave } from './gameState.js';
+import { HISTORICAL_EVENTS, SABERES, DILEMMAS } from '../data/narrativeData.js';
+import {
+  createInitialState, loadGame, saveGame, clearSave,
+  loadLegacy, saveLegacy, mergeLegacy, computeLegacyScore
+} from './gameState.js';
+
+const DILEMMA_CHANCE = 0.35;
+const DILEMMA_MIN_GAP = 2;
+const DILEMMA_MAX_REPEAT = 2;
+const STAT_MAX = 100;
+
+// Modificadores de Saberes, clima y acciones en tierra.
+const SABER_STORM_MULT = 0.9;
+const SABER_JARCIA_MULT = 0.85;
+const SABER_MOTOR_MULT = 0.8;
+const SABER_HOTEL_MULT = 1.1;
+const SABER_CLAM_RECOV_MULT = 1.15;
+const BRICOLE_SEACALL_MIN = 50;
+const RESPECT_FLOTILLA_MIN = 60;
+const RESPECT_RECOG_MIN = 20;
+const ALGA_GEAR_WEAR = 2;
+const GULL_FLOTILLA_BONUS = 1;
+const HERALDRY_COST = 6;
+const HERALDRY_PAINT_GAIN = 25;
+const SQUERO_TRAD_COST = 18;
+const SQUERO_FAST_COST = 9;
+const MOTOR_CASH_COST = 180;
+const MOTOR_BILL_COUNT = 8;
+const MOTOR_BILL_AMOUNT = 26;
+const TRATTORIA_COST = 8;
+const PATROL_CLOSED_FINE = 20;
+const PATROL_ROUTINE_FINE = 5;
+const PATROL_DISTRUST_LIMIT = 42;
+const HI_PARTS = ['casco', 'jarcia', 'velas', 'pintura'];
+
+const clamp = (v, lo = 0, hi = STAT_MAX) => Math.min(hi, Math.max(lo, v));
 
 export class GameEngine {
   constructor() {
@@ -20,7 +54,17 @@ export class GameEngine {
     saveGame(this.state);
   }
 
+  // Guarda en el legado la huella de esta dinastía sobre el mar (una vez).
+  recordLegacy() {
+    const G = this.state;
+    if (G.legacyRecorded || G.stats.totalSailedDays === 0) return;
+    G.legacyRecorded = true;
+    const { total } = computeLegacyScore(G);
+    saveLegacy(mergeLegacy(loadLegacy(), G, total));
+  }
+
   resetCampaign() {
+    this.recordLegacy();
     clearSave();
     this.state = createInitialState();
     this.listeners.onVisualSync(this.state);
@@ -49,12 +93,102 @@ export class GameEngine {
     if (G.factions.Capitaneria < 30 && Math.random() < 0.25) {
       this.log('Inspección de Capitanería en el muelle: pierdes el día de faena.');
       G.phase = 'tierra';
+      G.pendingModal = null;
       G.dayState.tierraActionsLeft = 2;
+      this.save();
       this.listeners.onPhaseChange('tierra', 'Inspección de Capitanería: hoy no puedes zarpar.');
       return;
     }
+    G.pendingModal = null;
+    const pending = this.pickPending();
     this.save();
+    this.listeners.onPhaseChange(pending ? pending.kind : 'alba', pending ? pending.data : null);
+  }
+
+  // Crónica histórica pendiente o dilema aleatorio de faena.
+  pickPending() {
+    const G = this.state;
+    const ds = G.dilemmaState;
+    ds.pending = null;
+
+    const ev = HISTORICAL_EVENTS.find(
+      (e) => e.eraIdx === G.eraIdx && G.year >= e.minYear && !G.resolvedEvents.includes(e.id)
+    );
+    if (ev) {
+      ds.pending = { kind: 'event', id: ev.id };
+      return { kind: 'event', data: ev };
+    }
+
+    ds.sinceLast++;
+    if (ds.sinceLast < DILEMMA_MIN_GAP || Math.random() > DILEMMA_CHANCE) return null;
+
+    const pool = DILEMMAS.filter((d) =>
+      d.eras.includes(G.eraIdx) && (!d.when || d.when(G)) && (ds.seen[d.id] || 0) < DILEMMA_MAX_REPEAT
+    );
+    if (pool.length === 0) return null;
+
+    const d = pool[Math.floor(Math.random() * pool.length)];
+    ds.sinceLast = 0;
+    ds.seen[d.id] = (ds.seen[d.id] || 0) + 1;
+    ds.pending = { kind: 'dilemma', id: d.id };
+    return { kind: 'dilemma', data: d };
+  }
+
+  getPending() {
+    const p = this.state.dilemmaState.pending;
+    if (!p) return null;
+    const list = p.kind === 'event' ? HISTORICAL_EVENTS : DILEMMAS;
+    const data = list.find((x) => x.id === p.id);
+    return data ? { kind: p.kind, data } : null;
+  }
+
+  resolveDilemma(opt) {
+    const G = this.state;
+    const pending = this.getPending();
+    if (!pending || pending.kind !== 'dilemma') return;
+
+    const chosen = opt === 'A' ? pending.data.optA : pending.data.optB;
+    this.applyEffects(chosen.fx);
+    G.dilemmaState.pending = null;
+    this.log(`${pending.data.title}: ${chosen.label.split(' (')[0]}.`);
+    this.save();
+    this.listeners.onVisualSync(G);
     this.listeners.onPhaseChange('alba');
+  }
+
+  applyEffects(fx) {
+    const G = this.state;
+    if (fx.money) G.money = Math.max(0, G.money + fx.money);
+    if (fx.moral) G.moral = clamp(G.moral + fx.moral);
+    Object.entries(fx.factions || {}).forEach(([k, v]) => { G.factions[k] = clamp((G.factions[k] || 0) + v); });
+    ['aparejos', 'casco', 'pintura'].forEach((k) => { if (fx[k]) G.ship[k] = clamp(G.ship[k] + fx[k]); });
+    if (fx.recognition) G.ship.recognition = clamp(G.ship.recognition + fx.recognition);
+    if (fx.bill) G.bills.push({ amount: fx.bill, due: 'Crédito del squero', orig: false });
+    if (fx.hotelDays) { G.dayState.hotelContract = true; G.dayState.hotelDays = fx.hotelDays; }
+    if (fx.loseHeirloom && G.heirlooms.length > 0) G.heirlooms.pop();
+    if (fx.seaCall) G.heir.seaCall = clamp(G.heir.seaCall + fx.seaCall);
+    if (fx.landCall) G.heir.landCall = clamp(G.heir.landCall + fx.landCall);
+    if (fx.unity) G.heir.familyUnity = clamp(G.heir.familyUnity + fx.unity);
+
+    if (fx.fishWorst) {
+      const worst = Object.keys(G.fishBankHealth).sort((a, b) => G.fishBankHealth[a] - G.fishBankHealth[b])[0];
+      G.fishBankHealth[worst] = clamp(G.fishBankHealth[worst] + fx.fishWorst, 0, 100 - (G.bankCapPenalty[worst] || 0));
+    }
+
+    const openBanks = G.clamBanks.filter((b) => !b.closed);
+    if ((fx.clamWorst || fx.clamClose) && openBanks.length > 0) {
+      const sorted = [...openBanks].sort((a, b) => a.biomass / a.cap - b.biomass / b.cap);
+      if (fx.clamClose) {
+        sorted[0].closed = true;
+        this.log(`${sorted[0].name} cerrado por la Capitanería.`);
+      }
+      if (fx.clamWorst) {
+        // El banco más rico es el que se saquea de noche
+        const rich = sorted[sorted.length - 1];
+        rich.biomass = Math.max(0, rich.biomass + fx.clamWorst);
+        if (rich.biomass < rich.redline) { rich.closed = true; G.promises.p3_clams = false; }
+      }
+    }
   }
 
   prepareDeparture(opts) {
@@ -85,7 +219,10 @@ export class GameEngine {
   advanceBlocks(n) {
     const G = this.state;
     G.block = Math.min(8, G.block + n);
-    G.dayState.activeWeather = G.dayState.forecast[Math.min(2, Math.floor(G.block / 3))];
+    const nextW = G.dayState.forecast[Math.min(2, Math.floor(G.block / 3))];
+    if (nextW) {
+      G.dayState.activeWeather = nextW;
+    }
   }
 
   performCast() {
@@ -94,20 +231,34 @@ export class GameEngine {
       this.log('Cae la noche cerradísima. Regresa a puerto.');
       return { status: 'night' };
     }
+
+    const target = this.getActiveTarget();
+    if (G.eraIdx === 3 && (target.closed || target.biomass <= 0)) {
+      this.log(`${target.name} está cerrado o agotado. No puedes dragar aquí.`);
+      return { status: 'closed' };
+    }
+
     this.advanceBlocks(1);
 
-    const w = G.dayState.activeWeather;
-    const target = this.getActiveTarget();
+    const w = G.dayState.activeWeather || WEATHER_DECK[0];
     const seasonMult = SEASONS[G.seasonIdx].fishMult;
+    const castId = (G.dayState.lastCastId || 0) + 1;
+    G.dayState.lastCastId = castId;
 
     G.ship.aparejos = Math.max(0, G.ship.aparejos - (1.2 + (w.force === 3 ? 1.5 : 0)));
     G.dayState.tension += (w.bonus || 1) + (G.eraIdx === 3 ? 2 : target.tension);
 
-    if (w.special === 'debris' && Math.random() < 0.45) {
+    if (w.special === 'alga') {
+      G.ship.aparejos = Math.max(0, G.ship.aparejos - ALGA_GEAR_WEAR);
+      this.log('Marea de algas: el mucílago ensucia y desgasta la red (–2% aparejos).');
+    } else if (w.special === 'gull') {
+      G.factions.Flotilla = clamp(G.factions.Flotilla + GULL_FLOTILLA_BONUS);
+      this.log('Vuelo de gaviotas: buena señal compartida con la flotilla (+1 Flotilla).');
+    } else if (w.special === 'debris' && Math.random() < 0.45) {
       G.ship.aparejos = Math.max(0, G.ship.aparejos - 8);
       this.log('¡Enganche en el fondo! (–8% aparejos).');
     } else if (w.special === 'relic' && Math.random() < 0.4) {
-      G.dayState.hold.push({ name:'Reliquia bélica 1944', size:'M', qty:1, unitValue:18, freshness:100 });
+      G.dayState.hold.push({ name:'Reliquia bélica 1944', size:'M', qty:1, unitValue:18, freshness:100, castId });
       this.log('¡Rescatas chatarra histórica de 1944 (18 mon.)!');
     }
 
@@ -121,7 +272,7 @@ export class GameEngine {
         G.promises.p3_clams = false;
         this.log(`¡COLAPSO! ${target.name} cerrado por agotamiento.`);
       }
-      G.dayState.hold.push({ name:`Sacos chirlas (${target.id})`, size:'M', qty:sacks, unitValue:8, freshness:100, isClam:true });
+      G.dayState.hold.push({ name:`Sacos chirlas (${target.id})`, size:'M', qty:sacks, unitValue:8, freshness:100, isClam:true, castId });
       this.log(`Draga: ${sacks} sacos. Biomasa restante: ${Math.round(target.biomass)}/${target.cap}.`);
       return { status: G.dayState.tension >= 10 ? 'storm' : 'ok' };
     }
@@ -133,26 +284,29 @@ export class GameEngine {
       const sp = FISH_SPECIES[Math.floor(Math.random() * FISH_SPECIES.length)];
       const roll = Math.random();
       const sz = roll < 0.3 ? 'S' : roll < 0.78 ? 'M' : 'L';
-      if (sz === 'S') juveniles++;
+      if (sz === 'S') { juveniles++; }
       const qty = (G.dayState.paranza ? 2 : 1) * (1 + Math.floor(Math.random() * 2));
       G.dayState.hold.push({
         name: sp.name, size: sz, qty,
-        unitValue: Math.round(sp.base * sp.sizes[sz] * target.mult), freshness: 100
+        unitValue: Math.round(sp.base * sp.sizes[sz] * target.mult), freshness: 100, castId
       });
     }
     G.fishBankHealth[target.id] = Math.max(25, G.fishBankHealth[target.id] - cardCount * 1.4);
     this.log(`Calada: ${cardCount} lotes capturados en ${target.name}.`);
 
-    if (juveniles > 0) return { status: 'criba', juveniles, zoneId: target.id };
+    if (juveniles > 0) { return { status: 'criba', juveniles, zoneId: target.id }; }
     return { status: G.dayState.tension >= 10 ? 'storm' : 'ok' };
   }
 
   resolveCriba(release, juveniles, zoneId) {
     const G = this.state;
+    const activeCastId = G.dayState.lastCastId;
     if (release) {
-      G.dayState.hold = G.dayState.hold.filter(h => h.size !== 'S');
-      G.fishBankHealth[zoneId] = Math.min(100, G.fishBankHealth[zoneId] + 2.5);
-      G.factions.Flotilla = Math.min(100, G.factions.Flotilla + 2);
+      // Solo devuelve menudos de la calada actual; conserva los de caladas previas.
+      G.dayState.hold = G.dayState.hold.filter((h) => !(h.size === 'S' && (h.castId === undefined || h.castId === activeCastId)));
+      const maxHealth = STAT_MAX - (G.bankCapPenalty[zoneId] || 0);
+      G.fishBankHealth[zoneId] = Math.min(maxHealth, G.fishBankHealth[zoneId] + 2.5);
+      G.factions.Flotilla = Math.min(STAT_MAX, G.factions.Flotilla + 2);
       G.stats.juvenilesTotal += juveniles;
       this.log('Devuelves menudos al mar (+Flotilla, protege el banco).');
     } else {
@@ -165,13 +319,19 @@ export class GameEngine {
     const G = this.state;
     G.dayState.tension = 0;
     G.dayState.stormCount++;
-    const w = G.dayState.activeWeather;
+    const w = G.dayState.activeWeather || WEATHER_DECK[0];
     let baseDmg = 10 + 5 * Math.max(1, w.force);
-    if (G.dayState.paranza) baseDmg *= 1.5;
+    if (G.dayState.paranza) { baseDmg *= 1.5; }
+    if (G.knowledge.includes('chioggia_blood')) { baseDmg *= SABER_STORM_MULT; }
     const hasEscort = Math.random() < (G.factions.Flotilla + G.ship.recognition) / 170;
-    if (hasEscort) baseDmg *= 0.5;
+    if (hasEscort) { baseDmg *= 0.5; }
     const fatal = G.dayState.stormCount >= 2 && G.ship.casco <= 25;
-    if (fatal) G.stats.sunk = true;
+    if (fatal) {
+      G.stats.sunk = true;
+      G.phase = 'defeat';
+      this.recordLegacy();
+      this.save();
+    }
     return { weather: w, baseDmg, hasEscort, fatal };
   }
 
@@ -185,6 +345,9 @@ export class GameEngine {
       : (windType === 'Bora' || windType === 'Garbino') ? ['jarcia','velas']
       : ['casco','jarcia','velas'];
     const hitPart = parts[Math.floor(Math.random() * parts.length)];
+    if (hitPart === 'jarcia' && G.knowledge.includes('dove_and_angel')) {
+      dmg *= SABER_JARCIA_MULT;
+    }
     G.ship[hitPart] = Math.max(0, G.ship[hitPart] - dmg);
 
     if (dmg >= 5) {
@@ -195,6 +358,9 @@ export class GameEngine {
     G.stats.stormsSurvived++;
     if (G.ship.casco <= 0) {
       G.stats.sunk = true;
+      G.phase = 'defeat';
+      this.recordLegacy();
+      this.save();
       this.listeners.onPhaseChange('defeat');
       return false;
     }
@@ -207,18 +373,128 @@ export class GameEngine {
     G.ship.casco = Math.max(0, G.ship.casco - 1.2);
     G.ship.pintura = Math.max(0, G.ship.pintura - 1.2);
     G.ship.velas = Math.max(0, G.ship.velas - 1.0);
-    if (G.ship.hasMotor) G.ship.motor = Math.max(0, G.ship.motor - 1.5);
-    if (G.eraIdx === 1 && !G.promises.p2_respect && G.factions.Flotilla > 60) G.factions.Flotilla = 60;
-    if (G.block >= 6) G.dayState.hold.forEach(h => { h.freshness = 75; });
+    if (G.ship.hasMotor) {
+      const motorWear = G.knowledge.includes('ansaldo_ear') ? 1.5 * SABER_MOTOR_MULT : 1.5;
+      G.ship.motor = Math.max(0, +(G.ship.motor - motorWear).toFixed(2));
+    }
+
+    if (G.eraIdx === 1 && !G.promises.p2_respect) {
+      if (G.factions.Flotilla >= RESPECT_FLOTILLA_MIN && G.ship.recognition >= RESPECT_RECOG_MIN) {
+        G.promises.p2_respect = true;
+        this.log('La Flotilla reconoce el oficio de Nina: promesa de respeto cumplida.');
+      } else if (G.factions.Flotilla > RESPECT_FLOTILLA_MIN) {
+        G.factions.Flotilla = RESPECT_FLOTILLA_MIN;
+      }
+    }
+
+    if (G.block >= 6 && !G.knowledge.includes('bricole_memory')) {
+      G.dayState.hold.forEach((h) => { h.freshness = 75; });
+    }
 
     if (G.dayState.hold.length === 0) {
       G.phase = 'tierra';
       G.dayState.tierraActionsLeft = 3;
+      this.save();
       this.listeners.onPhaseChange('tierra', 'Regresas con la bodega vacía.');
     } else {
       G.phase = 'lonja';
+      this.save();
       this.listeners.onPhaseChange('lonja');
     }
+  }
+
+  getLonjaPrices() {
+    const G = this.state;
+    let raw = G.dayState.hold.reduce((s, h) => s + h.qty * h.unitValue * (h.freshness / 100), 0);
+    if (G.dayState.paranza) { raw *= 0.5; }
+    const etiqMult = G.knowledge.includes('hotel_etiquette') ? SABER_HOTEL_MULT : 1;
+    const vL = Math.round(raw * (0.9 + G.factions.Pescheria / 250) * etiqMult);
+    const vT = Math.round(raw * (G.factions.Pueblo >= 60 ? 1.15 : 1.0) * etiqMult);
+    const vH = Math.round(raw * (G.eraIdx >= 2 && G.dayState.hotelContract ? 1.35 : 0.95) * etiqMult);
+    return { vL, vT, vH };
+  }
+
+  stayInPort() {
+    const G = this.state;
+    G.phase = 'tierra';
+    G.dayState.rations = 'standard';
+    G.dayState.tierraActionsLeft = 3;
+    this.save();
+    this.listeners.onPhaseChange('tierra', '');
+  }
+
+  performTierraAction(kind) {
+    const G = this.state;
+    if (G.dayState.tierraActionsLeft <= 0) { return; }
+    if (kind === 'casa') { G.moral = clamp(G.moral + 6); }
+    if (kind === 'muelle') { G.ship.aparejos = clamp(G.ship.aparejos + 15); }
+    if (kind === 'pueblo') { G.factions.Pueblo = clamp(G.factions.Pueblo + 4); }
+    if (kind === 'trattoria') {
+      if (G.money < TRATTORIA_COST) { return; }
+      G.money -= TRATTORIA_COST;
+      G.factions.Flotilla = clamp(G.factions.Flotilla + 5);
+    }
+    this.consumeTierraAction();
+  }
+
+  performSqueroAction(kind) {
+    const G = this.state;
+    if (kind === 'trad') {
+      if (G.money < SQUERO_TRAD_COST || G.dayState.tierraActionsLeft <= 0) { return false; }
+      G.money -= SQUERO_TRAD_COST;
+      HI_PARTS.forEach((k) => { G.ship[k] = clamp(G.ship[k] + 25); });
+      this.consumeTierraAction();
+      return true;
+    }
+    if (kind === 'fast') {
+      if (G.money < SQUERO_FAST_COST || G.dayState.tierraActionsLeft <= 0) { return false; }
+      G.money -= SQUERO_FAST_COST;
+      G.ship.casco = clamp(G.ship.casco + 20);
+      G.ship.pintura = clamp(G.ship.pintura - 4);
+      G.promises.p1_tradition = false;
+      this.consumeTierraAction();
+      return true;
+    }
+    if (kind === 'motor') {
+      if (G.ship.hasMotor) { return false; }
+      if (G.money >= MOTOR_CASH_COST) {
+        G.money -= MOTOR_CASH_COST;
+      } else {
+        for (let i = 0; i < MOTOR_BILL_COUNT; i++) {
+          G.bills.push({ amount: MOTOR_BILL_AMOUNT, due: 'Ansaldo', orig: false });
+        }
+      }
+      G.ship.hasMotor = true;
+      G.ship.motor = STAT_MAX;
+      G.promises.p1_tradition = false;
+      this.save();
+      this.listeners.onVisualSync(G);
+      this.listeners.onPhaseChange('tierra', '');
+      return true;
+    }
+    return false;
+  }
+
+  paintHeraldry(heraldry) {
+    const G = this.state;
+    if (G.money < HERALDRY_COST || G.dayState.tierraActionsLeft <= 0) { return false; }
+    G.money -= HERALDRY_COST;
+    G.ship.heraldry = { ...heraldry };
+    G.ship.pintura = clamp(G.ship.pintura + HERALDRY_PAINT_GAIN);
+    this.listeners.onVisualSync(G);
+    this.consumeTierraAction();
+    return true;
+  }
+
+  consumeTierraAction() {
+    const G = this.state;
+    G.dayState.tierraActionsLeft = Math.max(0, G.dayState.tierraActionsLeft - 1);
+    this.save();
+    if (G.dayState.tierraActionsLeft <= 0) {
+      this.endDay();
+      return;
+    }
+    this.listeners.onPhaseChange('tierra', '');
   }
 
   sellCatch(amount, faction, label) {
@@ -240,6 +516,7 @@ export class GameEngine {
       if (G.money >= 2) G.money -= 2;
       else G.moral = Math.max(0, G.moral - 6);
     }
+    if (G.dayState.hotelDays > 0 && --G.dayState.hotelDays === 0) G.dayState.hotelContract = false;
     G.day++;
     if (G.day > SEASONS[G.seasonIdx].days) {
       G.day = 1;
@@ -268,8 +545,9 @@ export class GameEngine {
       notes.push('Sin letras pendientes.');
     }
 
-    Object.keys(G.fishBankHealth).forEach(k => { G.fishBankHealth[k] = Math.min(100, G.fishBankHealth[k] + 8); });
-    G.clamBanks.forEach(c => { if (!c.closed) c.biomass = Math.min(c.cap, c.biomass + 12); });
+    const clamRecov = G.knowledge.includes('lagoon_steward') ? 12 * SABER_CLAM_RECOV_MULT : 12;
+    Object.keys(G.fishBankHealth).forEach((k) => { G.fishBankHealth[k] = Math.min(STAT_MAX - (G.bankCapPenalty[k] || 0), G.fishBankHealth[k] + 8); });
+    G.clamBanks.forEach((c) => { if (!c.closed) { c.biomass = Math.min(c.cap, c.biomass + clamRecov); } });
     G.ship.recognition = Math.max(0, G.ship.recognition - 2);
     if (G.seasonIdx === 3) {
       G.ship.casco = Math.max(0, G.ship.casco - 3);
@@ -278,7 +556,7 @@ export class GameEngine {
 
     if (G.embargoWarnings >= 3) {
       G.embargoWarnings = 0;
-      if (G.heirlooms.length > 0) notes.push(`EMBARGO: Pierdes reliquia "${G.heirlooms.pop()}".`);
+      if (G.heirlooms.length > 0) { notes.push(`EMBARGO: Pierdes reliquia "${G.heirlooms.pop()}".`); }
       else { G.ship.aparejos = 0; G.stats.bankrupt = true; notes.push('EMBARGO JUDICIAL: Aparejos a 0.'); }
     }
 
@@ -287,7 +565,9 @@ export class GameEngine {
       G.seasonIdx = 0;
       return this.advanceYear(notes);
     }
-    if (G.heir) G.heir.taughtThisSeason = false;
+    if (G.heir) { G.heir.taughtThisSeason = false; }
+    G.phase = 'settlement';
+    G.pendingModal = { notes };
     this.save();
     this.listeners.onPhaseChange('settlement', { notes });
   }
@@ -308,6 +588,8 @@ export class GameEngine {
     } else {
       G.year = 1990;
       G.phase = 'epilogue';
+      G.pendingModal = null;
+      this.recordLegacy();
       this.save();
       this.listeners.onPhaseChange('epilogue');
       return;
@@ -325,70 +607,93 @@ export class GameEngine {
         }
       }
     }
+    if (G.bills.filter((x) => x.orig).length === 0) {
+      G.promises.p1_debt_free = true;
+    }
     G.money = Math.max(5, G.money + net);
     G.year = targetYear;
     G.dayState.paranzaDaysUsed = 0;
+    if (G.heir) { G.heir.taughtThisSeason = false; }
     if (G.eraIdx === 3) {
-      G.ship.hasMotor = true; G.ship.motor = 90; G.ship.hasDredge = true;
+      G.ship.hasMotor = true;
+      G.ship.motor = 90;
+      G.ship.hasDredge = true;
     }
 
+    const payload = { notes, skipped, net, eraChanged };
+    G.phase = 'interlude';
+    G.pendingModal = payload;
     this.save();
-    this.listeners.onPhaseChange('interlude', { notes, skipped, net, eraChanged });
+    this.listeners.onVisualSync(G);
+    this.listeners.onPhaseChange('interlude', payload);
   }
 
   teachHeir(path) {
     const G = this.state;
-    if (!G.heir) return;
-    if (G.heir.taughtThisSeason) return;
+    if (!G.heir || G.heir.taughtThisSeason) { return false; }
     G.heir.taughtThisSeason = true;
     if (path === 'sea') {
-      G.heir.seaCall = Math.min(100, (G.heir.seaCall || 0) + 10);
-      G.knowledge.push('chioggia_blood');
+      G.heir.seaCall = clamp((G.heir.seaCall || 0) + 10);
+      if (G.heir.seaCall >= BRICOLE_SEACALL_MIN && !G.knowledge.includes('bricole_memory')) {
+        G.knowledge.push('bricole_memory');
+        this.log('Saber desbloqueado: Memoria de las Bricole.');
+      }
     } else {
-      G.heir.landCall = Math.min(100, (G.heir.landCall || 0) + 10);
+      G.heir.landCall = clamp((G.heir.landCall || 0) + 10);
     }
-    G.familyUnity = Math.min(100, (G.familyUnity || 50) + 5);
+    G.heir.familyUnity = clamp((G.heir.familyUnity ?? 60) + 5);
     this.save();
     this.log(`Enseñas al heredero la llamada del ${path === 'sea' ? 'mar' : 'tierra'}.`);
+    return true;
   }
 
   resolveHistoricalEvent(opt) {
     const G = this.state;
-    const event = HISTORICAL_EVENTS.find(
-      (e) => e.eraIdx === G.eraIdx && G.year >= e.minYear && !e.resolved
-    );
-    if (!event) return;
-    event.resolved = true;
+    const pending = this.getPending();
+    if (!pending || pending.kind !== 'event') { return; }
+    const event = pending.data;
+    G.resolvedEvents.push(event.id);
+    G.dilemmaState.pending = null;
     const chosen = opt === 'A' ? event.optA : event.optB;
     G.money = Math.max(0, (G.money || 0) + (chosen.money || 0));
-    G.moral = Math.min(100, Math.max(0, (G.moral || 50) + (chosen.moral || 0)));
-    G.factions.Flotilla = Math.min(100, Math.max(0, (G.factions.Flotilla || 50) + (chosen.flotilla || 0)));
-    G.factions.Pescheria = Math.min(100, Math.max(0, (G.factions.Pescheria || 50) + (chosen.pescheria || 0)));
-    G.factions.Hoteleros = Math.min(100, Math.max(0, (G.factions.Hoteleros || 30) + (chosen.hoteleros || 0)));
+    G.moral = clamp((G.moral || 50) + (chosen.moral || 0));
+    G.factions.Flotilla = clamp((G.factions.Flotilla || 50) + (chosen.flotilla || 0));
+    G.factions.Pescheria = clamp((G.factions.Pescheria || 50) + (chosen.pescheria || 0));
+    G.factions.Hoteleros = clamp((G.factions.Hoteleros || 30) + (chosen.hoteleros || 0));
+    if (chosen.casco) {
+      G.ship.casco = clamp(G.ship.casco + chosen.casco);
+    }
+    if (chosen.hi) {
+      HI_PARTS.forEach((k) => { G.ship[k] = clamp(G.ship[k] + chosen.hi); });
+    }
     if (chosen.saber && SABERES[chosen.saber] && !G.knowledge.includes(chosen.saber)) {
       G.knowledge.push(chosen.saber);
     }
-    if (chosen.seaCall) G.heir.seaCall = Math.min(100, (G.heir ? G.heir.seaCall || 0 : 0) + chosen.seaCall);
-    if (chosen.landCall) G.heir.landCall = Math.min(100, (G.heir ? G.heir.landCall || 0 : 0) + chosen.landCall);
-    if (chosen.seaCall) G.familyUnity = Math.min(100, (G.familyUnity || 50) + 2);
+    if (chosen.seaCall) {
+      G.heir.seaCall = clamp((G.heir.seaCall || 0) + chosen.seaCall);
+      G.heir.familyUnity = clamp((G.heir.familyUnity ?? 60) + 2);
+    }
+    if (chosen.landCall) {
+      G.heir.landCall = clamp((G.heir.landCall || 0) + chosen.landCall);
+    }
     this.log(`Evento resuelto: ${chosen.label}.`);
     this.save();
     this.listeners.onVisualSync(G);
-    this.listeners.onPhaseChange(event.optA ? 'event' : 'event', event);
+    this.listeners.onPhaseChange('alba');
   }
 
   resolvePatrolInspection(closedBank) {
     const G = this.state;
-    const distrust = G.factions.Capitaneria < 42;
+    const distrust = G.factions.Capitaneria < PATROL_DISTRUST_LIMIT;
     let fine = 0;
     let reason = 'Documentos en regla. Puedes continuar.';
-    if (closedBank && distrust) {
-      fine = 20;
+    if (closedBank) {
+      fine = PATROL_CLOSED_FINE;
       reason = 'Pesca en banco cerrado sin autorización.';
       G.money = Math.max(0, G.money - fine);
       G.factions.Capitaneria = Math.max(0, G.factions.Capitaneria - 5);
     } else if (distrust) {
-      fine = 5;
+      fine = PATROL_ROUTINE_FINE;
       reason = 'Inspección rutinaria: multa menor por papeleo.';
       G.money = Math.max(0, G.money - fine);
     }

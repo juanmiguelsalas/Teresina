@@ -4,7 +4,15 @@ import { ZONES, CLAM_BANKS_INIT, WEATHER_DECK } from '../data/gameData.js';
 import { createOceanSystem, getOceanHeightJS } from './OceanShader.js';
 import { createSkyDome } from './SkyShader.js';
 import { createPBRTextures, createSailTextureController } from './Textures.js';
-import { buildDetailedBragozzo, tryLoadBlenderModel } from './BragozzoBuilder.js';
+import { buildDetailedBragozzo, flutterSails } from './BragozzoBuilder.js';
+import { WeatherFx } from './WeatherFx.js';
+import { DayCycle } from './DayCycle.js';
+import { EraGrade } from './EraGrade.js';
+import { createHarborLights, createGlowSprite } from './HarborLights.js';
+import { SeaLife } from './SeaLife.js';
+import { WakeTrail } from './WakeTrail.js';
+import { buildEraKit, applyEra, updateEraLights, ExhaustSmoke } from './EraKit.js';
+import { createDeckProps } from './DeckProps.js';
 import { FlotillaManager } from './FlotillaManager.js';
 import { modelToGlbUrl, revokeGlbUrl } from '../sc3d/scultaService.js';
 
@@ -22,6 +30,12 @@ export class World3D {
     this.flotillaManager = null;
     this.animating = true;
     this.scultaModels = [];
+
+    // Vectores reutilizables de cámara para evitar asignaciones por frame.
+    this._camTarget = new THREE.Vector3();
+    this._camDesired = new THREE.Vector3();
+    this._helmPos = new THREE.Vector3();
+    this._bowLook = new THREE.Vector3();
   }
 
   init(callbacks) {
@@ -58,15 +72,26 @@ export class World3D {
     this.sailCtrl = createSailTextureController();
 
     this.teresina3D = buildDetailedBragozzo({ textures: this.textures, sailTex: this.sailCtrl.texture, isCompanion: false });
+    this.teresina3D.group.rotation.order = 'YXZ';
     this.scene.add(this.teresina3D.group);
-    tryLoadBlenderModel(this.teresina3D, '/models/teresina.glb');
+    this.eraKit = buildEraKit(this.teresina3D);
+    this.deckProps = createDeckProps(this.teresina3D.group, this.textures);
+    this.teresinaGlow = createGlowSprite(this.teresina3D.group, this.teresina3D.lanternLight.position, 4);
 
-    this.assunta3D = buildDetailedBragozzo({ textures: this.textures, sailTex: this.sailCtrl.texture, isCompanion: true });
+    this.assunta3D = buildDetailedBragozzo({ textures: this.textures, sailTex: null, isCompanion: true });
     this.assunta3D.group.visible = false;
     this.scene.add(this.assunta3D.group);
 
     this.buildHarbor();
-    this.buildParticles();
+    this.harborLights = createHarborLights(this.scene);
+    this.beaconGlow = createGlowSprite(this.scene, new THREE.Vector3(27, 17.4, 19), 9, 0xffe19c);
+
+    this.weatherFx = new WeatherFx(this.scene, this.ocean, this.sky);
+    this.dayCycle = new DayCycle(this.sky, this.sunLight, this.hemiLight);
+    this.eraGrade = new EraGrade(this.canvas);
+    this.seaLife = new SeaLife(this.scene);
+    this.wake = new WakeTrail(this.scene);
+    this.smoke = new ExhaustSmoke(this.scene);
     this.bindInput();
 
     this.flotillaManager = new FlotillaManager(this.scene, this.textures);
@@ -132,32 +157,19 @@ export class World3D {
     this.scene.add(env);
   }
 
-  buildParticles() {
-    this.rainCount = 500;
-    const rainPos = new Float32Array(this.rainCount * 3);
-    for (let i = 0; i < this.rainCount; i++) {
-      rainPos[i*3] = (Math.random() - 0.5) * 90;
-      rainPos[i*3+1] = Math.random() * 40;
-      rainPos[i*3+2] = (Math.random() - 0.5) * 90;
-    }
-    this.rainGeo = new THREE.BufferGeometry();
-    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-    this.rainPoints = new THREE.Points(this.rainGeo, new THREE.PointsMaterial({ color: 0xcfdce6, size: 0.35, transparent: true, opacity: 0.55 }));
-    this.rainPoints.visible = false;
-    this.scene.add(this.rainPoints);
-  }
-
   bindInput() {
     this._onKeyDown = (e) => { this.keys[e.key.toLowerCase()] = true; };
     this._onKeyUp = (e) => { this.keys[e.key.toLowerCase()] = false; };
+    this._onBlur = () => { this.keys = {}; };
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
 
     let dragging = false, lastX = 0, lastY = 0;
     this._onMouseDown = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; };
     this._onMouseUp = () => { dragging = false; };
     this._onMouseMove = (e) => {
-      if (!dragging) return;
+      if (!dragging) { return; }
       this.camYaw -= (e.clientX - lastX) * 0.006;
       this.camPitch = Math.max(0.08, Math.min(1.15, this.camPitch + (e.clientY - lastY) * 0.005));
       lastX = e.clientX; lastY = e.clientY;
@@ -179,6 +191,8 @@ export class World3D {
 
   setKey(k, down) { this.keys[k] = down; }
 
+  triggerCastAnimation() { this.deckProps.triggerCastAnimation(); }
+
   toggleCameraMode() {
     this.camMode = (this.camMode + 1) % 3;
     return ['Órbita', 'Timón', 'Panorámica'][this.camMode];
@@ -196,27 +210,37 @@ export class World3D {
 
   spawnFlotilla() {
     const G = this.getState();
-    if (this.flotillaManager) this.flotillaManager.spawnForDay(G);
+    if (this.flotillaManager) { this.flotillaManager.spawnForDay(G); }
   }
 
   setStormEscort(active) {
-    if (this.flotillaManager) {
-      if (active) {
-        this.flotillaManager.activateStormEscort(this.boatPhys);
-      } else {
-        this.flotillaManager.clearEscort();
-      }
+    if (!this.flotillaManager) { return null; }
+    if (active) {
+      return this.flotillaManager.activateStormEscort(this.boatPhys);
     }
+    this.flotillaManager.clearEscort();
+    return null;
   }
 
   syncVisuals() {
     const G = this.getState();
     this.sailCtrl.redraw(G.ship);
+    applyEra(this.eraKit, G.eraIdx, G.ship);
+    this.eraGrade.setEra(G.eraIdx);
+    this.deckProps.syncDeckCargo(G.dayState.hold);
+
     while (this.teresina3D.hullScarsGroup.children.length) {
-      this.teresina3D.hullScarsGroup.remove(this.teresina3D.hullScarsGroup.children[0]);
+      const child = this.teresina3D.hullScarsGroup.children[0];
+      this.teresina3D.hullScarsGroup.remove(child);
+      if (child.geometry) { child.geometry.dispose(); }
+      if (child.material) { child.material.dispose(); }
     }
-    G.ship.scars.filter(s => s.part === 'casco' || s.part === 'pintura').forEach((_, idx) => {
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.72), new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.95 }));
+
+    G.ship.scars.filter((s) => s.part === 'casco' || s.part === 'pintura').forEach((_, idx) => {
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.24, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.95 })
+      );
       plate.position.set(idx % 2 === 0 ? -1.45 : 1.45, 0.65 + (idx % 3) * 0.14, -2.0 + (idx * 1.1) % 4.5);
       this.teresina3D.hullScarsGroup.add(plate);
     });
@@ -235,54 +259,41 @@ export class World3D {
   }
 
   async loadScultaModelAtBoat(code, opts = {}) {
-    const G = this.getState();
     return this.loadScultaModel(code, { x: this.boatPhys.x, y: 0, z: this.boatPhys.z }, opts);
   }
 
   animate() {
-    if (!this.animating) return;
+    if (!this.animating) { return; }
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
     const G = this.getState();
 
     const weather = G.dayState.activeWeather || WEATHER_DECK[0];
-    const waveAmp = 0.35 + weather.force * 0.38;
+
+    this.dayCycle.update(dt, G);
+    this.weatherFx.update(dt, weather, this.boatPhys, { sunLight: this.sunLight, hemiLight: this.hemiLight });
+    const waveAmp = this.weatherFx.waveAmp;
+    const lamps = this.dayCycle.lamps;
     this.ocean.uniforms.uTime.value = t;
-    this.ocean.uniforms.uAmp.value = waveAmp;
     this.sky.uniforms.uTime.value = t;
-
-    const b = G.block;
-    const zenithPalette = [0x4c5878, 0x3b78b0, 0x2467a8, 0x1e60a3, 0x2c6ca6, 0x4b537a, 0x1d2945, 0x09111f];
-    const horizonPalette = [0xe89c72, 0xc9dff0, 0xbad9ed, 0xb2d5eb, 0xc7ddec, 0xeb9b64, 0x5c5b7a, 0x162236];
-    this.sky.uniforms.uSkyZenith.value.lerp(new THREE.Color(zenithPalette[Math.min(7, b)]), 0.04);
-    this.sky.uniforms.uSkyHorizon.value.lerp(new THREE.Color(horizonPalette[Math.min(7, b)]), 0.04);
-    this.sky.uniforms.uNightFactor.value += ((b >= 6 ? 1.0 : 0.0) - this.sky.uniforms.uNightFactor.value) * 0.04;
-
-    const sunAngle = (b / 7) * Math.PI;
-    const sDir = new THREE.Vector3(Math.cos(sunAngle) * 0.8, Math.max(0.08, Math.sin(sunAngle) * 0.85), -0.35).normalize();
-    this.sky.uniforms.uSunDir.value.copy(sDir);
-    this.sunLight.position.copy(sDir).multiplyScalar(120);
-    this.sunLight.intensity = b >= 6 ? 0.55 : 2.2;
+    this.eraGrade.update(dt, performance.now());
 
     this.ocean.uniforms.uFogDensity.value += (0.0011 + (weather.fog || 0) - this.ocean.uniforms.uFogDensity.value) * 0.05;
-    this.rainPoints.visible = weather.force >= 3 && G.phase === 'mar';
-    if (this.rainPoints.visible) {
-      this.rainPoints.position.set(this.boatPhys.x, 0, this.boatPhys.z);
-      const rp = this.rainGeo.attributes.position;
-      for (let i = 0; i < this.rainCount; i++) {
-        let y = rp.getY(i) - 38 * dt;
-        if (y < 0) y = 40;
-        rp.setY(i, y);
-      }
-      rp.needsUpdate = true;
-    }
 
-    this.teresina3D.lanternLight.intensity = b >= 5 ? 3.2 : 0;
-    this.lighthouseBeacon.intensity = b >= 5 ? 4.5 : 0;
+    this.teresina3D.lanternLight.intensity = lamps * 3.2;
+    this.teresinaGlow.material.opacity = lamps * 0.85;
+    this.lighthouseBeacon.intensity = lamps * 4.5;
+    const sweep = t * 0.6;
+    this.lighthouseBeacon.target.position.set(27 + Math.sin(sweep) * 70, 0, 19 + Math.cos(sweep) * 70);
+    this.beaconGlow.material.opacity = lamps * (0.45 + 0.55 * Math.max(0, Math.sin(sweep * 2)));
+    this.harborLights.update(lamps, t);
+    updateEraLights(this.eraKit, lamps);
+
     this.teresina3D.exhaustGroup.visible = G.ship.hasMotor;
     this.teresina3D.dredgeGroup.visible = G.ship.hasDredge;
 
+    let steerNow = 0;
     if (G.phase === 'mar') {
       let steer = (this.keys['a'] || this.keys['arrowleft'] ? 1 : 0) - (this.keys['d'] || this.keys['arrowright'] ? 1 : 0);
       let thrust = (this.keys['w'] || this.keys['arrowup'] ? 1 : 0) - (this.keys['s'] || this.keys['arrowdown'] ? 0.35 : 0);
@@ -291,12 +302,13 @@ export class World3D {
         const dx = this.boatPhys.targetX - this.boatPhys.x;
         const dz = this.boatPhys.targetZ - this.boatPhys.z;
         if (Math.hypot(dx, dz) < 16) {
-          this.boatPhys.autopilot = false; this.boatPhys.speed = 0;
+          this.boatPhys.autopilot = false;
+          this.boatPhys.speed = 0;
           this.callbacks.onArrived();
         } else {
           let diff = Math.atan2(-dx, -dz) - this.boatPhys.heading;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
+          while (diff > Math.PI) { diff -= Math.PI * 2; }
+          while (diff < -Math.PI) { diff += Math.PI * 2; }
           steer = Math.max(-1, Math.min(1, diff * 2.2));
           thrust = 1;
         }
@@ -308,6 +320,7 @@ export class World3D {
       this.boatPhys.speed += (thrust * 14 * windPush - this.boatPhys.speed) * 2.8 * dt;
       this.boatPhys.x = Math.max(-165, Math.min(165, this.boatPhys.x - Math.sin(this.boatPhys.heading) * this.boatPhys.speed * dt));
       this.boatPhys.z = Math.min(10, Math.max(-340, this.boatPhys.z - Math.cos(this.boatPhys.heading) * this.boatPhys.speed * dt));
+      steerNow = steer;
       this.teresina3D.rudderGroup.rotation.y = steer * 0.48;
       this.callbacks.onSeaTick(this.boatPhys);
     } else {
@@ -317,8 +330,9 @@ export class World3D {
       this.boatPhys.speed *= 0.9;
     }
 
+    const puff = 0.28 + weather.force * 0.25;
     if (this.flotillaManager) {
-      this.flotillaManager.update(dt, t, waveAmp, G, this.boatPhys, this.callbacks.onPatrolIntercept);
+      this.flotillaManager.update(dt, t, waveAmp, G, this.boatPhys, this.callbacks.onPatrolIntercept, lamps, puff);
     }
 
     this.ocean.uniforms.uBoatPos.value.set(this.boatPhys.x, 0, this.boatPhys.z);
@@ -326,46 +340,44 @@ export class World3D {
     this.ocean.uniforms.uBoatSpeed.value = Math.abs(this.boatPhys.speed);
 
     const yC = getOceanHeightJS(this.boatPhys.x, this.boatPhys.z, t, waveAmp);
-    const yBow = getOceanHeightJS(this.boatPhys.x - Math.sin(this.boatPhys.heading)*4.2, this.boatPhys.z - Math.cos(this.boatPhys.heading)*4.2, t, waveAmp);
-    const yPort = getOceanHeightJS(this.boatPhys.x - Math.cos(this.boatPhys.heading)*1.4, this.boatPhys.z + Math.sin(this.boatPhys.heading)*1.4, t, waveAmp);
+    const yBow = getOceanHeightJS(this.boatPhys.x - Math.sin(this.boatPhys.heading) * 4.2, this.boatPhys.z - Math.cos(this.boatPhys.heading) * 4.2, t, waveAmp);
+    const yPort = getOceanHeightJS(this.boatPhys.x - Math.cos(this.boatPhys.heading) * 1.4, this.boatPhys.z + Math.sin(this.boatPhys.heading) * 1.4, t, waveAmp);
 
     this.teresina3D.group.position.set(this.boatPhys.x, yC - 0.16, this.boatPhys.z);
     this.teresina3D.group.rotation.set((yBow - yC) * 0.12, this.boatPhys.heading, (yC - yPort) * 0.18 + Math.sin(t * 1.4) * 0.025 * waveAmp);
 
-    const puff = 0.28 + weather.force * 0.25;
-    this.teresina3D.sails.forEach(s => {
-      const attr = s.mesh.geometry.attributes.position;
-      for (let i = 0; i < attr.count; i++) {
-        const u = s.mesh.geometry.attributes.uv.getX(i);
-        const v = s.mesh.geometry.attributes.uv.getY(i);
-        attr.setX(i, s.basePos[i*3] + Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * puff);
-      }
-      attr.needsUpdate = true;
-      s.mesh.geometry.computeVertexNormals();
-    });
+    flutterSails(this.teresina3D, puff);
 
-    this.assunta3D.group.visible = (G.phase === 'mar' && G.dayState.paranza);
+    const atSea = G.phase === 'mar';
+    this.wake.update(dt, t, waveAmp, this.boatPhys, atSea);
+    this.smoke.update(dt, this.teresina3D, this.boatPhys.speed, atSea && G.ship.hasMotor, { x: this.weatherFx.cur.dx, z: this.weatherFx.cur.dz });
+    this.seaLife.update(dt, t, G, this.boatPhys, weather, waveAmp);
+    this.deckProps.update(dt, t, steerNow);
+
+    this.assunta3D.group.visible = (atSea && G.dayState.paranza);
     if (this.assunta3D.group.visible) {
       const ax = this.boatPhys.x + 12, az = this.boatPhys.z + 3;
       this.assunta3D.group.position.set(ax, getOceanHeightJS(ax, az, t, waveAmp) - 0.16, az);
       this.assunta3D.group.rotation.copy(this.teresina3D.group.rotation);
+      flutterSails(this.assunta3D, puff);
     }
 
     if (this.camMode === 1) {
-      const helmPos = new THREE.Vector3(0.45, 2.75, 4.1).applyMatrix4(this.teresina3D.group.matrixWorld);
-      const bowLook = new THREE.Vector3(0, 1.9, -12).applyMatrix4(this.teresina3D.group.matrixWorld);
-      this.camera.position.lerp(helmPos, 0.18);
-      this.camera.lookAt(bowLook);
+      this._helmPos.set(0.45, 2.75, 4.1).applyMatrix4(this.teresina3D.group.matrixWorld);
+      this._bowLook.set(0, 1.9, -12).applyMatrix4(this.teresina3D.group.matrixWorld);
+      this.camera.position.lerp(this._helmPos, 0.18);
+      this.camera.lookAt(this._bowLook);
     } else {
       const dist = this.camMode === 2 ? 44 : this.camDist;
       const pitch = this.camMode === 2 ? 0.52 : this.camPitch;
-      const target = new THREE.Vector3(this.boatPhys.x, 1.9, this.boatPhys.z);
-      this.camera.position.lerp(new THREE.Vector3(
-        target.x + Math.sin(this.camYaw) * Math.cos(pitch) * dist,
-        Math.max(1.5, target.y + Math.sin(pitch) * dist),
-        target.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist
-      ), 0.12);
-      this.camera.lookAt(target);
+      this._camTarget.set(this.boatPhys.x, 1.9, this.boatPhys.z);
+      this._camDesired.set(
+        this._camTarget.x + Math.sin(this.camYaw) * Math.cos(pitch) * dist,
+        Math.max(1.5, this._camTarget.y + Math.sin(pitch) * dist),
+        this._camTarget.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist
+      );
+      this.camera.position.lerp(this._camDesired, 0.12);
+      this.camera.lookAt(this._camTarget);
     }
 
     this.sky.mesh.position.copy(this.camera.position);
@@ -387,8 +399,30 @@ export class World3D {
       });
     });
     this.scultaModels = [];
+
+    this.weatherFx?.dispose();
+    this.eraGrade?.dispose();
+    this.seaLife?.dispose();
+    this.wake?.dispose();
+    this.smoke?.dispose();
+    this.deckProps?.dispose();
+    this.flotillaManager?.dispose();
+    this.harborLights?.dispose();
+    this.sailCtrl?.texture?.dispose();
+    if (this.textures) {
+      this.textures.oakTex.map.dispose();
+      this.textures.oakTex.bumpMap.dispose();
+      this.textures.larchTex.map.dispose();
+      this.textures.larchTex.bumpMap.dispose();
+      this.textures.stoneTex.dispose();
+      this.textures.brickTex.dispose();
+      this.textures.roofTex.dispose();
+      this.textures.canvasBump.dispose();
+    }
+
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
     window.removeEventListener('resize', this._onResize);
     this.canvas.removeEventListener('mousedown', this._onMouseDown);
     window.removeEventListener('mouseup', this._onMouseUp);
@@ -400,8 +434,8 @@ export class World3D {
     }
     if (this.scene) {
       this.scene.traverse((node) => {
-        if (node.isMesh) {
-          node.geometry.dispose();
+        if (node.isMesh || node.isSprite || node.isPoints) {
+          if (node.geometry) { node.geometry.dispose(); }
           if (node.material) {
             const mats = Array.isArray(node.material) ? node.material : [node.material];
             mats.forEach((m) => m.dispose());

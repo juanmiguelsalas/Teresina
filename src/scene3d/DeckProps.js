@@ -64,17 +64,17 @@ export function createDeckProps(boatGroup, textures) {
   // --- 3. Cajas de pescado / Sacos de chirlas dinámicos en cubierta ---
   const holdPropsGroup = new THREE.Group();
   propsGroup.add(holdPropsGroup);
+  const crateGeo = new THREE.BoxGeometry(0.62, 0.28, 0.44);
+  const sackGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.45, 8);
   const crateMat = new THREE.MeshStandardMaterial({ map: textures.larchTex.map, roughness: 0.88 });
   const sackMat = new THREE.MeshStandardMaterial({ color: 0xc2b08d, roughness: 0.95 });
 
   function syncDeckCargo(hold) {
-    while (holdPropsGroup.children.length) holdPropsGroup.remove(holdPropsGroup.children[0]);
+    while (holdPropsGroup.children.length) { holdPropsGroup.remove(holdPropsGroup.children[0]); }
     const count = Math.min(8, hold.length);
     for (let i = 0; i < count; i++) {
       const item = hold[i];
-      const mesh = item.isClam
-        ? new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.45, 8), sackMat)
-        : new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.44), crateMat);
+      const mesh = new THREE.Mesh(item.isClam ? sackGeo : crateGeo, item.isClam ? sackMat : crateMat);
       const col = i % 2;
       const row = Math.floor(i / 2) % 2;
       const layer = Math.floor(i / 4);
@@ -140,5 +140,14 @@ export function createDeckProps(boatGroup, textures) {
     }
   }
 
-  return { syncDeckCargo, triggerCastAnimation, update };
+  function dispose() {
+    crateGeo.dispose();
+    sackGeo.dispose();
+    crateMat.dispose();
+    sackMat.dispose();
+    splashGeo.dispose();
+    splashPoints.material.dispose();
+  }
+
+  return { syncDeckCargo, triggerCastAnimation, update, dispose };
 }

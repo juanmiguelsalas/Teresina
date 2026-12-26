@@ -35,6 +35,7 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     spawnFlotilla: () => worldRef.current?.spawnFlotilla(),
     triggerCastAnimation: () => worldRef.current?.triggerCastAnimation(),
     setAutopilot: (target) => worldRef.current?.setAutopilot(target),
+    isAutopilotActive: () => Boolean(worldRef.current?.boatPhys?.autopilot),
     resetBoatToPort: () => worldRef.current?.resetBoatToPort(),
     toggleCameraMode: () => worldRef.current?.toggleCameraMode() || 'Órbita',
     setKey: (k, down) => worldRef.current?.setKey(k, down),

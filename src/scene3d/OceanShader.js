@@ -7,14 +7,24 @@ export const WAVES = [
   { dx: -0.25, dz: 0.96, steep: 0.11, len: 6.2 }
 ];
 
+// Giro global de las olas según el viento (rad). Lo fija WeatherFx.
+let waveRot = 0;
+export function setWaveRotation(rad) { waveRot = rad; }
+
 export function getOceanHeightJS(x, z, t, amp) {
+  const cr = Math.cos(waveRot), sr = Math.sin(waveRot);
   let y = 0;
   for (let i = 0; i < WAVES.length; i++) {
     const w = WAVES[i];
+    const rx = w.dx * cr - w.dz * sr;
+    const rz = w.dx * sr + w.dz * cr;
+    const invLen = 1 / Math.hypot(rx, rz);
+    const dx = rx * invLen;
+    const dz = rz * invLen;
     const k = (2 * Math.PI) / w.len;
     const c = Math.sqrt(9.8 / k);
     const a = (w.steep * amp) / k;
-    y += a * Math.sin(k * (w.dx * x + w.dz * z - c * t));
+    y += a * Math.sin(k * (dx * x + dz * z - c * t));
   }
   return y;
 }
@@ -27,10 +37,15 @@ export function createOceanSystem(skyUniforms) {
     uSunColor: skyUniforms.uSunColor,
     uSkyZenith: skyUniforms.uSkyZenith,
     uSkyHorizon: skyUniforms.uSkyHorizon,
+    uNightFactor: skyUniforms.uNightFactor,
     uFogDensity: { value: 0.0014 },
     uBoatPos: { value: new THREE.Vector3(0, 0, 6) },
     uBoatHeading: { value: 0 },
-    uBoatSpeed: { value: 0 }
+    uBoatSpeed: { value: 0 },
+    uWaveRot: { value: 0 },
+    uMurk: { value: 0 },
+    uFoam: { value: 0 },
+    uFlash: { value: 0 }
   };
 
   const geo = new THREE.PlaneGeometry(1300, 1300, 170, 170);
@@ -41,6 +56,7 @@ export function createOceanSystem(skyUniforms) {
     vertexShader: `
       uniform float uTime;
       uniform float uAmp;
+      uniform float uWaveRot;
       varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying float vCrest;
@@ -48,7 +64,8 @@ export function createOceanSystem(skyUniforms) {
       vec3 gerstner(vec2 dir, float steep, float len, vec3 p, inout vec3 tang, inout vec3 bino) {
         float k = 6.2831853 / len;
         float c = sqrt(9.8 / k);
-        vec2 d = normalize(dir);
+        float cr = cos(uWaveRot); float sr = sin(uWaveRot);
+        vec2 d = normalize(vec2(dir.x * cr - dir.y * sr, dir.x * sr + dir.y * cr));
         float f = k * (dot(d, p.xz) - c * uTime);
         float a = (steep * uAmp) / k;
         float s = sin(f); float cs = cos(f);
@@ -88,6 +105,10 @@ export function createOceanSystem(skyUniforms) {
       uniform vec3 uBoatPos;
       uniform float uBoatHeading;
       uniform float uBoatSpeed;
+      uniform float uMurk;
+      uniform float uNightFactor;
+      uniform float uFoam;
+      uniform float uFlash;
 
       varying vec3 vWorldPos;
       varying vec3 vNormal;
@@ -116,6 +137,8 @@ export function createOceanSystem(skyUniforms) {
         vec3 shallowCol = vec3(0.05, 0.24, 0.245);
         vec3 deepCol = vec3(0.014, 0.09, 0.17);
         vec3 waterBase = mix(shallowCol, deepCol, offshore);
+        // Temporal: agua turbia y plomiza
+        waterBase = mix(waterBase, vec3(0.10, 0.14, 0.15), uMurk * 0.65);
 
         float sss = pow(max(dot(V, -L + N * 0.55), 0.0), 3.0) * clamp(vCrest * 0.9 + 0.12, 0.0, 1.0);
         waterBase += vec3(0.04, 0.28, 0.26) * sss * 0.8;
@@ -127,10 +150,13 @@ export function createOceanSystem(skyUniforms) {
 
         vec3 H = normalize(L + V);
         float spec = pow(max(dot(N, H), 0.0), 300.0) * 3.2 + pow(max(dot(N, H), 0.0), 42.0) * 0.22;
-        col += uSunColor * spec;
+        col += uSunColor * spec * (1.0 - uMurk * 0.8);
 
-        float whitecap = smoothstep(0.42, 0.98, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1);
-        col = mix(col, vec3(0.88, 0.92, 0.94), whitecap * 0.44);
+        float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.98 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1);
+        col = mix(col, vec3(0.88, 0.92, 0.94), whitecap * (0.44 + uFoam * 0.16));
+
+        // Relámpago: destello azulado sobre la superficie
+        col += vec3(0.55, 0.62, 0.85) * uFlash * (0.25 + fresnel);
 
         vec2 rel = vWorldPos.xz - uBoatPos.xz;
         float cs = cos(uBoatHeading); float sn = sin(uBoatHeading);
@@ -140,6 +166,9 @@ export function createOceanSystem(skyUniforms) {
         float bowRing = smoothstep(2.4, 0.6, length(localB * vec2(1.4, 0.42)));
         float wakeFoam = wakeCone * clamp(uBoatSpeed / 8.0, 0.15, 1.0) + bowRing * 0.28;
         col = mix(col, vec3(0.86, 0.91, 0.93), clamp(wakeFoam * 0.48, 0.0, 0.58));
+
+        // De noche el mar se apaga (salvo reflejos del cielo)
+        col *= mix(1.0, 0.38, uNightFactor);
 
         float dist = length(cameraPosition - vWorldPos);
         float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
