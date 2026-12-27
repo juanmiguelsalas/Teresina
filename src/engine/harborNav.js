@@ -3,7 +3,7 @@ import { HARBOR_DOCKS, HARBOR_OBSTACLES } from '../data/gameData.js';
 const WORLD_MIN_X = -165;
 const WORLD_MAX_X = 165;
 const WORLD_MIN_Z = -340;
-const WORLD_MAX_Z = 14;
+const WORLD_MAX_Z = 78;
 const HULL_MARGIN = 2.6;
 
 // Resuelve limites de navegacion y empuje suave contra muelles del puerto.

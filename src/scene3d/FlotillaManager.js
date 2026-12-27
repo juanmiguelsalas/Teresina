@@ -266,8 +266,8 @@ export class FlotillaManager {
     this.npcs.forEach((npc, idx) => {
       npc.active = idx < activeCount;
       npc.rig.group.visible = npc.active;
-      npc.x = -24 + idx * 22;
-      npc.z = -12 - idx * 8;
+      npc.x = -18 + idx * 18;
+      npc.z = -84 - idx * 10;
       npc.heading = 0;
 
       if (G.eraIdx === 3) {
@@ -323,9 +323,9 @@ export class FlotillaManager {
         tx = playerPhys.x - 14;
         tz = playerPhys.z + 2;
       } else if (G.block >= 6) {
-        // Regreso a puerto al anochecer
-        tx = -20 + idx * 20;
-        tz = -10;
+        // Regreso a la bocana del Porto Canale al anochecer (fuera de las puntas de los moli)
+        tx = -16 + idx * 16;
+        tz = -84;
       } else {
         // Orbitar caladero asignado
         npc.orbitAngle += dt * 0.14;

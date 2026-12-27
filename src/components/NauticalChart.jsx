@@ -9,7 +9,7 @@ const HEALTH_STROKE = Object.freeze({
   [BANK_HEALTH.CLOSED]: '#6d655b'
 });
 
-const PORT_PT = projectToChart(0, 6);
+const PORT_PT = projectToChart(0, 26);
 
 // Lista los nodos de caladeros (Eras I-III) o bancos de chirlas (Era IV).
 function buildNodes(G) {
@@ -79,15 +79,18 @@ export default function NauticalChart({ state: G, selectedId, onSelect, boatPos 
         <path d="M 0 122 Q 170 102 340 128" fill="none" stroke="rgba(36,87,122,0.2)" strokeWidth="1" strokeDasharray="3 5" />
         <path d="M 0 62 Q 170 46 340 68" fill="none" stroke="rgba(36,87,122,0.18)" strokeWidth="1" strokeDasharray="2 6" />
 
-        {/* Costa y puerto de Murano en el borde inferior */}
+        {/* Costa de Bellaria (izquierda), desembocadura del río Uso con dos moli, e Igea Marina (derecha) */}
         <path
-          d="M 0 218 Q 75 206 140 214 L 140 226 L 200 226 L 200 214 Q 268 204 340 216 L 340 248 L 0 248 Z"
+          d="M 0 210 L 154 210 L 154 176 L 161 176 L 161 248 L 0 248 Z M 179 248 L 179 176 L 186 176 L 186 210 L 340 210 L 340 248 Z"
           fill="#cbb994"
           stroke="#6b563b"
           strokeWidth="1.2"
         />
-        <text x={PORT_PT.cx} y={240} textAnchor="middle" className="chart-coast-lbl">
-          MURANO · PUERTO
+        <text x={78} y={236} textAnchor="middle" className="chart-coast-lbl">
+          BELLARIA
+        </text>
+        <text x={262} y={236} textAnchor="middle" className="chart-coast-lbl">
+          IGEA MARINA
         </text>
 
         {/* Rosa de los vientos discreta */}

@@ -10,7 +10,7 @@ const WORLD_BOUNDS = Object.freeze({
   MIN_X: -115,
   MAX_X: 115,
   MIN_Z: -310,
-  MAX_Z: 34
+  MAX_Z: 70
 });
 
 // Convierte (x, z) del mundo 3D a (cx, cy) en la carta SVG (mar arriba, puerto abajo).

@@ -11,30 +11,43 @@ test('todos los puntos de atraque quedan en agua libre sin colisión', () => {
   }
 });
 
-test('clampHarborPos impide atravesar el muelle principal, la Veleria y los pantalanes', () => {
-  const intoPier = clampHarborPos(0, 16);
-  assert.ok(intoPier.z <= 11, `debe frenar frente al muelle, z=${intoPier.z}`);
+test('el eje central del canal del Uso queda libre desde el puerto hasta mar abierto', () => {
+  for (let z = 60; z >= -100; z -= 10) {
+    const pos = clampHarborPos(0, z);
+    assert.equal(pos.x, 0, `canal bloqueado en z=${z}`);
+    assert.equal(pos.z, z, `avance bloqueado en z=${z}`);
+  }
+});
 
-  const intoVeleria = clampHarborPos(42, -2);
-  assert.ok(intoVeleria.x <= 34 || intoVeleria.z <= -14, `debe repeler fuera de la Veleria: (${intoVeleria.x}, ${intoVeleria.z})`);
+test('clampHarborPos impide atravesar los moli, las orillas, la rampa y el pantalán', () => {
+  const intoWestMolo = clampHarborPos(-17, -40);
+  assert.ok(intoWestMolo.x >= -12.4 || intoWestMolo.x <= -24.6, `debe repeler del molo Bellaria: x=${intoWestMolo.x}`);
 
-  // Rampa del Squero (x=-20.8, z=10.2..16) y pantalan de la Veleria (x=34.6..37, z=-4.4..0.4)
-  const intoRamp = clampHarborPos(-20.8, 11.5);
-  assert.ok(intoRamp.z <= 7.7, `debe frenar frente a la rampa del Squero, z=${intoRamp.z}`);
+  const intoEastMolo = clampHarborPos(17, -40);
+  assert.ok(intoEastMolo.x <= 12.4 || intoEastMolo.x >= 24.6, `debe repeler del molo Igea: x=${intoEastMolo.x}`);
 
-  const intoVelJetty = clampHarborPos(35.0, -2.0);
-  assert.ok(intoVelJetty.x <= 32.1, `debe frenar frente al pantalan de la Veleria, x=${intoVelJetty.x}`);
+  const intoRamp = clampHarborPos(-12.5, 54);
+  assert.ok(intoRamp.x >= -8.9, `debe frenar frente a la rampa del Squero, x=${intoRamp.x}`);
+
+  const intoVelJetty = clampHarborPos(13.0, 36);
+  assert.ok(intoVelJetty.x <= 9.6, `debe frenar frente al pantalán de la Veleria, x=${intoVelJetty.x}`);
+
+  const intoBeach = clampHarborPos(-60, 12);
+  assert.ok(intoBeach.z <= 1.5, `debe frenar frente a la playa de Bellaria, z=${intoBeach.z}`);
+
+  const pastBridge = clampHarborPos(0, 88);
+  assert.ok(pastBridge.z <= 78, `debe frenar antes del puente del Uso, z=${pastBridge.z}`);
 });
 
 test('getNearestDock detecta Squero, Veleria, Muelle y devuelve null en mar abierto', () => {
-  assert.equal(getNearestDock(-21, 7.5)?.id, 'squero');
-  assert.equal(getNearestDock(31.5, -2)?.id, 'veleria');
-  assert.equal(getNearestDock(0, 6)?.id, 'muelle');
+  assert.equal(getNearestDock(-7.5, 54)?.id, 'squero');
+  assert.equal(getNearestDock(7.5, 36)?.id, 'veleria');
+  assert.equal(getNearestDock(-7.5, 26)?.id, 'muelle');
   assert.equal(getNearestDock(0, -80), null);
 });
 
 test('getDockDistances devuelve los tres muelles con distancia numérica', () => {
-  const list = getDockDistances(0, 0);
+  const list = getDockDistances(0, 26);
   assert.equal(list.length, 3);
   list.forEach((d) => assert.ok(Number.isFinite(d.dist) && d.dist >= 0));
 });

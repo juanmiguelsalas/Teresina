@@ -10,7 +10,7 @@ import LogbookDrawer, { DRAWER_TAB, isCinematicModal, isDrawerLocked } from './c
 
 const CAST_RANGE_M = 24;
 const TOAST_MS = 2800;
-const PORT_SPAWN = Object.freeze({ x: 0, z: 4 });
+const PORT_SPAWN = Object.freeze({ x: 0, z: 26 });
 
 function resolveInitialModal(engine) {
   const G = engine.state;
@@ -44,7 +44,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(DRAWER_TAB.PHASE);
   const [logs, setLogs] = useState(['Botadura en Murano (1948). ¡Todo listo para zarpar!']);
   const [camLabel, setCamLabel] = useState('Órbita');
-  const [seaPhys, setSeaPhys] = useState({ x: 0, z: 6 });
+  const [seaPhys, setSeaPhys] = useState({ ...PORT_SPAWN });
   const [toast, setToast] = useState(null);
   const [hoverHit, setHoverHit] = useState(null);
 

@@ -62,19 +62,24 @@ export const HERALDRY_GEOM = ['Franja doble', 'Diagonal', 'Cuartelado', 'Partido
 export const HERALDRY_EMBLEMS = ['Rueda solar Scarpa', 'Estrella 7 mares', 'Cruz / Ancla', 'Ojo apotropaico', 'Caballa', 'Media luna'];
 
 export const HARBOR_DOCKS = Object.freeze({
-  muelle: { id: 'muelle', name: 'Muelle Principal', x: 0, z: 6, radius: 11, modal: 'tierra' },
-  squero: { id: 'squero', name: 'Squero (Astillero)', x: -21, z: 7.5, radius: 12, modal: 'squero' },
-  veleria: { id: 'veleria', name: 'Veleria (Taller de Velas)', x: 31.5, z: -2, radius: 12, modal: 'veleria' }
+  muelle: { id: 'muelle', name: 'Muelle Principal', x: -7.5, z: 26, radius: 11, modal: 'tierra' },
+  squero: { id: 'squero', name: 'Squero (Astillero)', x: -7.5, z: 54, radius: 11, modal: 'squero' },
+  veleria: { id: 'veleria', name: 'Veleria (Taller de Velas)', x: 7.5, z: 36, radius: 11, modal: 'veleria' }
 });
 
 export const HARBOR_OBSTACLES = Object.freeze([
-  { id: 'pier', minX: -33, maxX: 33, minZ: 13.5, maxZ: 43 },
-  // Rampa sumergida y pantalan del Squero (deja libre HARBOR_DOCKS.squero en z=7.5)
-  { id: 'squero_ramp', minX: -22.7, maxX: -18.9, minZ: 10.2, maxZ: 16.0 },
-  { id: 'squero_jetty', minX: -25.2, maxX: -23.2, minZ: 10.8, maxZ: 15.2 },
-  { id: 'veleria_quay', minX: 36, maxX: 53, minZ: -11.5, maxZ: 7.5 },
-  // Pantalan de madera de la Veleria (deja libre HARBOR_DOCKS.veleria en x=31.5)
-  { id: 'veleria_jetty', minX: 34.6, maxX: 37.0, minZ: -4.4, maxZ: 0.4 },
-  { id: 'molo_ponente', minX: -56, maxX: -48, minZ: -36.5, maxZ: 43 },
-  { id: 'molo_levante', minX: 43.5, maxX: 52, minZ: -36.5, maxZ: -11 }
+  // Dos moli foranei de piedra en la desembocadura del río Uso (x = -15..15 libre)
+  { id: 'molo_bellaria', minX: -22, maxX: -15, minZ: -72, maxZ: 12 },
+  { id: 'molo_igea', minX: 15, maxX: 22, minZ: -72, maxZ: 12 },
+  // Orillas banchinadas y playas de Bellaria (-X) e Igea Marina (+X)
+  { id: 'bellaria_coast', minX: -170, maxX: -15, minZ: 4, maxZ: 90 },
+  { id: 'igea_coast', minX: 15, maxX: 170, minZ: 4, maxZ: 90 },
+  // Grada sumergida del Squero y pantalán de la Veleria sobre el canal
+  { id: 'squero_ramp', minX: -15, maxX: -11.5, minZ: 49, maxZ: 59 },
+  { id: 'veleria_jetty', minX: 12.2, maxX: 15, minZ: 32, maxZ: 40 },
+  // Puente sobre el río Uso al fondo del puerto canal
+  { id: 'uso_bridge', minX: -16, maxX: 16, minZ: 84, maxZ: 98 },
+  // Escolleras paralelas a las playas (fuera del canal de acceso)
+  { id: 'scogliera_bellaria', minX: -170, maxX: -40, minZ: -49, maxZ: -43 },
+  { id: 'scogliera_igea', minX: 40, maxX: 170, minZ: -49, maxZ: -43 }
 ]);

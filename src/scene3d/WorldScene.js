@@ -5,7 +5,7 @@ import { createOceanSystem, getOceanHeightJS } from './OceanShader.js';
 import { createSkyDome } from './SkyShader.js';
 import { createPBRTextures, createSailTextureController } from './Textures.js';
 import { buildDetailedBragozzo, flutterSails, hullSurfaceX, hullSlopeY } from './BragozzoBuilder.js';
-import { buildHarborEnvironment, animateHarborSails } from './HarborBuilder.js';
+import { buildHarborEnvironment, animateHarborSails, LIGHTHOUSE_POS } from './HarborBuilder.js';
 import { WeatherFx } from './WeatherFx.js';
 import { DayCycle } from './DayCycle.js';
 import { EraGrade } from './EraGrade.js';
@@ -36,7 +36,8 @@ export const DRAWER_OFFSET = Object.freeze({
 const SEA_ARRIVE_DIST = 16;
 const WATER_ARRIVE_DIST = 4.5;
 const DOCK_ARRIVE_DIST = 4.5;
-const HARBOR_MIN_Z = -55;
+const HARBOR_MIN_Z = -90;
+const PORT_SPAWN_Z = 26;
 const HARBOR_BASE_SPEED = 9.5;
 const DRAWER_VIEW_SHIFT = 0.16;
 
@@ -50,7 +51,7 @@ export class World3D {
     this.camYaw = 0.65;
     this.camPitch = 0.32;
     this.camDist = 24;
-    this.boatPhys = { x: 0, z: 6, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
+    this.boatPhys = { x: 0, z: PORT_SPAWN_Z, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
     this.harborNavMode = NAV_MODE.LOCKED;
     this.seaLockMode = SEA_LOCK.OPEN;
     this.autopilotStopDist = SEA_ARRIVE_DIST;
@@ -99,8 +100,8 @@ export class World3D {
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.bias = -0.00035;
     this.sunLight.shadow.normalBias = 0.035;
-    this.sunLight.shadow.camera.left = -105; this.sunLight.shadow.camera.right = 105;
-    this.sunLight.shadow.camera.top = 115; this.sunLight.shadow.camera.bottom = -95;
+    this.sunLight.shadow.camera.left = -125; this.sunLight.shadow.camera.right = 125;
+    this.sunLight.shadow.camera.top = 125; this.sunLight.shadow.camera.bottom = -115;
     this.scene.add(this.sunLight);
 
     this.sky = createSkyDome();
@@ -126,7 +127,7 @@ export class World3D {
 
     this.buildHarbor();
     this.harborLights = createHarborLights(this.scene);
-    this.beaconGlow = createGlowSprite(this.scene, new THREE.Vector3(27, 17.4, 19), 9, 0xffe19c);
+    this.beaconGlow = createGlowSprite(this.scene, new THREE.Vector3(LIGHTHOUSE_POS.x, 17.4, LIGHTHOUSE_POS.z), 9, 0xffe19c);
 
     this.weatherFx = new WeatherFx(this.scene, this.ocean, this.sky);
     this.dayCycle = new DayCycle(this.sky, this.sunLight, this.hemiLight);
@@ -205,7 +206,7 @@ export class World3D {
   }
 
   resetBoatToPort() {
-    this.boatPhys = { x: 0, z: 4, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
+    this.boatPhys = { x: 0, z: PORT_SPAWN_Z, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
   }
 
   setAutopilot(target) {
@@ -345,7 +346,11 @@ export class World3D {
     this.teresinaGlow.material.opacity = lamps * 0.85;
     this.lighthouseBeacon.intensity = lamps * 4.5;
     const sweep = t * 0.6;
-    this.lighthouseBeacon.target.position.set(27 + Math.sin(sweep) * 70, 0, 19 + Math.cos(sweep) * 70);
+    this.lighthouseBeacon.target.position.set(
+      LIGHTHOUSE_POS.x + Math.sin(sweep) * 75,
+      0,
+      LIGHTHOUSE_POS.z + Math.cos(sweep) * 75
+    );
     this.beaconGlow.material.opacity = lamps * (0.45 + 0.55 * Math.max(0, Math.sin(sweep * 2)));
     this.harborLights.update(lamps, t);
     this.town?.update(lamps, t);
@@ -414,7 +419,7 @@ export class World3D {
       this.boatPhys.speed *= 0.85;
     } else {
       this.boatPhys.x += (0 - this.boatPhys.x) * 0.08;
-      this.boatPhys.z += (6 - this.boatPhys.z) * 0.08;
+      this.boatPhys.z += (PORT_SPAWN_Z - this.boatPhys.z) * 0.08;
       this.boatPhys.heading += (0 - this.boatPhys.heading) * 0.08;
       this.boatPhys.speed *= 0.9;
     }
