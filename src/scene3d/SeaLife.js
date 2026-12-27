@@ -25,43 +25,110 @@ const SEA_PHASE = 'mar';
 
 function makeGull() {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xf1f1ec, roughness: 0.8, side: THREE.DoubleSide });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mat);
-  body.scale.set(0.7, 0.6, 1.9);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.78 });
+  const mantleMat = new THREE.MeshStandardMaterial({ color: 0x9aa6b0, roughness: 0.75, side: THREE.DoubleSide });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.7, side: THREE.DoubleSide });
+  const beakMat = new THREE.MeshStandardMaterial({ color: 0xe3a82b, roughness: 0.55 });
 
-  const wingGeo = new THREE.PlaneGeometry(1.35, 0.42);
-  wingGeo.translate(0.67, 0, 0);
-  // Cada ala cuelga de un pivote para batir alrededor del eje del cuerpo
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bodyMat);
+  body.scale.set(0.68, 0.62, 2.05);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), bodyMat);
+  head.position.set(0, 0.08, -0.44);
+
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 6), beakMat);
+  beak.rotation.x = -Math.PI / 2;
+  beak.position.set(0, 0.06, -0.58);
+
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4), bodyMat);
+  tail.rotation.x = Math.PI / 2;
+  tail.scale.set(1.2, 1, 0.18);
+  tail.position.set(0, 0.02, 0.48);
+
+  // Ala acodada en 2 tramos (manto gris + punta primaria negra)
   const makeWing = (mirror) => {
     const pivot = new THREE.Group();
-    const wing = new THREE.Mesh(wingGeo, mat);
-    wing.rotation.x = -Math.PI / 2;
-    pivot.add(wing);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.035, 0.36), mantleMat);
+    inner.position.set(0.37, 0.04, 0.02);
+    inner.rotation.z = 0.14;
+
+    const outer = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.028, 0.24), tipMat);
+    outer.position.set(1.02, 0.02, 0.08);
+    outer.rotation.z = -0.18;
+    outer.rotation.y = -0.14;
+
+    pivot.add(inner, outer);
     pivot.scale.x = mirror;
     return pivot;
   };
+
   const wingL = makeWing(1);
   const wingR = makeWing(-1);
-  g.add(body, wingL, wingR);
+  g.add(body, head, beak, tail, wingL, wingR);
   return { group: g, wingL, wingR };
 }
 
 function makeDolphin() {
   const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0x52697a, roughness: 0.4, metalness: 0.1 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.7, 6, 12), skin);
-  body.rotation.x = Math.PI / 2;
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), skin);
-  beak.rotation.x = -Math.PI / 2;
-  beak.position.z = -1.35;
-  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 4), skin);
-  fin.position.set(0, 0.42, 0.1);
-  fin.rotation.x = -0.35;
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.32), skin);
-  tail.position.z = 1.28;
-  g.add(body, beak, fin, tail);
+  const skin = new THREE.MeshStandardMaterial({ color: 0x4b6375, roughness: 0.32, metalness: 0.12 });
+  const belly = new THREE.MeshStandardMaterial({ color: 0xb9c7d0, roughness: 0.4 });
+
+  // Perfil hidrodinámico torneado (LatheGeometry) de pico a pedúnculo caudal
+  const profile = [
+    new THREE.Vector2(0.001, -1.65),
+    new THREE.Vector2(0.07, -1.42),
+    new THREE.Vector2(0.11, -1.18),
+    new THREE.Vector2(0.28, -0.82),
+    new THREE.Vector2(0.36, -0.25),
+    new THREE.Vector2(0.32, 0.35),
+    new THREE.Vector2(0.19, 0.92),
+    new THREE.Vector2(0.09, 1.38),
+    new THREE.Vector2(0.04, 1.55)
+  ];
+  const bodyGeo = new THREE.LatheGeometry(profile, 14);
+  bodyGeo.rotateX(Math.PI / 2);
+  const body = new THREE.Mesh(bodyGeo, skin);
+
+  // Vientre claro
+  const under = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), belly);
+  under.scale.set(0.75, 0.45, 2.4);
+  under.position.set(0, -0.16, -0.1);
+
+  // Aleta dorsal curvada
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.quadraticCurveTo(0.12, 0.38, 0.42, 0.52);
+  finShape.quadraticCurveTo(0.34, 0.22, 0.45, 0);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: false });
+  finGeo.translate(0, 0, -0.025);
+  finGeo.rotateY(-Math.PI / 2);
+  const fin = new THREE.Mesh(finGeo, skin);
+  fin.position.set(0, 0.28, -0.15);
+
+  // Aletas pectorales barridas hacia atrás
+  [-1, 1].forEach((side) => {
+    const flip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.2), skin);
+    flip.position.set(side * 0.36, -0.12, -0.35);
+    flip.rotation.set(0.15, side * -0.45, side * -0.32);
+    g.add(flip);
+  });
+
+  // Cola bilobulada
+  [-1, 1].forEach((side) => {
+    const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.045, 0.26), skin);
+    fluke.position.set(side * 0.24, 0, 1.52);
+    fluke.rotation.y = side * -0.34;
+    g.add(fluke);
+  });
+
+  g.add(body, under, fin);
   g.visible = false;
-  g.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
+  g.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = true;
+    }
+  });
   return g;
 }
 

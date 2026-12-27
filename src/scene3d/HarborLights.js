@@ -54,15 +54,15 @@ export function createHarborLights(scene) {
   });
   const addWindows = (cx, y, z, xs) => {
     xs.forEach((dx) => {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.9), windowMat);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.54), windowMat);
       w.rotation.y = Math.PI;
       w.position.set(cx + dx, y, z);
       group.add(w);
       windows.push(w);
     });
   };
-  addWindows(-16, 5.3, 23.95, [-4.5, -1.5, 1.5, 4.5]);
-  addWindows(14, 5.5, 24.45, [-6.5, -3.2, 0, 3.2, 6.5]);
+  addWindows(-16, 6.4, 23.94, [-4.5, -1.5, 1.5, 4.5]);
+  addWindows(14, 6.6, 24.44, [-6.5, -3.2, 0, 3.2, 6.5]);
 
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: LAMP_COLOR, emissiveIntensity: 0 });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x24282b, metalness: 0.6, roughness: 0.5 });
@@ -70,12 +70,22 @@ export function createHarborLights(scene) {
   const lights = [];
 
   LAMP_XS.forEach((x) => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, POLE_HEIGHT, 6), poleMat);
-    pole.position.set(x, PIER_TOP_Y + POLE_HEIGHT / 2, PIER_EDGE_Z);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), bulbMat);
-    const topPos = new THREE.Vector3(x, PIER_TOP_Y + POLE_HEIGHT + 0.2, PIER_EDGE_Z);
+    // Pedestal octogonal de fundición + fuste + farol veneciano con caperuza
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.55, 8), poleMat);
+    plinth.position.set(x, PIER_TOP_Y + 0.28, PIER_EDGE_Z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.11, POLE_HEIGHT - 0.5, 8), poleMat);
+    pole.position.set(x, PIER_TOP_Y + 0.5 + (POLE_HEIGHT - 0.5) / 2, PIER_EDGE_Z);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.14, 8), poleMat);
+    collar.position.set(x, PIER_TOP_Y + POLE_HEIGHT - 0.04, PIER_EDGE_Z);
+
+    const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 6), bulbMat);
+    const topPos = new THREE.Vector3(x, PIER_TOP_Y + POLE_HEIGHT + 0.24, PIER_EDGE_Z);
     bulb.position.copy(topPos);
-    group.add(pole, bulb);
+
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.24, 6), poleMat);
+    cap.position.set(x, PIER_TOP_Y + POLE_HEIGHT + 0.56, PIER_EDGE_Z);
+
+    group.add(plinth, pole, collar, bulb, cap);
     glows.push(createGlowSprite(group, topPos, 5.5));
 
     if (!LAMP_LIGHT_XS.includes(x)) { return; }

@@ -4,7 +4,8 @@ import { ZONES, CLAM_BANKS_INIT, WEATHER_DECK } from '../data/gameData.js';
 import { createOceanSystem, getOceanHeightJS } from './OceanShader.js';
 import { createSkyDome } from './SkyShader.js';
 import { createPBRTextures, createSailTextureController } from './Textures.js';
-import { buildDetailedBragozzo, flutterSails } from './BragozzoBuilder.js';
+import { buildDetailedBragozzo, flutterSails, hullSurfaceX, hullSlopeY } from './BragozzoBuilder.js';
+import { buildHarborEnvironment } from './HarborBuilder.js';
 import { WeatherFx } from './WeatherFx.js';
 import { DayCycle } from './DayCycle.js';
 import { EraGrade } from './EraGrade.js';
@@ -101,60 +102,8 @@ export class World3D {
   }
 
   buildHarbor() {
-    const env = new THREE.Group();
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(64, 4.2, 26), new THREE.MeshStandardMaterial({ map: this.textures.stoneTex, roughness: 0.88 }));
-    pier.position.set(0, 0.6, 28); pier.receiveShadow = true;
-    env.add(pier);
-
-    const squeroWall = new THREE.Mesh(new THREE.BoxGeometry(15, 5.2, 12), new THREE.MeshStandardMaterial({ map: this.textures.brickTex, roughness: 0.85 }));
-    squeroWall.position.set(-16, 5.1, 30); squeroWall.castShadow = true;
-    env.add(squeroWall);
-
-    const roofGeo = new THREE.ConeGeometry(10.8, 3.8, 4); roofGeo.rotateY(Math.PI / 4);
-    const roofMat = new THREE.MeshStandardMaterial({ map: this.textures.roofTex, roughness: 0.82 });
-    const squeroRoof = new THREE.Mesh(roofGeo, roofMat);
-    squeroRoof.position.set(-16, 9.5, 30); squeroRoof.scale.set(1.15, 1, 0.95);
-    env.add(squeroRoof);
-
-    const lonja = new THREE.Mesh(new THREE.BoxGeometry(18, 5.5, 11), new THREE.MeshStandardMaterial({ color: 0xdfd0b4, roughness: 0.8 }));
-    lonja.position.set(14, 5.2, 30); lonja.castShadow = true;
-    env.add(lonja);
-
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 14, 10), new THREE.MeshStandardMaterial({ map: this.textures.brickTex }));
-    tower.position.set(27, 9.5, 19);
-    env.add(tower);
-
-    this.lighthouseBeacon = new THREE.SpotLight(0xffe19c, 0, 140, Math.PI / 6, 0.5);
-    this.lighthouseBeacon.position.set(27, 17.2, 19);
-    this.lighthouseBeacon.target.position.set(0, 0, -40);
-    env.add(this.lighthouseBeacon, this.lighthouseBeacon.target);
-
-    const pileMat = new THREE.MeshStandardMaterial({ map: this.textures.oakTex.map, roughness: 0.9 });
-    for (let i = 0; i < 6; i++) {
-      const bz = -14 - i * 20;
-      [-15, 15].forEach(bx => {
-        const cluster = new THREE.Group();
-        [[0,0],[0.38,0.22],[-0.35,0.26]].forEach(([ox, oz], idx) => {
-          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 4.6, 7), pileMat);
-          p.position.set(ox, 1.5, oz); p.rotation.z = (idx - 1) * 0.05;
-          cluster.add(p);
-        });
-        cluster.position.set(bx, 0, bz);
-        env.add(cluster);
-      });
-    }
-
-    const addBuoy = (x, z, color) => {
-      const g = new THREE.Group();
-      const fl = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.0, 10), new THREE.MeshStandardMaterial({ color }));
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.5, 6), new THREE.MeshStandardMaterial({ color: 0x33363a }));
-      mast.position.y = 1.5;
-      g.add(fl, mast); g.position.set(x, 0, z);
-      env.add(g);
-    };
-    Object.values(ZONES).forEach((z, i) => addBuoy(z.x, z.z, [0x4caf50, 0xff9800, 0xe53935][i]));
-    CLAM_BANKS_INIT.forEach(c => addBuoy(c.x, c.z, 0x00bcd4));
-    this.scene.add(env);
+    const { lighthouseBeacon } = buildHarborEnvironment(this.scene, this.textures);
+    this.lighthouseBeacon = lighthouseBeacon;
   }
 
   bindInput() {
@@ -237,11 +186,16 @@ export class World3D {
     }
 
     G.ship.scars.filter((s) => s.part === 'casco' || s.part === 'pintura').forEach((_, idx) => {
+      const side = idx % 2 === 0 ? -1 : 1;
+      const sz = -2.0 + (idx * 1.1) % 4.4;
+      const sy = 0.65 + (idx % 3) * 0.14;
+      const sx = hullSurfaceX(sz, sy) + 0.02;
       const plate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 0.24, 0.72),
+        new THREE.BoxGeometry(0.05, 0.24, 0.72),
         new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.95 })
       );
-      plate.position.set(idx % 2 === 0 ? -1.45 : 1.45, 0.65 + (idx % 3) * 0.14, -2.0 + (idx * 1.1) % 4.5);
+      plate.position.set(side * sx, sy, sz);
+      plate.rotation.y = side * hullSlopeY(sz);
       this.teresina3D.hullScarsGroup.add(plate);
     });
   }

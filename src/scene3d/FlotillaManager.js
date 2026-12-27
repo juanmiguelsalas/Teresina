@@ -22,50 +22,173 @@ function makeLineageSailTexture(sailColorHex, trimColorHex) {
   return new THREE.CanvasTexture(c);
 }
 
+// Casco en V lofted para la motovedetta de Capitanería (sin cajas ni conos mal encajados).
+function createPatrolHullGeometry() {
+  const stations = 18;
+  const zMin = -5.2;
+  const len = 9.4;
+  const positions = [];
+  const indices = [];
+
+  for (let i = 0; i <= stations; i++) {
+    const t = i / stations;
+    const z = zMin + t * len;
+    const beam = t < 0.36
+      ? Math.sin((t / 0.36) * (Math.PI / 2)) * 1.24
+      : 1.24 - Math.pow((t - 0.36) / 0.64, 2) * 0.14;
+    const sheerY = 0.92 + Math.pow(1 - t, 2) * 0.42;
+    const chineY = t < 0.25 ? 0.35 - (t / 0.25) * 0.38 : -0.03;
+    const keelY = chineY - (t < 0.3 ? 0.26 : 0.2);
+
+    const row = [
+      [-beam, sheerY],
+      [-beam * 0.94, chineY],
+      [0, keelY],
+      [beam * 0.94, chineY],
+      [beam, sheerY]
+    ];
+    row.forEach(([x, y]) => positions.push(x, y, z));
+  }
+
+  const cols = 5;
+  for (let i = 0; i < stations; i++) {
+    for (let j = 0; j < cols - 1; j++) {
+      const a = i * cols + j;
+      const b = (i + 1) * cols + j;
+      const c = i * cols + (j + 1);
+      const d = (i + 1) * cols + (j + 1);
+      indices.push(a, c, b, c, d, b);
+    }
+  }
+
+  // Espejo de popa
+  const sternBase = stations * cols;
+  const centerIdx = positions.length / 3;
+  positions.push(0, 0.45, zMin + len);
+  for (let j = 0; j < cols - 1; j++) {
+    indices.push(centerIdx, sternBase + j, sternBase + j + 1);
+  }
+  indices.push(centerIdx, sternBase + cols - 1, sternBase);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function buildCapitaneriaPatrolBoat() {
   const boat = new THREE.Group();
 
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x525d68, roughness: 0.55, metalness: 0.25 });
-  const cabinMat = new THREE.MeshStandardMaterial({ color: 0xe6e8eb, roughness: 0.45 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1a4d80, roughness: 0.5 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x4b5763, roughness: 0.48, metalness: 0.3, side: THREE.DoubleSide });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0x7d8790, roughness: 0.65 });
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0xedeff2, roughness: 0.4 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x164a7e, roughness: 0.45 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x112230, roughness: 0.12, metalness: 0.55 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.9 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xd0d6dc, metalness: 0.85, roughness: 0.25 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xe65322, roughness: 0.5 });
 
-  // Casco de lancha rápida
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 7.6), hullMat);
-  hull.position.y = 0.45;
+  // Casco lofted en V profunda
+  const hull = new THREE.Mesh(createPatrolHullGeometry(), hullMat);
   hull.castShadow = true;
+  hull.receiveShadow = true;
   boat.add(hull);
 
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.4, 4), hullMat);
-  bow.rotation.x = -Math.PI / 2;
-  bow.rotation.z = Math.PI / 4;
-  bow.scale.set(0.95, 1, 0.55);
-  bow.position.set(0, 0.48, -4.9);
-  boat.add(bow);
+  // Cubierta plana interior ajustada a la proa y popa
+  const deckShape = new THREE.Shape();
+  deckShape.moveTo(0, -4.95);
+  deckShape.quadraticCurveTo(1.18, -3.2, 1.18, -1.6);
+  deckShape.lineTo(1.06, 4.1);
+  deckShape.lineTo(-1.06, 4.1);
+  deckShape.lineTo(-1.18, -1.6);
+  deckShape.quadraticCurveTo(-1.18, -3.2, 0, -4.95);
+  const deckGeo = new THREE.ExtrudeGeometry(deckShape, { depth: 0.08, bevelEnabled: false });
+  deckGeo.rotateX(Math.PI / 2);
+  const deck = new THREE.Mesh(deckGeo, deckMat);
+  deck.position.y = 0.86;
+  boat.add(deck);
 
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.16, 7.2), stripeMat);
-  stripe.position.set(0, 0.72, -0.1);
-  boat.add(stripe);
+  // Defensa perimetral de goma negra y franja azul de Guardia Costera
+  [-1, 1].forEach((side) => {
+    const rubPts = [];
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const z = -5.1 + t * 9.25;
+      const b = t < 0.36 ? Math.sin((t / 0.36) * (Math.PI / 2)) * 1.26 : 1.26 - Math.pow((t - 0.36) / 0.64, 2) * 0.14;
+      const y = 0.92 + Math.pow(1 - t, 2) * 0.42;
+      rubPts.push(new THREE.Vector3(side * b, y, z));
+    }
+    boat.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rubPts), 22, 0.055, 6, false), rubberMat));
 
-  // Puente de mando
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.25, 2.5), cabinMat);
-  cabin.position.set(0, 1.45, 0.4);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 4.8), stripeMat);
+    stripe.position.set(side * 1.21, 0.68, 0.8);
+    boat.add(stripe);
+  });
+
+  // Barandilla metálica en proa
+  [-1, 1].forEach((side) => {
+    const railPts = [
+      new THREE.Vector3(side * 0.08, 1.72, -4.85),
+      new THREE.Vector3(side * 0.95, 1.48, -3.2),
+      new THREE.Vector3(side * 1.08, 1.38, -1.2)
+    ];
+    boat.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 12, 0.022, 6, false), railMat));
+  });
+
+  // Puente de mando con parabrisas inclinado y ventanas envolventes
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.18, 2.75), cabinMat);
+  cabin.position.set(0, 1.45, 0.45);
   cabin.castShadow = true;
   boat.add(cabin);
 
-  // Mástil radar y baliza azul
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.4, 6), hullMat);
-  mast.position.set(0, 2.7, 0.5);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.1, 3.05), cabinMat);
+  roof.position.set(0, 2.08, 0.38);
+  roof.castShadow = true;
+  boat.add(roof);
+
+  // Parabrisas y ventanas laterales tintadas
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.52, 0.08), glassMat);
+  windshield.position.set(0, 1.66, -0.94);
+  windshield.rotation.x = -0.22;
+  boat.add(windshield);
+
+  [-0.84, 0.84].forEach((sx) => {
+    const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 2.05), glassMat);
+    sideWin.position.set(sx, 1.66, 0.35);
+    boat.add(sideWin);
+
+    const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.055, 8, 14), orangeMat);
+    buoy.rotation.y = Math.PI / 2;
+    buoy.position.set(sx + (sx > 0 ? 0.04 : -0.04), 1.18, 1.2);
+    boat.add(buoy);
+  });
+
+  // Arco de radar, antena y baliza azul sobre el techo
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.35, 8), cabinMat);
+  mast.position.set(0, 2.76, 0.55);
   boat.add(mast);
 
+  const radarBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.22), cabinMat);
+  radarBar.position.set(0, 2.88, 0.55);
+  boat.add(radarBar);
+
   const beaconMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.18, 8, 8),
-    new THREE.MeshStandardMaterial({ color: 0x3da5ff, emissive: 0x1e88e5, emissiveIntensity: 1.5 })
+    new THREE.CylinderGeometry(0.14, 0.16, 0.26, 10),
+    new THREE.MeshStandardMaterial({ color: 0x3da5ff, emissive: 0x1e88e5, emissiveIntensity: 1.6 })
   );
-  beaconMesh.position.set(0, 3.45, 0.5);
+  beaconMesh.position.set(0, 3.52, 0.55);
   boat.add(beaconMesh);
 
+  // Dos motores fueraborda en el espejo de popa
+  [-0.42, 0.42].forEach((mx) => {
+    const motor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.44), rubberMat);
+    motor.position.set(mx, 0.72, 4.35);
+    boat.add(motor);
+  });
+
   const beaconLight = new THREE.PointLight(0x2994ff, 2.5, 26);
-  beaconLight.position.set(0, 3.6, 0.5);
+  beaconLight.position.set(0, 3.75, 0.55);
   boat.add(beaconLight);
 
   return { group: boat, beaconLight, beaconMesh };

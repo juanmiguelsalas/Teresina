@@ -1,93 +1,281 @@
 import * as THREE from 'three';
+import { DECK_Y, hullBeamAt, hullSheerAt } from './BragozzoBuilder.js';
+
+const CAST_DURATION = 2.4;
+const SPLASH_COUNT = 30;
+const DAVIT_Z = -0.35;
+
+// Construye un marinero proporcionado con botas, pantalón, jersey/impermeable, cabeza con barba y gorra.
+function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
+  const g = new THREE.Group();
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x1b1917, roughness: 0.85 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.9 });
+  const torsoMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.88 });
+  const vestMat = new THREE.MeshStandardMaterial({ color: vestColor, roughness: 0.78 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a67e, roughness: 0.68 });
+  const beardMat = new THREE.MeshStandardMaterial({ color: 0x3b2b1e, roughness: 0.92 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.8 });
+
+  // Piernas separadas y botas de agua apoyadas exactamente en y = 0
+  [-0.095, 0.095].forEach((lx) => {
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.28, 8), bootMat);
+    boot.position.set(lx, 0.14, 0);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.2), bootMat);
+    foot.position.set(lx, 0.04, -0.04);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.065, 0.44, 8), legMat);
+    leg.position.set(lx, 0.48, 0);
+    g.add(boot, foot, leg);
+  });
+
+  // Torso pivoteable en cintura
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.68, 0);
+
+  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.155, 0.18, 10), legMat);
+  hips.position.y = 0.06;
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.15, 0.52, 10), torsoMat);
+  chest.position.y = 0.36;
+  const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.165, 0.44, 10), vestMat);
+  vest.position.y = 0.34;
+  vest.scale.set(1.02, 1, 0.92);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skinMat);
+  neck.position.y = 0.65;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.128, 12, 10), skinMat);
+  head.position.y = 0.79;
+  head.scale.set(0.95, 1.05, 0.98);
+
+  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), beardMat);
+  beard.position.set(0, 0.72, -0.055);
+  beard.scale.set(0.95, 0.75, 0.75);
+
+  const hat = new THREE.Group();
+  hat.position.set(0, 0.89, 0);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.145, 0.11, 10), hatMat);
+  hat.add(crown);
+  if (isCap) {
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.14), bootMat);
+    visor.position.set(0, -0.04, -0.12);
+    visor.rotation.x = 0.15;
+    hat.add(visor);
+  } else {
+    const fold = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.028, 6, 12), hatMat);
+    fold.rotation.x = Math.PI / 2;
+    fold.position.y = -0.04;
+    hat.add(fold);
+  }
+
+  // Brazos articulados desde el hombro con antebrazo y mano
+  const makeArm = (side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.22, 0.56, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.44, 8), torsoMat);
+    upper.position.y = -0.2;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), skinMat);
+    hand.position.y = -0.44;
+    pivot.add(upper, hand);
+    return pivot;
+  };
+
+  const armL = makeArm(-1);
+  const armR = makeArm(1);
+  torso.add(hips, chest, vest, neck, head, beard, hat, armL, armR);
+  g.add(torso);
+
+  g.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = true;
+    }
+  });
+  return { group: g, armL, armR, torso };
+}
+
+// Crea una caja listonada de pescado con piezas plateadas en su interior.
+function buildFishCrate(crateMat, darkMat, fishMat) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.36), crateMat);
+  base.position.y = 0.015;
+  g.add(base);
+
+  // Esquinas y listones laterales
+  [-0.22, 0.22].forEach((x) => {
+    [-0.17, 0.17].forEach((z) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.035), darkMat);
+      post.position.set(x, 0.11, z);
+      g.add(post);
+    });
+  });
+
+  [0.07, 0.17].forEach((sy) => {
+    [-0.175, 0.175].forEach((z) => {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.065, 0.02), crateMat);
+      slat.position.set(0, sy, z);
+      g.add(slat);
+    });
+    [-0.225, 0.225].forEach((x) => {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.065, 0.36), crateMat);
+      slat.position.set(x, sy, 0);
+      g.add(slat);
+    });
+  });
+
+  // Pescado brillante dentro de la caja
+  [-0.1, 0, 0.1].forEach((fx, idx) => {
+    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), fishMat);
+    fish.scale.set(0.65, 0.45, 2.3);
+    fish.position.set(fx, 0.1, (idx % 2 === 0 ? -0.02 : 0.02));
+    fish.rotation.y = (idx - 1) * 0.22;
+    g.add(fish);
+  });
+
+  g.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = true;
+    }
+  });
+  return g;
+}
+
+// Crea un saco de arpillera atado para almejas/chirlas.
+function buildClamSack(sackMat, ropeMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), sackMat);
+  body.scale.set(1.05, 0.92, 0.95);
+  body.position.y = 0.18;
+
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 6, 10), ropeMat);
+  tie.rotation.x = Math.PI / 2;
+  tie.position.y = 0.35;
+
+  const ruffle = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.1, 8), sackMat);
+  ruffle.rotation.x = Math.PI;
+  ruffle.position.y = 0.4;
+
+  g.add(body, tie, ruffle);
+  g.traverse((m) => {
+    if (m.isMesh) {
+      m.castShadow = true;
+    }
+  });
+  return g;
+}
 
 export function createDeckProps(boatGroup, textures) {
   const propsGroup = new THREE.Group();
   boatGroup.add(propsGroup);
 
-  // --- 1. Tripulación estilizada (Patrón en popa + Marinero en cubierta) ---
-  function makeSailor(shirtColor, hatColor) {
-    const g = new THREE.Group();
-    const legMat = new THREE.MeshStandardMaterial({ color: 0x26323d, roughness: 0.9 });
-    const torsoMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.85 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a882, roughness: 0.7 });
-    const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.8 });
-
-    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.68, 8), legMat);
-    legs.position.y = 0.34;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.62, 8), torsoMat);
-    torso.position.y = 0.98;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), skinMat);
-    head.position.y = 1.42;
-    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.1, 8), hatMat);
-    hat.position.y = 1.52;
-
-    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.48, 6), torsoMat);
-    armL.position.set(-0.21, 0.98, -0.08); armL.rotation.x = 0.5;
-    const armR = armL.clone(); armR.position.x = 0.21;
-
-    g.add(legs, torso, head, hat, armL, armR);
-    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
-    return { group: g, armL, armR, torso };
-  }
-
-  const patron = makeSailor(0x2e4c66, 0x1b1917);
-  patron.group.position.set(0.28, 0.92, 3.65);
+  // --- 1. Tripulación asentada exactamente sobre la cubierta ---
+  const patron = makeSailor({
+    shirtColor: 0x2a455e,
+    vestColor: 0x8f5b28,
+    hatColor: 0x1b1e22,
+    isCap: true
+  });
+  patron.group.position.set(0.28, DECK_Y + 0.03, 3.72);
   propsGroup.add(patron.group);
 
-  const deckhand = makeSailor(0xc7bca6, 0x8f4e2a);
-  deckhand.group.position.set(-0.42, 0.92, -1.35);
+  const deckhand = makeSailor({
+    shirtColor: 0xc9beaa,
+    vestColor: 0x3b4d3e,
+    hatColor: 0x993e24,
+    isCap: false
+  });
+  deckhand.group.position.set(-0.35, DECK_Y + 0.03, -1.35);
   propsGroup.add(deckhand.group);
 
-  // --- 2. Red de pesca y pescante lateral animados ---
+  // --- 2. Pescante lateral anclado a la regala de estribor + red con boyas de corcho ---
+  const davitX = hullBeamAt(DAVIT_Z) - 0.05;
+  const davitY = hullSheerAt(DAVIT_Z);
+
   const netRig = new THREE.Group();
-  netRig.position.set(1.28, 1.25, -0.4);
-  const davit = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.7, 6), new THREE.MeshStandardMaterial({ color: 0x6b4524 }));
-  davit.rotation.z = -0.65;
-  davit.position.set(0.55, 0.55, 0);
+  netRig.position.set(davitX, davitY, DAVIT_Z);
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4524, roughness: 0.78 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x26292e, metalness: 0.78, roughness: 0.42 });
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0x6b563a, roughness: 0.94 });
+  const corkMat = new THREE.MeshStandardMaterial({ color: 0xb8864c, roughness: 0.9 });
+
+  // Herraje base atornillado a la regala
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.18), ironMat);
+  mount.position.set(0, 0.04, 0);
+  netRig.add(mount);
+
+  // Brazo curvado del pescante sobresaliendo por estribor
+  const davitCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.05, 0),
+    new THREE.Vector3(0.28, 0.85, 0),
+    new THREE.Vector3(0.95, 1.15, 0)
+  ]);
+  const davit = new THREE.Mesh(new THREE.TubeGeometry(davitCurve, 12, 0.044, 8, false), woodMat);
+  davit.castShadow = true;
   netRig.add(davit);
 
-  const rope = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.015, 0.015, 1.0, 4),
-    new THREE.MeshStandardMaterial({ color: 0x5c4a32 })
-  );
-  rope.position.set(1.15, 0.5, 0);
+  // Motón (polea) en la punta del pescante
+  const block = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), ironMat);
+  block.rotation.x = Math.PI / 2;
+  block.position.set(0.95, 1.08, 0);
+  netRig.add(block);
+
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 6), ropeMat);
+  rope.position.set(0.95, 0.56, 0);
   netRig.add(rope);
 
-  const netBag = new THREE.Mesh(
-    new THREE.ConeGeometry(0.45, 1.15, 8, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0x4d3b26, wireframe: true })
+  // Copo de la red con aro de corchos
+  const netBag = new THREE.Group();
+  netBag.position.set(0.95, -0.05, 0);
+
+  const netMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.42, 1.1, 10, 4, true),
+    new THREE.MeshStandardMaterial({ color: 0x4a3925, wireframe: true })
   );
-  netBag.position.set(1.15, -0.25, 0);
+  netMesh.position.y = -0.35;
+  netBag.add(netMesh);
+
+  // Boyas de corcho alrededor de la boca de la red
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 6), corkMat);
+    cork.rotation.z = Math.PI / 2;
+    cork.rotation.y = -a;
+    cork.position.set(Math.cos(a) * 0.4, 0.16, Math.sin(a) * 0.4);
+    netBag.add(cork);
+  }
+
   netRig.add(netBag);
   propsGroup.add(netRig);
 
-  // --- 3. Cajas de pescado / Sacos de chirlas dinámicos en cubierta ---
+  // --- 3. Cajas de pescado y sacos en pasillo de estribor (libres de la escotilla) ---
   const holdPropsGroup = new THREE.Group();
   propsGroup.add(holdPropsGroup);
-  const crateGeo = new THREE.BoxGeometry(0.62, 0.28, 0.44);
-  const sackGeo = new THREE.CylinderGeometry(0.22, 0.26, 0.45, 8);
-  const crateMat = new THREE.MeshStandardMaterial({ map: textures.larchTex.map, roughness: 0.88 });
+
+  const crateMat = new THREE.MeshStandardMaterial({ map: textures.larchTex.map, roughness: 0.86 });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c1e, roughness: 0.88 });
+  const fishMat = new THREE.MeshStandardMaterial({ color: 0x9fb5c2, metalness: 0.65, roughness: 0.3 });
   const sackMat = new THREE.MeshStandardMaterial({ color: 0xc2b08d, roughness: 0.95 });
 
   function syncDeckCargo(hold) {
-    while (holdPropsGroup.children.length) { holdPropsGroup.remove(holdPropsGroup.children[0]); }
+    while (holdPropsGroup.children.length) {
+      holdPropsGroup.remove(holdPropsGroup.children[0]);
+    }
     const count = Math.min(8, hold.length);
     for (let i = 0; i < count; i++) {
       const item = hold[i];
-      const mesh = new THREE.Mesh(item.isClam ? sackGeo : crateGeo, item.isClam ? sackMat : crateMat);
-      const col = i % 2;
-      const row = Math.floor(i / 2) % 2;
+      const prop = item.isClam
+        ? buildClamSack(sackMat, ropeMat)
+        : buildFishCrate(crateMat, darkWoodMat, fishMat);
+
+      const slot = i % 4;
       const layer = Math.floor(i / 4);
-      mesh.position.set(0.68 + col * 0.14, 1.05 + layer * 0.3, -0.7 + row * 0.56);
-      mesh.rotation.y = (i % 3) * 0.15;
-      mesh.castShadow = true;
-      holdPropsGroup.add(mesh);
+      const pz = -0.58 + slot * 0.46;
+      // Pasillo de estribor: escotilla acaba en x = 0.70, amurada en ~1.45
+      prop.position.set(1.03, DECK_Y + 0.03 + layer * 0.24, pz);
+      prop.rotation.y = (i % 3 - 1) * 0.08;
+      holdPropsGroup.add(prop);
     }
   }
 
   // --- 4. Partículas de salpicadura al calar la red ---
-  const splashCount = 30;
-  const splashPos = new Float32Array(splashCount * 3);
+  const splashPos = new Float32Array(SPLASH_COUNT * 3);
   const splashGeo = new THREE.BufferGeometry();
   splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPos, 3));
   const splashPoints = new THREE.Points(
@@ -98,53 +286,63 @@ export function createDeckProps(boatGroup, textures) {
   propsGroup.add(splashPoints);
 
   let castTimer = 0;
+
   function triggerCastAnimation() {
-    castTimer = 2.4;
+    castTimer = CAST_DURATION;
   }
 
   function update(dt, t, steerInput) {
     // El patrón acompaña el timón
-    patron.group.rotation.z = steerInput * 0.12;
-    patron.armR.rotation.x = 0.6 + Math.sin(t * 2) * 0.08;
+    patron.group.rotation.z = steerInput * 0.1;
+    patron.armL.rotation.x = 0.55 + Math.sin(t * 2) * 0.06;
+    patron.armR.rotation.x = 0.35;
 
     if (castTimer > 0) {
       castTimer = Math.max(0, castTimer - dt);
-      const depth = Math.sin((castTimer / 2.4) * Math.PI); // 0 -> 1 -> 0
-      rope.scale.y = 1 + depth * 2.6;
-      rope.position.y = 0.5 - depth * 1.15;
-      netBag.position.y = -0.25 - depth * 2.1;
-      netBag.rotation.z = Math.sin(t * 5) * 0.18;
+      const depth = Math.sin((castTimer / CAST_DURATION) * Math.PI);
+      rope.scale.y = 1 + depth * 2.5;
+      rope.position.y = 0.56 - depth * 1.15;
+      netBag.position.y = -0.05 - depth * 2.05;
+      netBag.rotation.z = Math.sin(t * 5) * 0.16;
 
       // El marinero hala la driza
-      deckhand.armL.rotation.x = 0.9 + Math.sin(t * 8) * 0.45;
-      deckhand.armR.rotation.x = 0.9 - Math.sin(t * 8) * 0.45;
-      deckhand.torso.rotation.x = Math.sin(t * 4) * 0.14;
+      deckhand.armL.rotation.x = 0.95 + Math.sin(t * 8) * 0.45;
+      deckhand.armR.rotation.x = 0.95 - Math.sin(t * 8) * 0.45;
+      deckhand.torso.rotation.x = Math.sin(t * 4) * 0.12;
 
-      // Salpicaduras en el agua
       splashPoints.visible = depth > 0.35;
       if (splashPoints.visible) {
         const sp = splashGeo.attributes.position;
-        for (let i = 0; i < splashCount; i++) {
-          sp.setXYZ(i, 2.4 + (Math.random() - 0.5) * 1.6, -0.5 + Math.random() * 0.9, -0.4 + (Math.random() - 0.5) * 1.6);
+        for (let i = 0; i < SPLASH_COUNT; i++) {
+          sp.setXYZ(
+            i,
+            davitX + 0.95 + (Math.random() - 0.5) * 1.4,
+            -0.3 + Math.random() * 0.85,
+            DAVIT_Z + (Math.random() - 0.5) * 1.4
+          );
         }
         sp.needsUpdate = true;
       }
     } else {
       rope.scale.y = 1;
-      rope.position.y = 0.5;
-      netBag.position.y = -0.25;
-      deckhand.armL.rotation.x = 0.4;
-      deckhand.armR.rotation.x = 0.4;
+      rope.position.y = 0.56;
+      netBag.position.y = -0.05;
+      deckhand.armL.rotation.x = 0.35;
+      deckhand.armR.rotation.x = 0.35;
       deckhand.torso.rotation.x = 0;
       splashPoints.visible = false;
     }
   }
 
   function dispose() {
-    crateGeo.dispose();
-    sackGeo.dispose();
     crateMat.dispose();
+    darkWoodMat.dispose();
+    fishMat.dispose();
     sackMat.dispose();
+    woodMat.dispose();
+    ironMat.dispose();
+    ropeMat.dispose();
+    corkMat.dispose();
     splashGeo.dispose();
     splashPoints.material.dispose();
   }
