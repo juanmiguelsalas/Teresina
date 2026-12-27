@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ZONES, CLAM_BANKS_INIT } from '../data/gameData.js';
 import { PICK_KIND } from './WorldPicker.js';
 import { buildBellariaTown } from './TownBuilder.js';
+import { buildRivieraHorizon } from './RivieraBuilder.js';
 
 export const PIER_TOP_Y = 2.7;
 export const LIGHTHOUSE_POS = Object.freeze({ x: -20, z: 10 });
@@ -621,8 +622,9 @@ export function buildHarborEnvironment(scene, textures) {
   buildLighthouse(env, mats);
   const buoyRoots = buildBuoys(env, mats);
   const town = buildBellariaTown(env, mats, textures);
+  const riviera = buildRivieraHorizon(env, mats);
 
-  const pickables = [squeroRoot, veleriaRoot, pescheriaRoot, ...buoyRoots];
+  const pickables = [squeroRoot, veleriaRoot, pescheriaRoot, ...buoyRoots, ...riviera.pickables];
 
   const lighthouseBeacon = new THREE.SpotLight(0xffe19c, 0, 150, Math.PI / 6, 0.5);
   lighthouseBeacon.position.set(LIGHTHOUSE_POS.x, 17.2, LIGHTHOUSE_POS.z);
@@ -630,5 +632,5 @@ export function buildHarborEnvironment(scene, textures) {
   env.add(lighthouseBeacon, lighthouseBeacon.target);
 
   scene.add(env);
-  return { env, lighthouseBeacon, animatedSails, disposables, pickables, buoys: buoyRoots, town };
+  return { env, lighthouseBeacon, animatedSails, disposables, pickables, buoys: buoyRoots, town, riviera };
 }

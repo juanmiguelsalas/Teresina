@@ -366,4 +366,26 @@ describe('GameEngine — regresión de auditoría', () => {
     assert.equal(G.eraIdx, 3);
     assert.equal(G.dayState.zoneId, 'uso');
   });
+
+  it('puertos secundarios permiten vender con multiplicador, calafatear y refugiarse', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.money = 30;
+    G.ship.casco = 60;
+    G.dayState.tension = 6;
+    G.dayState.hold = [{ name: 'Rodaballo', size: 'L', qty: 2, unitValue: 10 }];
+
+    const sale = engine.sellAtPort('rimini');
+    assert.equal(sale.ok, true);
+    assert.ok(sale.earned > 20, 'Rimini debe bonificar especies nobles');
+    assert.equal(G.dayState.hold.length, 0);
+
+    const rep = engine.repairAtPort('cesenatico');
+    assert.equal(rep.ok, true);
+    assert.ok(G.ship.casco > 60);
+
+    const sh = engine.shelterAtPort('cesenatico');
+    assert.equal(sh.ok, true);
+    assert.equal(G.dayState.tension, 3);
+  });
 });

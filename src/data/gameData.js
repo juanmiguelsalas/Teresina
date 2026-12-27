@@ -61,6 +61,56 @@ export const HERALDRY_COLORS = [
 export const HERALDRY_GEOM = ['Franja doble', 'Diagonal', 'Cuartelado', 'Partido vertical', 'Bordura'];
 export const HERALDRY_EMBLEMS = ['Rueda solar Scarpa', 'Estrella 7 mares', 'Cruz / Ancla', 'Ojo apotropaico', 'Caballa', 'Media luna'];
 
+export const PORTS = Object.freeze({
+  bellaria: {
+    id: 'bellaria',
+    name: 'Bellaria – Igea Marina',
+    shortName: 'Bellaria',
+    x: 0,
+    z: 26,
+    entryX: 0,
+    entryZ: -78,
+    radius: 20,
+    isHome: true,
+    fishMult: 1.0,
+    fineMult: 1.0,
+    repairCost: 18,
+    desc: 'Puerto base en la desembocadura del río Uso.'
+  },
+  cesenatico: {
+    id: 'cesenatico',
+    name: 'Cesenatico (Porto Canale)',
+    shortName: 'Cesenatico',
+    x: -420,
+    z: -24,
+    entryX: -420,
+    entryZ: -64,
+    radius: 26,
+    isHome: false,
+    fishMult: 1.22,
+    fineMult: 0.95,
+    repairCost: 11,
+    faction: 'Flotilla',
+    desc: 'Puerto canal leonardesco al NO. Buen precio para pesca azul y calafateo barato.'
+  },
+  rimini: {
+    id: 'rimini',
+    name: 'Rimini (Porto & Grand Hotel)',
+    shortName: 'Rimini',
+    x: 420,
+    z: -24,
+    entryX: 420,
+    entryZ: -64,
+    radius: 26,
+    isHome: false,
+    fishMult: 0.96,
+    fineMult: 1.28,
+    repairCost: 16,
+    faction: 'Hoteleros',
+    desc: 'Gran puerto turístico al SE. Paga primas por especies nobles y contratos hoteleros.'
+  }
+});
+
 export const HARBOR_DOCKS = Object.freeze({
   muelle: { id: 'muelle', name: 'Muelle Principal', x: -7.5, z: 26, radius: 11, modal: 'tierra' },
   squero: { id: 'squero', name: 'Squero (Astillero)', x: -7.5, z: 54, radius: 11, modal: 'squero' },
@@ -71,15 +121,26 @@ export const HARBOR_OBSTACLES = Object.freeze([
   // Dos moli foranei de piedra en la desembocadura del río Uso (x = -15..15 libre)
   { id: 'molo_bellaria', minX: -22, maxX: -15, minZ: -72, maxZ: 12 },
   { id: 'molo_igea', minX: 15, maxX: 22, minZ: -72, maxZ: 12 },
-  // Orillas banchinadas y playas de Bellaria (-X) e Igea Marina (+X)
-  { id: 'bellaria_coast', minX: -170, maxX: -15, minZ: 4, maxZ: 90 },
-  { id: 'igea_coast', minX: 15, maxX: 170, minZ: 4, maxZ: 90 },
+  // Orillas banchinadas y playas entre Cesenatico (-420), Bellaria (0) y Rimini (+420)
+  { id: 'bellaria_coast', minX: -404, maxX: -15, minZ: 4, maxZ: 90 },
+  { id: 'igea_coast', minX: 15, maxX: 404, minZ: 4, maxZ: 90 },
+  // Costas exteriores más allá de Cesenatico y Rimini
+  { id: 'cesenatico_outer_coast', minX: -560, maxX: -436, minZ: 4, maxZ: 90 },
+  { id: 'rimini_outer_coast', minX: 436, maxX: 560, minZ: 4, maxZ: 90 },
+  // Espigones de bocana de Cesenatico (canal libre x = -434..-406) y fondo de dársena
+  { id: 'molo_cesenatico_w', minX: -442, maxX: -435, minZ: -58, maxZ: 10 },
+  { id: 'molo_cesenatico_e', minX: -405, maxX: -398, minZ: -58, maxZ: 10 },
+  { id: 'cesenatico_back', minX: -436, maxX: -404, minZ: 2, maxZ: 20 },
+  // Espigones de bocana de Rimini (canal libre x = 406..434) y fondo de dársena
+  { id: 'molo_rimini_w', minX: 398, maxX: 405, minZ: -58, maxZ: 10 },
+  { id: 'molo_rimini_e', minX: 435, maxX: 442, minZ: -58, maxZ: 10 },
+  { id: 'rimini_back', minX: 404, maxX: 436, minZ: 2, maxZ: 20 },
   // Grada sumergida del Squero y pantalán de la Veleria sobre el canal
   { id: 'squero_ramp', minX: -15, maxX: -11.5, minZ: 49, maxZ: 59 },
   { id: 'veleria_jetty', minX: 12.2, maxX: 15, minZ: 32, maxZ: 40 },
   // Puente sobre el río Uso al fondo del puerto canal
   { id: 'uso_bridge', minX: -16, maxX: 16, minZ: 84, maxZ: 98 },
   // Escolleras paralelas a las playas (fuera del canal de acceso)
-  { id: 'scogliera_bellaria', minX: -170, maxX: -40, minZ: -49, maxZ: -43 },
-  { id: 'scogliera_igea', minX: 40, maxX: 170, minZ: -49, maxZ: -43 }
+  { id: 'scogliera_bellaria', minX: -380, maxX: -40, minZ: -49, maxZ: -43 },
+  { id: 'scogliera_igea', minX: 40, maxX: 380, minZ: -49, maxZ: -43 }
 ]);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SEASONS, ERAS, ZONES, WEATHER_DECK } from '../data/gameData.js';
+import { SEASONS, ERAS, ZONES, WEATHER_DECK, PORTS } from '../data/gameData.js';
 import { SABERES } from '../data/narrativeData.js';
 import { getHI, computeLegacyScore, loadLegacy, hasLegacyDebt } from '../engine/gameState.js';
 import NauticalChart from './NauticalChart.jsx';
@@ -582,6 +582,55 @@ export default function LogbookDrawer({
         );
       }
 
+      case 'secondary_port': {
+        const port = PORTS[modal.payload?.portId] || PORTS.cesenatico;
+        const holdValue = Math.round(G.dayState.hold.reduce((acc, h) => {
+          const mult = h.unitValue >= 8 ? port.fineMult : port.fishMult;
+          return acc + h.qty * h.unitValue * mult;
+        }, 0));
+        return (
+          <div className="drawer-section">
+            <div className="eyebrow">Escala en la Riviera</div>
+            <h2>{port.name}</h2>
+            <p className="story-text">{port.desc}</p>
+            <div className="meta-strip">
+              <span>Bodega: <strong>{G.dayState.hold.length} lotes</strong></span>
+              <span>Estimación: <strong>{holdValue} mon.</strong></span>
+              <span>Tensión: <strong>{G.dayState.tension}/10</strong></span>
+            </div>
+            <div className="action-stack">
+              <button
+                type="button"
+                className="btn-gold full-w"
+                disabled={G.dayState.hold.length === 0}
+                onClick={() => actions.sellAtPort(port.id)}
+              >
+                Vender captura aquí (+{holdValue} mon.)
+              </button>
+              <button
+                type="button"
+                className="btn-primary full-w"
+                disabled={G.money < port.repairCost || G.block >= 8}
+                onClick={() => actions.repairAtPort(port.id)}
+              >
+                Calafateo rápido (–{port.repairCost} mon., 1 blq)
+              </button>
+              <button
+                type="button"
+                className="btn-ghost full-w"
+                disabled={G.block >= 8}
+                onClick={() => actions.shelterAtPort(port.id)}
+              >
+                Capear temporal / Descansar (–3 tensión, 1 blq)
+              </button>
+              <button type="button" className="btn-ghost full-w" onClick={onCloseDrawer}>
+                Volver a la mar
+              </button>
+            </div>
+          </div>
+        );
+      }
+
       case 'interlude': {
         const { notes = [], skipped = 0, net = 0, eraChanged = false } = modal.payload || {};
         return (
@@ -605,13 +654,20 @@ export default function LogbookDrawer({
             <div className="drawer-section">
               <div className="eyebrow">Carta de Navegación</div>
               <h2>Rumbo a {target.name}</h2>
-              <NauticalChart state={G} selectedId={target.id} boatPos={seaPhys} />
+              <NauticalChart
+                state={G}
+                selectedId={target.id}
+                boatPos={seaPhys}
+                onSailPort={actions.sailToPort}
+                onAddMark={actions.addChartMark}
+                onRemoveMark={actions.removeChartMark}
+              />
               <div className="meta-strip">
                 <span>Clima: <strong>{activeWeather.name}</strong></span>
                 <span>Tensión: <strong>{G.dayState.tension}/10</strong></span>
                 {G.ship.hasMotor && <span>Fuel: <strong>{G.dayState.fuelBought} blq</strong></span>}
               </div>
-              <p className="muted">Clica en el mar o en una boya para gobernar la Teresina.</p>
+              <p className="muted">Clica en el mar, en una boya o en ⚓ Cesenatico/Rimini para navegar.</p>
             </div>
           );
         }

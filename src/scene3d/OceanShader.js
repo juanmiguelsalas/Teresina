@@ -48,7 +48,7 @@ export function createOceanSystem(skyUniforms) {
     uFlash: { value: 0 }
   };
 
-  const geo = new THREE.PlaneGeometry(1300, 1300, 210, 210);
+  const geo = new THREE.PlaneGeometry(2400, 1800, 220, 180);
   geo.rotateX(-Math.PI / 2);
 
   const mat = new THREE.ShaderMaterial({
@@ -175,15 +175,19 @@ export function createOceanSystem(skyUniforms) {
         float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.95 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1 + (foamNoise - 0.5) * 0.25);
         col = mix(col, vec3(0.89, 0.93, 0.95), whitecap * (0.48 + uFoam * 0.18));
 
-        // Espuma de rompiente y contacto junto al muelle principal, playas y espigones.
-        float pierDist = abs(vWorldPos.z - 15.0);
-        float pierBand = smoothstep(3.2, 0.2, pierDist) * step(-33.0, vWorldPos.x) * step(vWorldPos.x, 33.0);
-        float beachWave = sin(vWorldPos.z * 1.4 - uTime * 2.1 + foamNoise * 3.0) * 0.5 + 0.5;
-        float beachBand = smoothstep(5.5, 0.0, abs(vWorldPos.z - 17.5)) * (1.0 - step(-55.0, vWorldPos.x) * step(vWorldPos.x, 51.0));
-        float moloW = smoothstep(2.6, 0.2, abs(vWorldPos.x + 51.5) - 3.6) * step(-37.0, vWorldPos.z) * step(vWorldPos.z, 25.0);
-        float moloE = smoothstep(2.6, 0.2, abs(vWorldPos.x - 47.5) - 3.6) * step(-37.0, vWorldPos.z) * step(vWorldPos.z, 18.0);
-        float shoreFoam = clamp((pierBand * 0.65 + beachBand * (0.4 + 0.6 * beachWave) + (moloW + moloE) * 0.55) * (0.55 + 0.65 * foamNoise), 0.0, 0.82);
-        col = mix(col, vec3(0.88, 0.92, 0.94), shoreFoam * 0.72);
+        // Espuma de rompiente alineada con la costa real, moli del Uso, escolleras y puertos secundarios.
+        float inBellariaMouth = step(-16.0, vWorldPos.x) * step(vWorldPos.x, 16.0);
+        float inCesenaticoMouth = step(-436.0, vWorldPos.x) * step(vWorldPos.x, -404.0);
+        float inRiminiMouth = step(404.0, vWorldPos.x) * step(vWorldPos.x, 436.0);
+        float inAnyMouth = clamp(inBellariaMouth + inCesenaticoMouth + inRiminiMouth, 0.0, 1.0);
+
+        float beachWave = sin(vWorldPos.z * 1.35 - uTime * 2.1 + foamNoise * 3.0) * 0.5 + 0.5;
+        float beachBand = smoothstep(7.5, 0.0, abs(vWorldPos.z + 2.0)) * (1.0 - inAnyMouth);
+        float moloBellariaW = smoothstep(3.0, 0.2, abs(vWorldPos.x + 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
+        float moloBellariaE = smoothstep(3.0, 0.2, abs(vWorldPos.x - 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
+        float scoglieraBand = smoothstep(4.2, 0.2, abs(vWorldPos.z + 46.0)) * step(38.0, abs(vWorldPos.x)) * step(abs(vWorldPos.x), 382.0);
+        float shoreFoam = clamp((beachBand * (0.42 + 0.58 * beachWave) + (moloBellariaW + moloBellariaE) * 0.62 + scoglieraBand * 0.58) * (0.55 + 0.65 * foamNoise), 0.0, 0.85);
+        col = mix(col, vec3(0.88, 0.92, 0.94), shoreFoam * 0.75);
 
         col += vec3(0.55, 0.62, 0.85) * uFlash * (0.25 + fresnel);
 

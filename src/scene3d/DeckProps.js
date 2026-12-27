@@ -67,8 +67,8 @@ function makeSplashTex() {
   return new THREE.CanvasTexture(c);
 }
 
-// Construye un marinero proporcionado con botas, pantalón, jersey/impermeable, cabeza con barba y gorra.
-function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
+// Construye un marinero proporcionado con botas, pantalón, jersey/impermeable, cabeza y gorra.
+function makeSailor({ shirtColor, vestColor, hatColor, isCap, hasBeard = true }) {
   const g = new THREE.Group();
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x1b1917, roughness: 0.85 });
   const legMat = new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.9 });
@@ -107,9 +107,12 @@ function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
   head.position.y = 0.79;
   head.scale.set(0.95, 1.05, 0.98);
 
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), beardMat);
-  beard.position.set(0, 0.72, -0.055);
-  beard.scale.set(0.95, 0.75, 0.75);
+  if (hasBeard) {
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), beardMat);
+    beard.position.set(0, 0.72, -0.055);
+    beard.scale.set(0.95, 0.75, 0.75);
+    torso.add(beard);
+  }
 
   const hat = new THREE.Group();
   hat.position.set(0, 0.89, 0);
@@ -141,7 +144,7 @@ function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
 
   const armL = makeArm(-1);
   const armR = makeArm(1);
-  torso.add(hips, chest, vest, neck, head, beard, hat, armL, armR);
+  torso.add(hips, chest, vest, neck, head, hat, armL, armR);
   g.add(torso);
 
   g.traverse((m) => {
@@ -244,6 +247,19 @@ export function createDeckProps(boatGroup, textures) {
   });
   deckhand.group.position.set(-0.35, DECK_Y + 0.03, -1.35);
   propsGroup.add(deckhand.group);
+
+  // Heredera (Marta Scarpa): se incorpora a bordo desde Era II o cuando seaCall >= 50.
+  const heirSailor = makeSailor({
+    shirtColor: 0x9c3f34,
+    vestColor: 0x263c52,
+    hatColor: 0xd8c9a8,
+    isCap: false,
+    hasBeard: false
+  });
+  heirSailor.group.position.set(-0.55, DECK_Y + 0.03, 1.85);
+  heirSailor.group.scale.setScalar(0.92);
+  heirSailor.group.visible = false;
+  propsGroup.add(heirSailor.group);
 
   // --- 2. Pescante lateral anclado a la regala de estribor + red con boyas de corcho ---
   const davitX = hullBeamAt(DAVIT_Z) - 0.05;
@@ -391,11 +407,24 @@ export function createDeckProps(boatGroup, textures) {
     castTimer = CAST_DURATION;
   }
 
-  function update(dt, t, steerInput) {
+  function syncCrew(G) {
+    const showHeir = G.eraIdx >= 1 || (G.heir?.seaCall || 0) >= 50;
+    heirSailor.group.visible = showHeir;
+  }
+
+  function update(dt, t, steerInput, windForce = 1) {
     // El patrón acompaña el timón
+    const brace = windForce >= 3 ? 0.14 : 0;
     patron.group.rotation.z = steerInput * 0.1;
+    patron.torso.rotation.x = brace;
     patron.armL.rotation.x = 0.55 + Math.sin(t * 2) * 0.06;
     patron.armR.rotation.x = 0.35;
+
+    if (heirSailor.group.visible) {
+      heirSailor.torso.rotation.x = brace * 0.85 + Math.sin(t * 1.6) * 0.04;
+      heirSailor.armL.rotation.x = 0.4 + Math.sin(t * 2.2) * 0.08;
+      heirSailor.armR.rotation.x = 0.25;
+    }
 
     if (castTimer > 0) {
       castTimer = Math.max(0, castTimer - dt);
@@ -455,5 +484,5 @@ export function createDeckProps(boatGroup, textures) {
     splashTex.dispose();
   }
 
-  return { syncDeckCargo, triggerCastAnimation, update, dispose };
+  return { syncDeckCargo, syncCrew, triggerCastAnimation, update, dispose };
 }

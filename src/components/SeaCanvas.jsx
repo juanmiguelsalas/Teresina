@@ -14,7 +14,7 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     worldRef.current = world;
 
     world.init({
-      onArrived: (dockId) => cbRef.current.onArrived?.(dockId),
+      onArrived: (dockId, portId) => cbRef.current.onArrived?.(dockId, portId),
       onPatrolIntercept: (closedBank) => cbRef.current.onPatrolIntercept?.(closedBank),
       onPick: (hit) => cbRef.current.onPick?.(hit),
       onHover: (hit) => cbRef.current.onHover?.(hit),
@@ -44,6 +44,10 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     setHarborNav: (mode) => worldRef.current?.setHarborNav(mode),
     setSeaLocked: (mode) => worldRef.current?.setSeaLocked(mode),
     sailToDock: (dockId) => worldRef.current?.sailToDock(dockId),
+    sailToPort: (portId) => worldRef.current?.sailToPort(portId),
+    toggleMute: () => worldRef.current?.toggleMute() || false,
+    playClick: () => worldRef.current?.playClick(),
+    playBell: () => worldRef.current?.playBell(),
     previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
     isAutopilotActive: () => Boolean(worldRef.current?.boatPhys?.autopilot),
     resetBoatToPort: () => worldRef.current?.resetBoatToPort(),

@@ -112,6 +112,7 @@ function buildInitialState() {
     dilemmaState: { sinceLast: 99, seen: {}, pending: null },
     pendingModal: null,
     legacyRecorded: false,
+    chartMarks: [],
     clamBanks: JSON.parse(JSON.stringify(CLAM_BANKS_INIT)),
     dayState: {
       forecast: [], activeWeather: null, flotillaRatio: 0.7, zoneId: 'sotto',
@@ -133,7 +134,7 @@ export function saveGame(state) {
 // Completa campos nuevos en partidas guardadas con versiones anteriores.
 function migrate(state) {
   const base = buildInitialState();
-  ['bankCapPenalty', 'resolvedEvents', 'dilemmaState', 'pendingModal', 'legacyRecorded'].forEach((k) => {
+  ['bankCapPenalty', 'resolvedEvents', 'dilemmaState', 'pendingModal', 'legacyRecorded', 'chartMarks'].forEach((k) => {
     if (state[k] === undefined) { state[k] = base[k]; }
   });
   if (Array.isArray(state.knowledge)) {

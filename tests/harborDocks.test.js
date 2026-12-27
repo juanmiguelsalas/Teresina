@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HARBOR_DOCKS } from '../src/data/gameData.js';
-import { clampHarborPos, getNearestDock, getDockDistances } from '../src/engine/harborNav.js';
+import { HARBOR_DOCKS, PORTS } from '../src/data/gameData.js';
+import { clampHarborPos, getNearestDock, getNearestPort, getDepthAt, getDockDistances } from '../src/engine/harborNav.js';
 
 test('todos los puntos de atraque quedan en agua libre sin colisión', () => {
   for (const dock of Object.values(HARBOR_DOCKS)) {
@@ -50,4 +50,22 @@ test('getDockDistances devuelve los tres muelles con distancia numérica', () =>
   const list = getDockDistances(0, 26);
   assert.equal(list.length, 3);
   list.forEach((d) => assert.ok(Number.isFinite(d.dist) && d.dist >= 0));
+});
+
+test('puertos secundarios (Cesenatico y Rimini) tienen bocana libre y detección por radio', () => {
+  for (const id of ['cesenatico', 'rimini']) {
+    const port = PORTS[id];
+    const pos = clampHarborPos(port.x, port.z);
+    assert.equal(pos.x, port.x, `x bloqueada en ${id}`);
+    assert.equal(pos.z, port.z, `z bloqueada en ${id}`);
+    assert.equal(getNearestPort(port.x, port.z)?.id, id);
+  }
+  assert.equal(getNearestPort(0, 26), null, 'el puerto base no es secundario');
+});
+
+test('getDepthAt devuelve profundidad creciente mar adentro y bajos junto a escolleras', () => {
+  const shallow = getDepthAt(-120, -46);
+  const deep = getDepthAt(0, -280);
+  assert.ok(shallow <= 2.5, `debe marcar bajos cerca de escollera: ${shallow}`);
+  assert.ok(deep > 12, `mar abierto debe ser profundo: ${deep}`);
 });

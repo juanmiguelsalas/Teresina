@@ -1,4 +1,4 @@
-import { SEASONS, ERAS, WEATHER_DECK, ZONES, FISH_SPECIES } from '../data/gameData.js';
+import { SEASONS, ERAS, WEATHER_DECK, ZONES, FISH_SPECIES, PORTS } from '../data/gameData.js';
 import { HISTORICAL_EVENTS, SABERES, DILEMMAS } from '../data/narrativeData.js';
 import {
   createInitialState, loadGame, saveGame, clearSave,
@@ -778,5 +778,69 @@ export class GameEngine {
     G.dayState.tension = Math.min(10, G.dayState.tension + (fine > 0 ? 1 : 0));
     this.save();
     return { reason, fine };
+  }
+
+  // Vende la bodega actual en un puerto secundario (Cesenatico o Rimini) con su multiplicador.
+  sellAtPort(portId) {
+    const G = this.state;
+    const port = PORTS[portId];
+    if (!port || port.isHome || G.dayState.hold.length === 0) {
+      return { ok: false, earned: 0 };
+    }
+
+    let earned = 0;
+    G.dayState.hold.forEach((h) => {
+      const isFine = h.unitValue >= 8;
+      const mult = isFine ? port.fineMult : port.fishMult;
+      earned += h.qty * h.unitValue * mult;
+    });
+    earned = Math.round(earned);
+
+    G.money += earned;
+    G.stats.totalEarned += earned;
+    G.dayState.hold = [];
+    if (port.faction && G.factions[port.faction] !== undefined) {
+      G.factions[port.faction] = clamp(G.factions[port.faction] + 3);
+    }
+    this.log(`Venta en ${port.shortName}: +${earned} mon.`);
+    this.save();
+    this.listeners.onVisualSync(G);
+    return { ok: true, earned };
+  }
+
+  // Reparación de emergencia en puerto secundario (Cesenatico más barato).
+  repairAtPort(portId) {
+    const G = this.state;
+    const port = PORTS[portId];
+    if (!port || port.isHome || G.money < port.repairCost) {
+      return { ok: false };
+    }
+
+    G.money -= port.repairCost;
+    G.ship.casco = clamp(G.ship.casco + 18);
+    G.ship.jarcia = clamp(G.ship.jarcia + 14);
+    G.ship.velas = clamp(G.ship.velas + 12);
+    G.block = Math.min(8, G.block + 1);
+    this.log(`Calafateo rápido en ${port.shortName} (–${port.repairCost} mon.).`);
+    this.save();
+    this.listeners.onVisualSync(G);
+    return { ok: true };
+  }
+
+  // Refugio en puerto secundario ante temporal: reduce tensión y avanza 1 bloque.
+  shelterAtPort(portId) {
+    const G = this.state;
+    const port = PORTS[portId];
+    if (!port || port.isHome) {
+      return { ok: false };
+    }
+
+    G.dayState.tension = Math.max(0, G.dayState.tension - 3);
+    G.moral = clamp(G.moral + 4);
+    G.block = Math.min(8, G.block + 1);
+    this.log(`Refugio en ${port.shortName}: baja la tensión y descansa la tripulación.`);
+    this.save();
+    this.listeners.onVisualSync(G);
+    return { ok: true };
   }
 }

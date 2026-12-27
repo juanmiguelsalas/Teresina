@@ -1,10 +1,14 @@
-import { HARBOR_DOCKS, HARBOR_OBSTACLES } from '../data/gameData.js';
+import { HARBOR_DOCKS, HARBOR_OBSTACLES, PORTS } from '../data/gameData.js';
 
-const WORLD_MIN_X = -165;
-const WORLD_MAX_X = 165;
-const WORLD_MIN_Z = -340;
+const WORLD_MIN_X = -500;
+const WORLD_MAX_X = 500;
+const WORLD_MIN_Z = -380;
 const WORLD_MAX_Z = 78;
 const HULL_MARGIN = 2.6;
+const CANAL_HALF_W = 15;
+const MIN_DEPTH_M = 1.4;
+const CANAL_DEPTH_M = 3.8;
+const MAX_DEPTH_M = 24.0;
 
 // Resuelve limites de navegacion y empuje suave contra muelles del puerto.
 export function clampHarborPos(x, z) {
@@ -55,6 +59,54 @@ export function getNearestDock(x, z) {
   }
 
   return best;
+}
+
+// Devuelve un puerto secundario (Cesenatico o Rimini) si el barco entra en su radio.
+export function getNearestPort(x, z) {
+  let best = null;
+  let bestDist = Infinity;
+
+  for (const port of Object.values(PORTS)) {
+    if (port.isHome) {
+      continue;
+    }
+    const dist = Math.hypot(port.x - x, port.z - z);
+    if (dist <= port.radius && dist < bestDist) {
+      best = { ...port, dist };
+      bestDist = dist;
+    }
+  }
+
+  return best;
+}
+
+// Estima la profundidad (m) en (x, z) para el scandaglio y aviso de bajos.
+export function getDepthAt(x, z) {
+  if (Math.abs(x) <= CANAL_HALF_W && z >= -75) {
+    const sandbar = Math.exp(-Math.pow((z + 72) / 14, 2)) * 1.1;
+    return Math.round((CANAL_DEPTH_M - sandbar) * 10) / 10;
+  }
+
+  if (z >= -6) {
+    return MIN_DEPTH_M;
+  }
+
+  const offshore = Math.max(0, -z - 6);
+  let depth = MIN_DEPTH_M + Math.pow(offshore / 18, 1.08) * 1.15;
+
+  // Bajos arenosos cerca de las escolleras paralelas (z ≈ -46) fuera de bocanas.
+  const nearBreakwater = Math.abs(z + 46) < 9 && Math.abs(x) > 36 && Math.abs(x) < 386;
+  if (nearBreakwater) {
+    depth = Math.min(depth, 2.2);
+  }
+
+  // Depresión ligera en las bocanas de Cesenatico (-420) y Rimini (+420).
+  const inSecondaryMouth = (Math.abs(x + 420) < 18 || Math.abs(x - 420) < 18) && z > -65;
+  if (inSecondaryMouth) {
+    depth = Math.max(depth, 4.2);
+  }
+
+  return Math.round(Math.min(MAX_DEPTH_M, Math.max(MIN_DEPTH_M, depth)) * 10) / 10;
 }
 
 // Calcula distancia a cada muelle del puerto para el HUD.

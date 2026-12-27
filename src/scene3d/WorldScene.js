@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { WEATHER_DECK, HARBOR_DOCKS } from '../data/gameData.js';
+import { WEATHER_DECK, HARBOR_DOCKS, PORTS } from '../data/gameData.js';
 import { clampHarborPos } from '../engine/harborNav.js';
+import { computeSailState, TRIM_MODE } from '../engine/sailPhysics.js';
 import { createOceanSystem, getOceanHeightJS } from './OceanShader.js';
 import { createSkyDome } from './SkyShader.js';
 import { createPBRTextures, createSailTextureController } from './Textures.js';
@@ -8,15 +9,17 @@ import { buildDetailedBragozzo, flutterSails, hullSurfaceX, hullSlopeY } from '.
 import { buildHarborEnvironment, animateHarborSails, LIGHTHOUSE_POS } from './HarborBuilder.js';
 import { WeatherFx } from './WeatherFx.js';
 import { DayCycle } from './DayCycle.js';
-import { EraGrade } from './EraGrade.js';
+import { PostProcess } from './PostProcess.js';
 import { createHarborLights, createGlowSprite } from './HarborLights.js';
 import { SeaLife } from './SeaLife.js';
 import { WakeTrail } from './WakeTrail.js';
 import { buildEraKit, applyEra, updateEraLights, ExhaustSmoke } from './EraKit.js';
 import { createDeckProps } from './DeckProps.js';
+import { HarborLife } from './HarborLife.js';
 import { FlotillaManager } from './FlotillaManager.js';
 import { WorldPicker, PICK_KIND } from './WorldPicker.js';
 import { WaypointFx } from './WaypointFx.js';
+import { SoundEngine } from '../audio/SoundEngine.js';
 
 export const NAV_MODE = Object.freeze({
   LOCKED: 'locked',
@@ -51,11 +54,29 @@ export class World3D {
     this.camYaw = 0.65;
     this.camPitch = 0.32;
     this.camDist = 24;
-    this.boatPhys = { x: 0, z: PORT_SPAWN_Z, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
+    this.boatPhys = {
+      x: 0,
+      z: PORT_SPAWN_Z,
+      heading: 0,
+      speed: 0,
+      autopilot: false,
+      targetX: 0,
+      targetZ: 0,
+      sailPoint: 'calm',
+      sailEfficiency: 1,
+      luffing: false,
+      windDx: 0,
+      windDz: 0
+    };
+    this.trimMode = TRIM_MODE.AUTO;
+    this.manualTrim = 0;
+    this.sailYawCur = 0;
+    this.heelCur = 0;
     this.harborNavMode = NAV_MODE.LOCKED;
     this.seaLockMode = SEA_LOCK.OPEN;
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.autopilotDockId = null;
+    this.autopilotPortId = null;
     this.harborAnimatedSails = [];
     this.harborDisposables = [];
     this.pickables = [];
@@ -85,8 +106,8 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.05;
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0xc5dce8, 0.0014);
-    this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 1600);
+    this.scene.fog = new THREE.FogExp2(0xc5dce8, 0.00095);
+    this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 2600);
 
     // IBL procedimental ligero para reflejos realistas en bronce, hierro, cobre y madera.
     this.envRT = this.buildEnvMap();
@@ -131,7 +152,9 @@ export class World3D {
 
     this.weatherFx = new WeatherFx(this.scene, this.ocean, this.sky);
     this.dayCycle = new DayCycle(this.sky, this.sunLight, this.hemiLight);
-    this.eraGrade = new EraGrade(this.canvas);
+    this.postProcess = new PostProcess(this.renderer, this.scene, this.camera);
+    this.harborLife = new HarborLife(this.scene);
+    this.sound = new SoundEngine();
     this.seaLife = new SeaLife(this.scene);
     this.wake = new WakeTrail(this.scene);
     this.smoke = new ExhaustSmoke(this.scene);
@@ -155,17 +178,21 @@ export class World3D {
   }
 
   buildHarbor() {
-    const { lighthouseBeacon, animatedSails, disposables, pickables, buoys, town } = buildHarborEnvironment(this.scene, this.textures);
+    const { lighthouseBeacon, animatedSails, disposables, pickables, buoys, town, riviera } = buildHarborEnvironment(this.scene, this.textures);
     this.lighthouseBeacon = lighthouseBeacon;
     this.harborAnimatedSails = animatedSails || [];
     this.harborDisposables = disposables || [];
     this.pickables = pickables || [];
     this.buoys = buoys || [];
     this.town = town || null;
+    this.riviera = riviera || null;
   }
 
   bindInput() {
-    this._onKeyDown = (e) => { this.keys[e.key.toLowerCase()] = true; };
+    this._onKeyDown = (e) => {
+      this.sound?.unlock();
+      this.keys[e.key.toLowerCase()] = true;
+    };
     this._onKeyUp = (e) => { this.keys[e.key.toLowerCase()] = false; };
     this._onBlur = () => { this.keys = {}; };
     window.addEventListener('keydown', this._onKeyDown);
@@ -173,7 +200,10 @@ export class World3D {
     window.addEventListener('blur', this._onBlur);
 
     let dragging = false, lastX = 0, lastY = 0;
-    this._onMouseDown = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; };
+    this._onMouseDown = (e) => {
+      this.sound?.unlock();
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+    };
     this._onMouseUp = () => { dragging = false; };
     this._onMouseMove = (e) => {
       if (!dragging) { return; }
@@ -192,6 +222,7 @@ export class World3D {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.postProcess?.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener('resize', this._onResize);
   }
@@ -256,6 +287,33 @@ export class World3D {
     }
   }
 
+  toggleMute() {
+    return this.sound ? this.sound.toggleMute() : false;
+  }
+
+  playClick() {
+    this.sound?.unlock();
+    this.sound?.playClick();
+  }
+
+  playBell() {
+    this.sound?.playBell();
+  }
+
+  sailToPort(portId) {
+    const port = PORTS[portId];
+    if (!port) {
+      return;
+    }
+    this.boatPhys.targetX = port.x;
+    this.boatPhys.targetZ = port.z;
+    this.boatPhys.autopilot = true;
+    this.autopilotStopDist = Math.max(12, port.radius * 0.72);
+    this.autopilotDockId = null;
+    this.autopilotPortId = port.isHome ? null : port.id;
+    this.waypointFx?.setTarget(port.x, port.z);
+  }
+
   sailToDock(dockId) {
     const dock = HARBOR_DOCKS[dockId];
     if (!dock) {
@@ -267,6 +325,7 @@ export class World3D {
     this.boatPhys.autopilot = true;
     this.autopilotStopDist = DOCK_ARRIVE_DIST;
     this.autopilotDockId = dockId;
+    this.autopilotPortId = null;
     this.waypointFx?.setTarget(dock.x, dock.z);
   }
 
@@ -293,8 +352,12 @@ export class World3D {
     const G = this.getState();
     this.sailCtrl.redraw(G.ship);
     applyEra(this.eraKit, G.eraIdx, G.ship);
-    this.eraGrade.setEra(G.eraIdx);
+    this.postProcess?.setEra(G.eraIdx);
+    this.town?.setEra(G.eraIdx);
+    this.town?.setSeason(G.seasonIdx);
+    this.riviera?.setEra(G.eraIdx);
     this.deckProps.syncDeckCargo(G.dayState.hold);
+    this.deckProps.syncCrew?.(G);
 
     const activeBuoyGroup = G.eraIdx === 3 ? 'clam' : 'fish';
     this.buoys.forEach((b) => {
@@ -338,9 +401,8 @@ export class World3D {
     const lamps = this.dayCycle.lamps;
     this.ocean.uniforms.uTime.value = t;
     this.sky.uniforms.uTime.value = t;
-    this.eraGrade.update(dt, performance.now());
 
-    this.ocean.uniforms.uFogDensity.value += (0.0011 + (weather.fog || 0) - this.ocean.uniforms.uFogDensity.value) * 0.05;
+    this.ocean.uniforms.uFogDensity.value += (0.00075 + (weather.fog || 0) - this.ocean.uniforms.uFogDensity.value) * 0.05;
 
     this.teresina3D.lanternLight.intensity = lamps * 3.2;
     this.teresinaGlow.material.opacity = lamps * 0.85;
@@ -354,6 +416,8 @@ export class World3D {
     this.beaconGlow.material.opacity = lamps * (0.45 + 0.55 * Math.max(0, Math.sin(sweep * 2)));
     this.harborLights.update(lamps, t);
     this.town?.update(lamps, t);
+    this.riviera?.update(lamps, t);
+    this.harborLife?.update(t, this.sky.uniforms?.uNightFactor?.value || 0);
     updateEraLights(this.eraKit, lamps);
 
     this.teresina3D.exhaustGroup.visible = G.ship.hasMotor;
@@ -364,6 +428,24 @@ export class World3D {
     const seaLocked = G.phase === 'mar' && this.seaLockMode === SEA_LOCK.LOCKED;
     const canSail = (G.phase === 'mar' && !seaLocked) || isHarborNav;
 
+    const motorOk = G.ship.hasMotor && G.ship.motor > 10 && G.dayState.fuelBought > 0;
+    const sailState = computeSailState({
+      heading: this.boatPhys.heading,
+      windX: this.weatherFx.cur?.dx || 0,
+      windZ: this.weatherFx.cur?.dz || 0,
+      windForce: weather.force,
+      sailCond: G.ship.velas,
+      motorActive: motorOk,
+      trimMode: this.trimMode,
+      manualTrim: this.manualTrim
+    });
+
+    this.boatPhys.sailPoint = sailState.point;
+    this.boatPhys.sailEfficiency = sailState.efficiency;
+    this.boatPhys.luffing = sailState.luffing;
+    this.boatPhys.windDx = this.weatherFx.cur?.dx || 0;
+    this.boatPhys.windDz = this.weatherFx.cur?.dz || 0;
+
     if (canSail) {
       let steer = (this.keys['a'] || this.keys['arrowleft'] ? 1 : 0) - (this.keys['d'] || this.keys['arrowright'] ? 1 : 0);
       let thrust = (this.keys['w'] || this.keys['arrowup'] ? 1 : 0) - (this.keys['s'] || this.keys['arrowdown'] ? 0.35 : 0);
@@ -371,6 +453,7 @@ export class World3D {
       if (this.boatPhys.autopilot && (steer !== 0 || thrust !== 0)) {
         this.boatPhys.autopilot = false;
         this.autopilotDockId = null;
+        this.autopilotPortId = null;
         this.waypointFx?.clear();
       }
 
@@ -379,14 +462,16 @@ export class World3D {
         const dz = this.boatPhys.targetZ - this.boatPhys.z;
         if (Math.hypot(dx, dz) < this.autopilotStopDist) {
           const arrivedDock = this.autopilotDockId;
+          const arrivedPort = this.autopilotPortId;
           const wasSeaTarget = this.autopilotStopDist === SEA_ARRIVE_DIST;
           this.boatPhys.autopilot = false;
           this.boatPhys.speed = 0;
           this.autopilotDockId = null;
+          this.autopilotPortId = null;
           this.autopilotStopDist = SEA_ARRIVE_DIST;
           this.waypointFx?.clear();
-          if (arrivedDock || wasSeaTarget) {
-            this.callbacks.onArrived(arrivedDock);
+          if (arrivedDock || arrivedPort || wasSeaTarget) {
+            this.callbacks.onArrived(arrivedDock, arrivedPort);
           }
         } else {
           let diff = Math.atan2(-dx, -dz) - this.boatPhys.heading;
@@ -397,13 +482,7 @@ export class World3D {
         }
       }
 
-      const motorOk = G.ship.hasMotor && G.ship.motor > 10 && G.dayState.fuelBought > 0;
-      const motorBonus = motorOk ? 1.0 : 0;
-      const sailCond = Math.max(0.35, Math.min(1, G.ship.velas / 100));
-      const windPush = weather.force === 0
-        ? (motorBonus ? 0.9 : 0.28 * sailCond)
-        : ((0.55 + weather.force * 0.2) * sailCond + motorBonus * 0.5);
-      const targetSpeed = isHarborNav ? thrust * HARBOR_BASE_SPEED : thrust * 14 * windPush;
+      const targetSpeed = isHarborNav ? thrust * HARBOR_BASE_SPEED : thrust * sailState.maxSpeed;
       this.boatPhys.heading += steer * 1.35 * dt;
       this.boatPhys.speed += (targetSpeed - this.boatPhys.speed) * 2.8 * dt;
 
@@ -425,7 +504,21 @@ export class World3D {
       this.boatPhys.speed *= 0.9;
     }
 
-    const puff = 0.28 + weather.force * 0.25;
+    const puff = sailState.luffing
+      ? 0.14 + Math.sin(t * 16) * 0.1
+      : 0.28 + weather.force * 0.25;
+    this.sailYawCur += (sailState.sailYaw - this.sailYawCur) * Math.min(1, dt * 4.5);
+    this.heelCur += ((G.phase === 'mar' ? sailState.heelAngle : 0) - this.heelCur) * Math.min(1, dt * 3.5);
+
+    this.teresina3D.sails?.forEach((s) => {
+      if (s.pivot) {
+        s.pivot.rotation.y = this.sailYawCur;
+      }
+    });
+    if (this.teresina3D.peneloPivot) {
+      this.teresina3D.peneloPivot.rotation.y = sailState.peneloYaw;
+    }
+
     animateHarborSails(this.harborAnimatedSails, t, puff);
     if (this.flotillaManager) {
       this.flotillaManager.update(dt, t, waveAmp, G, this.boatPhys, this.callbacks.onPatrolIntercept, lamps, puff, seaLocked);
@@ -440,7 +533,11 @@ export class World3D {
     const yPort = getOceanHeightJS(this.boatPhys.x - Math.cos(this.boatPhys.heading) * 1.4, this.boatPhys.z + Math.sin(this.boatPhys.heading) * 1.4, t, waveAmp);
 
     this.teresina3D.group.position.set(this.boatPhys.x, yC - 0.16, this.boatPhys.z);
-    this.teresina3D.group.rotation.set((yBow - yC) * 0.12, this.boatPhys.heading, (yC - yPort) * 0.18 + Math.sin(t * 1.4) * 0.025 * waveAmp);
+    this.teresina3D.group.rotation.set(
+      (yBow - yC) * 0.12,
+      this.boatPhys.heading,
+      (yC - yPort) * 0.18 + this.heelCur + Math.sin(t * 1.4) * 0.025 * waveAmp
+    );
 
     flutterSails(this.teresina3D, puff);
 
@@ -452,7 +549,16 @@ export class World3D {
       this.waypointFx.update(t, wy);
     }
     this.seaLife.update(dt, t, G, this.boatPhys, weather, waveAmp);
-    this.deckProps.update(dt, t, steerNow);
+    this.deckProps.update(dt, t, steerNow, weather.force);
+    this.sound?.update(dt, {
+      waveAmp,
+      windForce: weather.force,
+      speed: this.boatPhys.speed,
+      motorOn: (atSea || isHarborNav) && motorOk,
+      fog: weather.fog || 0,
+      flash: this.weatherFx.flash || 0,
+      nearShore: this.boatPhys.z > -120
+    });
 
     this.assunta3D.group.visible = (atSea && G.dayState.paranza);
     if (this.assunta3D.group.visible) {
@@ -496,7 +602,11 @@ export class World3D {
       this.scene.fog.color.copy(this.sky.uniforms.uSkyHorizon.value);
       this.scene.fog.density = this.ocean.uniforms.uFogDensity.value;
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.postProcess) {
+      this.postProcess.render(dt, t, lamps);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   // Genera un mapa de entorno (PMREM) desde una cúpula cielo/mar para iluminación PBR.
@@ -536,7 +646,9 @@ export class World3D {
     }
 
     this.weatherFx?.dispose();
-    this.eraGrade?.dispose();
+    this.postProcess?.dispose();
+    this.harborLife?.dispose();
+    this.sound?.dispose();
     this.seaLife?.dispose();
     this.wake?.dispose();
     this.smoke?.dispose();
@@ -546,6 +658,7 @@ export class World3D {
     this.flotillaManager?.dispose();
     this.harborLights?.dispose();
     this.town?.dispose();
+    this.riviera?.dispose();
     this.harborDisposables.forEach((d) => d?.dispose?.());
     this.harborDisposables = [];
     this.sailCtrl?.texture?.dispose();

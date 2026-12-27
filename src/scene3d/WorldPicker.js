@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 export const PICK_KIND = Object.freeze({
   DOCK: 'dock',
+  PORT: 'port',
   BOAT: 'boat',
   ZONE: 'zone',
   WATER: 'water'

@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { GameEngine } from './engine/simulation.js';
-import { HARBOR_DOCKS } from './data/gameData.js';
-import { getNearestDock, getDockDistances } from './engine/harborNav.js';
+import { HARBOR_DOCKS, PORTS } from './data/gameData.js';
+import { getNearestDock, getNearestPort, getDockDistances } from './engine/harborNav.js';
 import { NAV_MODE, SEA_LOCK, DRAWER_OFFSET } from './scene3d/WorldScene.js';
 import { PICK_KIND } from './scene3d/WorldPicker.js';
 import SeaCanvas from './components/SeaCanvas.jsx';
@@ -47,6 +47,7 @@ export default function App() {
   const [seaPhys, setSeaPhys] = useState({ ...PORT_SPAWN });
   const [toast, setToast] = useState(null);
   const [hoverHit, setHoverHit] = useState(null);
+  const [muted, setMuted] = useState(false);
 
   const showToast = useCallback((msg) => {
     if (toastTimerRef.current) { clearTimeout(toastTimerRef.current); }
@@ -131,6 +132,9 @@ export default function App() {
   const nearestDock = engine.state.phase === 'tierra'
     ? getNearestDock(seaPhys.x, seaPhys.z)
     : null;
+  const nearestPort = engine.state.phase === 'mar'
+    ? getNearestPort(seaPhys.x, seaPhys.z)
+    : null;
   const dockDistances = useMemo(
     () => getDockDistances(seaPhys.x, seaPhys.z),
     [seaPhys.x, seaPhys.z]
@@ -139,12 +143,17 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'e') { return; }
-      if (!harborNav || !nearestDock) { return; }
-      openModalView(nearestDock.modal, null);
+      if (harborNav && nearestDock) {
+        openModalView(nearestDock.modal, null);
+        return;
+      }
+      if (engine.state.phase === 'mar' && !seaLocked && nearestPort) {
+        openModalView('secondary_port', { portId: nearestPort.id });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [harborNav, nearestDock, openModalView]);
+  }, [engine, harborNav, nearestDock, nearestPort, seaLocked, openModalView]);
 
   const handlePick3D = useCallback((hit) => {
     const G = engine.state;
@@ -168,6 +177,19 @@ export default function App() {
         setModal({ type: 'hidden', payload: null });
         worldRef.current?.sailToDock(dock.id);
         showToast(`Rumbo a ${dock.name}`);
+      }
+      return;
+    }
+
+    if (hit.kind === PICK_KIND.PORT && G.phase === 'mar') {
+      const port = PORTS[hit.id];
+      if (!port) { return; }
+      const dist = Math.hypot(port.x - seaPhys.x, port.z - seaPhys.z);
+      if (dist <= port.radius) {
+        openModalView('secondary_port', { portId: port.id });
+      } else {
+        worldRef.current?.sailToPort(port.id);
+        showToast(`Rumbo hacia ${port.shortName}`);
       }
       return;
     }
@@ -264,6 +286,42 @@ export default function App() {
       openModalView('hidden', null);
       worldRef.current?.sailToDock(dockId);
     },
+    sailToPort: (portId) => {
+      worldRef.current?.playClick();
+      setDrawerOpen(false);
+      worldRef.current?.sailToPort(portId);
+      const port = PORTS[portId];
+      if (port) {
+        showToast(`Rumbo hacia ${port.shortName}`);
+      }
+    },
+    sellAtPort: (portId) => {
+      engine.sellAtPort(portId);
+      worldRef.current?.playBell();
+      refresh();
+    },
+    repairAtPort: (portId) => {
+      engine.repairAtPort(portId);
+      worldRef.current?.playClick();
+      refresh();
+    },
+    shelterAtPort: (portId) => {
+      engine.shelterAtPort(portId);
+      worldRef.current?.playClick();
+      refresh();
+    },
+    addChartMark: (mark) => {
+      const list = engine.state.chartMarks || [];
+      engine.state.chartMarks = [...list.slice(-11), mark];
+      engine.save();
+      worldRef.current?.playClick();
+      refresh();
+    },
+    removeChartMark: (id) => {
+      engine.state.chartMarks = (engine.state.chartMarks || []).filter((m) => m.id !== id);
+      engine.save();
+      refresh();
+    },
     previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
     backToTierra: () => {
       worldRef.current?.syncVisuals();
@@ -289,11 +347,19 @@ export default function App() {
         getState={() => engine.state}
         onPick={handlePick3D}
         onHover={(hit) => setHoverHit(hit)}
-        onArrived={(dockId) => {
+        onArrived={(dockId, portId) => {
           if (dockId && HARBOR_DOCKS[dockId]) {
             const dock = HARBOR_DOCKS[dockId];
             setLogs((l) => [`Atracado en ${dock.name}.`, ...l]);
+            worldRef.current?.playBell();
             openModalView(dock.modal, null);
+            return;
+          }
+          if (portId && PORTS[portId]) {
+            const port = PORTS[portId];
+            setLogs((l) => [`Arribada a ${port.name}.`, ...l]);
+            worldRef.current?.playBell();
+            openModalView('secondary_port', { portId: port.id });
             return;
           }
           setLogs((l) => ['Has llegado al caladero. Ya puedes echar el aparejo.', ...l]);
@@ -315,17 +381,22 @@ export default function App() {
         seaLocked={seaLocked}
         harborNav={harborNav}
         nearestDock={nearestDock}
+        nearestPort={nearestPort}
         drawerOpen={drawerOpen}
         hoverHit={isCinematicModal(modal.type) ? null : hoverHit}
+        muted={muted}
         onToggleDrawer={() => {
           if (isDrawerLocked(modal.type)) { return; }
+          worldRef.current?.playClick();
           if (drawerOpen) {
             closeDrawerSafe();
             return;
           }
           setDrawerOpen(true);
         }}
+        onToggleMute={() => setMuted(worldRef.current?.toggleMute() || false)}
         onEnterDock={(dock) => openModalView(dock.modal, null)}
+        onEnterPort={(port) => openModalView('secondary_port', { portId: port.id })}
         onOpenTierraMenu={() => openModalView('tierra', '')}
         onToggleCam={() => setCamLabel(worldRef.current?.toggleCameraMode() || 'Órbita')}
         onReset={() => {

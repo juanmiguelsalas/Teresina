@@ -1,6 +1,6 @@
-import React from 'react';
-import { ZONES } from '../data/gameData.js';
-import { CHART_BOX, projectToChart, getBankHealth, BANK_HEALTH } from '../engine/chartGeo.js';
+import React, { useState } from 'react';
+import { ZONES, PORTS } from '../data/gameData.js';
+import { CHART_BOX, projectToChart, unprojectChart, getBankHealth, BANK_HEALTH } from '../engine/chartGeo.js';
 
 const HEALTH_STROKE = Object.freeze({
   [BANK_HEALTH.GOOD]: '#2c5243',
@@ -8,6 +8,12 @@ const HEALTH_STROKE = Object.freeze({
   [BANK_HEALTH.LOW]: '#a8472e',
   [BANK_HEALTH.CLOSED]: '#6d655b'
 });
+
+const MARK_KINDS = Object.freeze([
+  { id: 'fish', label: 'Cardumen', color: '#2c5243', glyph: '★' },
+  { id: 'hazard', label: 'Peligro', color: '#a8472e', glyph: '!' },
+  { id: 'wreck', label: 'Pecio', color: '#59442b', glyph: '✕' }
+]);
 
 const PORT_PT = projectToChart(0, 26);
 
@@ -49,21 +55,53 @@ function buildNodes(G) {
 }
 
 /**
- * Carta náutica hidrográfica SVG del Adriático para elegir caladeros o seguir la derrota.
+ * Carta náutica hidrográfica SVG de la Riviera Romagnola (Cesenatico — Bellaria — Rimini)
+ * con puertos secundarios clicables y marcadores persistentes del patrón.
  */
-export default function NauticalChart({ state: G, selectedId, onSelect, boatPos }) {
+export default function NauticalChart({ state: G, selectedId, onSelect, onSailPort, onAddMark, onRemoveMark, boatPos }) {
+  const [markMode, setMarkMode] = useState(null);
   const nodes = buildNodes(G);
   const selected = nodes.find((n) => n.id === selectedId) || null;
   const boatPt = boatPos ? projectToChart(boatPos.x, boatPos.z) : PORT_PT;
   const targetPt = selected ? projectToChart(selected.x, selected.z) : null;
+  const marks = G.chartMarks || [];
+
+  const handleSvgClick = (e) => {
+    if (!markMode || !onAddMark) {
+      return;
+    }
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * CHART_BOX.WIDTH;
+    const cy = ((e.clientY - rect.top) / rect.height) * CHART_BOX.HEIGHT;
+    const { x, z } = unprojectChart(cx, cy);
+    onAddMark({ id: Date.now(), kind: markMode, x, z });
+  };
 
   return (
     <div className="nautical-chart-wrap">
+      {onAddMark && (
+        <div className="chart-toolbar">
+          <span className="muted">Anotar:</span>
+          {MARK_KINDS.map((mk) => (
+            <button
+              key={mk.id}
+              type="button"
+              className={`chart-mark-btn ${markMode === mk.id ? 'active' : ''}`}
+              onClick={() => setMarkMode(markMode === mk.id ? null : mk.id)}
+            >
+              {mk.glyph} {mk.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <svg
-        className="nautical-chart"
+        className={`nautical-chart ${markMode ? 'marking' : ''}`}
         viewBox={`0 0 ${CHART_BOX.WIDTH} ${CHART_BOX.HEIGHT}`}
         role="img"
         aria-label="Carta náutica del Adriático"
+        onClick={handleSvgClick}
       >
         <defs>
           <pattern id="chart-grid" width="34" height="34" patternUnits="userSpaceOnUse">
@@ -79,21 +117,37 @@ export default function NauticalChart({ state: G, selectedId, onSelect, boatPos 
         <path d="M 0 122 Q 170 102 340 128" fill="none" stroke="rgba(36,87,122,0.2)" strokeWidth="1" strokeDasharray="3 5" />
         <path d="M 0 62 Q 170 46 340 68" fill="none" stroke="rgba(36,87,122,0.18)" strokeWidth="1" strokeDasharray="2 6" />
 
-        {/* Costa de Bellaria (izquierda), desembocadura del río Uso con dos moli, e Igea Marina (derecha) */}
+        {/* Costa continua de la Riviera: Cesenatico (NO), Bellaria-Igea (centro), Rimini (SE) */}
         <path
-          d="M 0 210 L 154 210 L 154 176 L 161 176 L 161 248 L 0 248 Z M 179 248 L 179 176 L 186 176 L 186 210 L 340 210 L 340 248 Z"
+          d="M 0 212 L 36 212 L 36 192 L 44 192 L 44 212 L 164 212 L 164 186 L 176 186 L 176 212 L 296 212 L 296 192 L 304 192 L 304 212 L 340 212 L 340 248 L 0 248 Z"
           fill="#cbb994"
           stroke="#6b563b"
           strokeWidth="1.2"
         />
-        <text x={78} y={236} textAnchor="middle" className="chart-coast-lbl">
-          BELLARIA
-        </text>
-        <text x={262} y={236} textAnchor="middle" className="chart-coast-lbl">
-          IGEA MARINA
-        </text>
+        <text x={42} y={238} textAnchor="middle" className="chart-coast-lbl">CESENATICO</text>
+        <text x={170} y={238} textAnchor="middle" className="chart-coast-lbl">BELLARIA</text>
+        <text x={298} y={238} textAnchor="middle" className="chart-coast-lbl">RIMINI</text>
 
-        {/* Rosa de los vientos discreta */}
+        {/* Puertos secundarios navegables */}
+        {Object.values(PORTS).filter((p) => !p.isHome).map((port) => {
+          const pt = projectToChart(port.x, port.z);
+          return (
+            <g
+              key={port.id}
+              transform={`translate(${pt.cx}, ${pt.cy})`}
+              className={`chart-node ${!onSailPort ? 'readonly' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onSailPort) { onSailPort(port.id); }
+              }}
+            >
+              <rect x="-8" y="-8" width="16" height="16" rx="3" fill="#f7f0e0" stroke="#8f5b28" strokeWidth="1.8" />
+              <text y="3.5" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#8f5b28">⚓</text>
+            </g>
+          );
+        })}
+
+        {/* Rosa de los vientos */}
         <g transform="translate(306, 36)" opacity="0.55">
           <circle r="14" fill="none" stroke="#59442b" strokeWidth="0.9" />
           <path d="M 0 -16 L 3 -3 L 0 -6 L -3 -3 Z" fill="#a8472e" />
@@ -114,6 +168,26 @@ export default function NauticalChart({ state: G, selectedId, onSelect, boatPos 
           />
         )}
 
+        {/* Marcadores personalizados del jugador */}
+        {marks.map((mk) => {
+          const pt = projectToChart(mk.x, mk.z);
+          const def = MARK_KINDS.find((k) => k.id === mk.kind) || MARK_KINDS[0];
+          return (
+            <g
+              key={mk.id}
+              transform={`translate(${pt.cx}, ${pt.cy})`}
+              className="chart-user-mark"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onRemoveMark) { onRemoveMark(mk.id); }
+              }}
+            >
+              <circle r="7" fill="#f7f0e0" stroke={def.color} strokeWidth="1.5" />
+              <text y="3" textAnchor="middle" fontSize="8.5" fontWeight="bold" fill={def.color}>{def.glyph}</text>
+            </g>
+          );
+        })}
+
         {/* Posición actual de la Teresina */}
         <g transform={`translate(${boatPt.cx}, ${boatPt.cy})`}>
           <circle r="4.5" fill="#24577a" stroke="#f3ead8" strokeWidth="1.4" />
@@ -132,7 +206,10 @@ export default function NauticalChart({ state: G, selectedId, onSelect, boatPos 
               key={node.id}
               transform={`translate(${cx}, ${cy})`}
               className={`chart-node ${isSel ? 'selected' : ''} ${node.closed ? 'closed' : ''} ${!onSelect ? 'readonly' : ''}`}
-              onClick={() => { if (!node.closed && onSelect) { onSelect(node.id); } }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!node.closed && onSelect) { onSelect(node.id); }
+              }}
             >
               {isSel && <circle r="18" fill="rgba(200,137,43,0.22)" stroke="#c8892b" strokeWidth="1.2" />}
               <circle r={r} fill={node.closed ? '#b8ae9c' : '#f7f0e0'} stroke={stroke} strokeWidth={isSel ? 2.6 : 2} />

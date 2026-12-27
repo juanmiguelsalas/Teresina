@@ -638,36 +638,56 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
       proceduralRoot.add(deadeye);
     });
 
-    const topFore = new THREE.Vector3(0.09, footY + mastH * 0.52, zMast - foreLen);
-    const topAft = new THREE.Vector3(0.11, footY + mastH * 0.78, zMast + aftLen * 0.85);
-    const botFore = new THREE.Vector3(0.09, footY, zMast - foreLen * 0.85);
-    const botAft = new THREE.Vector3(0.12, footY + 0.25, zMast + aftLen);
+    const sailPivot = new THREE.Group();
+    sailPivot.position.set(0, 0, zMast);
+    proceduralRoot.add(sailPivot);
+
+    const topFore = new THREE.Vector3(0.09, footY + mastH * 0.52, -foreLen);
+    const topAft = new THREE.Vector3(0.11, footY + mastH * 0.78, aftLen * 0.85);
+    const botFore = new THREE.Vector3(0.09, footY, -foreLen * 0.85);
+    const botAft = new THREE.Vector3(0.12, footY + 0.25, aftLen);
 
     // Entena superior y botavara inferior
     const yard = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(topFore, topAft), 6, 0.046, 8, false), sparMat);
     yard.castShadow = true;
     const boom = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(botFore, botAft), 6, 0.04, 8, false), sparMat);
     boom.castShadow = true;
-    proceduralRoot.add(yard, boom);
+    sailPivot.add(yard, boom);
 
     // Driza desde el puño de la entena hasta la encapilladura del palo
     const yardMid = new THREE.Vector3().lerpVectors(topFore, topAft, 0.38);
     const halyard = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.LineCurve3(yardMid, new THREE.Vector3(0, houndY, houndZ)), 1, 0.015, 4, false),
+      new THREE.TubeGeometry(new THREE.LineCurve3(yardMid, new THREE.Vector3(0, houndY, houndZ - zMast)), 1, 0.015, 4, false),
       ropeMat
     );
-    proceduralRoot.add(halyard);
+    sailPivot.add(halyard);
 
     const { geo, base } = createLugSailGeometry(topFore, topAft, botFore, botAft);
     const sail = new THREE.Mesh(geo, sailMat);
     sail.castShadow = true;
     sail.receiveShadow = true;
-    proceduralRoot.add(sail);
-    sails.push({ mesh: sail, basePos: base });
+    sailPivot.add(sail);
+    sails.push({ mesh: sail, basePos: base, pivot: sailPivot });
   }
 
   addLugRig(-2.15, 5.8, 1.22, 1.85, 1.78, 0.05);
   addLugRig(1.25, 7.1, 1.12, 2.45, 1.88, -0.04);
+
+  // Penelo (veleta tradicional del bragozzo) en la perilla del palo mayor.
+  const peneloPivot = new THREE.Group();
+  peneloPivot.position.set(0, DECK_Y + 7.22, 1.25 - Math.sin(0.04) * 7.1 * 0.5);
+  const peneloRod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 6), brassMat);
+  peneloRod.position.y = 0.2;
+  const peneloVane = new THREE.Mesh(
+    new THREE.BoxGeometry(0.03, 0.16, 0.78),
+    new THREE.MeshStandardMaterial({ color: 0xc8892b, roughness: 0.65 })
+  );
+  peneloVane.position.set(0, 0.34, 0.34);
+  const peneloTip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), brassMat);
+  peneloTip.rotation.x = -Math.PI / 2;
+  peneloTip.position.set(0, 0.34, -0.08);
+  peneloPivot.add(peneloRod, peneloVane, peneloTip);
+  proceduralRoot.add(peneloPivot);
 
   // Estay de proa (del palo trinquete a la roda)
   const forestay = new THREE.Mesh(
@@ -712,6 +732,7 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
     proceduralRoot,
     rudderGroup,
     sails,
+    peneloPivot,
     lanternLight,
     exhaustGroup,
     dredgeGroup,

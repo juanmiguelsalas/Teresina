@@ -547,8 +547,8 @@ function buildCanalAndMoli(root, mats, rand, beacons, disposables) {
   }
 }
 
-// Establecimientos balnearios (Bagni) en ambas playas: sombrillas, tumbonas, pasarelas, cabinas, bar y torretas.
-function buildBeachesAndBagni(root, mats, rand) {
+// Establecimientos balnearios (Bagni) en ambas playas: estructuras fijas en root y sombrillas en seasonRoot.
+function buildBeachesAndBagni(root, seasonRoot, mats, rand) {
   const umbrellaTopGeo = new THREE.ConeGeometry(1.45, 0.55, 8);
   const umbrellaPoleGeo = new THREE.CylinderGeometry(0.045, 0.055, 2.35, 6);
   const loungerGeo = new THREE.BoxGeometry(0.7, 0.18, 1.75);
@@ -562,17 +562,17 @@ function buildBeachesAndBagni(root, mats, rand) {
       putMesh(root, new THREE.BoxGeometry(1.5, 0.1, 4.0), mats.larch, centerX, y, z, SHADOW_MODE.RECEIVE_ONLY);
     }
 
-    // Filas ordenadas de sombrillas (ombrelloni) y tumbonas (lettini) a ambos lados de la pasarela.
+    // Filas ordenadas de sombrillas (ombrelloni) y tumbonas (lettini) solo en temporada cálida.
     const cols = [-10.5, -5.5, 5.5, 10.5];
     const rows = [4.5, 10.0, 15.5, 21.0];
     rows.forEach((z) => {
       const y = beachYAt(z);
       cols.forEach((dx) => {
         const ux = centerX + dx;
-        putMesh(root, umbrellaPoleGeo, mats.timber, ux, y + 1.15, z, SHADOW_MODE.RECEIVE_ONLY);
-        putMesh(root, umbrellaTopGeo, themeMat, ux, y + 2.25, z, SHADOW_MODE.RECEIVE_ONLY);
-        putMesh(root, loungerGeo, mats.canvasCream, ux - 0.72, y + 0.16, z + 0.1, SHADOW_MODE.RECEIVE_ONLY);
-        putMesh(root, loungerGeo, mats.canvasCream, ux + 0.72, y + 0.16, z + 0.1, SHADOW_MODE.RECEIVE_ONLY);
+        putMesh(seasonRoot, umbrellaPoleGeo, mats.timber, ux, y + 1.15, z, SHADOW_MODE.RECEIVE_ONLY);
+        putMesh(seasonRoot, umbrellaTopGeo, themeMat, ux, y + 2.25, z, SHADOW_MODE.RECEIVE_ONLY);
+        putMesh(seasonRoot, loungerGeo, mats.canvasCream, ux - 0.72, y + 0.16, z + 0.1, SHADOW_MODE.RECEIVE_ONLY);
+        putMesh(seasonRoot, loungerGeo, mats.canvasCream, ux + 0.72, y + 0.16, z + 0.1, SHADOW_MODE.RECEIVE_ONLY);
       });
     });
 
@@ -808,8 +808,8 @@ function addRomagnaHouse(root, mats, cfg) {
   root.add(g);
 }
 
-// Distribuye primera línea de hoteles frente a las playas y los barrios de Bellaria (-X) e Igea Marina (+X).
-function buildTownBuildings(root, mats, rand) {
+// Distribuye hoteles por era frente a las playas y los barrios tradicionales de Bellaria (-X) e Igea (+X).
+function buildTownBuildings(root, era2Root, era3Root, mats, rand) {
   const isReserved = (x, z) => {
     // Reserva canal del Uso, banchine y edificios portuarios (Pescheria, Squero, Veleria).
     if (x > -42 && x < 42 && z < 88) {
@@ -827,7 +827,7 @@ function buildTownBuildings(root, mats, rand) {
     return false;
   };
 
-  // Primera línea frente al Lungomare (Viale Colombo en Bellaria y Viale Pinzon en Igea Marina): alberghi.
+  // Primera línea frente al Lungomare: pocos hoteles en Era II, boom completo en Era III+.
   let hotelIdx = 0;
   for (let x = -235; x <= 235; x += 22) {
     if (Math.abs(x) < 46 || Math.abs(x - (-54)) < 14) {
@@ -838,7 +838,8 @@ function buildTownBuildings(root, mats, rand) {
     const floors = 3 + (rand() > 0.55 ? 1 : 0);
     const wallMat = mats.hotels[hotelIdx % mats.hotels.length];
     const awningMat = mats.bagni[hotelIdx % mats.bagni.length];
-    addCoastalHotel(root, mats, x + (rand() - 0.5) * 2.5, 55.5 + (rand() - 0.5) * 2.0, w, floors, d, wallMat, awningMat);
+    const targetLayer = hotelIdx % 2 === 0 ? era2Root : era3Root;
+    addCoastalHotel(targetLayer, mats, x + (rand() - 0.5) * 2.5, 55.5 + (rand() - 0.5) * 2.0, w, floors, d, wallMat, awningMat);
     hotelIdx++;
   }
 
@@ -1023,24 +1024,43 @@ function mergeStaticMeshes(root, disposables) {
   });
 }
 
-// Construye Bellaria (-X) e Igea Marina (+X) en la desembocadura del río Uso: moli, playas, bagni y pueblo.
+// Construye Bellaria (-X) e Igea Marina (+X) con capas por era (hoteles) y temporada (sombrillas).
 export function buildBellariaTown(parent, sharedMats, textures) {
   const root = new THREE.Group();
+  const baseRoot = new THREE.Group();
+  const seasonRoot = new THREE.Group();
+  const era2Root = new THREE.Group();
+  const era3Root = new THREE.Group();
   const disposables = [];
   const beacons = [];
   const rand = makeRng(1673);
   const mats = createTownMats(sharedMats, textures, disposables);
 
-  buildCoastline(root, mats, disposables);
-  buildCanalAndMoli(root, mats, rand, beacons, disposables);
-  buildBeachesAndBagni(root, mats, rand);
-  buildTorreSaracena(root, mats);
-  buildChurch(root, mats);
-  buildTownBuildings(root, mats, rand);
-  buildCoastalFlora(root, mats, rand, disposables);
-  mergeStaticMeshes(root, disposables);
+  buildCoastline(baseRoot, mats, disposables);
+  buildCanalAndMoli(baseRoot, mats, rand, beacons, disposables);
+  buildBeachesAndBagni(baseRoot, seasonRoot, mats, rand);
+  buildTorreSaracena(baseRoot, mats);
+  buildChurch(baseRoot, mats);
+  buildTownBuildings(baseRoot, era2Root, era3Root, mats, rand);
+  buildCoastalFlora(baseRoot, mats, rand, disposables);
 
+  mergeStaticMeshes(baseRoot, disposables);
+  mergeStaticMeshes(seasonRoot, disposables);
+  mergeStaticMeshes(era2Root, disposables);
+  mergeStaticMeshes(era3Root, disposables);
+
+  root.add(baseRoot, seasonRoot, era2Root, era3Root);
   parent.add(root);
+
+  function setEra(eraIdx) {
+    era2Root.visible = eraIdx >= 1;
+    era3Root.visible = eraIdx >= 2;
+  }
+
+  // Sombrillas desplegadas en Primavera (0) y Verano (1), recogidas en Otoño (2) e Invierno (3).
+  function setSeason(seasonIdx) {
+    seasonRoot.visible = seasonIdx === 0 || seasonIdx === 1;
+  }
 
   function update(lamps, t) {
     const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
@@ -1061,5 +1081,7 @@ export function buildBellariaTown(parent, sharedMats, textures) {
     disposables.length = 0;
   }
 
-  return { group: root, update, dispose };
+  setEra(0);
+  setSeason(0);
+  return { group: root, setEra, setSeason, update, dispose };
 }

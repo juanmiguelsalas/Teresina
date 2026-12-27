@@ -1,6 +1,7 @@
 import React from 'react';
 import { SEASONS, ERAS } from '../data/gameData.js';
 import { getHI } from '../engine/gameState.js';
+import NauticalInstruments from './NauticalInstruments.jsx';
 
 const CAST_RANGE_M = 24;
 
@@ -15,10 +16,14 @@ export default function HudOverlay({
   seaLocked,
   harborNav,
   nearestDock,
+  nearestPort,
   drawerOpen,
   hoverHit,
+  muted,
   onToggleDrawer,
+  onToggleMute,
   onEnterDock,
+  onEnterPort,
   onOpenTierraMenu,
   onToggleCam,
   onReset,
@@ -61,6 +66,9 @@ export default function HudOverlay({
             {drawerOpen ? 'Ocultar Cuaderno' : 'Cuaderno'}
           </button>
           <button type="button" className="btn-ghost" onClick={onToggleCam}>Cámara: {camLabel}</button>
+          <button type="button" className="btn-ghost" onClick={onToggleMute} title="Silenciar / activar sonido">
+            {muted ? '🔇' : '🔊'}
+          </button>
           <button type="button" className="btn-danger-ghost" onClick={onReset} title="Reiniciar campaña">↺</button>
         </div>
       </header>
@@ -87,12 +95,21 @@ export default function HudOverlay({
         </div>
       )}
 
+      {G.phase === 'mar' && !seaLocked && (
+        <NauticalInstruments state={G} seaPhys={seaPhys} />
+      )}
+
       {G.phase === 'mar' && target && !seaLocked && (
         <div className="context-dock">
           <div className="dock-metric">
-            <strong>{target.name}</strong>
+            <strong>{nearestPort ? nearestPort.name : target.name}</strong>
             <span>{Math.round(dist)} m · Tensión {G.dayState.tension}/10</span>
           </div>
+          {nearestPort && (
+            <button type="button" className="btn-gold pulse-cta" onClick={() => onEnterPort(nearestPort)}>
+              Entrar en {nearestPort.shortName} [E]
+            </button>
+          )}
           <button
             type="button"
             className="btn-ghost"
