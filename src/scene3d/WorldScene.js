@@ -16,6 +16,8 @@ import { WakeTrail } from './WakeTrail.js';
 import { buildEraKit, applyEra, updateEraLights, ExhaustSmoke } from './EraKit.js';
 import { createDeckProps } from './DeckProps.js';
 import { FlotillaManager } from './FlotillaManager.js';
+import { WorldPicker, PICK_KIND } from './WorldPicker.js';
+import { WaypointFx } from './WaypointFx.js';
 import { modelToGlbUrl, revokeGlbUrl } from '../sc3d/scultaService.js';
 
 export const NAV_MODE = Object.freeze({
@@ -23,10 +25,17 @@ export const NAV_MODE = Object.freeze({
   HARBOR: 'harbor'
 });
 
+export const DRAWER_OFFSET = Object.freeze({
+  CLOSED: 0,
+  OPEN: 1
+});
+
 const SEA_ARRIVE_DIST = 16;
+const WATER_ARRIVE_DIST = 4.5;
 const DOCK_ARRIVE_DIST = 4.5;
 const HARBOR_MIN_Z = -55;
 const HARBOR_BASE_SPEED = 9.5;
+const DRAWER_VIEW_SHIFT = 0.16;
 
 export class World3D {
   constructor(canvas, getState) {
@@ -44,6 +53,9 @@ export class World3D {
     this.autopilotDockId = null;
     this.harborAnimatedSails = [];
     this.harborDisposables = [];
+    this.pickables = [];
+    this.drawerOffsetTarget = 0;
+    this.drawerOffsetCur = 0;
     this.flotillaManager = null;
     this.animating = true;
     this.scultaModels = [];
@@ -90,6 +102,7 @@ export class World3D {
 
     this.teresina3D = buildDetailedBragozzo({ textures: this.textures, sailTex: this.sailCtrl.texture, isCompanion: false });
     this.teresina3D.group.rotation.order = 'YXZ';
+    this.teresina3D.group.userData.pick = { kind: PICK_KIND.BOAT, id: 'teresina', label: 'Bragozzo "Teresina"' };
     this.scene.add(this.teresina3D.group);
     this.eraKit = buildEraKit(this.teresina3D);
     this.deckProps = createDeckProps(this.teresina3D.group, this.textures);
@@ -109,7 +122,18 @@ export class World3D {
     this.seaLife = new SeaLife(this.scene);
     this.wake = new WakeTrail(this.scene);
     this.smoke = new ExhaustSmoke(this.scene);
+    this.waypointFx = new WaypointFx(this.scene);
     this.bindInput();
+
+    this.picker = new WorldPicker(
+      this.canvas,
+      this.camera,
+      () => [this.teresina3D.group, ...this.pickables],
+      {
+        onPick: (hit) => this.callbacks.onPick?.(hit),
+        onHover: (hit) => this.callbacks.onHover?.(hit)
+      }
+    );
 
     this.flotillaManager = new FlotillaManager(this.scene, this.textures);
 
@@ -118,10 +142,11 @@ export class World3D {
   }
 
   buildHarbor() {
-    const { lighthouseBeacon, animatedSails, disposables } = buildHarborEnvironment(this.scene, this.textures);
+    const { lighthouseBeacon, animatedSails, disposables, pickables } = buildHarborEnvironment(this.scene, this.textures);
     this.lighthouseBeacon = lighthouseBeacon;
     this.harborAnimatedSails = animatedSails || [];
     this.harborDisposables = disposables || [];
+    this.pickables = pickables || [];
   }
 
   bindInput() {
@@ -175,6 +200,26 @@ export class World3D {
     this.boatPhys.autopilot = true;
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.autopilotDockId = null;
+    this.waypointFx?.setTarget(target.x, target.z);
+  }
+
+  sailToPoint(x, z) {
+    const G = this.getState();
+    const isHarbor = G.phase === 'tierra';
+    if (isHarbor) {
+      this.harborNavMode = NAV_MODE.HARBOR;
+    }
+    const clamped = clampHarborPos(x, isHarbor ? Math.max(HARBOR_MIN_Z, z) : z);
+    this.boatPhys.targetX = clamped.x;
+    this.boatPhys.targetZ = clamped.z;
+    this.boatPhys.autopilot = true;
+    this.autopilotStopDist = WATER_ARRIVE_DIST;
+    this.autopilotDockId = null;
+    this.waypointFx?.setTarget(clamped.x, clamped.z);
+  }
+
+  setDrawerOffset(mode) {
+    this.drawerOffsetTarget = mode === DRAWER_OFFSET.OPEN ? DRAWER_VIEW_SHIFT : 0;
   }
 
   setHarborNav(mode) {
@@ -182,6 +227,7 @@ export class World3D {
     if (mode === NAV_MODE.LOCKED) {
       this.boatPhys.autopilot = false;
       this.boatPhys.speed = 0;
+      this.waypointFx?.clear();
     }
   }
 
@@ -196,6 +242,7 @@ export class World3D {
     this.boatPhys.autopilot = true;
     this.autopilotStopDist = DOCK_ARRIVE_DIST;
     this.autopilotDockId = dockId;
+    this.waypointFx?.setTarget(dock.x, dock.z);
   }
 
   previewHeraldry(heraldry) {
@@ -304,6 +351,7 @@ export class World3D {
       if (this.boatPhys.autopilot && (steer !== 0 || thrust !== 0)) {
         this.boatPhys.autopilot = false;
         this.autopilotDockId = null;
+        this.waypointFx?.clear();
       }
 
       if (this.boatPhys.autopilot) {
@@ -311,11 +359,15 @@ export class World3D {
         const dz = this.boatPhys.targetZ - this.boatPhys.z;
         if (Math.hypot(dx, dz) < this.autopilotStopDist) {
           const arrivedDock = this.autopilotDockId;
+          const wasSeaTarget = this.autopilotStopDist === SEA_ARRIVE_DIST;
           this.boatPhys.autopilot = false;
           this.boatPhys.speed = 0;
           this.autopilotDockId = null;
           this.autopilotStopDist = SEA_ARRIVE_DIST;
-          this.callbacks.onArrived(arrivedDock);
+          this.waypointFx?.clear();
+          if (arrivedDock || wasSeaTarget) {
+            this.callbacks.onArrived(arrivedDock);
+          }
         } else {
           let diff = Math.atan2(-dx, -dz) - this.boatPhys.heading;
           while (diff > Math.PI) { diff -= Math.PI * 2; }
@@ -370,6 +422,10 @@ export class World3D {
     const atSea = G.phase === 'mar';
     this.wake.update(dt, t, waveAmp, this.boatPhys, canSail);
     this.smoke.update(dt, this.teresina3D, this.boatPhys.speed, atSea && G.ship.hasMotor, { x: this.weatherFx.cur.dx, z: this.weatherFx.cur.dz });
+    if (this.waypointFx?.active) {
+      const wy = getOceanHeightJS(this.waypointFx.group.position.x, this.waypointFx.group.position.z, t, waveAmp);
+      this.waypointFx.update(t, wy);
+    }
     this.seaLife.update(dt, t, G, this.boatPhys, weather, waveAmp);
     this.deckProps.update(dt, t, steerNow);
 
@@ -399,6 +455,16 @@ export class World3D {
       this.camera.lookAt(this._camTarget);
     }
 
+    // Desplaza suavemente el frustum hacia la derecha cuando el Cuaderno lateral está abierto.
+    this.drawerOffsetCur += (this.drawerOffsetTarget - this.drawerOffsetCur) * Math.min(1, dt * 7);
+    if (Math.abs(this.drawerOffsetCur) > 0.001) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.camera.setViewOffset(w, h, -w * this.drawerOffsetCur, 0, w, h);
+    } else if (this.camera.view && this.camera.view.enabled) {
+      this.camera.clearViewOffset();
+    }
+
     this.sky.mesh.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
@@ -424,6 +490,8 @@ export class World3D {
     this.seaLife?.dispose();
     this.wake?.dispose();
     this.smoke?.dispose();
+    this.waypointFx?.dispose();
+    this.picker?.dispose();
     this.deckProps?.dispose();
     this.flotillaManager?.dispose();
     this.harborLights?.dispose();

@@ -1,24 +1,28 @@
 import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { World3D } from '../scene3d/WorldScene.js';
 
-const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercept }, ref) => {
+const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercept, onPick, onHover }, ref) => {
   const canvasRef = useRef(null);
   const worldRef = useRef(null);
   const lastTickRef = useRef(0);
+  const cbRef = useRef({ onArrived, onSeaTick, onPatrolIntercept, onPick, onHover });
+  cbRef.current = { onArrived, onSeaTick, onPatrolIntercept, onPick, onHover };
 
   useEffect(() => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current) { return; }
     const world = new World3D(canvasRef.current, getState);
     worldRef.current = world;
 
     world.init({
-      onArrived: (dockId) => onArrived?.(dockId),
-      onPatrolIntercept: (closedBank) => onPatrolIntercept?.(closedBank),
+      onArrived: (dockId) => cbRef.current.onArrived?.(dockId),
+      onPatrolIntercept: (closedBank) => cbRef.current.onPatrolIntercept?.(closedBank),
+      onPick: (hit) => cbRef.current.onPick?.(hit),
+      onHover: (hit) => cbRef.current.onHover?.(hit),
       onSeaTick: (boatPhys) => {
         const now = performance.now();
         if (now - lastTickRef.current > 120) {
           lastTickRef.current = now;
-          onSeaTick?.({ ...boatPhys });
+          cbRef.current.onSeaTick?.({ ...boatPhys });
         }
       }
     });
@@ -35,6 +39,8 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     spawnFlotilla: () => worldRef.current?.spawnFlotilla(),
     triggerCastAnimation: () => worldRef.current?.triggerCastAnimation(),
     setAutopilot: (target) => worldRef.current?.setAutopilot(target),
+    sailToPoint: (x, z) => worldRef.current?.sailToPoint(x, z),
+    setDrawerOffset: (mode) => worldRef.current?.setDrawerOffset(mode),
     setHarborNav: (mode) => worldRef.current?.setHarborNav(mode),
     sailToDock: (dockId) => worldRef.current?.sailToDock(dockId),
     previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
