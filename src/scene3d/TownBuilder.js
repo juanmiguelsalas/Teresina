@@ -165,6 +165,43 @@ function pbrProps(set, normalScale = 1.0) {
   };
 }
 
+// Textura procedural con transparencia de racimos de acículas para copas de pinos y cipreses.
+function makeFoliageTex(disposables) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const rand = makeRng(4242);
+  const cx = size / 2;
+  const cy = size / 2;
+
+  for (let i = 0; i < 62; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = Math.pow(rand(), 0.7) * (size * 0.36);
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy + Math.sin(ang) * rad;
+    const rx = 8 + rand() * 13;
+    const ry = 5 + rand() * 8;
+    const shade = Math.round(180 + rand() * 75);
+    ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang + (rand() - 0.5) * 0.9);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  disposables.push(tex);
+  return tex;
+}
+
 function createTownMats(sharedMats, textures, disposables) {
   const makeStd = (opts) => {
     const m = new THREE.MeshStandardMaterial(opts);
@@ -176,6 +213,8 @@ function createTownMats(sharedMats, textures, disposables) {
   const houseMats = HOUSE_PALETTE.map((color) => makeStd({ ...plaster, color, roughness: 0.9 }));
   const hotelMats = HOTEL_PALETTE.map((color) => makeStd({ ...plaster, color, roughness: 0.86 }));
   const bagnoMats = BAGNO_PALETTE.map((color) => makeStd({ color, roughness: 0.78 }));
+  const foliageTex = makeFoliageTex(disposables);
+  const leafBase = { map: foliageTex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88 };
 
   return {
     ...sharedMats,
@@ -184,10 +223,10 @@ function createTownMats(sharedMats, textures, disposables) {
     hills: makeStd({ ...pbrProps(textures?.grassPBR, 0.6), vertexColors: true, roughness: 0.97 }),
     road: makeStd({ ...pbrProps(textures?.roadPBR, 0.9), color: COLORS.ROAD, roughness: 0.92 }),
     riprap: makeStd({ ...pbrProps(textures?.rockPBR, 1.35), color: COLORS.RIPRAP, roughness: 0.93 }),
-    pine: makeStd({ color: COLORS.PINE_NEEDLE, roughness: 0.88 }),
-    pineLight: makeStd({ color: COLORS.PINE_LIGHT, roughness: 0.86 }),
-    pineDark: makeStd({ color: COLORS.PINE_DARK, roughness: 0.92 }),
-    cypress: makeStd({ color: COLORS.CYPRESS, roughness: 0.9 }),
+    pine: makeStd({ ...leafBase, color: COLORS.PINE_NEEDLE }),
+    pineLight: makeStd({ ...leafBase, color: COLORS.PINE_LIGHT }),
+    pineDark: makeStd({ ...leafBase, color: COLORS.PINE_DARK }),
+    cypress: makeStd({ ...leafBase, color: COLORS.CYPRESS }),
     bark: makeStd({ ...pbrProps(textures?.barkPBR, 1.25), color: COLORS.BARK, roughness: 0.95 }),
     churchPlaster: makeStd({ ...plaster, color: COLORS.CHURCH_PLASTER, roughness: 0.86 }),
     clockFace: makeStd({ color: COLORS.CLOCK_FACE, roughness: 0.7 }),
@@ -879,77 +918,111 @@ function buildTownBuildings(root, era2Root, era3Root, mats, rand) {
   });
 }
 
-// Pino piñonero mediterráneo (Pinus pinea) característico de Igea Marina y la Riviera Romagnola.
-function addUmbrellaPine(root, mats, x, z, scale, rand, canopyGeo) {
+// Pino piñonero mediterráneo (Pinus pinea) con copa en capas de follaje alfa recortado.
+function addUmbrellaPine(root, mats, x, z, scale, rand, cardGeo) {
   const g = new THREE.Group();
   g.position.set(x, GROUND_Y, z);
 
   const trunkH = 6.0 * scale;
-  const trunk = putMesh(g, new THREE.CylinderGeometry(0.22 * scale, 0.39 * scale, trunkH, 8), mats.bark, 0, trunkH / 2, 0, SHADOW_MODE.RECEIVE_ONLY);
+  const trunk = putMesh(g, new THREE.CylinderGeometry(0.2 * scale, 0.38 * scale, trunkH, 8), mats.bark, 0, trunkH / 2, 0, SHADOW_MODE.RECEIVE_ONLY);
   trunk.rotation.z = (rand() - 0.5) * 0.09;
   trunk.rotation.x = (rand() - 0.5) * 0.07;
 
-  for (let b = 0; b < 3; b++) {
-    const ang = (b * Math.PI * 2) / 3 + rand() * 0.6;
+  for (let b = 0; b < 4; b++) {
+    const ang = (b * Math.PI * 2) / 4 + rand() * 0.5;
     const branch = putMesh(
       g,
-      new THREE.CylinderGeometry(0.08 * scale, 0.15 * scale, 2.2 * scale, 6),
+      new THREE.CylinderGeometry(0.07 * scale, 0.14 * scale, 2.3 * scale, 6),
       mats.bark,
-      Math.cos(ang) * 0.65 * scale,
-      trunkH - 0.3 * scale,
-      Math.sin(ang) * 0.65 * scale,
+      Math.cos(ang) * 0.72 * scale,
+      trunkH - 0.25 * scale,
+      Math.sin(ang) * 0.72 * scale,
       SHADOW_MODE.RECEIVE_ONLY
     );
-    branch.rotation.z = -Math.cos(ang) * 0.58;
-    branch.rotation.x = Math.sin(ang) * 0.58;
+    branch.rotation.z = -Math.cos(ang) * 0.62;
+    branch.rotation.x = Math.sin(ang) * 0.62;
   }
 
-  const cMain = rand() > 0.45 ? mats.pine : mats.pineLight;
-  const cap1 = putMesh(g, canopyGeo, cMain, 0, trunkH + 0.7 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  cap1.scale.set(3.4 * scale, 1.15 * scale, 3.2 * scale);
-  cap1.rotation.y = rand() * Math.PI * 2;
+  // Capas horizontales y diagonales de racimos de acículas formando la sombrilla característica.
+  const layers = [
+    { y: 0.42, r: 1.35, w: 3.6, h: 3.4, mat: mats.pineDark, count: 3, tilt: 0.28 },
+    { y: 0.95, r: 1.05, w: 4.1, h: 3.9, mat: mats.pine, count: 4, tilt: 0.22 },
+    { y: 1.48, r: 0.55, w: 3.5, h: 3.3, mat: mats.pineLight, count: 3, tilt: 0.16 }
+  ];
 
-  const cap2 = putMesh(g, canopyGeo, mats.pineLight, 1.1 * scale, trunkH + 1.05 * scale, -0.6 * scale, SHADOW_MODE.RECEIVE_ONLY);
-  cap2.scale.set(2.3 * scale, 0.9 * scale, 2.2 * scale);
+  layers.forEach((layer) => {
+    for (let i = 0; i < layer.count; i++) {
+      const a = (i / layer.count) * Math.PI * 2 + rand() * 0.8;
+      const dist = (0.35 + rand() * 0.65) * layer.r * scale;
+      const card = putMesh(
+        g,
+        cardGeo,
+        layer.mat,
+        Math.cos(a) * dist,
+        trunkH + layer.y * scale + (rand() - 0.5) * 0.25 * scale,
+        Math.sin(a) * dist,
+        SHADOW_MODE.RECEIVE_ONLY
+      );
+      card.scale.set(layer.w * scale, layer.h * scale, 1);
+      card.rotation.set(
+        -Math.PI / 2 + (rand() - 0.5) * layer.tilt,
+        rand() * Math.PI * 2,
+        (rand() - 0.5) * layer.tilt
+      );
+    }
+  });
 
-  const cap3 = putMesh(g, canopyGeo, mats.pineDark, -1.0 * scale, trunkH + 0.55 * scale, 0.75 * scale, SHADOW_MODE.RECEIVE_ONLY);
-  cap3.scale.set(2.1 * scale, 0.85 * scale, 2.0 * scale);
+  // Planos verticales cruzados en el corazón de la copa para mantener densidad a ras de mar.
+  for (let v = 0; v < 2; v++) {
+    const vCard = putMesh(g, cardGeo, v === 0 ? mats.pine : mats.pineDark, 0, trunkH + 1.0 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+    vCard.scale.set(5.4 * scale, 2.1 * scale, 1);
+    vCard.rotation.y = v * (Math.PI / 2) + rand() * 0.5;
+  }
 
   root.add(g);
 }
 
-function addCypress(root, mats, x, z, scale, cypressGeo) {
+// Ciprés mediterráneo con planos cruzados escalonados para silueta afilada y orgánica.
+function addCypress(root, mats, x, z, scale, cardGeo) {
   const g = new THREE.Group();
   g.position.set(x, GROUND_Y, z);
-  putMesh(g, new THREE.CylinderGeometry(0.16 * scale, 0.25 * scale, 1.6 * scale, 7), mats.bark, 0, 0.8 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(g, new THREE.CylinderGeometry(0.14 * scale, 0.24 * scale, 1.8 * scale, 7), mats.bark, 0, 0.9 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
 
-  const low = putMesh(g, cypressGeo, mats.cypress, 0, 3.3 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  low.scale.set(1.05 * scale, 2.6 * scale, 1.05 * scale);
-  const mid = putMesh(g, cypressGeo, mats.pineDark, 0, 5.5 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  mid.scale.set(0.82 * scale, 2.4 * scale, 0.82 * scale);
-  const top = putMesh(g, cypressGeo, mats.cypress, 0, 7.6 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  top.scale.set(0.48 * scale, 1.8 * scale, 0.48 * scale);
+  const tiers = [
+    { y: 2.8, w: 2.35, h: 3.1, mat: mats.pineDark },
+    { y: 5.0, w: 1.95, h: 3.0, mat: mats.cypress },
+    { y: 7.0, w: 1.35, h: 2.6, mat: mats.pineDark },
+    { y: 8.5, w: 0.78, h: 1.8, mat: mats.cypress }
+  ];
+
+  tiers.forEach((tier, tIdx) => {
+    for (let p = 0; p < 3; p++) {
+      const card = putMesh(g, cardGeo, tier.mat, 0, tier.y * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+      card.scale.set(tier.w * scale, tier.h * scale, 1);
+      card.rotation.y = (p * Math.PI) / 3 + tIdx * 0.35;
+    }
+  });
 
   root.add(g);
 }
 
 // Arbolado costero: paseo marítimo arbolado, cipreses junto a Torre Saracena e Iglesia, y pinares de Igea Marina.
 function buildCoastalFlora(root, mats, rand, disposables) {
-  const canopyGeo = makeSculptedGeo(new THREE.IcosahedronGeometry(1.0, 2), 0.22, 1.9, disposables);
-  const cypressGeo = makeSculptedGeo(new THREE.IcosahedronGeometry(1.0, 1), 0.2, 2.2, disposables);
+  const foliageCardGeo = new THREE.PlaneGeometry(1, 1);
+  disposables.push(foliageCardGeo);
 
   const heroCypress = [
     [-62.5, 59], [-61.5, 68], [-45.5, 59], [-44.8, 69],
     [-96.5, 76], [-96.5, 92], [-74.5, 76], [-74.5, 92]
   ];
-  heroCypress.forEach(([x, z]) => addCypress(root, mats, x, z, 0.95 + rand() * 0.25, cypressGeo));
+  heroCypress.forEach(([x, z]) => addCypress(root, mats, x, z, 0.95 + rand() * 0.25, foliageCardGeo));
 
   // Pinos alineados a lo largo de Viale Colombo (-X) y Viale Pinzon (+X).
   for (let x = -230; x <= 230; x += 26) {
     if (Math.abs(x) < 40) {
       continue;
     }
-    addUmbrellaPine(root, mats, x + (rand() - 0.5) * 3, 45.2, 0.72 + rand() * 0.22, rand, canopyGeo);
+    addUmbrellaPine(root, mats, x + (rand() - 0.5) * 3, 45.2, 0.72 + rand() * 0.22, rand, foliageCardGeo);
   }
 
   // Pinares interiores (más densos en Igea Marina / Parco del Gelso).
@@ -960,13 +1033,13 @@ function buildCoastalFlora(root, mats, rand, disposables) {
     if (side === COAST_SIDE.BELLARIA && Math.hypot(x - (-86), z - 88) < 20) {
       continue;
     }
-    addUmbrellaPine(root, mats, x, z, 0.85 + rand() * 0.55, rand, canopyGeo);
+    addUmbrellaPine(root, mats, x, z, 0.85 + rand() * 0.55, rand, foliageCardGeo);
   }
 
   // Arbolado a lo largo de ambas riberas del río Uso hacia el interior.
   for (let z = 106; z <= 240; z += 18) {
-    addUmbrellaPine(root, mats, CANAL_WEST_X - 5.0, z + rand() * 4, 0.82 + rand() * 0.35, rand, canopyGeo);
-    addUmbrellaPine(root, mats, CANAL_EAST_X + 5.0, z + rand() * 4, 0.82 + rand() * 0.35, rand, canopyGeo);
+    addUmbrellaPine(root, mats, CANAL_WEST_X - 5.0, z + rand() * 4, 0.82 + rand() * 0.35, rand, foliageCardGeo);
+    addUmbrellaPine(root, mats, CANAL_EAST_X + 5.0, z + rand() * 4, 0.82 + rand() * 0.35, rand, foliageCardGeo);
   }
 }
 

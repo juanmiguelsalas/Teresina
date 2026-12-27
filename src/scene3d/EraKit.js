@@ -32,12 +32,13 @@ function place(parent, mesh, x, y, z) {
   return mesh;
 }
 
-// Timonera con marcos de madera, ventanas con parteluces, techo con visera y timón interior.
+// Timonera con techo biselado, ventanas translúcidas con rueda de timón interior y pasamanos.
 function buildWheelhouse(mats) {
   const g = new THREE.Group();
   const trim = std(0x3a2515, { roughness: 0.75 });
-  const glass = std(0x162733, { roughness: 0.14, metalness: 0.45 });
+  const glass = std(0x162733, { roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.58 });
   const brass = std(0xc89b3c, { metalness: 0.8, roughness: 0.3 });
+  const interiorMat = std(0x281c14, { roughness: 0.9 });
 
   // Cuerpo principal asentado sobre la cubierta
   place(g, new THREE.Mesh(new THREE.BoxGeometry(CABIN_W, CABIN_H, CABIN_L), mats.cabin), 0, DECK_Y + CABIN_H / 2, CABIN_Z);
@@ -49,13 +50,49 @@ function buildWheelhouse(mats) {
     });
   });
 
-  // Techo sobresaliente con ligera caída hacia popa y pasamanos perimetral
+  // Techo biselado con visera y pasamanos laterales de madera
   const roofY = DECK_Y + CABIN_H + 0.06;
-  const roof = place(g, new THREE.Mesh(new THREE.BoxGeometry(CABIN_W + 0.24, 0.11, CABIN_L + 0.32), mats.roof), 0, roofY, CABIN_Z - 0.04);
+  const roofW = CABIN_W + 0.24;
+  const roofL = CABIN_L + 0.32;
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-roofW / 2, -roofL / 2);
+  roofShape.lineTo(roofW / 2, -roofL / 2);
+  roofShape.lineTo(roofW / 2, roofL / 2);
+  roofShape.lineTo(-roofW / 2, roofL / 2);
+  roofShape.closePath();
+
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, {
+    depth: 0.07,
+    bevelEnabled: true,
+    bevelThickness: 0.025,
+    bevelSize: 0.025,
+    bevelSegments: 2
+  });
+  roofGeo.rotateX(Math.PI / 2);
+  const roof = place(g, new THREE.Mesh(roofGeo, mats.roof), 0, roofY + 0.04, CABIN_Z - 0.04);
   roof.rotation.x = 0.035;
+
+  [-roofW / 2 + 0.14, roofW / 2 - 0.14].forEach((rx) => {
+    const rail = place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, roofL - 0.28, 6), trim), rx, roofY + 0.14, CABIN_Z - 0.04);
+    rail.rotation.x = Math.PI / 2 + 0.035;
+    [-0.48, 0.48].forEach((rz) => {
+      place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 6), brass), rx, roofY + 0.08, CABIN_Z - 0.04 + rz);
+    });
+  });
 
   // Moldura de visera delantera
   place(g, new THREE.Mesh(new THREE.BoxGeometry(CABIN_W + 0.26, 0.05, 0.08), trim), 0, roofY - 0.01, CABIN_Z - CABIN_L / 2 - 0.18);
+
+  // Rueda de timón interior visible por las ventanas frontales
+  const wheelZ = CABIN_Z - CABIN_L / 2 + 0.28;
+  const wheelY = DECK_Y + 0.84;
+  place(g, new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.24), interiorMat), 0, DECK_Y + 0.56, wheelZ - 0.06);
+  const wheelRing = place(g, new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 6, 12), trim), 0, wheelY, wheelZ + 0.08);
+  for (let i = 0; i < 4; i++) {
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.42, 5), brass);
+    spoke.rotation.z = (i * Math.PI) / 4;
+    wheelRing.add(spoke);
+  }
 
   // Ventana frontal dividida en 3 hojas con marco de madera
   const frontZ = CABIN_Z - CABIN_L / 2 - 0.015;
@@ -74,13 +111,15 @@ function buildWheelhouse(mats) {
     place(g, new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.4, 0.045), trim), sx + side * 0.006, winY, CABIN_Z - 0.08);
   });
 
-  // Salvavidas circular en el costado de estribor
+  // Salvavidas circular en el costado de estribor con cintas blancas
   const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 8, 16), std(0xd94e2a, { roughness: 0.6 }));
   buoy.rotation.y = Math.PI / 2;
   place(g, buoy, CABIN_W / 2 + 0.065, DECK_Y + 0.45, CABIN_Z + 0.28);
 
-  // Bitácora de latón sobre el techo
+  // Bitácora y foco de cubierta en latón sobre el techo
   place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.2, 8), brass), 0, roofY + 0.14, CABIN_Z - 0.35);
+  const lamp = place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.16, 10), brass), -0.34, roofY + 0.16, CABIN_Z - 0.56);
+  lamp.rotation.x = Math.PI / 2;
 
   return g;
 }

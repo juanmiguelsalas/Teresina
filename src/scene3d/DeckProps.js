@@ -67,8 +67,34 @@ function makeSplashTex() {
   return new THREE.CanvasTexture(c);
 }
 
-// Construye un marinero proporcionado con botas, pantalón, jersey/impermeable, cabeza y gorra.
-function makeSailor({ shirtColor, vestColor, hatColor, isCap, hasBeard = true }) {
+const HAT_STYLE = Object.freeze({
+  CAP: 'cap',
+  BEANIE: 'beanie'
+});
+
+const BEARD_STYLE = Object.freeze({
+  FULL: 'full',
+  NONE: 'none'
+});
+
+// Perfil torneado para chaquetón marinero con cintura, pecho y cuello vuelto.
+function createJacketGeo() {
+  const pts = [
+    new THREE.Vector2(0.185, 0.0),
+    new THREE.Vector2(0.175, 0.14),
+    new THREE.Vector2(0.155, 0.24),
+    new THREE.Vector2(0.195, 0.44),
+    new THREE.Vector2(0.205, 0.56),
+    new THREE.Vector2(0.115, 0.62),
+    new THREE.Vector2(0.085, 0.66)
+  ];
+  const geo = new THREE.LatheGeometry(pts, 12);
+  geo.scale(1.06, 1, 0.78);
+  return geo;
+}
+
+// Construye un marinero esculpido con chaquetón torneado, brazos en 2 tramos (codo) y rostro.
+function makeSailor({ shirtColor, vestColor, hatColor, hatStyle = HAT_STYLE.BEANIE, beardStyle = BEARD_STYLE.FULL }) {
   const g = new THREE.Group();
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x1b1917, roughness: 0.85 });
   const legMat = new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.9 });
@@ -78,73 +104,97 @@ function makeSailor({ shirtColor, vestColor, hatColor, isCap, hasBeard = true })
   const beardMat = new THREE.MeshStandardMaterial({ color: 0x3b2b1e, roughness: 0.92 });
   const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.8 });
 
-  // Piernas separadas y botas de agua apoyadas exactamente en y = 0
-  [-0.095, 0.095].forEach((lx) => {
-    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.28, 8), bootMat);
-    boot.position.set(lx, 0.14, 0);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.2), bootMat);
-    foot.position.set(lx, 0.04, -0.04);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.065, 0.44, 8), legMat);
-    leg.position.set(lx, 0.48, 0);
-    g.add(boot, foot, leg);
+  // Piernas con bota de agua, rodilla y muslo apoyadas exactamente en y = 0.
+  [-0.098, 0.098].forEach((lx) => {
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.3, 10), bootMat);
+    boot.position.set(lx, 0.15, 0);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 6, 10), bootMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(lx, 0.3, 0);
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.12, 4, 8), bootMat);
+    foot.rotation.x = Math.PI / 2;
+    foot.position.set(lx, 0.048, -0.045);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.066, 0.42, 10), legMat);
+    thigh.position.set(lx, 0.5, 0);
+    g.add(boot, cuff, foot, thigh);
   });
 
-  // Torso pivoteable en cintura
+  // Torso pivoteable en cintura con chaquetón y chaleco esculpido.
   const torso = new THREE.Group();
-  torso.position.set(0, 0.68, 0);
+  torso.position.set(0, 0.66, 0);
 
-  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.155, 0.18, 10), legMat);
-  hips.position.y = 0.06;
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.15, 0.52, 10), torsoMat);
-  chest.position.y = 0.36;
-  const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.165, 0.44, 10), vestMat);
-  vest.position.y = 0.34;
-  vest.scale.set(1.02, 1, 0.92);
+  const jacket = new THREE.Mesh(createJacketGeo(), torsoMat);
+  const vest = new THREE.Mesh(createJacketGeo(), vestMat);
+  vest.scale.set(1.04, 0.82, 0.96);
+  vest.position.y = 0.07;
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skinMat);
-  neck.position.y = 0.65;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.128, 12, 10), skinMat);
-  head.position.y = 0.79;
-  head.scale.set(0.95, 1.05, 0.98);
+  // Hombros redondeados para evitar cortes bruscos con los brazos.
+  [-0.2, 0.2].forEach((sx) => {
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), torsoMat);
+    shoulder.position.set(sx, 0.54, 0);
+    torso.add(shoulder);
+  });
 
-  if (hasBeard) {
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), beardMat);
-    beard.position.set(0, 0.72, -0.055);
-    beard.scale.set(0.95, 0.75, 0.75);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.068, 0.11, 10), skinMat);
+  neck.position.y = 0.67;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.124, 14, 12), skinMat);
+  head.position.y = 0.81;
+  head.scale.set(0.92, 1.08, 0.98);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.052, 6), skinMat);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.set(0, 0.8, -0.125);
+  torso.add(nose);
+
+  if (beardStyle === BEARD_STYLE.FULL) {
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.092, 10, 8), beardMat);
+    beard.position.set(0, 0.735, -0.062);
+    beard.scale.set(0.92, 0.82, 0.78);
     torso.add(beard);
   }
 
   const hat = new THREE.Group();
-  hat.position.set(0, 0.89, 0);
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.145, 0.11, 10), hatMat);
+  hat.position.set(0, 0.9, 0);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.132, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
+  crown.scale.set(0.98, 0.92, 1.04);
   hat.add(crown);
-  if (isCap) {
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.14), bootMat);
-    visor.position.set(0, -0.04, -0.12);
-    visor.rotation.x = 0.15;
-    hat.add(visor);
+  if (hatStyle === HAT_STYLE.CAP) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.136, 0.045, 12), hatMat);
+    band.position.y = 0.01;
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.02, 0.13), bootMat);
+    visor.position.set(0, -0.01, -0.13);
+    visor.rotation.x = 0.18;
+    hat.add(band, visor);
   } else {
-    const fold = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.028, 6, 12), hatMat);
+    const fold = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.026, 8, 14), hatMat);
     fold.rotation.x = Math.PI / 2;
-    fold.position.y = -0.04;
+    fold.position.y = 0.01;
     hat.add(fold);
   }
 
-  // Brazos articulados desde el hombro con antebrazo y mano
+  // Brazos articulados en dos segmentos (hombro -> codo -> antebrazo y mano).
   const makeArm = (side) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.22, 0.56, 0);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.44, 8), torsoMat);
-    upper.position.y = -0.2;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), skinMat);
-    hand.position.y = -0.44;
-    pivot.add(upper, hand);
-    return pivot;
+    pivot.position.set(side * 0.22, 0.55, 0);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.16, 4, 8), torsoMat);
+    upper.position.y = -0.11;
+
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.22, 0);
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.15, 4, 8), torsoMat);
+    forearm.position.y = -0.1;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), skinMat);
+    hand.position.y = -0.22;
+    elbow.add(forearm, hand);
+
+    pivot.add(upper, elbow);
+    return { pivot, elbow };
   };
 
   const armL = makeArm(-1);
   const armR = makeArm(1);
-  torso.add(hips, chest, vest, neck, head, hat, armL, armR);
+  torso.add(jacket, vest, neck, head, hat, armL.pivot, armR.pivot);
   g.add(torso);
 
   g.traverse((m) => {
@@ -152,7 +202,14 @@ function makeSailor({ shirtColor, vestColor, hatColor, isCap, hasBeard = true })
       m.castShadow = true;
     }
   });
-  return { group: g, armL, armR, torso };
+  return {
+    group: g,
+    armL: armL.pivot,
+    armR: armR.pivot,
+    elbowL: armL.elbow,
+    elbowR: armR.elbow,
+    torso
+  };
 }
 
 // Crea una caja listonada de pescado reutilizando geometrias compartidas (evita fugas GPU).
@@ -234,7 +291,7 @@ export function createDeckProps(boatGroup, textures) {
     shirtColor: 0x2a455e,
     vestColor: 0x8f5b28,
     hatColor: 0x1b1e22,
-    isCap: true
+    hatStyle: HAT_STYLE.CAP
   });
   patron.group.position.set(0.28, DECK_Y + 0.03, 3.72);
   propsGroup.add(patron.group);
@@ -243,7 +300,7 @@ export function createDeckProps(boatGroup, textures) {
     shirtColor: 0xc9beaa,
     vestColor: 0x3b4d3e,
     hatColor: 0x993e24,
-    isCap: false
+    hatStyle: HAT_STYLE.BEANIE
   });
   deckhand.group.position.set(-0.35, DECK_Y + 0.03, -1.35);
   propsGroup.add(deckhand.group);
@@ -253,8 +310,8 @@ export function createDeckProps(boatGroup, textures) {
     shirtColor: 0x9c3f34,
     vestColor: 0x263c52,
     hatColor: 0xd8c9a8,
-    isCap: false,
-    hasBeard: false
+    hatStyle: HAT_STYLE.BEANIE,
+    beardStyle: BEARD_STYLE.NONE
   });
   heirSailor.group.position.set(-0.55, DECK_Y + 0.03, 1.85);
   heirSailor.group.scale.setScalar(0.92);
@@ -413,17 +470,21 @@ export function createDeckProps(boatGroup, textures) {
   }
 
   function update(dt, t, steerInput, windForce = 1) {
-    // El patrón acompaña el timón
+    // El patrón acompaña el timón con flexión natural en codos.
     const brace = windForce >= 3 ? 0.14 : 0;
     patron.group.rotation.z = steerInput * 0.1;
     patron.torso.rotation.x = brace;
-    patron.armL.rotation.x = 0.55 + Math.sin(t * 2) * 0.06;
-    patron.armR.rotation.x = 0.35;
+    patron.armL.rotation.x = 0.42 + Math.sin(t * 2) * 0.06;
+    patron.elbowL.rotation.x = 0.55;
+    patron.armR.rotation.x = 0.25;
+    patron.elbowR.rotation.x = 0.42;
 
     if (heirSailor.group.visible) {
       heirSailor.torso.rotation.x = brace * 0.85 + Math.sin(t * 1.6) * 0.04;
-      heirSailor.armL.rotation.x = 0.4 + Math.sin(t * 2.2) * 0.08;
-      heirSailor.armR.rotation.x = 0.25;
+      heirSailor.armL.rotation.x = 0.3 + Math.sin(t * 2.2) * 0.08;
+      heirSailor.elbowL.rotation.x = 0.45;
+      heirSailor.armR.rotation.x = 0.2;
+      heirSailor.elbowR.rotation.x = 0.35;
     }
 
     if (castTimer > 0) {
@@ -434,9 +495,11 @@ export function createDeckProps(boatGroup, textures) {
       netBag.position.y = -0.05 - depth * 2.05;
       netBag.rotation.z = Math.sin(t * 5) * 0.16;
 
-      // El marinero hala la driza
-      deckhand.armL.rotation.x = 0.95 + Math.sin(t * 8) * 0.45;
-      deckhand.armR.rotation.x = 0.95 - Math.sin(t * 8) * 0.45;
+      // El marinero hala la driza alternando hombros y codos.
+      deckhand.armL.rotation.x = 0.72 + Math.sin(t * 8) * 0.38;
+      deckhand.elbowL.rotation.x = 0.75 + Math.cos(t * 8) * 0.25;
+      deckhand.armR.rotation.x = 0.72 - Math.sin(t * 8) * 0.38;
+      deckhand.elbowR.rotation.x = 0.75 - Math.cos(t * 8) * 0.25;
       deckhand.torso.rotation.x = Math.sin(t * 4) * 0.12;
 
       splashPoints.visible = depth > 0.35;
@@ -460,8 +523,10 @@ export function createDeckProps(boatGroup, textures) {
       rope.scale.y = 1;
       rope.position.y = 0.56;
       netBag.position.y = -0.05;
-      deckhand.armL.rotation.x = 0.35;
-      deckhand.armR.rotation.x = 0.35;
+      deckhand.armL.rotation.x = 0.25;
+      deckhand.elbowL.rotation.x = 0.32;
+      deckhand.armR.rotation.x = 0.25;
+      deckhand.elbowR.rotation.x = 0.32;
       deckhand.torso.rotation.x = 0;
       splashPoints.visible = false;
     }

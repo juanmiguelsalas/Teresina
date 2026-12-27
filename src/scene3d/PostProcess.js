@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const BLEND_RATE = 1.6;
+const AO_RADIUS = 0.9;
+const AO_SAMPLES = 12;
+const AO_INTENSITY = 0.45;
 const BLOOM_THRESHOLD = 0.84;
 const BLOOM_RADIUS = 0.45;
 const BLOOM_DAY = 0.14;
@@ -102,6 +106,20 @@ export class PostProcess {
       this.composer = new EffectComposer(renderer);
       this.composer.addPass(new RenderPass(scene, camera));
 
+      // Oclusión ambiental en pantalla para dar volumen a uniones de casco, cubierta y muelles.
+      this.gtaoPass = new GTAOPass(scene, camera, w, h);
+      this.gtaoPass.output = GTAOPass.OUTPUT.Default;
+      this.gtaoPass.blendIntensity = AO_INTENSITY;
+      this.gtaoPass.updateGtaoMaterial({
+        radius: AO_RADIUS,
+        distanceExponent: 1.5,
+        thickness: 1.0,
+        scale: 1.0,
+        samples: AO_SAMPLES,
+        distanceFallOff: 1.0
+      });
+      this.composer.addPass(this.gtaoPass);
+
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_DAY, BLOOM_RADIUS, BLOOM_THRESHOLD);
       this.composer.addPass(this.bloomPass);
 
@@ -123,6 +141,9 @@ export class PostProcess {
   setSize(w, h) {
     if (this.composer) {
       this.composer.setSize(w, h);
+    }
+    if (this.gtaoPass) {
+      this.gtaoPass.setSize(w, h);
     }
     if (this.bloomPass) {
       this.bloomPass.setSize(w, h);
@@ -157,6 +178,7 @@ export class PostProcess {
   }
 
   dispose() {
+    this.gtaoPass?.dispose?.();
     this.bloomPass?.dispose?.();
     this.composer?.dispose?.();
   }

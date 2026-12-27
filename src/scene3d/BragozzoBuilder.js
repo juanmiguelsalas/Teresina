@@ -18,6 +18,12 @@ const WOOD_SPAR = 0x86592d;
 const IRON_DARK = 0x25282c;
 const BRASS_COLOR = 0xc59a3d;
 const ROPE_COLOR = 0x6b563a;
+const WATERLINE_Y = 0.28;
+const BOOT_TOP_Y = 0.42;
+const ANTIFOUL_HEX = 0x6f261b;
+const BOOT_TOP_HEX = 0xd8cdb6;
+const TOPSIDE_HEX = 0xffffff;
+const INNER_WOOD_HEX = 0x4b2f19;
 
 // Convierte coordenada longitudinal Z [-4.9..4.9] a parámetro normalizado t [0..1].
 function zToT(z) {
@@ -95,20 +101,39 @@ function sampleSection(z) {
   ];
 }
 
-// Casco lofted exterior con cierre de espejo de popa (transom).
+// Casco lofted exterior con pintura de obra viva (patente roja + línea de flotación) y espejo de popa.
 function createLoftedHullGeometry() {
   const ptsPerRow = PROFILE_STEPS + 1;
   const positions = [];
   const uvs = [];
+  const colors = [];
   const indices = [];
+
+  const cAntifoul = new THREE.Color(ANTIFOUL_HEX);
+  const cBoot = new THREE.Color(BOOT_TOP_HEX);
+  const cTop = new THREE.Color(TOPSIDE_HEX);
+  const cTmp = new THREE.Color();
 
   for (let i = 0; i <= STATIONS; i++) {
     const t = i / STATIONS;
     const z = HULL_Z_MIN + t * HULL_LEN;
     const row = sampleSection(z);
     for (let j = 0; j < ptsPerRow; j++) {
-      positions.push(row[j][0], row[j][1], z);
+      const py = row[j][1];
+      positions.push(row[j][0], py, z);
       uvs.push(t * 2.6, j / PROFILE_STEPS);
+
+      // Obra viva roja bajo flotación, franja clara de boot-top y madera natural arriba.
+      if (py < WATERLINE_Y) {
+        const keelShade = 0.78 + 0.22 * Math.max(0, (py + 0.35) / 0.65);
+        cTmp.copy(cAntifoul).multiplyScalar(keelShade);
+      } else if (py < BOOT_TOP_Y) {
+        cTmp.copy(cBoot);
+      } else {
+        const saltFade = Math.min(1, (py - BOOT_TOP_Y) / 0.25);
+        cTmp.copy(cBoot).lerp(cTop, 0.72 + saltFade * 0.28);
+      }
+      colors.push(cTmp.r, cTmp.g, cTmp.b);
     }
   }
 
@@ -124,17 +149,62 @@ function createLoftedHullGeometry() {
 
   // Espejo de popa (transom) cerrado en HULL_Z_MAX
   const sternCenterIdx = positions.length / 3;
-  const sternRow = sampleSection(HULL_Z_MAX);
   const sternMidY = (hullSheerAt(HULL_Z_MAX) + hullChineAt(HULL_Z_MAX)) * 0.5;
   positions.push(0, sternMidY, HULL_Z_MAX);
   uvs.push(0.5, 0.5);
+  colors.push(cTop.r * 0.9, cTop.g * 0.9, cTop.b * 0.9);
 
   const lastRowBase = STATIONS * ptsPerRow;
   for (let j = 0; j < PROFILE_STEPS; j++) {
     indices.push(sternCenterIdx, lastRowBase + j, lastRowBase + j + 1);
   }
-  // Tapa superior del espejo de popa
   indices.push(sternCenterIdx, lastRowBase + PROFILE_STEPS, lastRowBase);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Forro interior de la amurada para dar grosor real a la borda desde cubierta hasta regala.
+function createInnerBulwarkGeo() {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const steps = 26;
+  const zStart = HULL_Z_MIN + 0.34;
+  const zEnd = HULL_Z_MAX - 0.08;
+
+  [-1, 1].forEach((side) => {
+    const baseIdx = positions.length / 3;
+    for (let i = 0; i <= steps; i++) {
+      const tz = i / steps;
+      const z = zStart + tz * (zEnd - zStart);
+      const sy = hullSheerAt(z) + 0.01;
+      const xBot = Math.max(0.05, hullSurfaceX(z, DECK_Y) - BULWARK_THICK);
+      const xTop = Math.max(0.05, hullBeamAt(z) - BULWARK_THICK);
+
+      positions.push(side * xBot, DECK_Y, z);
+      uvs.push(tz * 4, 0);
+      positions.push(side * xTop, sy, z);
+      uvs.push(tz * 4, 1);
+    }
+
+    for (let i = 0; i < steps; i++) {
+      const a = baseIdx + i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      if (side === 1) {
+        indices.push(a, b, c, b, d, c);
+      } else {
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+  });
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -533,7 +603,8 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
     normalMap: textures.oakTex.normalMap,
     normalScale: new THREE.Vector2(1.05, 1.05),
     roughnessMap: textures.oakTex.roughnessMap,
-    color: isCompanion ? 0xa9856a : 0xffffff,
+    vertexColors: true,
+    color: isCompanion ? 0xb99a82 : 0xffffff,
     roughness: 0.76,
     metalness: 0.05,
     side: THREE.DoubleSide
@@ -542,6 +613,17 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
   hullMesh.castShadow = true;
   hullMesh.receiveShadow = true;
   proceduralRoot.add(hullMesh);
+
+  const innerBulwarkMat = new THREE.MeshStandardMaterial({
+    map: textures.oakTex.map,
+    normalMap: textures.oakTex.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    color: INNER_WOOD_HEX,
+    roughness: 0.85
+  });
+  const innerBulwark = new THREE.Mesh(createInnerBulwarkGeo(), innerBulwarkMat);
+  innerBulwark.receiveShadow = true;
+  proceduralRoot.add(innerBulwark);
 
   const trimMat = new THREE.MeshStandardMaterial({
     color: isCompanion ? 0x265947 : 0x1d4b63,
@@ -654,13 +736,26 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
     boom.castShadow = true;
     sailPivot.add(yard, boom);
 
-    // Driza desde el puño de la entena hasta la encapilladura del palo
+    // Driza con motón superior en el palo y escota con catenaria hacia cubierta.
     const yardMid = new THREE.Vector3().lerpVectors(topFore, topAft, 0.38);
+    const mastHoundLocal = new THREE.Vector3(0, houndY, houndZ - zMast);
     const halyard = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.LineCurve3(yardMid, new THREE.Vector3(0, houndY, houndZ - zMast)), 1, 0.015, 4, false),
+      new THREE.TubeGeometry(new THREE.LineCurve3(yardMid, mastHoundLocal), 1, 0.015, 4, false),
       ropeMat
     );
     sailPivot.add(halyard);
+
+    const mastBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.042, 8), darkWoodMat);
+    mastBlock.rotation.z = Math.PI / 2;
+    mastBlock.position.copy(mastHoundLocal).add(new THREE.Vector3(0, -0.06, 0.08));
+    sailPivot.add(mastBlock);
+
+    const sheetStart = new THREE.Vector3().lerpVectors(botFore, botAft, 0.84);
+    const sheetEnd = new THREE.Vector3(0.18, DECK_Y + 0.14, Math.min(aftLen * 0.75, 1.8));
+    const sheetMid = sheetStart.clone().lerp(sheetEnd, 0.5);
+    sheetMid.y -= 0.24;
+    const sheetCurve = new THREE.CatmullRomCurve3([sheetStart, sheetMid, sheetEnd]);
+    sailPivot.add(new THREE.Mesh(new THREE.TubeGeometry(sheetCurve, 8, 0.014, 4, false), ropeMat));
 
     const { geo, base } = createLugSailGeometry(topFore, topAft, botFore, botAft);
     const sail = new THREE.Mesh(geo, sailMat);
@@ -741,7 +836,7 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
   };
 }
 
-// Hincha las velas con el viento: puff ~ 0.3 (brisa) a 1.0 (temporal).
+// Hincha las velas con el viento: puff ~ 0.3 (brisa) a 1.0 (temporal), con pliegues sutiles.
 export function flutterSails(rig, puff) {
   if (rig._lastPuff !== undefined && Math.abs(puff - rig._lastPuff) < PUFF_EPS) {
     return;
@@ -753,7 +848,10 @@ export function flutterSails(rig, puff) {
     for (let i = 0; i < attr.count; i++) {
       const u = uvs.getX(i);
       const v = uvs.getY(i);
-      attr.setX(i, s.basePos[i * 3] + Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * puff);
+      const env = Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
+      const ripple = Math.sin(u * Math.PI * 5) * 0.045 * puff * env;
+      const camber = env * (0.88 + 0.24 * Math.sin(v * Math.PI * 0.85)) * puff;
+      attr.setX(i, s.basePos[i * 3] + camber + ripple);
     }
     attr.needsUpdate = true;
     s.mesh.geometry.computeVertexNormals();

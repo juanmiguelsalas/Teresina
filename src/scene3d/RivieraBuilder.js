@@ -221,37 +221,105 @@ function buildRimini(base, era2, era3, mats, beacons) {
   putMesh(era3, new THREE.CylinderGeometry(0.45, 0.7, 17, 6), mats.iron, wx + 4, GROUND_Y + 8.5, wz).rotation.z = 0.22;
 }
 
-// Cadena de los Apeninos al fondo con el perfil de Monte Titano (San Marino) y sus 3 torres.
+function noise2D(x, y) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const sx = xf * xf * (3 - 2 * xf);
+  const sy = yf * yf * (3 - 2 * yf);
+  const h = (ix, iy) => {
+    const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+  const n00 = h(xi, yi);
+  const n10 = h(xi + 1, yi);
+  const n01 = h(xi, yi + 1);
+  const n11 = h(xi + 1, yi + 1);
+  return (n00 + (n10 - n00) * sx) + ((n01 + (n11 - n01) * sx) - (n00 + (n10 - n00) * sx)) * sy;
+}
+
+function fbm2D(x, y, octaves = 4) {
+  let v = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    v += noise2D(x * freq, y * freq) * amp;
+    freq *= 2.04;
+    amp *= 0.5;
+  }
+  return v;
+}
+
+// Evalua la altura de la cordillera apenina y la cresta de Monte Titano (San Marino).
+function apennineHeightAt(wx, wz) {
+  const rangeZ = 540;
+  const depth = 300;
+  const width = 1520;
+  const nz = Math.max(0, Math.min(1, (wz - (rangeZ - depth / 2)) / depth));
+  const nx = Math.max(0, Math.min(1, (wx + width / 2) / width));
+  const edgeFade = Math.sin(nx * Math.PI);
+  const depthEnv = Math.sin(nz * Math.PI) * Math.pow(nz, 0.45);
+
+  const macro = fbm2D(wx * 0.0028 + 2.3, wz * 0.0045 + 1.1, 4);
+  const ridge = 1 - Math.abs(fbm2D(wx * 0.0055 - 1.7, wz * 0.007 + 3.4, 3) * 2 - 1);
+  let h = (macro * 52 + ridge * 38) * depthEnv * (0.35 + 0.65 * edgeFade);
+
+  // Cresta caliza asimétrica de Monte Titano (San Marino) al fondo de Rimini.
+  const dx = (wx - 215) / 68;
+  const dz = (wz - 492) / 38;
+  const titanoMask = Math.exp(-(dx * dx + dz * dz));
+  const cliffSkew = wz < 492 ? 1.12 : 0.88;
+  const titanoH = 92 * titanoMask * cliffSkew;
+
+  h = Math.max(h, titanoH);
+  return { h, titanoMask };
+}
+
+// Cadena continua de los Apeninos con relieve fBm y el perfil calizo de Monte Titano (San Marino).
 function buildApenninesAndSanMarino(base, mats) {
-  const peaks = [
-    [-520, 520, 140, 55],
-    [-340, 540, 160, 68],
-    [-160, 560, 150, 62],
-    [40, 545, 170, 72],
-    [230, 520, 165, 84],
-    [430, 535, 155, 66],
-    [590, 550, 140, 58]
-  ];
+  const width = 1520;
+  const depth = 300;
+  const rangeZ = 540;
+  const geo = new THREE.PlaneGeometry(width, depth, 128, 30);
+  geo.rotateX(-Math.PI / 2);
 
-  peaks.forEach(([x, z, r, h]) => {
-    const ridge = putMesh(base, new THREE.ConeGeometry(r, h, 7), mats.apennine, x, GROUND_Y + h / 2 - 4, z);
-    ridge.scale.set(1.45, 1, 0.65);
-  });
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const cLow = new THREE.Color(COLORS.APENNINE_LOW);
+  const cHigh = new THREE.Color(COLORS.APENNINE_HIGH);
+  const cRock = new THREE.Color(COLORS.TITANO_ROCK);
+  const cTmp = new THREE.Color();
 
-  // Monte Titano (San Marino): cresta caliza asimétrica detrás de Rimini / Igea.
+  for (let i = 0; i < pos.count; i++) {
+    const wx = pos.getX(i);
+    const wz = rangeZ + pos.getZ(i);
+    const { h, titanoMask } = apennineHeightAt(wx, wz);
+    pos.setY(i, GROUND_Y - 2.5 + h);
+
+    const altT = Math.min(1, h / 78);
+    const rockT = Math.min(1, titanoMask * 1.45);
+    cTmp.copy(cLow).lerp(cHigh, altT).lerp(cRock, rockT);
+    colors[i * 3] = cTmp.r;
+    colors[i * 3 + 1] = cTmp.g;
+    colors[i * 3 + 2] = cTmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  putMesh(base, geo, mats.apennine, 0, 0, rangeZ);
+
+  // Tres torres de San Marino (Guaita, Cesta, Montale) asentadas sobre la cresta real.
   const tx = 215;
-  const tz = 490;
-  const titano = putMesh(base, new THREE.CylinderGeometry(42, 84, 96, 7), mats.titano, tx, GROUND_Y + 44, tz);
-  titano.scale.set(1.35, 1, 0.55);
-
-  // Tres torres de San Marino (Guaita, Cesta, Montale) en silueta.
+  const tz = 492;
   [
-    [tx - 28, GROUND_Y + 95, tz - 6, 11],
-    [tx + 2, GROUND_Y + 99, tz - 4, 13],
-    [tx + 28, GROUND_Y + 93, tz - 8, 10]
-  ].forEach(([x, y, z, h]) => {
-    putMesh(base, new THREE.BoxGeometry(5.5, h, 5.5), mats.tower, x, y, z);
-    putMesh(base, new THREE.ConeGeometry(4.2, 4.5, 4), mats.roof, x, y + h / 2 + 2.2, z).rotation.y = Math.PI / 4;
+    [tx - 26, tz - 4, 11],
+    [tx + 2, tz - 2, 13],
+    [tx + 26, tz - 6, 10]
+  ].forEach(([x, z, h]) => {
+    const baseY = GROUND_Y - 2.5 + apennineHeightAt(x, z).h + h / 2 - 1.5;
+    putMesh(base, new THREE.BoxGeometry(5.5, h, 5.5), mats.tower, x, baseY, z);
+    putMesh(base, new THREE.ConeGeometry(4.2, 4.5, 4), mats.roof, x, baseY + h / 2 + 2.2, z).rotation.y = Math.PI / 4;
   });
 }
 
@@ -296,8 +364,7 @@ export function buildRivieraHorizon(parent, sharedMats) {
     ...sharedMats,
     sand: makeStd({ color: COLORS.SAND, roughness: 0.95 }),
     grass: makeStd({ color: COLORS.GRASS, roughness: 0.96 }),
-    apennine: makeStd({ color: COLORS.APENNINE_LOW, roughness: 0.98 }),
-    titano: makeStd({ color: COLORS.TITANO_ROCK, roughness: 0.95 }),
+    apennine: makeStd({ vertexColors: true, roughness: 0.98 }),
     tower: makeStd({ color: COLORS.TOWER_STONE, roughness: 0.9 }),
     grattacielo: makeStd({ color: COLORS.GRATTACIELO, roughness: 0.78 }),
     grandHotel: makeStd({ color: COLORS.GRAND_HOTEL, roughness: 0.8 }),

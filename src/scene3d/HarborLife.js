@@ -2,32 +2,60 @@ import * as THREE from 'three';
 
 const PIER_Y = 2.7;
 
-// Crea una silueta portuaria low-poly (estibador o pescador en el muelle).
+// Crea un estibador articulado con pivotes de cadera/hombro, botas y chaquetón torneado.
 function makeDockWorker(shirtColor, pantsColor, hatColor) {
   const g = new THREE.Group();
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 0.86 });
   const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.9 });
   const torsoMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.88 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a67e, roughness: 0.7 });
   const hatMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.82 });
 
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.72, 6), legMat);
-  legL.position.set(-0.1, 0.36, 0);
-  const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.72, 6), legMat);
-  legR.position.set(0.1, 0.36, 0);
+  const makeLeg = (lx) => {
+    const hip = new THREE.Group();
+    hip.position.set(lx, 0.72, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.28, 4, 8), legMat);
+    thigh.position.y = -0.2;
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.06, 0.32, 8), bootMat);
+    boot.position.y = -0.56;
+    hip.add(thigh, boot);
+    return hip;
+  };
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.62, 7), torsoMat);
-  torso.position.y = 1.02;
+  const legL = makeLeg(-0.095);
+  const legR = makeLeg(0.095);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), skinMat);
-  head.position.y = 1.46;
+  const jacketPts = [
+    new THREE.Vector2(0.175, 0),
+    new THREE.Vector2(0.155, 0.22),
+    new THREE.Vector2(0.195, 0.48),
+    new THREE.Vector2(0.1, 0.6)
+  ];
+  const torsoGeo = new THREE.LatheGeometry(jacketPts, 10);
+  torsoGeo.scale(1.05, 1, 0.78);
+  const torso = new THREE.Mesh(torsoGeo, torsoMat);
+  torso.position.y = 0.68;
 
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.1, 7), hatMat);
-  hat.position.y = 1.56;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.122, 10, 8), skinMat);
+  head.position.y = 1.44;
+  head.scale.set(0.92, 1.06, 0.98);
 
-  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.48, 6), torsoMat);
-  armL.position.set(-0.23, 1.04, 0);
-  const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.48, 6), torsoMat);
-  armR.position.set(0.23, 1.04, 0);
+  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
+  hat.position.y = 1.5;
+
+  const makeArm = (ax) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(ax, 1.2, 0);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.32, 4, 8), torsoMat);
+    sleeve.position.y = -0.2;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), skinMat);
+    hand.position.y = -0.4;
+    shoulder.add(sleeve, hand);
+    return shoulder;
+  };
+
+  const armL = makeArm(-0.22);
+  const armR = makeArm(0.22);
 
   g.add(legL, legR, torso, head, hat, armL, armR);
   return { group: g, armL, armR, legL, legR };
