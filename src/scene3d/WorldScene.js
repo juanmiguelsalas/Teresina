@@ -415,7 +415,8 @@ export class World3D {
       steerNow = steer;
       this.teresina3D.rudderGroup.rotation.y = steer * 0.48;
       this.callbacks.onSeaTick(this.boatPhys);
-    } else if (G.phase === 'tierra') {
+    } else if (G.phase === 'tierra' || seaLocked) {
+      // Mantiene la posición en puerto y al abrir modales bloqueantes en mar (criba, temporal, patrulla).
       this.boatPhys.speed *= 0.85;
     } else {
       this.boatPhys.x += (0 - this.boatPhys.x) * 0.08;
