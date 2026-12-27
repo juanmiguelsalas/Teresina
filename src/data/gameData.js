@@ -69,5 +69,7 @@ export const HARBOR_DOCKS = Object.freeze({
 
 export const HARBOR_OBSTACLES = Object.freeze([
   { id: 'pier', minX: -33, maxX: 33, minZ: 13.5, maxZ: 43 },
-  { id: 'veleria_quay', minX: 36, maxX: 53, minZ: -11.5, maxZ: 7.5 }
+  { id: 'veleria_quay', minX: 36, maxX: 53, minZ: -11.5, maxZ: 7.5 },
+  { id: 'molo_ponente', minX: -56, maxX: -48, minZ: -36.5, maxZ: 43 },
+  { id: 'molo_levante', minX: 43.5, maxX: 52, minZ: -36.5, maxZ: -11 }
 ]);

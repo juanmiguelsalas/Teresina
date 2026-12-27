@@ -87,8 +87,8 @@ export class World3D {
     this.sunLight = new THREE.DirectionalLight(0xffe7c2, 2.2);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
-    this.sunLight.shadow.camera.left = -75; this.sunLight.shadow.camera.right = 75;
-    this.sunLight.shadow.camera.top = 75; this.sunLight.shadow.camera.bottom = -75;
+    this.sunLight.shadow.camera.left = -105; this.sunLight.shadow.camera.right = 105;
+    this.sunLight.shadow.camera.top = 115; this.sunLight.shadow.camera.bottom = -95;
     this.scene.add(this.sunLight);
 
     this.sky = createSkyDome();
@@ -142,11 +142,12 @@ export class World3D {
   }
 
   buildHarbor() {
-    const { lighthouseBeacon, animatedSails, disposables, pickables } = buildHarborEnvironment(this.scene, this.textures);
+    const { lighthouseBeacon, animatedSails, disposables, pickables, town } = buildHarborEnvironment(this.scene, this.textures);
     this.lighthouseBeacon = lighthouseBeacon;
     this.harborAnimatedSails = animatedSails || [];
     this.harborDisposables = disposables || [];
     this.pickables = pickables || [];
+    this.town = town || null;
   }
 
   bindInput() {
@@ -335,6 +336,7 @@ export class World3D {
     this.lighthouseBeacon.target.position.set(27 + Math.sin(sweep) * 70, 0, 19 + Math.cos(sweep) * 70);
     this.beaconGlow.material.opacity = lamps * (0.45 + 0.55 * Math.max(0, Math.sin(sweep * 2)));
     this.harborLights.update(lamps, t);
+    this.town?.update(lamps, t);
     updateEraLights(this.eraKit, lamps);
 
     this.teresina3D.exhaustGroup.visible = G.ship.hasMotor;
@@ -495,6 +497,7 @@ export class World3D {
     this.deckProps?.dispose();
     this.flotillaManager?.dispose();
     this.harborLights?.dispose();
+    this.town?.dispose();
     this.harborDisposables.forEach((d) => d?.dispose?.());
     this.harborDisposables = [];
     this.sailCtrl?.texture?.dispose();

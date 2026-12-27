@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ZONES, CLAM_BANKS_INIT } from '../data/gameData.js';
 import { PICK_KIND } from './WorldPicker.js';
+import { buildBellariaTown } from './TownBuilder.js';
 
 export const PIER_TOP_Y = 2.7;
 const PIER_FRONT_Z = 15.0;
@@ -640,6 +641,7 @@ export function buildHarborEnvironment(scene, textures) {
   buildLighthouse(env, mats);
   buildBricole(env, mats);
   const buoyRoots = buildBuoys(env, mats);
+  const town = buildBellariaTown(env, mats);
 
   const pickables = [squeroRoot, veleriaRoot, pescheriaRoot, ...buoyRoots];
 
@@ -649,5 +651,5 @@ export function buildHarborEnvironment(scene, textures) {
   env.add(lighthouseBeacon, lighthouseBeacon.target);
 
   scene.add(env);
-  return { env, lighthouseBeacon, animatedSails, disposables, pickables };
+  return { env, lighthouseBeacon, animatedSails, disposables, pickables, town };
 }
