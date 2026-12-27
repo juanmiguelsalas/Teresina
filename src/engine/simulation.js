@@ -28,6 +28,9 @@ const SEA_RECOG_GAIN = 2;
 const SEA_RECOG_MIN_PAINT = 70;
 const SQUERO_TRAD_COST = 18;
 const SQUERO_FAST_COST = 9;
+const SQUERO_MOTOR_REPAIR = 30;
+const MOTOR_MIN_ACTIVE = 10;
+const PASSIVE_HULL_FLOOR = 1;
 const MOTOR_CASH_COST = 180;
 const MOTOR_BILL_COUNT = 8;
 const MOTOR_BILL_AMOUNT = 26;
@@ -160,15 +163,40 @@ export class GameEngine {
   resolveDilemma(opt) {
     const G = this.state;
     const pending = this.getPending();
-    if (!pending || pending.kind !== 'dilemma') return;
+    if (!pending || pending.kind !== 'dilemma') { return false; }
 
     const chosen = opt === 'A' ? pending.data.optA : pending.data.optB;
+    if (chosen.fx?.money < 0 && G.money < Math.abs(chosen.fx.money)) {
+      return false;
+    }
     this.applyEffects(chosen.fx);
     G.dilemmaState.pending = null;
     this.log(`${pending.data.title}: ${chosen.label.split(' (')[0]}.`);
     this.save();
     this.listeners.onVisualSync(G);
     this.listeners.onPhaseChange('alba');
+    return true;
+  }
+
+  checkBricoleUnlock() {
+    const G = this.state;
+    if (G.heir.seaCall >= BRICOLE_SEACALL_MIN && !G.knowledge.includes('bricole_memory')) {
+      G.knowledge.push('bricole_memory');
+      this.log('Saber desbloqueado: Memoria de las Bricole.');
+    }
+  }
+
+  addChartMark(mark) {
+    const G = this.state;
+    const list = G.chartMarks || [];
+    G.chartMarks = [...list.slice(-11), mark];
+    this.save();
+  }
+
+  removeChartMark(id) {
+    const G = this.state;
+    G.chartMarks = (G.chartMarks || []).filter((m) => m.id !== id);
+    this.save();
   }
 
   applyEffects(fx) {
@@ -181,7 +209,10 @@ export class GameEngine {
     if (fx.bill) G.bills.push({ amount: fx.bill, due: 'Crédito del squero', orig: false });
     if (fx.hotelDays) { G.dayState.hotelContract = true; G.dayState.hotelDays = fx.hotelDays; }
     if (fx.loseHeirloom && G.heirlooms.length > 0) G.heirlooms.pop();
-    if (fx.seaCall) G.heir.seaCall = clamp(G.heir.seaCall + fx.seaCall);
+    if (fx.seaCall) {
+      G.heir.seaCall = clamp(G.heir.seaCall + fx.seaCall);
+      this.checkBricoleUnlock();
+    }
     if (fx.landCall) G.heir.landCall = clamp(G.heir.landCall + fx.landCall);
     if (fx.unity) G.heir.familyUnity = clamp(G.heir.familyUnity + fx.unity);
     if (fx.saber && SABERES[fx.saber] && !G.knowledge.includes(fx.saber)) {
@@ -198,6 +229,7 @@ export class GameEngine {
       const sorted = [...openBanks].sort((a, b) => a.biomass / a.cap - b.biomass / b.cap);
       if (fx.clamClose) {
         sorted[0].closed = true;
+        G.promises.p3_clams = false;
         this.log(`${sorted[0].name} cerrado por la Capitanería.`);
       }
       if (fx.clamWorst) {
@@ -211,16 +243,26 @@ export class GameEngine {
 
   prepareDeparture(opts) {
     const G = this.state;
-    G.dayState.zoneId = opts.zoneId;
+    let chosenZone = opts.zoneId;
+    if (G.eraIdx === 3) {
+      const bank = G.clamBanks.find((b) => b.id === chosenZone);
+      if (!bank || bank.closed) {
+        const openBank = G.clamBanks.find((b) => !b.closed);
+        if (!openBank) { return false; }
+        chosenZone = openBank.id;
+      }
+    }
+    G.dayState.zoneId = chosenZone;
     G.dayState.rations = opts.rations;
-    if (opts.rations === 'scarce') G.moral = Math.max(0, G.moral - 5);
+    if (opts.rations === 'scarce') { G.moral = Math.max(0, G.moral - 5); }
 
     G.dayState.paranza = !!opts.paranza;
-    if (G.dayState.paranza) G.dayState.paranzaDaysUsed++;
-    if (opts.cribaMode) G.dayState.cribaMode = opts.cribaMode;
+    if (G.dayState.paranza) { G.dayState.paranzaDaysUsed++; }
+    if (opts.cribaMode) { G.dayState.cribaMode = opts.cribaMode; }
 
     G.dayState.fuelBought = 0;
-    if (G.ship.hasMotor && opts.fuelReq > 0) {
+    const motorReady = G.ship.hasMotor && G.ship.motor > MOTOR_MIN_ACTIVE;
+    if (motorReady && opts.fuelReq > 0) {
       const aff = Math.min(opts.fuelReq, Math.floor(G.money));
       G.money -= aff;
       G.dayState.fuelBought = aff;
@@ -233,6 +275,7 @@ export class GameEngine {
     this.log(`Zarpamos rumbo a ${this.getActiveTarget().name}.`);
     this.save();
     this.listeners.onPhaseChange('mar');
+    return true;
   }
 
   // Valida y cambia el caladero activo en mar segun era y estado del banco.
@@ -265,7 +308,7 @@ export class GameEngine {
       return false;
     }
 
-    const useMotor = G.ship.hasMotor && G.dayState.fuelBought > 0;
+    const useMotor = G.ship.hasMotor && G.ship.motor > MOTOR_MIN_ACTIVE && G.dayState.fuelBought > 0;
     const blocks = useMotor ? 1 : target.blocks;
     if (useMotor) {
       G.dayState.fuelBought--;
@@ -293,6 +336,11 @@ export class GameEngine {
       return { status: 'night' };
     }
 
+    if (G.ship.aparejos <= 0) {
+      this.log('Aparejos inutilizados. Repara las redes en puerto.');
+      return { status: 'no_gear' };
+    }
+
     const target = this.getActiveTarget();
     if (G.eraIdx === 3 && (target.closed || target.biomass <= 0)) {
       this.log(`${target.name} está cerrado o agotado. No puedes dragar aquí.`);
@@ -307,7 +355,7 @@ export class GameEngine {
     G.dayState.lastCastId = castId;
 
     G.ship.aparejos = Math.max(0, G.ship.aparejos - (1.2 + (w.force === 3 ? 1.5 : 0)));
-    G.dayState.tension += (w.bonus || 1) + (G.eraIdx === 3 ? 2 : target.tension);
+    G.dayState.tension += (w.bonus ?? 1) + (G.eraIdx === 3 ? 2 : target.tension);
 
     if (w.special === 'alga') {
       G.ship.aparejos = Math.max(0, G.ship.aparejos - ALGA_GEAR_WEAR);
@@ -434,7 +482,9 @@ export class GameEngine {
 
   finishSeaDay() {
     const G = this.state;
-    G.ship.casco = Math.max(0, G.ship.casco - 1.2);
+    if (G.ship.casco > 0) {
+      G.ship.casco = Math.max(PASSIVE_HULL_FLOOR, G.ship.casco - 1.2);
+    }
     G.ship.pintura = Math.max(0, G.ship.pintura - 1.2);
     G.ship.velas = Math.max(0, G.ship.velas - 1.0);
     if (G.ship.hasMotor) {
@@ -450,8 +500,6 @@ export class GameEngine {
       if (G.factions.Flotilla >= RESPECT_FLOTILLA_MIN && G.ship.recognition >= RESPECT_RECOG_MIN) {
         G.promises.p2_respect = true;
         this.log('La Flotilla reconoce el oficio de Nina: promesa de respeto cumplida.');
-      } else if (G.factions.Flotilla > RESPECT_FLOTILLA_MIN) {
-        G.factions.Flotilla = RESPECT_FLOTILLA_MIN;
       }
     }
 
@@ -511,6 +559,9 @@ export class GameEngine {
       if (G.money < SQUERO_TRAD_COST || G.dayState.tierraActionsLeft <= 0) { return false; }
       G.money -= SQUERO_TRAD_COST;
       HI_PARTS.forEach((k) => { G.ship[k] = clamp(G.ship[k] + 25); });
+      if (G.ship.hasMotor) {
+        G.ship.motor = clamp(G.ship.motor + SQUERO_MOTOR_REPAIR);
+      }
       this.consumeTierraAction();
       return true;
     }
@@ -603,13 +654,21 @@ export class GameEngine {
         G.bills.shift();
         G.stats.billsPaid++;
         notes.push(`Pagada letra (${b.amount} mon.). Restan ${G.bills.length}.`);
-        if (G.bills.filter(x => x.orig).length === 0) G.promises.p1_debt_free = true;
+        if (G.bills.filter((x) => x.orig).length === 0) { G.promises.p1_debt_free = true; }
+        if (G.stats.bankrupt) {
+          G.stats.bankrupt = false;
+          notes.push('Deuda regularizada: se levanta el embargo judicial.');
+        }
       } else {
         G.embargoWarnings++;
         b.amount = Math.round(b.amount * 1.1);
         notes.push(`MORA en letra (${G.embargoWarnings}/3 avisos).`);
       }
     } else {
+      if (G.stats.bankrupt) {
+        G.stats.bankrupt = false;
+        notes.push('Sin deudas pendientes: se levanta el embargo judicial.');
+      }
       notes.push('Sin letras pendientes.');
     }
 
@@ -618,7 +677,9 @@ export class GameEngine {
     G.clamBanks.forEach((c) => { if (!c.closed) { c.biomass = Math.min(c.cap, c.biomass + clamRecov); } });
     G.ship.recognition = Math.max(0, G.ship.recognition - 2);
     if (G.seasonIdx === 3) {
-      G.ship.casco = Math.max(0, G.ship.casco - 3);
+      if (G.ship.casco > 0) {
+        G.ship.casco = Math.max(PASSIVE_HULL_FLOOR, G.ship.casco - 3);
+      }
       notes.push('Desgaste invernal en casco (–3%).');
     }
 
@@ -691,8 +752,10 @@ export class GameEngine {
     G.dayState.paranzaDaysUsed = 0;
     if (G.heir) { G.heir.taughtThisSeason = false; }
     if (G.eraIdx === 3) {
-      G.ship.hasMotor = true;
-      G.ship.motor = 90;
+      if (!G.ship.hasMotor) {
+        G.ship.hasMotor = true;
+        G.ship.motor = 90;
+      }
       G.ship.hasDredge = true;
       const openBank = G.clamBanks.find((b) => !b.closed);
       G.dayState.zoneId = openBank ? openBank.id : G.clamBanks[0].id;
@@ -712,10 +775,7 @@ export class GameEngine {
     G.heir.taughtThisSeason = true;
     if (path === 'sea') {
       G.heir.seaCall = clamp((G.heir.seaCall || 0) + 10);
-      if (G.heir.seaCall >= BRICOLE_SEACALL_MIN && !G.knowledge.includes('bricole_memory')) {
-        G.knowledge.push('bricole_memory');
-        this.log('Saber desbloqueado: Memoria de las Bricole.');
-      }
+      this.checkBricoleUnlock();
     } else {
       G.heir.landCall = clamp((G.heir.landCall || 0) + 10);
     }
@@ -733,11 +793,11 @@ export class GameEngine {
     G.resolvedEvents.push(event.id);
     G.dilemmaState.pending = null;
     const chosen = opt === 'A' ? event.optA : event.optB;
-    G.money = Math.max(0, (G.money || 0) + (chosen.money || 0));
-    G.moral = clamp((G.moral || 50) + (chosen.moral || 0));
-    G.factions.Flotilla = clamp((G.factions.Flotilla || 50) + (chosen.flotilla || 0));
-    G.factions.Pescheria = clamp((G.factions.Pescheria || 50) + (chosen.pescheria || 0));
-    G.factions.Hoteleros = clamp((G.factions.Hoteleros || 30) + (chosen.hoteleros || 0));
+    G.money = Math.max(0, (G.money ?? 0) + (chosen.money || 0));
+    G.moral = clamp((G.moral ?? 50) + (chosen.moral || 0));
+    G.factions.Flotilla = clamp((G.factions.Flotilla ?? 50) + (chosen.flotilla || 0));
+    G.factions.Pescheria = clamp((G.factions.Pescheria ?? 50) + (chosen.pescheria || 0));
+    G.factions.Hoteleros = clamp((G.factions.Hoteleros ?? 30) + (chosen.hoteleros || 0));
     if (chosen.casco) {
       G.ship.casco = clamp(G.ship.casco + chosen.casco);
     }
@@ -748,8 +808,9 @@ export class GameEngine {
       G.knowledge.push(chosen.saber);
     }
     if (chosen.seaCall) {
-      G.heir.seaCall = clamp((G.heir.seaCall || 0) + chosen.seaCall);
+      G.heir.seaCall = clamp((G.heir.seaCall ?? 0) + chosen.seaCall);
       G.heir.familyUnity = clamp((G.heir.familyUnity ?? 60) + 2);
+      this.checkBricoleUnlock();
     }
     if (chosen.landCall) {
       G.heir.landCall = clamp((G.heir.landCall || 0) + chosen.landCall);
@@ -792,8 +853,12 @@ export class GameEngine {
     G.dayState.hold.forEach((h) => {
       const isFine = h.unitValue >= 8;
       const mult = isFine ? port.fineMult : port.fishMult;
-      earned += h.qty * h.unitValue * mult;
+      const fresh = (h.freshness ?? 100) / 100;
+      earned += h.qty * h.unitValue * fresh * mult;
     });
+    if (G.dayState.paranza) {
+      earned *= 0.5;
+    }
     earned = Math.round(earned);
 
     G.money += earned;
@@ -812,7 +877,7 @@ export class GameEngine {
   repairAtPort(portId) {
     const G = this.state;
     const port = PORTS[portId];
-    if (!port || port.isHome || G.money < port.repairCost) {
+    if (!port || port.isHome || G.block >= 8 || G.money < port.repairCost) {
       return { ok: false };
     }
 
@@ -820,9 +885,8 @@ export class GameEngine {
     G.ship.casco = clamp(G.ship.casco + 18);
     G.ship.jarcia = clamp(G.ship.jarcia + 14);
     G.ship.velas = clamp(G.ship.velas + 12);
-    G.block = Math.min(8, G.block + 1);
+    this.advanceBlocks(1);
     this.log(`Calafateo rápido en ${port.shortName} (–${port.repairCost} mon.).`);
-    this.save();
     this.listeners.onVisualSync(G);
     return { ok: true };
   }
@@ -831,15 +895,14 @@ export class GameEngine {
   shelterAtPort(portId) {
     const G = this.state;
     const port = PORTS[portId];
-    if (!port || port.isHome) {
+    if (!port || port.isHome || G.block >= 8) {
       return { ok: false };
     }
 
     G.dayState.tension = Math.max(0, G.dayState.tension - 3);
     G.moral = clamp(G.moral + 4);
-    G.block = Math.min(8, G.block + 1);
+    this.advanceBlocks(1);
     this.log(`Refugio en ${port.shortName}: baja la tensión y descansa la tripulación.`);
-    this.save();
     this.listeners.onVisualSync(G);
     return { ok: true };
   }

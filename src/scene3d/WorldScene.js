@@ -49,7 +49,7 @@ export class World3D {
   constructor(canvas, getState) {
     this.canvas = canvas;
     this.getState = getState;
-    this.callbacks = { onArrived: () => {}, onLog: () => {}, onSeaTick: () => {} };
+    this.callbacks = { onArrived: () => {}, onLog: () => {}, onSeaTick: () => {}, onPatrolIntercept: () => {} };
     this.keys = {};
     this.camMode = 0;
     this.camYaw = 0.65;
@@ -88,11 +88,13 @@ export class World3D {
     this.animating = true;
     this._rafId = 0;
 
-    // Vectores reutilizables de cámara para evitar asignaciones por frame.
+    // Vectores reutilizables de cámara y recursos compartidos para cicatrices del casco.
     this._camTarget = new THREE.Vector3();
     this._camDesired = new THREE.Vector3();
     this._helmPos = new THREE.Vector3();
     this._bowLook = new THREE.Vector3();
+    this._scarGeo = null;
+    this._scarMat = null;
   }
 
   init(callbacks) {
@@ -226,12 +228,13 @@ export class World3D {
     window.addEventListener('blur', this._onBlur);
 
     let dragging = false, lastX = 0, lastY = 0;
-    this._onMouseDown = (e) => {
+    this._onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) { return; }
       this.sound?.unlock();
       dragging = true; lastX = e.clientX; lastY = e.clientY;
     };
-    this._onMouseUp = () => { dragging = false; };
-    this._onMouseMove = (e) => {
+    this._onPointerUp = () => { dragging = false; };
+    this._onPointerMove = (e) => {
       if (!dragging) { return; }
       this.camYaw -= (e.clientX - lastX) * 0.006;
       this.camPitch = Math.max(0.08, Math.min(1.15, this.camPitch + (e.clientY - lastY) * 0.005));
@@ -240,9 +243,9 @@ export class World3D {
     this._onWheel = (e) => {
       this.camDist = Math.max(11, Math.min(65, this.camDist + e.deltaY * 0.02));
     };
-    this.canvas.addEventListener('mousedown', this._onMouseDown);
-    window.addEventListener('mouseup', this._onMouseUp);
-    window.addEventListener('mousemove', this._onMouseMove);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointermove', this._onPointerMove);
     this.canvas.addEventListener('wheel', this._onWheel, { passive: true });
     this._onResize = () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -263,7 +266,25 @@ export class World3D {
   }
 
   resetBoatToPort() {
-    this.boatPhys = { x: 0, z: PORT_SPAWN_Z, heading: 0, speed: 0, autopilot: false, targetX: 0, targetZ: 0 };
+    this.boatPhys = {
+      x: 0,
+      z: PORT_SPAWN_Z,
+      heading: 0,
+      speed: 0,
+      autopilot: false,
+      targetX: 0,
+      targetZ: 0,
+      sailPoint: 'calm',
+      sailEfficiency: 1,
+      luffing: false,
+      windDx: 0,
+      windDz: 0
+    };
+    this.autopilotDockId = null;
+    this.autopilotPortId = null;
+    this.autopilotStopDist = SEA_ARRIVE_DIST;
+    this.waypointFx?.clear();
+    this.wake?.reset?.();
   }
 
   setAutopilot(target) {
@@ -272,6 +293,7 @@ export class World3D {
     this.boatPhys.autopilot = true;
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.autopilotDockId = null;
+    this.autopilotPortId = null;
     this.waypointFx?.setTarget(target.x, target.z);
   }
 
@@ -287,6 +309,7 @@ export class World3D {
     this.boatPhys.autopilot = true;
     this.autopilotStopDist = WATER_ARRIVE_DIST;
     this.autopilotDockId = null;
+    this.autopilotPortId = null;
     this.waypointFx?.setTarget(clamped.x, clamped.z);
   }
 
@@ -391,21 +414,20 @@ export class World3D {
     });
 
     while (this.teresina3D.hullScarsGroup.children.length) {
-      const child = this.teresina3D.hullScarsGroup.children[0];
-      this.teresina3D.hullScarsGroup.remove(child);
-      if (child.geometry) { child.geometry.dispose(); }
-      if (child.material) { child.material.dispose(); }
+      this.teresina3D.hullScarsGroup.remove(this.teresina3D.hullScarsGroup.children[0]);
     }
 
-    G.ship.scars.filter((s) => s.part === 'casco' || s.part === 'pintura').forEach((_, idx) => {
+    const hullScars = G.ship.scars.filter((s) => s.part === 'casco' || s.part === 'pintura');
+    if (hullScars.length > 0 && !this._scarGeo) {
+      this._scarGeo = new THREE.BoxGeometry(0.05, 0.24, 0.72);
+      this._scarMat = new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.95 });
+    }
+    hullScars.forEach((_, idx) => {
       const side = idx % 2 === 0 ? -1 : 1;
       const sz = -2.0 + (idx * 1.1) % 4.4;
       const sy = 0.65 + (idx % 3) * 0.14;
       const sx = hullSurfaceX(sz, sy) + 0.02;
-      const plate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 0.24, 0.72),
-        new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.95 })
-      );
+      const plate = new THREE.Mesh(this._scarGeo, this._scarMat);
       plate.position.set(side * sx, sy, sz);
       plate.rotation.y = side * hullSlopeY(sz);
       this.teresina3D.hullScarsGroup.add(plate);
@@ -428,7 +450,8 @@ export class World3D {
     this.ocean.uniforms.uTime.value = t;
     this.sky.uniforms.uTime.value = t;
 
-    this.ocean.uniforms.uFogDensity.value += (0.00075 + (weather.fog || 0) - this.ocean.uniforms.uFogDensity.value) * 0.05;
+    const fogAlpha = 1 - Math.exp(-3.0 * dt);
+    this.ocean.uniforms.uFogDensity.value += (0.00075 + (weather.fog || 0) - this.ocean.uniforms.uFogDensity.value) * fogAlpha;
 
     this.teresina3D.lanternLight.intensity = lamps * 3.2;
     this.teresinaGlow.material.opacity = lamps * 0.85;
@@ -522,12 +545,13 @@ export class World3D {
       this.callbacks.onSeaTick(this.boatPhys);
     } else if (G.phase === 'tierra' || seaLocked) {
       // Mantiene la posición en puerto y al abrir modales bloqueantes en mar (criba, temporal, patrulla).
-      this.boatPhys.speed *= 0.85;
+      this.boatPhys.speed *= Math.pow(0.85, dt * 60);
     } else {
-      this.boatPhys.x += (0 - this.boatPhys.x) * 0.08;
-      this.boatPhys.z += (PORT_SPAWN_Z - this.boatPhys.z) * 0.08;
-      this.boatPhys.heading += (0 - this.boatPhys.heading) * 0.08;
-      this.boatPhys.speed *= 0.9;
+      const retAlpha = 1 - Math.exp(-5.0 * dt);
+      this.boatPhys.x += (0 - this.boatPhys.x) * retAlpha;
+      this.boatPhys.z += (PORT_SPAWN_Z - this.boatPhys.z) * retAlpha;
+      this.boatPhys.heading += (0 - this.boatPhys.heading) * retAlpha;
+      this.boatPhys.speed *= Math.pow(0.9, dt * 60);
     }
 
     const puff = sailState.luffing
@@ -540,6 +564,9 @@ export class World3D {
       if (s.pivot) {
         s.pivot.rotation.y = this.sailYawCur;
       }
+    });
+    this.teresina3D.glbSails?.forEach((s) => {
+      s.rotation.y = this.sailYawCur;
     });
     if (this.teresina3D.peneloPivot) {
       this.teresina3D.peneloPivot.rotation.y = sailState.peneloYaw;
@@ -565,7 +592,9 @@ export class World3D {
       (yC - yPort) * 0.18 + this.heelCur + Math.sin(t * 1.4) * 0.025 * waveAmp
     );
 
-    flutterSails(this.teresina3D, puff);
+    if (this.teresina3D.proceduralRoot?.visible !== false) {
+      flutterSails(this.teresina3D, puff);
+    }
 
     const atSea = G.phase === 'mar';
     this.wake.update(dt, t, waveAmp, this.boatPhys, canSail);
@@ -599,7 +628,7 @@ export class World3D {
       this.teresina3D.group.updateMatrixWorld();
       this._helmPos.set(0.45, 2.75, 4.1).applyMatrix4(this.teresina3D.group.matrixWorld);
       this._bowLook.set(0, 1.9, -12).applyMatrix4(this.teresina3D.group.matrixWorld);
-      this.camera.position.lerp(this._helmPos, 0.18);
+      this.camera.position.lerp(this._helmPos, 1 - Math.exp(-12.0 * dt));
       this.camera.lookAt(this._bowLook);
     } else {
       const dist = this.camMode === 2 ? 44 : this.camDist;
@@ -610,7 +639,7 @@ export class World3D {
         Math.max(1.5, this._camTarget.y + Math.sin(pitch) * dist),
         this._camTarget.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist
       );
-      this.camera.position.lerp(this._camDesired, 0.12);
+      this.camera.position.lerp(this._camDesired, 1 - Math.exp(-7.5 * dt));
       this.camera.lookAt(this._camTarget);
     }
 
@@ -689,6 +718,8 @@ export class World3D {
     this.riviera?.dispose();
     this.harborDisposables.forEach((d) => d?.dispose?.());
     this.harborDisposables = [];
+    this._scarGeo?.dispose();
+    this._scarMat?.dispose();
     this.sailCtrl?.texture?.dispose();
     this.envRT?.dispose();
     if (this.textures) {
@@ -699,24 +730,29 @@ export class World3D {
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('blur', this._onBlur);
     window.removeEventListener('resize', this._onResize);
-    this.canvas.removeEventListener('mousedown', this._onMouseDown);
-    window.removeEventListener('mouseup', this._onMouseUp);
-    window.removeEventListener('mousemove', this._onMouseMove);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('wheel', this._onWheel);
 
-    if (this.renderer) {
-      this.renderer.dispose();
-    }
     if (this.scene) {
       this.scene.traverse((node) => {
-        if (node.isMesh || node.isSprite || node.isPoints) {
+        if (node.isMesh || node.isSprite || node.isPoints || node.isLine || node.isLineSegments) {
           if (node.geometry) { node.geometry.dispose(); }
           if (node.material) {
             const mats = Array.isArray(node.material) ? node.material : [node.material];
-            mats.forEach((m) => m.dispose());
+            mats.forEach((m) => {
+              m.map?.dispose?.();
+              m.normalMap?.dispose?.();
+              m.roughnessMap?.dispose?.();
+              m.dispose();
+            });
           }
         }
       });
+    }
+    if (this.renderer) {
+      this.renderer.dispose();
     }
   }
 }

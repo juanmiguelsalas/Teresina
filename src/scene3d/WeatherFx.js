@@ -124,12 +124,19 @@ export class WeatherFx {
     this.flash *= Math.exp(-dt * FLASH_DECAY);
 
     // Pulsos secundarios del mismo rayo: ¡relámpago doble!
-    this.flashQueue = this.flashQueue.filter((p) => {
-      p.delay -= dt;
-      if (p.delay > 0) { return true; }
-      this.flash = Math.max(this.flash, p.power);
-      return false;
-    });
+    if (this.flashQueue.length > 0) {
+      let write = 0;
+      for (let i = 0; i < this.flashQueue.length; i++) {
+        const p = this.flashQueue[i];
+        p.delay -= dt;
+        if (p.delay > 0) {
+          this.flashQueue[write++] = p;
+        } else {
+          this.flash = Math.max(this.flash, p.power);
+        }
+      }
+      this.flashQueue.length = write;
+    }
 
     if (this.storm < 0.5) { return; }
 

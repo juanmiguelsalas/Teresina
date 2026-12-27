@@ -11,6 +11,10 @@ const FISH_HEALTH_FLOOR = 40;
 
 const FISH_ZONE_IDS = ['sotto', 'mezzo', 'largo'];
 
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
 function emptyLegacy() {
   return { runs: 0, bestScore: 0, fishDebt: {}, clamDebt: {} };
 }
@@ -18,7 +22,15 @@ function emptyLegacy() {
 export function loadLegacy() {
   try {
     const raw = localStorage.getItem(LEGACY_KEY);
-    return raw ? { ...emptyLegacy(), ...JSON.parse(raw) } : emptyLegacy();
+    if (!raw) { return emptyLegacy(); }
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed)) { return emptyLegacy(); }
+    return {
+      ...emptyLegacy(),
+      ...parsed,
+      fishDebt: isPlainObject(parsed.fishDebt) ? parsed.fishDebt : {},
+      clamDebt: isPlainObject(parsed.clamDebt) ? parsed.clamDebt : {}
+    };
   } catch (e) { return emptyLegacy(); }
 }
 
@@ -37,7 +49,8 @@ export function mergeLegacy(prev, G, score) {
 
   const next = { ...prev, runs: prev.runs + 1, bestScore: Math.max(prev.bestScore, score), fishDebt: {}, clamDebt: {} };
   FISH_ZONE_IDS.forEach((id) => {
-    const deficit = Math.max(0, 100 - (G.fishBankHealth[id] ?? 100));
+    const cap = 100 - (G.bankCapPenalty?.[id] || 0);
+    const deficit = Math.max(0, cap - (G.fishBankHealth[id] ?? cap));
     next.fishDebt[id] = carry(prev.fishDebt[id], deficit, FISH_DEBT_MAX);
   });
   G.clamBanks.forEach((b) => {
@@ -117,7 +130,7 @@ function buildInitialState() {
     dayState: {
       forecast: [], activeWeather: null, flotillaRatio: 0.7, zoneId: 'sotto',
       paranza: false, paranzaDaysUsed: 0, rations: 'standard', fuelBought: 0,
-      hotelContract: false, tension: 0, stormCount: 0, hold: [],
+      hotelContract: false, hotelDays: 0, tension: 0, stormCount: 0, hold: [],
       tierraActionsLeft: 3, cribaMode: 'strict', lastCastId: 0, navChargedZoneId: null
     },
     stats: {
@@ -131,20 +144,33 @@ export function saveGame(state) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
+// Valida que el save parseado contenga la estructura mínima de partida.
+function isValidSave(state) {
+  if (!isPlainObject(state)) { return false; }
+  const requiredObjects = ['ship', 'dayState', 'factions', 'stats', 'heir', 'fishBankHealth'];
+  if (!requiredObjects.every((k) => isPlainObject(state[k]))) { return false; }
+  return Array.isArray(state.clamBanks);
+}
+
 // Completa campos nuevos en partidas guardadas con versiones anteriores.
 function migrate(state) {
   const base = buildInitialState();
   ['bankCapPenalty', 'resolvedEvents', 'dilemmaState', 'pendingModal', 'legacyRecorded', 'chartMarks'].forEach((k) => {
     if (state[k] === undefined) { state[k] = base[k]; }
   });
+  if (!isPlainObject(state.dilemmaState.seen)) { state.dilemmaState.seen = {}; }
+  if (state.heir.familyUnity === undefined) { state.heir.familyUnity = base.heir.familyUnity; }
   if (Array.isArray(state.knowledge)) {
     state.knowledge = [...new Set(state.knowledge)];
   }
-  if (state.dayState && state.dayState.lastCastId === undefined) {
+  if (state.dayState.lastCastId === undefined) {
     state.dayState.lastCastId = 0;
   }
-  if (state.dayState && state.dayState.navChargedZoneId === undefined) {
+  if (state.dayState.navChargedZoneId === undefined) {
     state.dayState.navChargedZoneId = null;
+  }
+  if (state.dayState.hotelDays === undefined) {
+    state.dayState.hotelDays = 0;
   }
   return state;
 }
@@ -152,7 +178,10 @@ function migrate(state) {
 export function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? migrate(JSON.parse(raw)) : null;
+    if (!raw) { return null; }
+    const parsed = JSON.parse(raw);
+    if (!isValidSave(parsed)) { return null; }
+    return migrate(parsed);
   } catch (e) { return null; }
 }
 

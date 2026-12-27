@@ -13,6 +13,15 @@ const POINT_LABELS = Object.freeze({
   [SAIL_POINT.RUNNING]: 'Empopada'
 });
 
+export function normalizeHeadingDeg(headingRad) {
+  const raw = Math.round((-(headingRad || 0) * 180) / Math.PI);
+  return ((raw % 360) + 360) % 360;
+}
+
+export function windFromDeg(windDx, windDz) {
+  return Math.round((Math.atan2(-(windDx || 0), windDz || 0) * 180) / Math.PI);
+}
+
 /**
  * Instrumentación náutica diegética (brújula + viento, barómetro y sonda de profundidad).
  */
@@ -20,8 +29,8 @@ export default function NauticalInstruments({ state: G, seaPhys }) {
   const depth = getDepthAt(seaPhys.x || 0, seaPhys.z || 0);
   const shallow = depth < SHALLOW_LIMIT_M;
 
-  const headingDeg = Math.round(((-(seaPhys.heading || 0) * 180) / Math.PI + 360) % 360);
-  const windDeg = Math.round((Math.atan2(seaPhys.windDx || 0, -(seaPhys.windDz || 0)) * 180) / Math.PI);
+  const headingDeg = normalizeHeadingDeg(seaPhys.heading);
+  const windDeg = windFromDeg(seaPhys.windDx, seaPhys.windDz);
 
   const forecast = G.dayState.forecast || [];
   const active = G.dayState.activeWeather;

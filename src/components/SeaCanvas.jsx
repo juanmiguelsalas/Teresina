@@ -54,7 +54,7 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     toggleCameraMode: () => worldRef.current?.toggleCameraMode() || 'Órbita',
     setKey: (k, down) => worldRef.current?.setKey(k, down),
     setStormEscort: (active) => worldRef.current?.setStormEscort(active)
-  }));
+  }), []);
 
   return <canvas id="canvas3d" ref={canvasRef} />;
 });

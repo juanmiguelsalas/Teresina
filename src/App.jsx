@@ -10,6 +10,8 @@ import LogbookDrawer, { DRAWER_TAB, isCinematicModal, isDrawerLocked } from './c
 
 const CAST_RANGE_M = 24;
 const TOAST_MS = 2800;
+const MAX_LOGS = 30;
+const INITIAL_LOG = 'Botadura en Murano (1948). ¡Todo listo para zarpar!';
 const PORT_SPAWN = Object.freeze({ x: 0, z: 26 });
 
 function resolveInitialModal(engine) {
@@ -42,12 +44,17 @@ export default function App() {
     return init.type !== 'hidden' && !isCinematicModal(init.type);
   });
   const [activeTab, setActiveTab] = useState(DRAWER_TAB.PHASE);
-  const [logs, setLogs] = useState(['Botadura en Murano (1948). ¡Todo listo para zarpar!']);
+  const [logs, setLogs] = useState([INITIAL_LOG]);
   const [camLabel, setCamLabel] = useState('Órbita');
   const [seaPhys, setSeaPhys] = useState({ ...PORT_SPAWN });
   const [toast, setToast] = useState(null);
   const [hoverHit, setHoverHit] = useState(null);
   const [muted, setMuted] = useState(false);
+
+  const pushLog = useCallback((msg) => {
+    const G = engine.state;
+    setLogs((prev) => [`[${G.year} D${G.day}] ${msg}`, ...prev].slice(0, MAX_LOGS));
+  }, [engine]);
 
   const showToast = useCallback((msg) => {
     if (toastTimerRef.current) { clearTimeout(toastTimerRef.current); }
@@ -85,8 +92,7 @@ export default function App() {
   useEffect(() => {
     engine.bind({
       onLog: (msg) => {
-        const G = engine.state;
-        setLogs((prev) => [`[${G.year} D${G.day}] ${msg}`, ...prev].slice(0, 30));
+        pushLog(msg);
         showToast(msg);
       },
       onPhaseChange: (phase, payload = null) => {
@@ -106,7 +112,7 @@ export default function App() {
       },
       onVisualSync: () => worldRef.current?.syncVisuals()
     });
-  }, [engine, refresh, openModalView, showToast]);
+  }, [engine, refresh, openModalView, showToast, pushLog]);
 
   // Habilita navegación en puerto cuando estamos en tierra sin bloqueo ni cuaderno abierto.
   const seaLocked = engine.state.phase === 'mar' && isDrawerLocked(modal.type);
@@ -211,14 +217,23 @@ export default function App() {
     }
 
     if (hit.kind === PICK_KIND.WATER && (G.phase === 'mar' || G.phase === 'tierra')) {
+      if (G.phase === 'tierra' && drawerOpen) {
+        if (modal.type === 'veleria') {
+          worldRef.current?.syncVisuals();
+        }
+        openModalView('hidden', null);
+      }
       worldRef.current?.sailToPoint(hit.x, hit.z);
     }
-  }, [engine, modal.type, seaPhys.x, seaPhys.z, openModalView, showToast]);
+  }, [engine, modal.type, drawerOpen, seaPhys.x, seaPhys.z, openModalView, showToast, refresh]);
 
-  // Revierte cualquier vista previa no pagada de Veleria al plegar el cuaderno.
+  // Revierte vista previa no pagada de Veleria y limpia modal plegable al cerrar el cuaderno.
   const closeDrawerSafe = useCallback(() => {
     if (modal.type === 'veleria') {
       worldRef.current?.syncVisuals();
+    }
+    if (!isDrawerLocked(modal.type)) {
+      setModal({ type: 'hidden', payload: null });
     }
     setDrawerOpen(false);
   }, [modal.type]);
@@ -311,15 +326,12 @@ export default function App() {
       refresh();
     },
     addChartMark: (mark) => {
-      const list = engine.state.chartMarks || [];
-      engine.state.chartMarks = [...list.slice(-11), mark];
-      engine.save();
+      engine.addChartMark(mark);
       worldRef.current?.playClick();
       refresh();
     },
     removeChartMark: (id) => {
-      engine.state.chartMarks = (engine.state.chartMarks || []).filter((m) => m.id !== id);
-      engine.save();
+      engine.removeChartMark(id);
       refresh();
     },
     previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
@@ -330,14 +342,11 @@ export default function App() {
     squeroAction: (kind) => engine.performSqueroAction(kind),
     paintHeraldry: (heraldry) => engine.paintHeraldry(heraldry),
     endDay: () => engine.endDay(),
-    nextSeason: () => {
-      if (engine.state.stats.bankrupt) {
-        openModalView('defeat', null);
-      } else {
-        engine.startAlba();
-      }
-    },
-    reset: () => engine.resetCampaign()
+    nextSeason: () => engine.startAlba(),
+    reset: () => {
+      setLogs([INITIAL_LOG]);
+      engine.resetCampaign();
+    }
   };
 
   return (
@@ -350,19 +359,19 @@ export default function App() {
         onArrived={(dockId, portId) => {
           if (dockId && HARBOR_DOCKS[dockId]) {
             const dock = HARBOR_DOCKS[dockId];
-            setLogs((l) => [`Atracado en ${dock.name}.`, ...l]);
+            pushLog(`Atracado en ${dock.name}.`);
             worldRef.current?.playBell();
             openModalView(dock.modal, null);
             return;
           }
           if (portId && PORTS[portId]) {
             const port = PORTS[portId];
-            setLogs((l) => [`Arribada a ${port.name}.`, ...l]);
+            pushLog(`Arribada a ${port.name}.`);
             worldRef.current?.playBell();
             openModalView('secondary_port', { portId: port.id });
             return;
           }
-          setLogs((l) => ['Has llegado al caladero. Ya puedes echar el aparejo.', ...l]);
+          pushLog('Has llegado al caladero. Ya puedes echar el aparejo.');
           showToast('Llegada al caladero. ¡Listo para echar aparejo!');
         }}
         onSeaTick={(phys) => setSeaPhys(phys)}
@@ -383,7 +392,8 @@ export default function App() {
         nearestDock={nearestDock}
         nearestPort={nearestPort}
         drawerOpen={drawerOpen}
-        hoverHit={isCinematicModal(modal.type) ? null : hoverHit}
+        drawerLocked={isDrawerLocked(modal.type)}
+        hoverHit={isCinematicModal(modal.type) || isDrawerLocked(modal.type) ? null : hoverHit}
         muted={muted}
         onToggleDrawer={() => {
           if (isDrawerLocked(modal.type)) { return; }
@@ -401,13 +411,14 @@ export default function App() {
         onToggleCam={() => setCamLabel(worldRef.current?.toggleCameraMode() || 'Órbita')}
         onReset={() => {
           if (confirm('¿Reiniciar la campaña desde 1948? Se registrará el legado de la partida actual.')) {
+            setLogs([INITIAL_LOG]);
             engine.resetCampaign();
           }
         }}
         onAutopilot={() => {
           const t = engine.getActiveTarget();
           const dist = Math.hypot(t.x - seaPhys.x, t.z - seaPhys.z);
-          if (engine.state.block >= 8 || worldRef.current?.isAutopilotActive() || dist < CAST_RANGE_M) {
+          if (engine.state.block >= 8 || dist < CAST_RANGE_M) {
             return;
           }
           engine.chargeNavLeg(t);
@@ -416,7 +427,7 @@ export default function App() {
         }}
         onCast={() => {
           const res = engine.performCast();
-          if (res.status === 'night' || res.status === 'closed') {
+          if (res.status === 'night' || res.status === 'closed' || res.status === 'no_gear') {
             refresh();
             return;
           }

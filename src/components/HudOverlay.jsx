@@ -18,6 +18,7 @@ export default function HudOverlay({
   nearestDock,
   nearestPort,
   drawerOpen,
+  drawerLocked,
   hoverHit,
   muted,
   onToggleDrawer,
@@ -62,7 +63,12 @@ export default function HudOverlay({
         </div>
 
         <div className="bridge-actions">
-          <button type="button" className={drawerOpen ? 'btn-gold' : 'btn-ghost'} onClick={onToggleDrawer}>
+          <button
+            type="button"
+            className={drawerOpen ? 'btn-gold' : 'btn-ghost'}
+            disabled={drawerLocked}
+            onClick={onToggleDrawer}
+          >
             {drawerOpen ? 'Ocultar Cuaderno' : 'Cuaderno'}
           </button>
           <button type="button" className="btn-ghost" onClick={onToggleCam}>Cámara: {camLabel}</button>
@@ -76,7 +82,10 @@ export default function HudOverlay({
       {hoverHit && (
         <div
           className="pick-tooltip"
-          style={{ left: hoverHit.screenX + 14, top: hoverHit.screenY - 12 }}
+          style={{
+            left: Math.min((typeof window !== 'undefined' ? window.innerWidth : 1280) - 190, Math.max(12, hoverHit.screenX + 14)),
+            top: Math.min((typeof window !== 'undefined' ? window.innerHeight : 720) - 60, Math.max(58, hoverHit.screenY - 12))
+          }}
         >
           <strong>{hoverHit.label}</strong>
           <span>Clic para interactuar</span>

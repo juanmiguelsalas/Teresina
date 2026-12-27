@@ -69,3 +69,27 @@ test('bindDockGlb oculta mallas procedurales y conserva userData.pick', () => {
   assert.equal(dockRoot.userData.pick.id, 'squero');
   assert.equal(glbScene.position.y, 2);
 });
+
+test('bindBoatGlb enlaza velas GLB y libera textura previa del material', () => {
+  const rig = {
+    group: new THREE.Group(),
+    proceduralRoot: new THREE.Group(),
+    sails: [{ pivot: new THREE.Group(), mesh: new THREE.Mesh() }, { pivot: new THREE.Group(), mesh: new THREE.Mesh() }]
+  };
+  const glbScene = new THREE.Group();
+  const prevTex = new THREE.Texture();
+  let disposedPrev = false;
+  prevTex.dispose = () => { disposedPrev = true; };
+
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: prevTex }));
+  fore.name = BOAT_NODE.SAIL_FORE;
+  const main = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  main.name = BOAT_NODE.SAIL_MAIN;
+  glbScene.add(fore, main);
+
+  const sailTex = new THREE.Texture();
+  bindBoatGlb(rig, { scene: glbScene }, {}, sailTex);
+
+  assert.equal(disposedPrev, true, 'debe liberar la textura previa del GLB');
+  assert.equal(rig.glbSails.length, 2);
+});

@@ -289,7 +289,9 @@ function makeDisplaySailTex(baseHex, stripeHex) {
     ctx.lineTo(x, 256);
     ctx.stroke();
   }
-  return new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 // Veleria (taller de velas) en la orilla de Igea Marina (x = 27.5, z = 36) mirando al canal (-X).
@@ -534,6 +536,7 @@ export function animateHarborSails(animatedSails, t, puff) {
       pos.setX(i, s.baseX[i] + wave);
     }
     pos.needsUpdate = true;
+    s.mesh.geometry.computeVertexNormals();
   }
 }
 

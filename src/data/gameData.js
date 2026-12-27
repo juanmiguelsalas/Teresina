@@ -85,7 +85,7 @@ export const PORTS = Object.freeze({
     z: -24,
     entryX: -420,
     entryZ: -64,
-    radius: 26,
+    radius: 15,
     isHome: false,
     fishMult: 1.22,
     fineMult: 0.95,
@@ -101,7 +101,7 @@ export const PORTS = Object.freeze({
     z: -24,
     entryX: 420,
     entryZ: -64,
-    radius: 26,
+    radius: 15,
     isHome: false,
     fishMult: 0.96,
     fineMult: 1.28,
@@ -116,6 +116,24 @@ export const HARBOR_DOCKS = Object.freeze({
   squero: { id: 'squero', name: 'Squero (Astillero)', x: -7.5, z: 54, radius: 11, modal: 'squero' },
   veleria: { id: 'veleria', name: 'Veleria (Taller de Velas)', x: 7.5, z: 36, radius: 11, modal: 'veleria' }
 });
+
+// Segmentos de escolleras paralelas a las playas con pasos navegables (fuente única para 3D, colisión y espuma).
+export const BREAKWATER_Z = -46;
+export const BREAKWATER_HALF_THICK = 3;
+export const BREAKWATER_SEGMENTS = Object.freeze([
+  { id: 'scogliera_w1', minX: -82, maxX: -48 },
+  { id: 'scogliera_w2', minX: -138, maxX: -104 },
+  { id: 'scogliera_w3', minX: -194, maxX: -160 },
+  { id: 'scogliera_w4', minX: -250, maxX: -216 },
+  { id: 'scogliera_w5', minX: -306, maxX: -272 },
+  { id: 'scogliera_w6', minX: -362, maxX: -328 },
+  { id: 'scogliera_e1', minX: 48, maxX: 82 },
+  { id: 'scogliera_e2', minX: 104, maxX: 138 },
+  { id: 'scogliera_e3', minX: 160, maxX: 194 },
+  { id: 'scogliera_e4', minX: 216, maxX: 250 },
+  { id: 'scogliera_e5', minX: 272, maxX: 306 },
+  { id: 'scogliera_e6', minX: 328, maxX: 362 }
+]);
 
 export const HARBOR_OBSTACLES = Object.freeze([
   // Dos moli foranei de piedra en la desembocadura del río Uso (x = -15..15 libre)
@@ -140,7 +158,12 @@ export const HARBOR_OBSTACLES = Object.freeze([
   { id: 'veleria_jetty', minX: 12.2, maxX: 15, minZ: 32, maxZ: 40 },
   // Puente sobre el río Uso al fondo del puerto canal
   { id: 'uso_bridge', minX: -16, maxX: 16, minZ: 84, maxZ: 98 },
-  // Escolleras paralelas a las playas (fuera del canal de acceso)
-  { id: 'scogliera_bellaria', minX: -380, maxX: -40, minZ: -49, maxZ: -43 },
-  { id: 'scogliera_igea', minX: 40, maxX: 380, minZ: -49, maxZ: -43 }
+  // Escolleras paralelas segmentadas con pasos navegables
+  ...BREAKWATER_SEGMENTS.map((seg) => ({
+    id: seg.id,
+    minX: seg.minX,
+    maxX: seg.maxX,
+    minZ: BREAKWATER_Z - BREAKWATER_HALF_THICK,
+    maxZ: BREAKWATER_Z + BREAKWATER_HALF_THICK
+  }))
 ]);

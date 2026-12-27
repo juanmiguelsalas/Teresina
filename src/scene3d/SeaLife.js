@@ -121,21 +121,31 @@ function createGullWingGeos() {
   return { inner, outer, tail };
 }
 
-function makeGull() {
-  const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.78 });
-  const mantleMat = new THREE.MeshStandardMaterial({ color: 0x9aa6b0, roughness: 0.75, side: THREE.DoubleSide });
-  const tipMat = new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.7, side: THREE.DoubleSide });
-  const beakMat = new THREE.MeshStandardMaterial({ color: 0xe3a82b, roughness: 0.55 });
+function createGullAssets() {
   const wingGeos = createGullWingGeos();
+  return {
+    bodyMat: new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.78 }),
+    mantleMat: new THREE.MeshStandardMaterial({ color: 0x9aa6b0, roughness: 0.75, side: THREE.DoubleSide }),
+    tipMat: new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.7, side: THREE.DoubleSide }),
+    beakMat: new THREE.MeshStandardMaterial({ color: 0xe3a82b, roughness: 0.55 }),
+    bodyGeo: new THREE.SphereGeometry(0.2, 10, 8),
+    headGeo: new THREE.SphereGeometry(0.11, 8, 8),
+    beakGeo: new THREE.ConeGeometry(0.032, 0.16, 6),
+    wingGeos
+  };
+}
 
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bodyMat);
+function makeGull(assets) {
+  const g = new THREE.Group();
+  const { bodyMat, mantleMat, tipMat, beakMat, bodyGeo, headGeo, beakGeo, wingGeos } = assets;
+
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.scale.set(0.68, 0.62, 2.05);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), bodyMat);
+  const head = new THREE.Mesh(headGeo, bodyMat);
   head.position.set(0, 0.08, -0.44);
 
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 6), beakMat);
+  const beak = new THREE.Mesh(beakGeo, beakMat);
   beak.rotation.x = -Math.PI / 2;
   beak.position.set(0, 0.06, -0.58);
 
@@ -272,8 +282,9 @@ export class SeaLife {
   }
 
   buildGulls() {
+    const assets = createGullAssets();
     for (let i = 0; i < GULL_COUNT; i++) {
-      const rig = makeGull();
+      const rig = makeGull(assets);
       const ang = Math.random() * Math.PI * 2;
       this.gulls.push({
         ...rig,
@@ -375,14 +386,15 @@ export class SeaLife {
     });
   }
 
-  updateSchools(t, G, weather, amp) {
+  updateSchools(t, G, weather, amp, boat) {
     const atSea = G.phase === SEA_PHASE && G.eraIdx !== 3;
     const boost = weather.special === 'bank' ? SCHOOL_BOOST : 1;
     const dummy = this._dummy;
 
     this.schools.forEach((s) => {
-      s.mesh.visible = atSea;
-      if (!atSea) {
+      const nearBoat = boat ? Math.hypot(s.zone.x - boat.x, s.zone.z - boat.z) < 120 : true;
+      s.mesh.visible = atSea && nearBoat;
+      if (!s.mesh.visible) {
         return;
       }
 
@@ -418,10 +430,17 @@ export class SeaLife {
   }
 
   startJump(d, boat) {
+    // Restringe saltos de delfines a aguas abiertas para evitar atravesar moli y playa.
+    if (boat.z > -95) {
+      d.wait = 3;
+      return;
+    }
     const ang = Math.random() * Math.PI * 2;
     const dist = 18 + Math.random() * 14;
-    d.x = boat.x + Math.cos(ang) * dist;
-    d.z = boat.z + Math.sin(ang) * dist;
+    const x = boat.x + Math.cos(ang) * dist;
+    const z = Math.min(-80, boat.z + Math.sin(ang) * dist);
+    d.x = x;
+    d.z = z;
     // Cruza por delante de la proa, tangente a la órbita
     d.heading = ang + Math.PI / 2 + (Math.random() - 0.5) * 0.5;
     d.t = 0;
@@ -468,7 +487,7 @@ export class SeaLife {
 
   update(dt, t, G, boat, weather, amp) {
     this.updateGulls(dt, t, G, boat, weather);
-    this.updateSchools(t, G, weather, amp);
+    this.updateSchools(t, G, weather, amp, boat);
     this.updateDolphins(dt, t, G, boat, weather, amp);
   }
 

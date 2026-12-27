@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BREAKWATER_SEGMENTS, BREAKWATER_Z } from '../data/gameData.js';
 
 const GRAVITY = 9.8;
 const TAU = Math.PI * 2;
@@ -57,12 +58,21 @@ function buildWaveGlsl(waves) {
     .join('\n');
 }
 
-export function getOceanHeightJS(x, z, t, amp) {
+// Genera la máscara GLSL de espuma solo sobre los segmentos reales de escollera (respetando pasos navegables).
+function buildBreakwaterGlsl(segments) {
+  return segments
+    .map((s) => `(step(${glslFloat(s.minX - 2)}, vWorldPos.x) * step(vWorldPos.x, ${glslFloat(s.maxX + 2)}))`)
+    .join(' + ');
+}
+
+function evalGerstnerJS(x, z, t, amp) {
   const cr = Math.cos(waveRot);
   const sr = Math.sin(waveRot);
   const { env, warp } = getWaveMod(x, z, t);
 
-  let y = 0;
+  let dxSum = 0;
+  let dySum = 0;
+  let dzSum = 0;
 
   for (let i = 0; i < WAVES.length; i++) {
     const w = WAVES[i];
@@ -75,11 +85,21 @@ export function getOceanHeightJS(x, z, t, amp) {
     const k = TAU / w.len;
     const c = Math.sqrt(GRAVITY / k) * w.speed;
     const a = (w.steep * amp * env) / k;
+    const ph = k * (dx * x + dz * z - c * t) + w.phase + warp;
+    const cs = Math.cos(ph);
 
-    y += a * Math.sin(k * (dx * x + dz * z - c * t) + w.phase + warp);
+    dxSum += dx * a * cs;
+    dySum += a * Math.sin(ph);
+    dzSum += dz * a * cs;
   }
 
-  return y;
+  return { dx: dxSum, y: dySum, dz: dzSum };
+}
+
+export function getOceanHeightJS(x, z, t, amp) {
+  // 1 iteración de inversión horizontal Gerstner para alinear la altura CPU con la cresta GPU.
+  const first = evalGerstnerJS(x, z, t, amp);
+  return evalGerstnerJS(x - first.dx, z - first.dz, t, amp).y;
 }
 
 export function createOceanSystem(skyUniforms) {
@@ -235,15 +255,18 @@ ${waveCalls}
 
       void main() {
         float camDist = length(cameraPosition - vWorldPos);
-        float detailFade = clamp(1.0 - camDist / 340.0, 0.22, 1.0);
+        float fogFactor = 1.0 - exp(-pow(camDist * uFogDensity, 2.0));
+        float detailFade = clamp(1.0 - camDist / 340.0, 0.22, 1.0) * step(fogFactor, 0.96);
 
-        float eps = 0.18;
-        float h0 = rippleHeight(vWorldPos.xz);
-        float hx = rippleHeight(vWorldPos.xz + vec2(eps, 0.0));
-        float hz = rippleHeight(vWorldPos.xz + vec2(0.0, eps));
-        vec2 grad = vec2(hx - h0, hz - h0) * (1.25 * detailFade);
-
-        vec3 N = normalize(vNormal + vec3(-grad.x, 0.0, -grad.y));
+        vec3 N = normalize(vNormal);
+        if (detailFade > 0.01) {
+          float eps = 0.18;
+          float h0 = rippleHeight(vWorldPos.xz);
+          float hx = rippleHeight(vWorldPos.xz + vec2(eps, 0.0));
+          float hz = rippleHeight(vWorldPos.xz + vec2(0.0, eps));
+          vec2 grad = vec2(hx - h0, hz - h0) * (1.25 * detailFade);
+          N = normalize(vNormal + vec3(-grad.x, 0.0, -grad.y));
+        }
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = normalize(uSunDir);
 
@@ -290,7 +313,8 @@ ${waveCalls}
         float beachBand = smoothstep(7.5, 0.0, abs(vWorldPos.z + 2.0)) * (1.0 - inAnyMouth);
         float moloBellariaW = smoothstep(3.0, 0.2, abs(vWorldPos.x + 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
         float moloBellariaE = smoothstep(3.0, 0.2, abs(vWorldPos.x - 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
-        float scoglieraBand = smoothstep(4.2, 0.2, abs(vWorldPos.z + 46.0)) * step(38.0, abs(vWorldPos.x)) * step(abs(vWorldPos.x), 382.0);
+        float scoglieraMask = clamp(${buildBreakwaterGlsl(BREAKWATER_SEGMENTS)}, 0.0, 1.0);
+        float scoglieraBand = smoothstep(4.2, 0.2, abs(vWorldPos.z - ${glslFloat(BREAKWATER_Z)})) * scoglieraMask;
         float shoreFoam = clamp((beachBand * (0.42 + 0.58 * beachWave) + (moloBellariaW + moloBellariaE) * 0.62 + scoglieraBand * 0.58) * (0.55 + 0.65 * foamNoise), 0.0, 0.85);
         col = mix(col, vec3(0.88, 0.92, 0.94), shoreFoam * 0.75);
 
@@ -309,7 +333,6 @@ ${waveCalls}
 
         col *= mix(1.0, 0.36, uNightFactor);
 
-        float fogFactor = 1.0 - exp(-pow(camDist * uFogDensity, 2.0));
         col = mix(col, uSkyHorizon, clamp(fogFactor, 0.0, 1.0));
 
         gl_FragColor = vec4(col, 1.0);

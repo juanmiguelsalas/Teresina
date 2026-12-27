@@ -174,7 +174,7 @@ export default function LogbookDrawer({
 
   useEffect(() => {
     setHeraldry(G.ship.heraldry);
-  }, [G.ship.heraldry, G.year]);
+  }, [G.ship.heraldry, G.year, modal?.type, open]);
 
   if (modal && isCinematicModal(modal.type)) {
     return (
@@ -332,14 +332,20 @@ export default function LogbookDrawer({
       case 'dilemma': {
         const d = modal.payload;
         if (!d) { return null; }
+        const canA = !(d.optA.fx?.money < 0 && G.money < Math.abs(d.optA.fx.money));
+        const canB = !(d.optB.fx?.money < 0 && G.money < Math.abs(d.optB.fx.money));
         return (
           <div className="drawer-section">
             <div className="eyebrow">Dilema de Faena</div>
             <h2>{d.title}</h2>
             <p className="story-text">{d.text}</p>
             <div className="action-stack">
-              <button type="button" className="btn-primary" onClick={() => actions.resolveDilemma('A')}>{d.optA.label}</button>
-              <button type="button" className="btn-ghost" onClick={() => actions.resolveDilemma('B')}>{d.optB.label}</button>
+              <button type="button" className="btn-primary" disabled={!canA} onClick={() => actions.resolveDilemma('A')}>
+                {d.optA.label}
+              </button>
+              <button type="button" className="btn-ghost" disabled={!canB} onClick={() => actions.resolveDilemma('B')}>
+                {d.optB.label}
+              </button>
             </div>
           </div>
         );
@@ -584,10 +590,12 @@ export default function LogbookDrawer({
 
       case 'secondary_port': {
         const port = PORTS[modal.payload?.portId] || PORTS.cesenatico;
-        const holdValue = Math.round(G.dayState.hold.reduce((acc, h) => {
+        const rawHold = G.dayState.hold.reduce((acc, h) => {
           const mult = h.unitValue >= 8 ? port.fineMult : port.fishMult;
-          return acc + h.qty * h.unitValue * mult;
-        }, 0));
+          const fresh = (h.freshness ?? 100) / 100;
+          return acc + h.qty * h.unitValue * fresh * mult;
+        }, 0);
+        const holdValue = Math.round(G.dayState.paranza ? rawHold * 0.5 : rawHold);
         return (
           <div className="drawer-section">
             <div className="eyebrow">Escala en la Riviera</div>

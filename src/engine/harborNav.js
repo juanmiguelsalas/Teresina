@@ -1,4 +1,4 @@
-import { HARBOR_DOCKS, HARBOR_OBSTACLES, PORTS } from '../data/gameData.js';
+import { BREAKWATER_SEGMENTS, BREAKWATER_Z, HARBOR_DOCKS, HARBOR_OBSTACLES, PORTS } from '../data/gameData.js';
 
 const WORLD_MIN_X = -500;
 const WORLD_MAX_X = 500;
@@ -87,6 +87,12 @@ export function getDepthAt(x, z) {
     return Math.round((CANAL_DEPTH_M - sandbar) * 10) / 10;
   }
 
+  // Canal y dársena navegable de Cesenatico (-420) y Rimini (+420).
+  const inSecondaryMouth = (Math.abs(x + 420) < 18 || Math.abs(x - 420) < 18) && z > -65 && z <= 2;
+  if (inSecondaryMouth) {
+    return 4.2;
+  }
+
   if (z >= -6) {
     return MIN_DEPTH_M;
   }
@@ -94,16 +100,11 @@ export function getDepthAt(x, z) {
   const offshore = Math.max(0, -z - 6);
   let depth = MIN_DEPTH_M + Math.pow(offshore / 18, 1.08) * 1.15;
 
-  // Bajos arenosos cerca de las escolleras paralelas (z ≈ -46) fuera de bocanas.
-  const nearBreakwater = Math.abs(z + 46) < 9 && Math.abs(x) > 36 && Math.abs(x) < 386;
+  // Bajos arenosos cerca de los segmentos reales de escollera (respetando pasos navegables).
+  const nearBreakwater = Math.abs(z - BREAKWATER_Z) < 9
+    && BREAKWATER_SEGMENTS.some((seg) => x >= seg.minX - 4 && x <= seg.maxX + 4);
   if (nearBreakwater) {
     depth = Math.min(depth, 2.2);
-  }
-
-  // Depresión ligera en las bocanas de Cesenatico (-420) y Rimini (+420).
-  const inSecondaryMouth = (Math.abs(x + 420) < 18 || Math.abs(x - 420) < 18) && z > -65;
-  if (inSecondaryMouth) {
-    depth = Math.max(depth, 4.2);
   }
 
   return Math.round(Math.min(MAX_DEPTH_M, Math.max(MIN_DEPTH_M, depth)) * 10) / 10;

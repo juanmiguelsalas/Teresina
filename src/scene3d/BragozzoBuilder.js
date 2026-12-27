@@ -434,9 +434,10 @@ function buildHatch(parent, oakTex, darkMat, ironMat) {
 
   const coamingMat = new THREE.MeshStandardMaterial({
     map: oakTex.map,
-    bumpMap: oakTex.bumpMap,
-    bumpScale: 0.03,
-    roughness: 0.82
+    normalMap: oakTex.normalMap,
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughnessMap: oakTex.roughnessMap,
+    roughness: 0.88
   });
 
   // Brazola perimetral
@@ -838,19 +839,24 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
 
 // Hincha las velas con el viento: puff ~ 0.3 (brisa) a 1.0 (temporal), con pliegues sutiles.
 export function flutterSails(rig, puff) {
-  if (rig._lastPuff !== undefined && Math.abs(puff - rig._lastPuff) < PUFF_EPS) {
+  // Cuantiza puff para evitar recalcular normales en CPU cada frame durante el flameo.
+  const qPuff = Math.round(puff * 20) / 20;
+  if (rig._lastPuff !== undefined && Math.abs(qPuff - rig._lastPuff) < PUFF_EPS) {
     return;
   }
-  rig._lastPuff = puff;
+  rig._lastPuff = qPuff;
   rig.sails.forEach((s) => {
+    if (!s.mesh.visible || s.pivot?.visible === false) {
+      return;
+    }
     const attr = s.mesh.geometry.attributes.position;
     const uvs = s.mesh.geometry.attributes.uv;
     for (let i = 0; i < attr.count; i++) {
       const u = uvs.getX(i);
       const v = uvs.getY(i);
       const env = Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
-      const ripple = Math.sin(u * Math.PI * 5) * 0.045 * puff * env;
-      const camber = env * (0.88 + 0.24 * Math.sin(v * Math.PI * 0.85)) * puff;
+      const ripple = Math.sin(u * Math.PI * 5) * 0.045 * qPuff * env;
+      const camber = env * (0.88 + 0.24 * Math.sin(v * Math.PI * 0.85)) * qPuff;
       attr.setX(i, s.basePos[i * 3] + camber + ripple);
     }
     attr.needsUpdate = true;

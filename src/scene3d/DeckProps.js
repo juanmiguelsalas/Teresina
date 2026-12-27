@@ -43,6 +43,7 @@ function makeNetMeshTex() {
   }
 
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 2);
@@ -533,19 +534,29 @@ export function createDeckProps(boatGroup, textures) {
   }
 
   function dispose() {
-    Object.values(cargoGeos).forEach((g) => g.dispose());
-    crateMat.dispose();
-    darkWoodMat.dispose();
-    fishMat.dispose();
-    sackMat.dispose();
-    woodMat.dispose();
-    ironMat.dispose();
-    ropeMat.dispose();
-    corkMat.dispose();
-    netMat.dispose();
+    const freedGeos = new Set();
+    const freedMats = new Set();
+    propsGroup.traverse((node) => {
+      if (node.geometry && !freedGeos.has(node.geometry)) {
+        freedGeos.add(node.geometry);
+        node.geometry.dispose();
+      }
+      if (node.material) {
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach((m) => {
+          if (!freedMats.has(m)) {
+            freedMats.add(m);
+            m.dispose();
+          }
+        });
+      }
+    });
+    boatGroup.remove(propsGroup);
+    Object.values(cargoGeos).forEach((g) => { if (!freedGeos.has(g)) { g.dispose(); } });
+    [crateMat, darkWoodMat, fishMat, sackMat, woodMat, ironMat, ropeMat, corkMat, netMat].forEach((m) => {
+      if (!freedMats.has(m)) { m.dispose(); }
+    });
     netTex.dispose();
-    splashGeo.dispose();
-    splashPoints.material.dispose();
     splashTex.dispose();
   }
 

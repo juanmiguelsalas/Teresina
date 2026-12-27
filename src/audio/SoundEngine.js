@@ -102,6 +102,10 @@ export class SoundEngine {
     this.engineOsc.start();
   }
 
+  _isRunning() {
+    return this.ready && !this.muted && Boolean(this.ctx) && this.ctx.state === 'running';
+  }
+
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.master && this.ctx) {
@@ -111,13 +115,16 @@ export class SoundEngine {
   }
 
   toggleMute() {
-    this.unlock();
-    return this.setMuted(!this.muted);
+    this.muted = !this.muted;
+    if (!this.muted) {
+      this.unlock();
+    }
+    return this.setMuted(this.muted);
   }
 
   // Sonido corto de madera/papel para interacciones de UI.
   playClick() {
-    if (!this.ready || this.muted || !this.ctx) {
+    if (!this._isRunning()) {
       return;
     }
     const now = this.ctx.currentTime;
@@ -129,13 +136,17 @@ export class SoundEngine {
     g.gain.setValueAtTime(0.14, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(g).connect(this.master);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(now);
     osc.stop(now + 0.055);
   }
 
   // Campanada de iglesia / muelle en puerto.
   playBell() {
-    if (!this.ready || this.muted || !this.ctx) {
+    if (!this.muted) {
+      this.unlock();
+    }
+    if (!this._isRunning()) {
       return;
     }
     const now = this.ctx.currentTime;
@@ -147,6 +158,7 @@ export class SoundEngine {
       g.gain.setValueAtTime(idx === 0 ? 0.14 : 0.05, now);
       g.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
       osc.connect(g).connect(this.master);
+      osc.onended = () => { osc.disconnect(); g.disconnect(); };
       osc.start(now);
       osc.stop(now + 2.3);
     });
@@ -163,6 +175,7 @@ export class SoundEngine {
     g.gain.linearRampToValueAtTime(0.05, now + 0.08);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
     osc.connect(g).connect(this.master);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(now);
     osc.stop(now + 0.34);
   }
@@ -179,6 +192,7 @@ export class SoundEngine {
     g.gain.linearRampToValueAtTime(0.045, now + 0.04);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
     osc.connect(g).connect(this.master);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(now);
     osc.stop(now + 0.36);
   }
@@ -196,6 +210,7 @@ export class SoundEngine {
     g.gain.linearRampToValueAtTime(0.11, now + 0.35);
     g.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
     osc.connect(filt).connect(g).connect(this.master);
+    osc.onended = () => { osc.disconnect(); filt.disconnect(); g.disconnect(); };
     osc.start(now);
     osc.stop(now + 2.5);
   }
@@ -211,12 +226,13 @@ export class SoundEngine {
     g.gain.linearRampToValueAtTime(0.22, now + 0.14);
     g.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
     osc.connect(g).connect(this.master);
+    osc.onended = () => { osc.disconnect(); g.disconnect(); };
     osc.start(now);
     osc.stop(now + 2.0);
   }
 
   update(dt, { waveAmp = 0.5, windForce = 1, speed = 0, motorOn = false, fog = 0, flash = 0, nearShore = true }) {
-    if (!this.ready || this.muted || !this.ctx) {
+    if (!this._isRunning()) {
       return;
     }
     const now = this.ctx.currentTime;

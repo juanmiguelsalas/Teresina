@@ -14,6 +14,7 @@ const BLOOM_THRESHOLD = 0.84;
 const BLOOM_RADIUS = 0.45;
 const BLOOM_DAY = 0.14;
 const BLOOM_NIGHT = 0.52;
+const GRADE_KEYS = ['sepia', 'sat', 'contrast', 'grain', 'vignette'];
 
 // Etalonaje GPU por era: 1948 sepia/grano → 1989 color vivo y limpio.
 const ERA_GRADES = [
@@ -104,7 +105,8 @@ export class PostProcess {
       const w = window.innerWidth;
       const h = window.innerHeight;
       this.composer = new EffectComposer(renderer);
-      this.composer.addPass(new RenderPass(scene, camera));
+      this.renderPass = new RenderPass(scene, camera);
+      this.composer.addPass(this.renderPass);
 
       // Oclusión ambiental en pantalla para dar volumen a uniones de casco, cubierta y muelles.
       this.gtaoPass = new GTAOPass(scene, camera, w, h);
@@ -126,7 +128,8 @@ export class PostProcess {
       this.gradePass = new ShaderPass(EraGradeShader);
       this.composer.addPass(this.gradePass);
 
-      this.composer.addPass(new OutputPass());
+      this.outputPass = new OutputPass();
+      this.composer.addPass(this.outputPass);
       this.enabled = true;
     } catch (e) {
       this.composer = null;
@@ -142,12 +145,6 @@ export class PostProcess {
     if (this.composer) {
       this.composer.setSize(w, h);
     }
-    if (this.gtaoPass) {
-      this.gtaoPass.setSize(w, h);
-    }
-    if (this.bloomPass) {
-      this.bloomPass.setSize(w, h);
-    }
   }
 
   render(dt, t, lamps) {
@@ -157,9 +154,10 @@ export class PostProcess {
     }
 
     const k = 1 - Math.exp(-dt * BLEND_RATE);
-    ['sepia', 'sat', 'contrast', 'grain', 'vignette'].forEach((key) => {
+    for (let i = 0; i < GRADE_KEYS.length; i++) {
+      const key = GRADE_KEYS[i];
       this.cur[key] += (this.target[key] - this.cur[key]) * k;
-    });
+    }
     for (let i = 0; i < 3; i++) {
       this.cur.tint[i] += (this.target.tint[i] - this.cur.tint[i]) * k;
     }
@@ -178,8 +176,11 @@ export class PostProcess {
   }
 
   dispose() {
+    this.renderPass?.dispose?.();
     this.gtaoPass?.dispose?.();
     this.bloomPass?.dispose?.();
+    this.gradePass?.dispose?.();
+    this.outputPass?.dispose?.();
     this.composer?.dispose?.();
   }
 }

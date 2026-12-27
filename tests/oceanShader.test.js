@@ -61,4 +61,5 @@ test('createOceanSystem inyecta todas las olas en el shader y usa ruido rotado',
   }
   assert.match(vs, /waveMod\(/);
   assert.match(fs, /OCT_ROT/);
+  assert.doesNotMatch(fs, /step\(38\.0, abs\(vWorldPos\.x\)\)/, 'espuma de escolleras debe respetar pasos navegables');
 });

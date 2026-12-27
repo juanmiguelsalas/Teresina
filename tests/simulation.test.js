@@ -11,7 +11,7 @@ globalThis.localStorage = {
 };
 
 const { GameEngine } = await import('../src/engine/simulation.js');
-const { loadGame } = await import('../src/engine/gameState.js');
+const { loadGame, loadLegacy, mergeLegacy } = await import('../src/engine/gameState.js');
 
 function freshEngine() {
   localStorage.clear();
@@ -295,6 +295,7 @@ describe('GameEngine — regresión de auditoría', () => {
     G.eraIdx = 0;
     G.block = 0;
     G.ship.hasMotor = true;
+    G.ship.motor = 100;
     G.dayState.fuelBought = 3;
 
     // En Era I no permite seleccionar banco de chirlas
@@ -387,5 +388,166 @@ describe('GameEngine — regresión de auditoría', () => {
     const sh = engine.shelterAtPort('cesenatico');
     assert.equal(sh.ok, true);
     assert.equal(G.dayState.tension, 3);
+  });
+
+  it('F1-1: Squero tradicional repara motor Ansaldo y chargeNavLeg no usa motor <= 10', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.money = 100;
+    G.ship.hasMotor = true;
+    G.ship.motor = 8;
+    G.dayState.tierraActionsLeft = 2;
+
+    // Motor inoperativo (<= 10) no debe consumir combustible ni reducir bloques
+    G.dayState.fuelBought = 2;
+    G.block = 0;
+    const largo = engine.selectSeaTarget('largo');
+    engine.chargeNavLeg(largo);
+    assert.equal(G.dayState.fuelBought, 2);
+    assert.equal(G.block, 3);
+
+    // Squero trad debe reparar el motor
+    engine.performSqueroAction('trad');
+    assert.ok(G.ship.motor > 10, `motor debería repararse, actual: ${G.ship.motor}`);
+
+    // En Era IV advanceYear no degrada un motor ya mantenido a 100
+    G.eraIdx = 3;
+    G.year = 1983;
+    G.ship.motor = 100;
+    engine.advanceYear([]);
+    assert.equal(G.ship.motor, 100);
+  });
+
+  it('F1-2: mergeLegacy reduce fishDebt tras una campaña sana', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    const prev = { runs: 1, bestScore: 500, fishDebt: { sotto: 30, mezzo: 0, largo: 0 }, clamDebt: {} };
+    G.bankCapPenalty.sotto = 30;
+    G.fishBankHealth.sotto = 70; // Tope sano completo (100 - 30)
+
+    const next = mergeLegacy(prev, G, 600);
+    assert.ok(next.fishDebt.sotto < 30, `fishDebt debe bajar en campaña sana, fue ${next.fishDebt.sotto}`);
+  });
+
+  it('F1-3 y F1-4: bonus 0 no suma tensión y moral/facciones 0 no se resetean en eventos', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.dayState.zoneId = 'sotto';
+    G.dayState.tension = 0;
+    G.dayState.activeWeather = { id: 'calma', name: 'Calma Chicha', wind: 'Calma', force: 0, fog: 0, bonus: 0 };
+
+    engine.performCast();
+    // target.tension de sotto es 1 + bonus 0 = 1 (no 2)
+    assert.equal(G.dayState.tension, 1);
+
+    G.moral = 0;
+    G.factions.Flotilla = 0;
+    G.factions.Pescheria = 0;
+    G.factions.Hoteleros = 0;
+    G.dilemmaState.pending = { kind: 'event', id: 'ev_marejada_54' };
+    engine.resolveHistoricalEvent('A');
+    assert.ok(G.moral <= 15, `moral no debe saltar a 50, fue ${G.moral}`);
+    assert.ok(G.factions.Pescheria <= 15, `Pescheria no debe saltar a 50, fue ${G.factions.Pescheria}`);
+  });
+
+  it('F1-5: sellAtPort aplica reparto paranza (0.5) y frescura', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.dayState.paranza = true;
+    G.dayState.hold = [{ name: 'Sardina', size: 'M', qty: 10, unitValue: 4, freshness: 50 }];
+    // Base 40 * freshness 0.5 = 20 * cesenatico fishMult 1.22 = 24.4 * paranza 0.5 = 12.2 -> 12
+    const res = engine.sellAtPort('cesenatico');
+    assert.equal(res.earned, 12);
+  });
+
+  it('F1-6: bancarrota en Primavera se levanta si se paga deuda antes de Invierno', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.seasonIdx = 0;
+    G.money = 0;
+    G.heirlooms = [];
+    G.embargoWarnings = 2;
+    G.bills = [{ amount: 20, due: 'Primavera 1948', orig: true }];
+
+    engine.runSeasonalSettlement();
+    assert.equal(G.stats.bankrupt, true);
+
+    // El jugador consigue dinero y paga la letra en Verano
+    G.money = 100;
+    engine.runSeasonalSettlement();
+    assert.equal(G.stats.bankrupt, false);
+  });
+
+  it('F1-7: desgaste diario e invernal de casco se detiene en 1 y no hunde en puerto', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.ship.casco = 1.5;
+    G.dayState.hold = [];
+    engine.finishSeaDay();
+    assert.equal(G.ship.casco, 1);
+
+    G.seasonIdx = 3;
+    G.ship.casco = 2;
+    engine.runSeasonalSettlement();
+    assert.equal(G.ship.casco, 1);
+  });
+
+  it('F1-8: loadGame y loadLegacy toleran JSON válido malformado sin crashear', () => {
+    localStorage.setItem('teresina_vite_save_v1', '{}');
+    assert.equal(loadGame(), null);
+
+    localStorage.setItem('teresina_vite_save_v1', '"texto"');
+    assert.equal(loadGame(), null);
+
+    localStorage.setItem('teresina_vite_legacy_v1', '{"fishDebt":null,"clamDebt":null}');
+    const leg = loadLegacy();
+    assert.deepEqual(leg.fishDebt, {});
+    assert.deepEqual(leg.clamDebt, {});
+  });
+
+  it('F1-M: Flotilla no se recorta en Era II, dilemas validan fondos, puertos usan advanceBlocks y aparejos=0 bloquea calada', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+
+    // Flotilla > 60 en Era II con recognition < 20 no se recorta
+    G.eraIdx = 1;
+    G.factions.Flotilla = 78;
+    G.ship.recognition = 10;
+    G.dayState.hold = [];
+    engine.finishSeaDay();
+    assert.equal(G.factions.Flotilla, 78);
+
+    // Dilema de pago bloqueado sin dinero suficiente
+    G.money = 0;
+    G.dilemmaState.pending = { kind: 'dilemma', id: 'redline_inspector' };
+    assert.equal(engine.resolveDilemma('B'), false);
+    assert.notEqual(G.dilemmaState.pending, null);
+
+    // repairAtPort / shelterAtPort bloqueados en bloque 8 y actualizan clima al avanzar bloque
+    G.block = 8;
+    G.money = 50;
+    assert.equal(engine.shelterAtPort('cesenatico').ok, false);
+    assert.equal(engine.repairAtPort('cesenatico').ok, false);
+
+    G.block = 2;
+    G.dayState.forecast = [
+      { id: 'w0', wind: 'Maestral', force: 1, bonus: 0 },
+      { id: 'w1', wind: 'Bora', force: 3, bonus: 2 },
+      { id: 'w2', wind: 'Calma', force: 0, bonus: 0 }
+    ];
+    G.dayState.activeWeather = G.dayState.forecast[0];
+    assert.equal(engine.shelterAtPort('cesenatico').ok, true);
+    assert.equal(G.dayState.activeWeather.id, 'w1');
+
+    // performCast rechaza aparejos <= 0
+    G.block = 1;
+    G.ship.aparejos = 0;
+    assert.equal(engine.performCast().status, 'no_gear');
+
+    // bricole_memory se desbloquea cuando seaCall >= 50 vía applyEffects
+    G.heir.seaCall = 46;
+    G.knowledge = [];
+    engine.applyEffects({ seaCall: 6 });
+    assert.ok(G.knowledge.includes('bricole_memory'));
   });
 });

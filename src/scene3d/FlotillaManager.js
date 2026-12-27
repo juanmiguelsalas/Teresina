@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ZONES, CLAM_BANKS_INIT } from '../data/gameData.js';
+import { clampHarborPos } from '../engine/harborNav.js';
 import { getOceanHeightJS } from './OceanShader.js';
 import { buildDetailedBragozzo, flutterSails } from './BragozzoBuilder.js';
 import { createGlowSprite } from './HarborLights.js';
@@ -19,7 +20,9 @@ function makeLineageSailTexture(sailColorHex, trimColorHex) {
   ctx.fillStyle = '#' + trimColorHex.toString(16).padStart(6, '0');
   ctx.fillRect(0, 24, 128, 18);
   ctx.fillRect(0, 86, 128, 18);
-  return new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 // Casco en V lofted para la motovedetta de Capitanería (sin cajas ni conos mal encajados).
@@ -270,7 +273,7 @@ export class FlotillaManager {
       npc.z = -84 - idx * 10;
       npc.heading = 0;
 
-      if (G.eraIdx === 3) {
+      if (G.eraIdx === 3 && G.clamBanks?.length > 0) {
         const bank = G.clamBanks[idx % G.clamBanks.length];
         npc.targetZone = bank;
       } else {
@@ -343,8 +346,12 @@ export class FlotillaManager {
         while (diff < -Math.PI) diff += Math.PI * 2;
         npc.heading += Math.max(-1.2 * dt, Math.min(1.2 * dt, diff * 2.0 * dt));
         const spd = idx === this.escortTargetIdx ? Math.min(11, dist * 0.8) : npc.speed;
-        npc.x -= Math.sin(npc.heading) * spd * dt;
-        npc.z -= Math.cos(npc.heading) * spd * dt;
+        const clampedNpc = clampHarborPos(
+          npc.x - Math.sin(npc.heading) * spd * dt,
+          npc.z - Math.cos(npc.heading) * spd * dt
+        );
+        npc.x = clampedNpc.x;
+        npc.z = clampedNpc.z;
       }
 
       const y = getOceanHeightJS(npc.x, npc.z, t, waveAmp);
@@ -371,8 +378,8 @@ export class FlotillaManager {
       pSpeed = 13.5;
     } else {
       p.angle += dt * 0.22;
-      pTx = Math.sin(p.angle) * 55;
-      pTz = -85 + Math.cos(p.angle * 0.7) * 45;
+      pTx = Math.sin(p.angle) * 65;
+      pTz = -112 + Math.cos(p.angle * 0.7) * 30;
     }
 
     const pdx = pTx - p.x;
@@ -384,8 +391,12 @@ export class FlotillaManager {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       p.heading += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff * 3.0 * dt));
-      p.x -= Math.sin(p.heading) * pSpeed * dt;
-      p.z -= Math.cos(p.heading) * pSpeed * dt;
+      const clampedP = clampHarborPos(
+        p.x - Math.sin(p.heading) * pSpeed * dt,
+        p.z - Math.cos(p.heading) * pSpeed * dt
+      );
+      p.x = clampedP.x;
+      p.z = clampedP.z;
     }
 
     const py = getOceanHeightJS(p.x, p.z, t, waveAmp);
@@ -400,7 +411,7 @@ export class FlotillaManager {
     // Disparo de intercepción si se acerca a menos de 17m
     if (shouldIntercept && Math.hypot(playerPhys.x - p.x, playerPhys.z - p.z) < 17) {
       this.inspectionCooldown = 28; // evita bucle inmediato
-      onPatrolIntercept(nearClosedBank);
+      onPatrolIntercept?.(nearClosedBank);
     }
   }
 }

@@ -11,6 +11,20 @@ export const PICK_KIND = Object.freeze({
 const CLICK_DRAG_PX = 6;
 const WATER_PLANE_Y = 0;
 const HOVER_THROTTLE_MS = 40;
+const MAX_WATER_PICK_DIST = 650;
+const WATER_BOUNDS = Object.freeze({ MIN_X: -520, MAX_X: 520, MIN_Z: -400, MAX_Z: 82 });
+
+// Comprueba que toda la cadena de ancestros esté visible (Raycaster no filtra hijos ocultos).
+function isHierarchyVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (!cur.visible) {
+      return false;
+    }
+    cur = cur.parent;
+  }
+  return true;
+}
 
 // Sube por la jerarquía 3D hasta encontrar metadatos de objeto clicable.
 function findPickData(obj) {
@@ -131,6 +145,9 @@ export class WorldPicker {
 
     const hits = this._raycaster.intersectObjects(visibleList, true);
     for (const h of hits) {
+      if (!isHierarchyVisible(h.object)) {
+        continue;
+      }
       const data = findPickData(h.object);
       if (data) {
         return {
@@ -152,6 +169,15 @@ export class WorldPicker {
     this._setRay(clientX, clientY);
     const hitPoint = this._raycaster.ray.intersectPlane(this._waterPlane, this._waterHit);
     if (!hitPoint) { return null; }
+
+    const camDist = this.camera.position.distanceTo(hitPoint);
+    if (camDist > MAX_WATER_PICK_DIST) { return null; }
+    if (
+      hitPoint.x < WATER_BOUNDS.MIN_X || hitPoint.x > WATER_BOUNDS.MAX_X ||
+      hitPoint.z < WATER_BOUNDS.MIN_Z || hitPoint.z > WATER_BOUNDS.MAX_Z
+    ) {
+      return null;
+    }
 
     return {
       kind: PICK_KIND.WATER,

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { World3D, SEA_LOCK } from '../src/scene3d/WorldScene.js';
+import { WorldPicker } from '../src/scene3d/WorldPicker.js';
 
 const SPOT_X = 40;
 const SPOT_Z = -120;
@@ -117,4 +119,65 @@ test('fases fuera de mar y tierra devuelven la barca hacia el puerto', () => {
 
   assert.ok(Math.abs(world.boatPhys.x) < Math.abs(SPOT_X), 'x debe acercarse al puerto');
   assert.ok(Math.abs(world.boatPhys.z - PORT_Z) < Math.abs(SPOT_Z - PORT_Z), 'z debe acercarse al puerto');
+});
+
+test('setAutopilot, sailToPoint y resetBoatToPort limpian autopilotPortId, waypointFx y wake', () => {
+  const state = { phase: 'mar', ship: {}, dayState: {} };
+  const world = createStubWorld(state);
+  let wpCleared = 0;
+  let wakeReset = 0;
+  world.waypointFx = { setTarget: () => {}, clear: () => { wpCleared++; } };
+  world.wake = { update: () => {}, reset: () => { wakeReset++; } };
+
+  world.sailToPort('cesenatico');
+  assert.equal(world.autopilotPortId, 'cesenatico');
+
+  world.setAutopilot({ x: 38, z: -95 });
+  assert.equal(world.autopilotPortId, null);
+
+  world.sailToPort('rimini');
+  world.sailToPoint(10, -100);
+  assert.equal(world.autopilotPortId, null);
+
+  world.sailToPort('cesenatico');
+  world.resetBoatToPort();
+  assert.equal(world.autopilotPortId, null);
+  assert.equal(world.autopilotDockId, null);
+  assert.ok(wpCleared >= 1);
+  assert.equal(wakeReset, 1);
+  assert.equal(world.boatPhys.sailPoint, 'calm');
+});
+
+test('WorldPicker ignora mallas hijas ocultas por ancestro invisible', () => {
+  const root = new THREE.Group();
+  root.userData.pick = { kind: 'boat', id: 'teresina', label: 'Teresina' };
+  const hiddenSub = new THREE.Group();
+  hiddenSub.visible = false;
+  const hiddenMesh = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial());
+  hiddenMesh.position.set(0, 0, -5);
+  hiddenSub.add(hiddenMesh);
+  root.add(hiddenSub);
+  root.updateMatrixWorld(true);
+
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  cam.position.set(0, 0, 5);
+  cam.lookAt(0, 0, -5);
+  cam.updateMatrixWorld(true);
+
+  const fakeCanvas = {
+    style: {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 })
+  };
+  const prevWin = globalThis.window;
+  globalThis.window = { addEventListener: () => {}, removeEventListener: () => {} };
+  try {
+    const picker = new WorldPicker(fakeCanvas, cam, () => [root], {});
+    const hit = picker._pickObject(50, 50);
+    assert.equal(hit, null, 'No debe detectar mallas con ancestro visible=false');
+    picker.dispose();
+  } finally {
+    globalThis.window = prevWin;
+  }
 });

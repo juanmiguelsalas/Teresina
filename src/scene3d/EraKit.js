@@ -172,19 +172,21 @@ function buildHotelKit(mats) {
     g.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 1, 0.022, 6, false), postMat));
   });
 
-  // Antena de radio con cruceta sobre el techo de la timonera
+  // Antena de radio con cruceta sobre el techo de la timonera (solo visible con timonera/motor)
+  const antenna = new THREE.Group();
   const roofTopY = DECK_Y + CABIN_H + 0.12;
   const antX = 0.48;
   const antZ = CABIN_Z - 0.1;
-  place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.032, 2.05, 8), postMat), antX, roofTopY + 1.02, antZ);
-  place(g, new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.65, 6), postMat), antX, roofTopY + 1.55, antZ).rotation.z = Math.PI / 2;
+  place(antenna, new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.032, 2.05, 8), postMat), antX, roofTopY + 1.02, antZ);
+  place(antenna, new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.65, 6), postMat), antX, roofTopY + 1.55, antZ).rotation.z = Math.PI / 2;
   const tip = place(
-    g,
+    antenna,
     new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), std(0xff3b30, { emissive: 0xff3b30, emissiveIntensity: 1 })),
     antX,
     roofTopY + 2.08,
     antZ
   );
+  g.add(antenna);
 
   // Defensas de neumático apoyadas exactamente sobre la curvatura del costado
   const tireMat = std(0x18191b, { roughness: 0.94 });
@@ -223,7 +225,7 @@ function buildHotelKit(mats) {
 
   const port = makeNavLamp(-1, mats.portLamp);
   const star = makeNavLamp(1, mats.starLamp);
-  return { group: g, lamps: [port, star], tip };
+  return { group: g, lamps: [port, star], tip, antenna };
 }
 
 // Era IV: pórtico en A, jaula turbosoffiante detallada, bomba centrífuga y manguera curva sin colisiones.
@@ -368,10 +370,20 @@ export function applyEra(kit, eraIdx, ship) {
 
   kit.wheelhouse.visible = ship.hasMotor;
   kit.hotel.group.visible = eraIdx >= ERA_HOTEL;
+  if (kit.hotel.antenna) {
+    kit.hotel.antenna.visible = ship.hasMotor;
+  }
   kit.dredge.group.visible = eraIdx >= ERA_DREDGE;
 
-  // Con draga y motor, la vela de proa se arría
-  kit.rig.sails[0].mesh.visible = eraIdx < ERA_DREDGE;
+  // Con draga y motor, se arría todo el aparejo de proa (vela, entena y botavara).
+  if (kit.rig.sails[0]?.pivot) {
+    kit.rig.sails[0].pivot.visible = eraIdx < ERA_DREDGE;
+  } else if (kit.rig.sails[0]?.mesh) {
+    kit.rig.sails[0].mesh.visible = eraIdx < ERA_DREDGE;
+  }
+  if (kit.rig.glbSails?.[0]) {
+    kit.rig.glbSails[0].visible = eraIdx < ERA_DREDGE;
+  }
 }
 
 // Luces de posición y baliza de antena: se encienden de noche.

@@ -58,6 +58,14 @@ function smoothstep(a, b, x) {
  *   ──╱──────╯           ╰──────╲──   horizonte
  *   Invierno: arco bajo · Verano: arco alto
  */
+const SUN_COLOR_STOPS = [[0, DUSK_SUN_COLOR], [0.35, NOON_SUN_COLOR]];
+const SEASON_ZENITH_STOPS = SEASON_SKY.map((pal) => [
+  [-0.2, NIGHT_ZENITH], [0, TWILIGHT_ZENITH], [0.14, pal.dayZ], [0.9, pal.dayZ]
+]);
+const SEASON_HORIZON_STOPS = SEASON_SKY.map((pal) => [
+  [-0.2, NIGHT_HORIZON], [0, pal.dawn], [0.12, pal.gold], [0.4, pal.dayH], [0.9, pal.dayH]
+]);
+
 export class DayCycle {
   constructor(sky, sunLight, hemiLight) {
     this.sky = sky;
@@ -102,18 +110,17 @@ export class DayCycle {
   }
 
   updateSky(season, e, dt) {
-    const pal = SEASON_SKY[season];
     const zenithTarget = this.zenithTarget;
     const horizonTarget = this.horizonTarget;
 
-    ramp(zenithTarget, e, [[-0.2, NIGHT_ZENITH], [0, TWILIGHT_ZENITH], [0.14, pal.dayZ], [0.9, pal.dayZ]]);
-    ramp(horizonTarget, e, [[-0.2, NIGHT_HORIZON], [0, pal.dawn], [0.12, pal.gold], [0.4, pal.dayH], [0.9, pal.dayH]]);
+    ramp(zenithTarget, e, SEASON_ZENITH_STOPS[season]);
+    ramp(horizonTarget, e, SEASON_HORIZON_STOPS[season]);
 
     const k = 1 - Math.pow(1 - COLOR_RATE, dt * 60);
     this.sky.uniforms.uSkyZenith.value.lerp(zenithTarget, k);
     this.sky.uniforms.uSkyHorizon.value.lerp(horizonTarget, k);
 
-    ramp(this.sunColor, e, [[0, DUSK_SUN_COLOR], [0.35, NOON_SUN_COLOR]]);
+    ramp(this.sunColor, e, SUN_COLOR_STOPS);
     this.sky.uniforms.uSunColor.value.copy(this.sunColor);
     this.sky.uniforms.uSunDir.value.copy(this.sunDir);
     this.sky.uniforms.uMoonDir.value.copy(this.moonDir);
@@ -121,18 +128,19 @@ export class DayCycle {
   }
 
   updateLights(season, e) {
-    const dayAmt = smoothstep(-0.1, 0.18, e);
-    const isDay = e > -0.05;
+    const dayAmt = smoothstep(-0.05, 0.18, e);
+    const moonAmt = smoothstep(-0.05, -0.18, e);
+    const isDay = e >= -0.05;
 
-    // De día luz solar; de noche la luna toma el relevo con luz azulada.
+    // El sol se atenúa hasta 0 en e = -0.05 antes de conmutar a la luna para evitar parpadeo de sombras.
     if (isDay) {
       this.sunLight.position.copy(this.sunDir).multiplyScalar(120);
       this.sunLight.color.copy(this.sunColor);
-      this.sunLight.intensity = SEASON_SUN_POWER[season] * dayAmt + 0.15;
+      this.sunLight.intensity = SEASON_SUN_POWER[season] * dayAmt;
     } else {
       this.sunLight.position.copy(this.moonDir).multiplyScalar(120);
       this.sunLight.color.setHex(MOON_COLOR);
-      this.sunLight.intensity = 0.9 * this.night;
+      this.sunLight.intensity = 0.9 * moonAmt;
     }
 
     this.hemiLight.intensity = 0.5 + 0.4 * dayAmt;

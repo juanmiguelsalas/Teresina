@@ -42,6 +42,21 @@ function enableShadows(root) {
   });
 }
 
+const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'];
+
+function disposeObject3D(root) {
+  if (!root) { return; }
+  root.traverse((node) => {
+    if (node.geometry) { node.geometry.dispose(); }
+    if (!node.material) { return; }
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    mats.forEach((m) => {
+      TEX_SLOTS.forEach((slot) => { m[slot]?.dispose?.(); });
+      m.dispose?.();
+    });
+  });
+}
+
 // Reemplaza la malla procedural del barco por el .glb y enlaza nodos nombrados si existen.
 export function bindBoatGlb(rig, gltf, entry = {}, sailTex = null) {
   if (!rig || !gltf?.scene) {
@@ -58,6 +73,9 @@ export function bindBoatGlb(rig, gltf, entry = {}, sailTex = null) {
         return;
       }
       if (node.name.toLowerCase().includes('sail') && node.material && 'map' in node.material) {
+        if (node.material.map && node.material.map !== sailTex) {
+          node.material.map.dispose?.();
+        }
         node.material.map = sailTex;
         node.material.needsUpdate = true;
       }
@@ -83,6 +101,10 @@ export function bindBoatGlb(rig, gltf, entry = {}, sailTex = null) {
   if (dredge) {
     rig.dredgeGroup = dredge;
   }
+
+  const sailFore = root.getObjectByName(BOAT_NODE.SAIL_FORE);
+  const sailMain = root.getObjectByName(BOAT_NODE.SAIL_MAIN);
+  rig.glbSails = [sailFore, sailMain].filter(Boolean);
 
   if (rig.proceduralRoot) {
     rig.proceduralRoot.visible = false;
@@ -191,6 +213,7 @@ export class AssetLoader {
       try {
         const gltf = await this.loadModel(entry.url, manifest.dracoDecoderPath);
         if (this.disposed) {
+          disposeObject3D(gltf.scene);
           return loaded;
         }
 
@@ -223,7 +246,10 @@ export class AssetLoader {
 
   dispose() {
     this.disposed = true;
-    this.mixers.forEach((m) => m.stopAllAction());
+    this.mixers.forEach((m) => {
+      m.stopAllAction();
+      m.uncacheRoot(m.getRoot());
+    });
     this.mixers = [];
     this.dracoLoader?.dispose?.();
     this.dracoLoader = null;

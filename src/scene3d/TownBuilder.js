@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BREAKWATER_SEGMENTS, BREAKWATER_Z } from '../data/gameData.js';
 import { createGlowSprite } from './HarborLights.js';
 
 const GROUND_Y = 2.7;
@@ -576,14 +577,14 @@ function buildCanalAndMoli(root, mats, rand, beacons, disposables) {
   ];
   mooredSpots.forEach(([x, z, rot]) => buildMooredBoat(root, mats, x, z, rot));
 
-  // Escolleras paralelas a la costa (scogliere) frente a las playas de Bellaria e Igea Marina.
-  for (let x = -48; x >= -270; x -= 48) {
-    buildRiprapLine(root, mats, x, x - 34, SCOGLIERA_Z, SCOGLIERA_Z, 2.8, 0.15, 1.3, rand, rockGeo);
-    buildRiprapLine(root, mats, x - 2, x - 32, SCOGLIERA_Z + 2.2, SCOGLIERA_Z + 2.2, 3.2, -0.1, 1.15, rand, rockGeo);
-  }
-  for (let x = 48; x <= 270; x += 56) {
-    buildRiprapLine(root, mats, x, x + 30, SCOGLIERA_Z, SCOGLIERA_Z, 3.0, -0.05, 1.15, rand, rockGeo);
-  }
+  // Escolleras paralelas segmentadas con pasos navegables (sincronizadas con BREAKWATER_SEGMENTS).
+  BREAKWATER_SEGMENTS.forEach((seg) => {
+    const isWest = seg.maxX < 0;
+    buildRiprapLine(root, mats, seg.minX, seg.maxX, BREAKWATER_Z, BREAKWATER_Z, 2.9, isWest ? 0.15 : -0.05, 1.25, rand, rockGeo);
+    if (isWest) {
+      buildRiprapLine(root, mats, seg.minX + 2, seg.maxX - 2, BREAKWATER_Z + 2.2, BREAKWATER_Z + 2.2, 3.2, -0.1, 1.15, rand, rockGeo);
+    }
+  });
 }
 
 // Establecimientos balnearios (Bagni) en ambas playas: estructuras fijas en root y sombrillas en seasonRoot.

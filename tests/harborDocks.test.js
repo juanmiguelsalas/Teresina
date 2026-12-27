@@ -69,3 +69,24 @@ test('getDepthAt devuelve profundidad creciente mar adentro y bajos junto a esco
   assert.ok(shallow <= 2.5, `debe marcar bajos cerca de escollera: ${shallow}`);
   assert.ok(deep > 12, `mar abierto debe ser profundo: ${deep}`);
 });
+
+test('getDepthAt mantiene calado navegable en dársena interior de Cesenatico y Rimini', () => {
+  assert.ok(getDepthAt(-420, -3) >= 4.0, `Cesenatico interior: ${getDepthAt(-420, -3)}`);
+  assert.ok(getDepthAt(420, -3) >= 4.0, `Rimini interior: ${getDepthAt(420, -3)}`);
+});
+
+test('getNearestPort no detecta puerto secundario desde fuera de los espigones', () => {
+  assert.equal(getNearestPort(-396, -24), null);
+  assert.equal(getNearestPort(396, -24), null);
+});
+
+test('escolleras dejan pasos navegables reales entre segmentos hasta |x| ≈ 362', () => {
+  // Paso navegable entre [-82,-48] y [-138,-104] -> x = -93, z = -46
+  const passW = clampHarborPos(-93, -46);
+  assert.equal(passW.x, -93);
+  assert.equal(passW.z, -46);
+
+  // Segmento extendido de escollera en x = -340, z = -46 bloquea paso
+  const rockW = clampHarborPos(-340, -46);
+  assert.notEqual(rockW.z, -46);
+});

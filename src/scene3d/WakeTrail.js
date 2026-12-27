@@ -210,6 +210,17 @@ export class WakeTrail {
     this.puffAge[i] = 0;
   }
 
+  reset() {
+    this.nodes.length = 0;
+    this.ribbonGeo.setDrawRange(0, 0);
+    this.puffAge.fill(999);
+    const alphaAttr = this.puffGeo?.attributes?.aAlpha;
+    if (alphaAttr) {
+      alphaAttr.array.fill(0);
+      alphaAttr.needsUpdate = true;
+    }
+  }
+
   updateRibbon(dt, t, amp, boat, active, speed) {
     const sx = Math.sin(boat.heading);
     const sz = Math.cos(boat.heading);
@@ -229,7 +240,10 @@ export class WakeTrail {
       const head = this.nodes[0];
       const dist = head ? Math.hypot(sternX - head.x, sternZ - head.z) : Infinity;
 
-      if (dist >= SAMPLE_DIST) {
+      // Si el barco se teletransporta (p. ej. regreso a puerto), reinicia la cinta para no estirarla.
+      if (head && dist > 25) {
+        this.reset();
+      } else if (dist >= SAMPLE_DIST) {
         this.vScroll += Math.min(dist, SAMPLE_DIST * 2) * 0.22;
         this.nodes.unshift({ x: sternX, z: sternZ, rx, rz, age: 0, v: this.vScroll });
         if (this.nodes.length > MAX_NODES) {

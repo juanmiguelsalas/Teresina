@@ -195,7 +195,7 @@ function makeWoodPBR(baseHex, darkHex, plankCount, seed) {
   const normalMap = heightToNormal(height, size, 2.4);
   const roughnessMap = heightToRough(height, size, 0.58, 0.94);
 
-  return { map, bumpMap: roughnessMap, normalMap, roughnessMap };
+  return { map, normalMap, roughnessMap };
 }
 
 function makeMasonryPBR(c1Hex, c2Hex, cols, rows, seed, repX, repY, strength) {
@@ -585,7 +585,7 @@ export function createSailTextureController() {
       ctx.font = 'bold 52px Georgia';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(h.emblem[0], 0, 4);
+      ctx.fillText((h.emblem || '?')[0], 0, 4);
     }
     ctx.restore();
 
