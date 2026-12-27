@@ -60,3 +60,14 @@ export const HERALDRY_COLORS = [
 
 export const HERALDRY_GEOM = ['Franja doble', 'Diagonal', 'Cuartelado', 'Partido vertical', 'Bordura'];
 export const HERALDRY_EMBLEMS = ['Rueda solar Scarpa', 'Estrella 7 mares', 'Cruz / Ancla', 'Ojo apotropaico', 'Caballa', 'Media luna'];
+
+export const HARBOR_DOCKS = Object.freeze({
+  muelle: { id: 'muelle', name: 'Muelle Principal', x: 0, z: 6, radius: 11, modal: 'tierra' },
+  squero: { id: 'squero', name: 'Squero (Astillero)', x: -21, z: 7.5, radius: 12, modal: 'squero' },
+  veleria: { id: 'veleria', name: 'Veleria (Taller de Velas)', x: 31.5, z: -2, radius: 12, modal: 'veleria' }
+});
+
+export const HARBOR_OBSTACLES = Object.freeze([
+  { id: 'pier', minX: -33, maxX: 33, minZ: 13.5, maxZ: 43 },
+  { id: 'veleria_quay', minX: 36, maxX: 53, minZ: -11.5, maxZ: 7.5 }
+]);

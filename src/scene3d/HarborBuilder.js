@@ -9,10 +9,18 @@ const PIER_HEIGHT = 4.2;
 
 const ISTRIAN_STONE = 0xd6cbb8;
 const PLASTER_WARM = 0xe3d1b4;
+const PLASTER_VELERIA = 0xdcb98a;
 const SHUTTER_GREEN = 0x2c5243;
 const IRON_DARK = 0x22262a;
 const COPPER_PATINA = 0x457367;
 const TIMBER_DARK = 0x4a2f1a;
+const ALGAE_GREEN = 0x263826;
+const EMBER_GLOW = 0xd85722;
+const SAIL_PALETTE = [
+  { base: '#c8892b', stripe: '#a8472e' },
+  { base: '#a8472e', stripe: '#e8e0cf' },
+  { base: '#24577a', stripe: '#c8892b' }
+];
 
 function addMesh(parent, geo, mat, x, y, z, shadow = true) {
   const m = new THREE.Mesh(geo, mat);
@@ -134,13 +142,261 @@ function buildSquero(env, mats) {
     addFramedWindow(env, mats, cx + dx, 6.4, cz - d / 2);
   });
 
-  // Grada de madera (scalo) y troncos apilados frente al astillero
+  // Grada de madera (scalo) sobre muelle y rampa inclinada hasta el agua para varar el bragozzo
   for (let i = 0; i < 6; i++) {
-    addMesh(env, new THREE.BoxGeometry(3.4, 0.16, 0.28), mats.timber, cx - 4.8, PIER_TOP_Y + 0.1, 22.8 - i * 1.15);
+    addMesh(env, new THREE.BoxGeometry(3.6, 0.16, 0.3), mats.timber, cx - 4.8, PIER_TOP_Y + 0.1, 22.8 - i * 1.15);
   }
-  [-1.2, 1.2].forEach((ox) => {
+  [-1.25, 1.25].forEach((ox) => {
     addMesh(env, new THREE.BoxGeometry(0.24, 0.2, 7.2), mats.oak, cx - 4.8 + ox, PIER_TOP_Y + 0.2, 19.8);
   });
+
+  // Rampa sumergida del scalo (z = 16.0 -> 9.8, y = 2.65 -> -0.45)
+  const rampLen = 7.0;
+  const rampSlope = Math.atan2(3.1, 6.2);
+  const rampX = cx - 4.8;
+  [-1.25, 1.25].forEach((ox) => {
+    const rail = addMesh(env, new THREE.BoxGeometry(0.26, 0.24, rampLen), mats.oak, rampX + ox, 1.1, 12.9);
+    rail.rotation.x = rampSlope;
+  });
+  for (let i = 0; i < 7; i++) {
+    const frac = i / 6;
+    const sz = 15.6 - frac * 5.6;
+    const sy = 2.48 - frac * 2.75;
+    const skid = addMesh(env, new THREE.BoxGeometry(3.8, 0.16, 0.34), i >= 5 ? mats.algae : mats.timber, rampX, sy, sz);
+    skid.rotation.x = rampSlope;
+  }
+
+  // Pantalán de carenado junto al scalo (x = -24.2, z = 11..15) sobre pilotes de roble
+  const jettyY = 1.45;
+  addMesh(env, new THREE.BoxGeometry(2.0, 0.2, 4.4), mats.larch, -24.2, jettyY, 13.0);
+  [-25.0, -23.4].forEach((px) => {
+    [11.2, 13.0, 14.8].forEach((pz) => {
+      addMesh(env, new THREE.CylinderGeometry(0.14, 0.17, 3.6, 8), mats.oak, px, 0.4, pz);
+      addMesh(env, new THREE.CylinderGeometry(0.175, 0.185, 0.65, 8), mats.algae, px, 0.05, pz, false);
+    });
+  });
+
+  // Grúa de madera (grua de astillero) junto al borde del muelle
+  const crane = new THREE.Group();
+  crane.position.set(-17.4, PIER_TOP_Y, 16.4);
+  addMesh(crane, new THREE.CylinderGeometry(0.22, 0.26, 4.4, 8), mats.oak, 0, 2.2, 0);
+  const boom = addMesh(crane, new THREE.BoxGeometry(0.2, 0.24, 3.8), mats.timber, 0, 4.2, -1.6);
+  boom.rotation.x = 0.22;
+  const strut = addMesh(crane, new THREE.BoxGeometry(0.16, 0.18, 2.3), mats.timber, 0, 3.0, -0.8);
+  strut.rotation.x = -0.68;
+  addMesh(crane, new THREE.CylinderGeometry(0.03, 0.03, 2.1, 6), mats.iron, 0, 3.45, -3.2);
+  addMesh(crane, new THREE.BoxGeometry(0.26, 0.34, 0.26), mats.iron, 0, 2.35, -3.2);
+  env.add(crane);
+
+  // Caldero de brea sobre trípode y tablones de alerce apilados
+  const cauldron = new THREE.Group();
+  cauldron.position.set(-14.6, PIER_TOP_Y, 18.2);
+  addMesh(cauldron, new THREE.CylinderGeometry(0.68, 0.74, 0.26, 10), mats.brick, 0, 0.13, 0);
+  addMesh(cauldron, new THREE.SphereGeometry(0.54, 12, 8, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), mats.iron, 0, 0.62, 0);
+  addMesh(cauldron, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), mats.ember, 0, 0.28, 0, false);
+  env.add(cauldron);
+
+  // Caballetes con tablones de roble recién cortados
+  for (let i = 0; i < 3; i++) {
+    addMesh(env, new THREE.BoxGeometry(3.4, 0.12, 0.36), mats.larch, -12.4, PIER_TOP_Y + 0.56 + i * 0.14, 21.4 + i * 0.08);
+  }
+}
+
+// Textura procedural para las velas colgadas en el tendedero de la Veleria.
+function makeDisplaySailTex(baseHex, stripeHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = stripeHex;
+  ctx.fillRect(0, 44, 256, 32);
+  ctx.fillRect(0, 174, 256, 32);
+  ctx.strokeStyle = 'rgba(30,20,10,0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 32; x < 256; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 256);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
+// Marco de ventana veneciana orientado en pared oeste (-X) para la Veleria.
+function addWestWindow(parent, mats, x, y, z) {
+  addMesh(parent, new THREE.BoxGeometry(0.24, 0.13, 1.56), mats.istrian, x - 0.05, y - 0.84, z);
+  addMesh(parent, new THREE.BoxGeometry(0.2, 0.15, 1.56), mats.istrian, x - 0.04, y + 0.84, z);
+  [-0.75, 0.75].forEach((dz) => {
+    addMesh(parent, new THREE.BoxGeometry(0.16, 1.6, 0.13), mats.istrian, x - 0.03, y, z + dz);
+  });
+  [-1.12, 1.12].forEach((dz) => {
+    addMesh(parent, new THREE.BoxGeometry(0.07, 1.54, 0.52), mats.shutter, x - 0.07, y, z + dz);
+  });
+}
+
+// Veleria (taller de velas): muelle propio al este, nave con galería de secado, tendederos de velas 3D y tinas de tinte.
+function buildVeleria(env, textures, mats, animatedSails, disposables) {
+  const qx = 44.5;
+  const qz = -2.0;
+  const qw = 15.0;
+  const qd = 18.0;
+  const westEdge = qx - qw / 2;
+
+  // Muelle de piedra y losa superior de Istria
+  addMesh(env, new THREE.BoxGeometry(qw, PIER_HEIGHT, qd), mats.stone, qx, PIER_TOP_Y - PIER_HEIGHT / 2, qz, false);
+  addMesh(env, new THREE.BoxGeometry(1.1, 0.24, qd + 0.3), mats.istrian, westEdge + 0.45, PIER_TOP_Y - 0.04, qz);
+
+  // Pilastras y defensas verticales en el cantil oeste del muelle
+  for (let z = -9; z <= 5; z += 3.5) {
+    addMesh(env, new THREE.BoxGeometry(0.32, 3.6, 0.65), mats.istrian, westEdge - 0.14, 0.85, z);
+    addMesh(env, new THREE.BoxGeometry(0.22, 2.9, 0.24), mats.timber, westEdge - 0.32, 1.15, z);
+  }
+
+  // Pantalán bajo de madera al oeste del muelle para amarre directo (x = 34.8..37.0, z = -4.2..0.2)
+  const jettyY = 1.45;
+  addMesh(env, new THREE.BoxGeometry(2.4, 0.2, 4.8), mats.larch, 35.8, jettyY, -2.0);
+  [34.8, 36.6].forEach((px) => {
+    [-4.1, -2.0, 0.1].forEach((pz) => {
+      addMesh(env, new THREE.CylinderGeometry(0.14, 0.17, 3.6, 8), mats.oak, px, 0.4, pz);
+      addMesh(env, new THREE.CylinderGeometry(0.175, 0.185, 0.65, 8), mats.algae, px, 0.05, pz, false);
+    });
+  });
+
+  // Escalera de madera desde el muelle al pantalán
+  for (let s = 0; s < 4; s++) {
+    addMesh(env, new THREE.BoxGeometry(0.45, 0.22, 1.8), mats.timber, 37.0 - s * 0.35, PIER_TOP_Y - 0.25 - s * 0.32, -2.0);
+  }
+
+  // Norays de amarre
+  [-6.5, 2.5].forEach((bz) => {
+    const b = new THREE.Group();
+    b.position.set(westEdge + 0.72, PIER_TOP_Y + 0.08, bz);
+    addMesh(b, new THREE.CylinderGeometry(0.22, 0.26, 0.12, 10), mats.iron, 0, 0.06, 0);
+    addMesh(b, new THREE.CylinderGeometry(0.13, 0.16, 0.4, 10), mats.iron, 0, 0.28, 0);
+    env.add(b);
+  });
+
+  // Nave principal de la Veleria mirando hacia el puerto (-X)
+  const bx = 46.6;
+  const bz = -2.2;
+  const bw = 9.4;
+  const bh = 5.4;
+  const bd = 12.2;
+  const frontX = bx - bw / 2;
+
+  addMesh(env, new THREE.BoxGeometry(bw + 0.24, 0.75, bd + 0.24), mats.istrian, bx, PIER_TOP_Y + 0.375, bz);
+  addMesh(env, new THREE.BoxGeometry(bw, bh, bd), mats.veleriaPlaster, bx, PIER_TOP_Y + bh / 2, bz);
+  addMesh(env, new THREE.BoxGeometry(bw + 0.4, 0.28, bd + 0.4), mats.istrian, bx, PIER_TOP_Y + bh + 0.06, bz);
+
+  // Tejado a dos aguas orientado con hastial hacia el mar (-X)
+  const ridgeH = 3.1;
+  const overhang = 0.75;
+  const gable = new THREE.Shape();
+  gable.moveTo(-(bd / 2 + overhang), 0);
+  gable.lineTo(0, ridgeH);
+  gable.lineTo(bd / 2 + overhang, 0);
+  gable.closePath();
+
+  const roofGeo = new THREE.ExtrudeGeometry(gable, { depth: bw + overhang * 2, bevelEnabled: false });
+  roofGeo.rotateY(Math.PI / 2);
+  roofGeo.translate(bx - (bw / 2 + overhang), PIER_TOP_Y + bh - 0.04, bz);
+  const roof = new THREE.Mesh(roofGeo, mats.roof);
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  env.add(roof);
+
+  // Cumbrera + viga de carga (trave di carico) saliendo del hastial para izar fardos de lona
+  addMesh(env, new THREE.BoxGeometry(bw + overhang * 2 + 1.6, 0.22, 0.32), mats.timber, bx - 0.7, PIER_TOP_Y + bh + ridgeH - 0.15, bz);
+  addMesh(env, new THREE.CylinderGeometry(0.028, 0.028, 2.2, 6), mats.iron, frontX - 1.35, PIER_TOP_Y + bh + ridgeH - 1.3, bz);
+  addMesh(env, new THREE.BoxGeometry(0.24, 0.3, 0.24), mats.iron, frontX - 1.35, PIER_TOP_Y + bh + ridgeH - 2.4, bz);
+
+  // Portón ancho del taller y 3 ventanas superiores alineadas con HarborLights.js (x = 41.88)
+  addMesh(env, new THREE.BoxGeometry(0.22, 2.5, 3.4), mats.timber, frontX - 0.05, PIER_TOP_Y + 1.25, bz);
+  [-3.2, 0, 3.2].forEach((dz) => {
+    addWestWindow(env, mats, frontX, 6.5, bz + dz);
+  });
+
+  // Balcón de madera corrido para secar lonas
+  addMesh(env, new THREE.BoxGeometry(1.15, 0.14, 9.6), mats.larch, frontX - 0.58, 5.25, bz);
+  addMesh(env, new THREE.BoxGeometry(0.1, 0.1, 9.6), mats.timber, frontX - 1.1, 6.0, bz);
+  for (let dz = -4.6; dz <= 4.6; dz += 1.53) {
+    addMesh(env, new THREE.BoxGeometry(0.1, 0.78, 0.1), mats.timber, frontX - 1.1, 5.62, bz + dz);
+  }
+
+  // Tendederos de velas 3D en el frente del muelle (velas coloridas ondeando al viento)
+  const rackSpots = [
+    { x: 38.8, z: -8.6, rotY: 0.18 },
+    { x: 38.6, z: -5.8, rotY: -0.1 },
+    { x: 38.8, z: 3.6, rotY: 0.22 }
+  ];
+
+  rackSpots.forEach((spot, idx) => {
+    const rack = new THREE.Group();
+    rack.position.set(spot.x, PIER_TOP_Y, spot.z);
+    rack.rotation.y = spot.rotY;
+
+    // Postes y verga superior
+    [-1.4, 1.4].forEach((rz) => {
+      addMesh(rack, new THREE.CylinderGeometry(0.08, 0.11, 3.9, 8), mats.oak, 0, 1.95, rz);
+    });
+    const yard = addMesh(rack, new THREE.CylinderGeometry(0.065, 0.065, 3.3, 8), mats.timber, 0, 3.65, 0);
+    yard.rotation.x = Math.PI / 2;
+
+    // Paño de vela subdividido para animar el flameo
+    const pal = SAIL_PALETTE[idx % SAIL_PALETTE.length];
+    const tex = makeDisplaySailTex(pal.base, pal.stripe);
+    disposables.push(tex);
+    const sailMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      bumpMap: textures.canvasBump,
+      bumpScale: 0.03,
+      roughness: 0.85,
+      side: THREE.DoubleSide
+    });
+    disposables.push(sailMat);
+
+    const geo = new THREE.PlaneGeometry(2.5, 2.75, 6, 8);
+    geo.rotateY(Math.PI / 2);
+    const pos = geo.attributes.position;
+    const baseX = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      baseX[i] = pos.getX(i);
+    }
+
+    const sailMesh = new THREE.Mesh(geo, sailMat);
+    sailMesh.position.set(0.05, 2.25, 0);
+    sailMesh.castShadow = true;
+    sailMesh.receiveShadow = true;
+    rack.add(sailMesh);
+
+    animatedSails.push({ mesh: sailMesh, baseX, phase: idx * 1.9 });
+    env.add(rack);
+  });
+
+  // Tinas de tinte (ocre, terracota, azul) y mesa de corte con rollo de lona
+  const dyeColors = [0xc8892b, 0xa8472e, 0x24577a];
+  dyeColors.forEach((col, i) => {
+    const vat = new THREE.Group();
+    vat.position.set(39.6, PIER_TOP_Y, 0.2 + i * 1.05);
+    addMesh(vat, new THREE.CylinderGeometry(0.42, 0.36, 0.72, 10), mats.oak, 0, 0.36, 0);
+    addMesh(vat, new THREE.TorusGeometry(0.41, 0.02, 6, 12), mats.iron, 0, 0.54, 0).rotation.x = Math.PI / 2;
+    const liquidMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.1 });
+    disposables.push(liquidMat);
+    addMesh(vat, new THREE.CylinderGeometry(0.36, 0.36, 0.05, 10), liquidMat, 0, 0.66, 0, false);
+    env.add(vat);
+  });
+
+  // Mesa de corte y rollo de tela cruda
+  addMesh(env, new THREE.BoxGeometry(1.1, 0.12, 2.8), mats.larch, 40.6, PIER_TOP_Y + 0.82, -4.6);
+  [-1.2, 1.2].forEach((dz) => {
+    addMesh(env, new THREE.BoxGeometry(0.12, 0.82, 0.12), mats.timber, 40.2, PIER_TOP_Y + 0.41, -4.6 + dz);
+    addMesh(env, new THREE.BoxGeometry(0.12, 0.82, 0.12), mats.timber, 41.0, PIER_TOP_Y + 0.41, -4.6 + dz);
+  });
+  const clothRoll = addMesh(env, new THREE.CylinderGeometry(0.22, 0.22, 1.7, 10), mats.istrian, 40.6, PIER_TOP_Y + 1.06, -4.6);
+  clothRoll.rotation.x = Math.PI / 2;
 }
 
 // Lonja / Pescheria veneciana: planta baja porticada con arcos, planta alta revocada y tejado a cuatro aguas.
@@ -314,24 +570,49 @@ function buildBuoys(env, mats) {
   CLAM_BANKS_INIT.forEach((c) => addBuoy(c.x, c.z, 0x00bcd4));
 }
 
+export function animateHarborSails(animatedSails, t, puff) {
+  if (!animatedSails || animatedSails.length === 0) {
+    return;
+  }
+  const amp = 0.08 + puff * 0.22;
+  for (const s of animatedSails) {
+    const pos = s.mesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      // Parte superior fija a la verga (y ~ +1.37), parte inferior flamea libre
+      const hang = Math.max(0, (1.38 - y) / 2.75);
+      const wave = Math.sin(t * 2.8 + s.phase + z * 1.6 + hang * 2.4) * amp * hang;
+      pos.setX(i, s.baseX[i] + wave);
+    }
+    pos.needsUpdate = true;
+  }
+}
+
 export function buildHarborEnvironment(scene, textures) {
   const env = new THREE.Group();
+  const animatedSails = [];
+  const disposables = [];
   const mats = {
     stone: new THREE.MeshStandardMaterial({ map: textures.stoneTex, roughness: 0.88 }),
     brick: new THREE.MeshStandardMaterial({ map: textures.brickTex, roughness: 0.85 }),
     roof: new THREE.MeshStandardMaterial({ map: textures.roofTex, roughness: 0.82 }),
-    oak: new THREE.MeshStandardMaterial({ map: textures.oakTex.map, roughness: 0.9 }),
-    larch: new THREE.MeshStandardMaterial({ map: textures.larchTex.map, roughness: 0.85 }),
+    oak: new THREE.MeshStandardMaterial({ map: textures.oakTex.map, bumpMap: textures.oakTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }),
+    larch: new THREE.MeshStandardMaterial({ map: textures.larchTex.map, bumpMap: textures.larchTex.bumpMap, bumpScale: 0.025, roughness: 0.85 }),
     istrian: new THREE.MeshStandardMaterial({ color: ISTRIAN_STONE, roughness: 0.82 }),
     plaster: new THREE.MeshStandardMaterial({ color: PLASTER_WARM, roughness: 0.84 }),
+    veleriaPlaster: new THREE.MeshStandardMaterial({ color: PLASTER_VELERIA, roughness: 0.84 }),
     shutter: new THREE.MeshStandardMaterial({ color: SHUTTER_GREEN, roughness: 0.78 }),
     iron: new THREE.MeshStandardMaterial({ color: IRON_DARK, metalness: 0.75, roughness: 0.42 }),
     copper: new THREE.MeshStandardMaterial({ color: COPPER_PATINA, metalness: 0.55, roughness: 0.48 }),
-    timber: new THREE.MeshStandardMaterial({ color: TIMBER_DARK, roughness: 0.86 })
+    timber: new THREE.MeshStandardMaterial({ color: TIMBER_DARK, roughness: 0.86 }),
+    algae: new THREE.MeshStandardMaterial({ color: ALGAE_GREEN, roughness: 0.95 }),
+    ember: new THREE.MeshStandardMaterial({ color: EMBER_GLOW, emissive: EMBER_GLOW, emissiveIntensity: 0.8, roughness: 0.6 })
   };
 
   buildPier(env, textures, mats);
   buildSquero(env, mats);
+  buildVeleria(env, textures, mats, animatedSails, disposables);
   buildPescheria(env, mats);
   buildLighthouse(env, mats);
   buildBricole(env, mats);
@@ -343,5 +624,5 @@ export function buildHarborEnvironment(scene, textures) {
   env.add(lighthouseBeacon, lighthouseBeacon.target);
 
   scene.add(env);
-  return { env, lighthouseBeacon };
+  return { env, lighthouseBeacon, animatedSails, disposables };
 }

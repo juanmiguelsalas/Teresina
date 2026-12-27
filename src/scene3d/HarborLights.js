@@ -4,6 +4,10 @@ const WINDOW_COLOR = 0xffc66b;
 const LAMP_COLOR = 0xffd08a;
 const LAMP_XS = [-28, -9, 9, 28];
 const LAMP_LIGHT_XS = [-9, 9];
+const DOCK_LANTERNS = [
+  { x: -24.2, y: 1.45, z: 11.2, h: 2.5, hasLight: true },
+  { x: 34.8, y: 1.45, z: -4.2, h: 2.5, hasLight: true }
+];
 const PIER_EDGE_Z = 16.5;
 const PIER_TOP_Y = 2.7;
 const POLE_HEIGHT = 3.4;
@@ -64,6 +68,15 @@ export function createHarborLights(scene) {
   addWindows(-16, 6.4, 23.94, [-4.5, -1.5, 1.5, 4.5]);
   addWindows(14, 6.6, 24.44, [-6.5, -3.2, 0, 3.2, 6.5]);
 
+  // Ventanas de la Veleria mirando al oeste (-X, x = 41.84)
+  [-3.2, 0, 3.2].forEach((dz) => {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.54), windowMat);
+    w.rotation.y = -Math.PI / 2;
+    w.position.set(41.84, 6.5, -2.2 + dz);
+    group.add(w);
+    windows.push(w);
+  });
+
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: LAMP_COLOR, emissiveIntensity: 0 });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x24282b, metalness: 0.6, roughness: 0.5 });
   const glows = [];
@@ -93,6 +106,25 @@ export function createHarborLights(scene) {
     light.position.copy(topPos);
     group.add(light);
     lights.push(light);
+  });
+
+  // Faroles de señalización en los pantalanes del Squero y la Veleria
+  DOCK_LANTERNS.forEach((dl) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, dl.h, 8), poleMat);
+    pole.position.set(dl.x, dl.y + dl.h / 2, dl.z);
+    const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.38, 6), bulbMat);
+    const topPos = new THREE.Vector3(dl.x, dl.y + dl.h + 0.2, dl.z);
+    bulb.position.copy(topPos);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 6), poleMat);
+    cap.position.set(dl.x, dl.y + dl.h + 0.48, dl.z);
+    group.add(pole, bulb, cap);
+    glows.push(createGlowSprite(group, topPos, 5.2));
+    if (dl.hasLight) {
+      const light = new THREE.PointLight(LAMP_COLOR, 0, 26);
+      light.position.copy(topPos);
+      group.add(light);
+      lights.push(light);
+    }
   });
 
   scene.add(group);

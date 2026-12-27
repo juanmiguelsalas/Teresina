@@ -89,11 +89,22 @@ button.gold { background: var(--gold); color: #fff; border-color: #6b4c14; }
   display: flex; align-items: center; justify-content: center;
   z-index: 30; padding: 16px;
 }
+#modal-overlay.side-mode {
+  background: transparent;
+  justify-content: flex-start;
+  pointer-events: none;
+  padding-top: 84px;
+}
 #modal-overlay.hidden { display: none; }
 #modal-box {
   width: 740px; max-width: 96vw; max-height: 88vh; overflow-y: auto;
   background: var(--paper); border: 3px solid #4d3922; border-radius: 8px;
   box-shadow: 0 18px 55px rgba(0,0,0,0.7); padding: 20px 24px;
+  pointer-events: auto;
+}
+#modal-box.side-panel {
+  width: 340px; max-width: 90vw;
+  background: rgba(243, 234, 216, 0.93);
 }
 #modal-box h1, #modal-box h2, #modal-box h3 {
   margin-top: 0; color: #2d1f12; border-bottom: 1.5px solid #bda67e; padding-bottom: 6px;

@@ -8,6 +8,12 @@ export default function HudOverlay({
   camLabel,
   seaPhys,
   target,
+  harborNav,
+  nearestDock,
+  dockDistances,
+  onEnterDock,
+  onSailToDock,
+  onOpenTierraMenu,
   onToggleCam,
   onOpenFactions,
   onReset,
@@ -108,12 +114,47 @@ export default function HudOverlay({
             </div>
           </div>
         )}
+        {harborNav && dockDistances && (
+          <div className="card">
+            <strong>Dársena del Puerto</strong>
+            <div className="sea-info">
+              {dockDistances.map((d) => (
+                <div key={d.id}>
+                  {d.name}: <strong>{Math.round(d.dist)} m</strong>
+                </div>
+              ))}
+              <div>Acciones en tierra: <strong>{G.dayState.tierraActionsLeft}/3</strong></div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div id="hud-bottom">
         <div className="card" id="log-box">
           {logs.map((msg, idx) => <p key={idx}>{msg}</p>)}
         </div>
+
+        {harborNav && (
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+            {nearestDock && (
+              <button className="gold" onClick={() => onEnterDock(nearestDock)}>
+                Atracado: Entrar en {nearestDock.name} [E]
+              </button>
+            )}
+            <div className="helm-hint">
+              <strong>W/S</strong> avante · <strong>A/D</strong> timón · Navega al Squero o la Veleria
+            </div>
+            <div className="helm-pad">
+              <button {...helmBind('a')}>◄ Babor (A)</button>
+              <button className="primary" {...helmBind('w')}>▲ Avante (W)</button>
+              <button {...helmBind('d')}>Estribor (D) ►</button>
+              <button className="gold" onClick={() => onSailToDock('squero')}>Rumbo Squero</button>
+              <button className="gold" onClick={() => onSailToDock('veleria')}>Rumbo Veleria</button>
+              <button onClick={() => onSailToDock('muelle')}>Muelle</button>
+              <button className="primary" onClick={onOpenTierraMenu}>Menú de Tierra</button>
+            </div>
+          </div>
+        )}
 
         {G.phase === 'mar' && (
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>

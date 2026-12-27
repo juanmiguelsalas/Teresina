@@ -12,7 +12,7 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     worldRef.current = world;
 
     world.init({
-      onArrived: () => onArrived?.(),
+      onArrived: (dockId) => onArrived?.(dockId),
       onPatrolIntercept: (closedBank) => onPatrolIntercept?.(closedBank),
       onSeaTick: (boatPhys) => {
         const now = performance.now();
@@ -35,6 +35,9 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     spawnFlotilla: () => worldRef.current?.spawnFlotilla(),
     triggerCastAnimation: () => worldRef.current?.triggerCastAnimation(),
     setAutopilot: (target) => worldRef.current?.setAutopilot(target),
+    setHarborNav: (mode) => worldRef.current?.setHarborNav(mode),
+    sailToDock: (dockId) => worldRef.current?.sailToDock(dockId),
+    previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
     isAutopilotActive: () => Boolean(worldRef.current?.boatPhys?.autopilot),
     resetBoatToPort: () => worldRef.current?.resetBoatToPort(),
     toggleCameraMode: () => worldRef.current?.toggleCameraMode() || 'Órbita',

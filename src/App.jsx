@@ -1,5 +1,8 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { GameEngine } from './engine/simulation.js';
+import { HARBOR_DOCKS } from './data/gameData.js';
+import { getNearestDock, getDockDistances } from './engine/harborNav.js';
+import { NAV_MODE } from './scene3d/WorldScene.js';
 import SeaCanvas from './components/SeaCanvas.jsx';
 import HudOverlay from './components/HudOverlay.jsx';
 import PhaseModal from './components/PhaseModal.jsx';
@@ -74,6 +77,31 @@ export default function App() {
     });
   }, [engine, refresh]);
 
+  useEffect(() => {
+    const mode = engine.state.phase === 'tierra' && modal.type === 'hidden'
+      ? NAV_MODE.HARBOR
+      : NAV_MODE.LOCKED;
+    worldRef.current?.setHarborNav(mode);
+  }, [engine.state.phase, modal.type]);
+
+  const nearestDock = engine.state.phase === 'tierra'
+    ? getNearestDock(seaPhys.x, seaPhys.z)
+    : null;
+  const dockDistances = useMemo(
+    () => getDockDistances(seaPhys.x, seaPhys.z),
+    [seaPhys.x, seaPhys.z]
+  );
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'e') { return; }
+      if (engine.state.phase !== 'tierra' || modal.type !== 'hidden' || !nearestDock) { return; }
+      setModal({ type: nearestDock.modal, payload: null });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [engine, modal.type, nearestDock]);
+
   const actions = {
     startAlba: () => engine.startAlba(),
     openPrep: () => {
@@ -118,7 +146,21 @@ export default function App() {
       }
     },
     openSquero: () => setModal({ type: 'squero', payload: null }),
-    backToTierra: () => setModal({ type: 'tierra', payload: '' }),
+    openVeleria: () => setModal({ type: 'veleria', payload: null }),
+    exploreHarbor: () => {
+      worldRef.current?.syncVisuals();
+      setModal({ type: 'hidden', payload: null });
+    },
+    sailToDock: (dockId) => {
+      worldRef.current?.syncVisuals();
+      setModal({ type: 'hidden', payload: null });
+      worldRef.current?.sailToDock(dockId);
+    },
+    previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
+    backToTierra: () => {
+      worldRef.current?.syncVisuals();
+      setModal({ type: 'tierra', payload: '' });
+    },
     squeroAction: (kind) => engine.performSqueroAction(kind),
     paintHeraldry: (heraldry) => engine.paintHeraldry(heraldry),
     endDay: () => engine.endDay(),
@@ -143,7 +185,15 @@ export default function App() {
       <SeaCanvas
         ref={worldRef}
         getState={() => engine.state}
-        onArrived={() => setLogs(l => ['Has llegado al caladero. Ya puedes echar el aparejo.', ...l])}
+        onArrived={(dockId) => {
+          if (dockId && HARBOR_DOCKS[dockId]) {
+            const dock = HARBOR_DOCKS[dockId];
+            setLogs(l => [`Atracado en ${dock.name}.`, ...l]);
+            setModal({ type: dock.modal, payload: null });
+            return;
+          }
+          setLogs(l => ['Has llegado al caladero. Ya puedes echar el aparejo.', ...l]);
+        }}
         onSeaTick={(phys) => setSeaPhys(phys)}
         onPatrolIntercept={(closedBank) => {
           const res = engine.resolvePatrolInspection(closedBank);
@@ -158,6 +208,12 @@ export default function App() {
         camLabel={camLabel}
         seaPhys={seaPhys}
         target={engine.getActiveTarget()}
+        harborNav={engine.state.phase === 'tierra' && modal.type === 'hidden'}
+        nearestDock={nearestDock}
+        dockDistances={dockDistances}
+        onEnterDock={(dock) => setModal({ type: dock.modal, payload: null })}
+        onSailToDock={(dockId) => actions.sailToDock(dockId)}
+        onOpenTierraMenu={() => setModal({ type: 'tierra', payload: '' })}
         onToggleCam={() => setCamLabel(worldRef.current?.toggleCameraMode() || 'Órbita')}
         onOpenFactions={() => {
           if (modal.type !== 'factions') { prevModalRef.current = modal; }

@@ -224,7 +224,20 @@ export default function PhaseModal({ modal, state: G, actions }) {
               <div className="subcard"><strong>Casa Scarpa</strong><p>+6 Moral</p><button onClick={() => actions.tierraAct('casa')}>Descansar</button></div>
               <div className="subcard"><strong>Muelle</strong><p>+15% aparejos</p><button onClick={() => actions.tierraAct('muelle')}>Remendar</button></div>
               <div className="subcard"><strong>Pueblo</strong><p>+4 Pueblo</p><button onClick={() => actions.tierraAct('pueblo')}>Visitar</button></div>
-              <div className="subcard"><strong>Squero</strong><p>Reparar, Heráldica 3D</p><button className="gold" onClick={actions.openSquero}>Entrar</button></div>
+              <div className="subcard">
+                <strong>Squero (Astillero)</strong><p>Reparar casco, velas, motor</p>
+                <div className="row-actions" style={{ marginTop: 6 }}>
+                  <button className="gold" onClick={() => actions.sailToDock('squero')}>Ir navegando</button>
+                  <button onClick={actions.openSquero}>Entrar</button>
+                </div>
+              </div>
+              <div className="subcard">
+                <strong>Veleria (Taller 3D)</strong><p>Diseñar y pintar velas</p>
+                <div className="row-actions" style={{ marginTop: 6 }}>
+                  <button className="gold" onClick={() => actions.sailToDock('veleria')}>Ir navegando</button>
+                  <button onClick={actions.openVeleria}>Entrar</button>
+                </div>
+              </div>
               <div className="subcard"><strong>Trattoria</strong><p>8 mon. (+5 Flotilla)</p><button disabled={G.money < 8} onClick={() => actions.tierraAct('trattoria')}>Invitar</button></div>
               <div className="subcard">
                 <strong>Enseñar a {G.heir.name}</strong><p>Mar:{G.heir.seaCall} Tierra:{G.heir.landCall}</p>
@@ -232,40 +245,91 @@ export default function PhaseModal({ modal, state: G, actions }) {
                 <button disabled={G.heir.taughtThisSeason} onClick={() => actions.teachHeir('land')}>Tierra</button>
               </div>
             </div>
-            <div className="row-actions"><button className="primary" onClick={actions.endDay}>Dormir y Cerrar Día</button></div>
+            <div className="row-actions">
+              <button className="gold" onClick={actions.exploreHarbor}>Navegar por el Puerto (3D)</button>
+              <button className="primary" onClick={actions.endDay}>Dormir y Cerrar Día</button>
+            </div>
           </>
         );
 
       case 'squero':
         return (
           <>
-            <h2>Squero (HI: {getHI(G)}%)</h2>
-            <div className="grid-2">
-              <div className="subcard">
-                <button disabled={G.money < 18} onClick={() => actions.squeroAction('trad')}>Reparación Tradicional (18 mon.)</button><br /><br />
-                <button disabled={G.money < 9} onClick={() => actions.squeroAction('fast')}>Parche Rápido (9 mon.)</button><br /><br />
-                {G.eraIdx >= 1 && !G.ship.hasMotor && <button className="gold" onClick={() => actions.squeroAction('motor')}>Motor Ansaldo (180 m. / pagaré)</button>}
-              </div>
-              <div className="subcard">
-                <h3>Heráldica 3D (6 mon., 1 acc., +25 pintura)</h3>
-                <select value={heraldry.base} onChange={e => setHeraldry({ ...heraldry, base: e.target.value })}>
-                  {HERALDRY_COLORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>{' '}
-                <select value={heraldry.accent} onChange={e => setHeraldry({ ...heraldry, accent: e.target.value })}>
-                  {HERALDRY_COLORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select><br /><br />
-                <select value={heraldry.geom} onChange={e => setHeraldry({ ...heraldry, geom: e.target.value })}>
-                  {HERALDRY_GEOM.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>{' '}
-                <select value={heraldry.emblem} onChange={e => setHeraldry({ ...heraldry, emblem: e.target.value })}>
-                  {HERALDRY_EMBLEMS.map(e => <option key={e} value={e}>{e}</option>)}
-                </select><br /><br />
-                <button className="primary" disabled={G.money < 6} onClick={() => actions.paintHeraldry(heraldry)}>Repintar Velas 3D</button>
-              </div>
+            <h2>Squero — Astillero (HI: {getHI(G)}%)</h2>
+            <p>
+              Casco: <strong>{Math.round(G.ship.casco)}%</strong> · Jarcia: <strong>{Math.round(G.ship.jarcia)}%</strong> ·
+              Velas: <strong>{Math.round(G.ship.velas)}%</strong> · Pintura: <strong>{Math.round(G.ship.pintura)}%</strong>
+            </p>
+            <div className="subcard">
+              <button disabled={G.money < 18 || G.dayState.tierraActionsLeft <= 0} onClick={() => actions.squeroAction('trad')}>
+                Reparación Tradicional (18 mon., 1 acc., +25 todo)
+              </button><br /><br />
+              <button disabled={G.money < 9 || G.dayState.tierraActionsLeft <= 0} onClick={() => actions.squeroAction('fast')}>
+                Parche Rápido (9 mon., 1 acc., +20 casco, –4 pintura)
+              </button><br /><br />
+              {G.eraIdx >= 1 && !G.ship.hasMotor && (
+                <button className="gold" onClick={() => actions.squeroAction('motor')}>
+                  Motor Ansaldo (180 m. / pagaré)
+                </button>
+              )}
             </div>
-            <div className="row-actions"><button onClick={actions.backToTierra}>Volver</button></div>
+            <div className="row-actions">
+              <button className="gold" onClick={actions.exploreHarbor}>Zarpar al Puerto (3D)</button>
+              <button onClick={actions.backToTierra}>Menú de Tierra</button>
+            </div>
           </>
         );
+
+      case 'veleria': {
+        const updateHeraldry = (patch) => {
+          const next = { ...heraldry, ...patch };
+          setHeraldry(next);
+          actions.previewHeraldry(next);
+        };
+        return (
+          <>
+            <h2>Veleria — Heráldica 3D</h2>
+            <p><small>Vista previa en vivo sobre la Teresina (6 mon., 1 acc., +25 pintura).</small></p>
+            <div className="subcard" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label>
+                <strong>Color base:</strong><br />
+                <select value={heraldry.base} onChange={e => updateHeraldry({ base: e.target.value })} style={{ width: '100%' }}>
+                  {HERALDRY_COLORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label>
+                <strong>Color acento:</strong><br />
+                <select value={heraldry.accent} onChange={e => updateHeraldry({ accent: e.target.value })} style={{ width: '100%' }}>
+                  {HERALDRY_COLORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label>
+                <strong>Geometría:</strong><br />
+                <select value={heraldry.geom} onChange={e => updateHeraldry({ geom: e.target.value })} style={{ width: '100%' }}>
+                  {HERALDRY_GEOM.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </label>
+              <label>
+                <strong>Emblema:</strong><br />
+                <select value={heraldry.emblem} onChange={e => updateHeraldry({ emblem: e.target.value })} style={{ width: '100%' }}>
+                  {HERALDRY_EMBLEMS.map(e => <option key={e} value={e}>{e}</option>)}
+                </select>
+              </label>
+              <button
+                className="primary"
+                disabled={G.money < 6 || G.dayState.tierraActionsLeft <= 0}
+                onClick={() => actions.paintHeraldry(heraldry)}
+              >
+                Repintar Velas 3D (6 mon.)
+              </button>
+            </div>
+            <div className="row-actions">
+              <button className="gold" onClick={actions.exploreHarbor}>Volver al Puerto (3D)</button>
+              <button onClick={actions.backToTierra}>Menú de Tierra</button>
+            </div>
+          </>
+        );
+      }
 
       case 'settlement':
         return (
@@ -348,9 +412,11 @@ export default function PhaseModal({ modal, state: G, actions }) {
     }
   };
 
+  const isSidePanel = modal.type === 'veleria';
+
   return (
-    <div id="modal-overlay">
-      <div id="modal-box">{renderContent()}</div>
+    <div id="modal-overlay" className={isSidePanel ? 'side-mode' : ''}>
+      <div id="modal-box" className={isSidePanel ? 'side-panel' : ''}>{renderContent()}</div>
     </div>
   );
 }
