@@ -1,19 +1,69 @@
 import * as THREE from 'three';
 
+const GRAVITY = 9.8;
+const TAU = Math.PI * 2;
+
+const OCEAN_WIDTH = 2400;
+const OCEAN_DEPTH = 1800;
+const OCEAN_SEG_X = 260;
+const OCEAN_SEG_Z = 210;
+const OCEAN_OFFSET_Z = -140;
+
+const DEFAULT_AMP = 0.55;
+const DEFAULT_FOG_DENSITY = 0.0014;
+const INITIAL_BOAT_Z = 6;
+
+// Espectro de 8 olas Gerstner con longitudes inconmensurables, fases y velocidades
+// variadas para evitar patrones repetitivos en mar abierto.
 export const WAVES = [
-  { dx: 0.72, dz: -0.69, steep: 0.22, len: 28.0 },
-  { dx: -0.52, dz: -0.85, steep: 0.18, len: 17.5 },
-  { dx: 0.91, dz: 0.41, steep: 0.14, len: 10.5 },
-  { dx: -0.25, dz: 0.96, steep: 0.11, len: 6.2 }
+  { dx: 0.74, dz: -0.67, steep: 0.055, len: 68.0, phase: 0.35, speed: 0.93 },
+  { dx: -0.46, dz: -0.89, steep: 0.065, len: 47.3, phase: 1.72, speed: 1.04 },
+  { dx: 0.88, dz: 0.47, steep: 0.085, len: 33.9, phase: 2.91, speed: 0.97 },
+  { dx: 0.19, dz: -0.98, steep: 0.095, len: 25.1, phase: 4.18, speed: 1.07 },
+  { dx: -0.81, dz: -0.58, steep: 0.095, len: 19.7, phase: 0.94, speed: 0.95 },
+  { dx: 0.56, dz: 0.83, steep: 0.090, len: 16.2, phase: 3.56, speed: 1.05 },
+  { dx: -0.28, dz: 0.96, steep: 0.085, len: 13.8, phase: 5.23, speed: 1.01 },
+  { dx: -0.93, dz: 0.36, steep: 0.080, len: 11.9, phase: 2.14, speed: 1.09 }
 ];
 
 // Giro global de las olas según el viento (rad). Lo fija WeatherFx.
 let waveRot = 0;
-export function setWaveRotation(rad) { waveRot = rad; }
+export function setWaveRotation(rad) {
+  waveRot = rad;
+}
+
+// Envolvente de trenes de olas (sets) y curvatura suave de fase compartidos entre JS y GLSL.
+function getWaveMod(x, z, t) {
+  const g1 = Math.sin(x * 0.023 + z * 0.017 - t * 0.21);
+  const g2 = Math.sin(x * -0.014 + z * 0.029 - t * 0.15 + 1.9);
+  const env = 1.0 + 0.18 * g1 + 0.12 * g2;
+
+  const warp = 0.42 * Math.sin(x * 0.019 - z * 0.024 + t * 0.11)
+    + 0.26 * Math.cos(x * 0.031 + z * 0.013 - t * 0.09);
+
+  return { env, warp };
+}
+
+function glslFloat(n) {
+  return Number.isInteger(n) ? `${n}.0` : `${n}`;
+}
+
+// Genera las llamadas GLSL desde WAVES para mantener GPU y CPU sincronizados.
+function buildWaveGlsl(waves) {
+  return waves
+    .map((w) => (
+      `        disp += gerstner(vec2(${glslFloat(w.dx)}, ${glslFloat(w.dz)}), ${glslFloat(w.steep)}, ${glslFloat(w.len)}, ${glslFloat(w.phase)}, ${glslFloat(w.speed)}, p, modData, tang, bino);`
+    ))
+    .join('\n');
+}
 
 export function getOceanHeightJS(x, z, t, amp) {
-  const cr = Math.cos(waveRot), sr = Math.sin(waveRot);
+  const cr = Math.cos(waveRot);
+  const sr = Math.sin(waveRot);
+  const { env, warp } = getWaveMod(x, z, t);
+
   let y = 0;
+
   for (let i = 0; i < WAVES.length; i++) {
     const w = WAVES[i];
     const rx = w.dx * cr - w.dz * sr;
@@ -21,25 +71,28 @@ export function getOceanHeightJS(x, z, t, amp) {
     const invLen = 1 / Math.hypot(rx, rz);
     const dx = rx * invLen;
     const dz = rz * invLen;
-    const k = (2 * Math.PI) / w.len;
-    const c = Math.sqrt(9.8 / k);
-    const a = (w.steep * amp) / k;
-    y += a * Math.sin(k * (dx * x + dz * z - c * t));
+
+    const k = TAU / w.len;
+    const c = Math.sqrt(GRAVITY / k) * w.speed;
+    const a = (w.steep * amp * env) / k;
+
+    y += a * Math.sin(k * (dx * x + dz * z - c * t) + w.phase + warp);
   }
+
   return y;
 }
 
 export function createOceanSystem(skyUniforms) {
   const uniforms = {
     uTime: { value: 0 },
-    uAmp: { value: 0.55 },
+    uAmp: { value: DEFAULT_AMP },
     uSunDir: skyUniforms.uSunDir,
     uSunColor: skyUniforms.uSunColor,
     uSkyZenith: skyUniforms.uSkyZenith,
     uSkyHorizon: skyUniforms.uSkyHorizon,
     uNightFactor: skyUniforms.uNightFactor,
-    uFogDensity: { value: 0.0014 },
-    uBoatPos: { value: new THREE.Vector3(0, 0, 6) },
+    uFogDensity: { value: DEFAULT_FOG_DENSITY },
+    uBoatPos: { value: new THREE.Vector3(0, 0, INITIAL_BOAT_Z) },
     uBoatHeading: { value: 0 },
     uBoatSpeed: { value: 0 },
     uWaveRot: { value: 0 },
@@ -48,8 +101,10 @@ export function createOceanSystem(skyUniforms) {
     uFlash: { value: 0 }
   };
 
-  const geo = new THREE.PlaneGeometry(2400, 1800, 220, 180);
+  const geo = new THREE.PlaneGeometry(OCEAN_WIDTH, OCEAN_DEPTH, OCEAN_SEG_X, OCEAN_SEG_Z);
   geo.rotateX(-Math.PI / 2);
+
+  const waveCalls = buildWaveGlsl(WAVES);
 
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -61,15 +116,30 @@ export function createOceanSystem(skyUniforms) {
       varying vec3 vNormal;
       varying float vCrest;
 
-      vec3 gerstner(vec2 dir, float steep, float len, vec3 p, inout vec3 tang, inout vec3 bino) {
+      // Envolvente de grupos de olas (x) y curvatura de fase (y) para romper líneas rectas.
+      vec2 waveMod(vec2 xz, float t) {
+        float g1 = sin(xz.x * 0.023 + xz.y * 0.017 - t * 0.21);
+        float g2 = sin(xz.x * -0.014 + xz.y * 0.029 - t * 0.15 + 1.9);
+        float env = 1.0 + 0.18 * g1 + 0.12 * g2;
+
+        float warp = 0.42 * sin(xz.x * 0.019 - xz.y * 0.024 + t * 0.11)
+                   + 0.26 * cos(xz.x * 0.031 + xz.y * 0.013 - t * 0.09);
+
+        return vec2(env, warp);
+      }
+
+      vec3 gerstner(vec2 dir, float steep, float len, float phase, float speed, vec3 p, vec2 modData, inout vec3 tang, inout vec3 bino) {
         float k = 6.2831853 / len;
-        float c = sqrt(9.8 / k);
-        float cr = cos(uWaveRot); float sr = sin(uWaveRot);
+        float c = sqrt(9.8 / k) * speed;
+        float cr = cos(uWaveRot);
+        float sr = sin(uWaveRot);
         vec2 d = normalize(vec2(dir.x * cr - dir.y * sr, dir.x * sr + dir.y * cr));
-        float f = k * (dot(d, p.xz) - c * uTime);
-        float a = (steep * uAmp) / k;
-        float s = sin(f); float cs = cos(f);
-        float wa = k * a;
+        float f = k * (dot(d, p.xz) - c * uTime) + phase + modData.y;
+        float a = (steep * uAmp * modData.x) / k;
+        float s = sin(f);
+        float cs = cos(f);
+        float wa = min(k * a, 0.34);
+
         tang += vec3(-d.x * d.x * wa * s, d.x * wa * cs, -d.x * d.y * wa * s);
         bino += vec3(-d.x * d.y * wa * s, d.y * wa * cs, -d.y * d.y * wa * s);
         return vec3(d.x * a * cs, a * s, d.y * a * cs);
@@ -78,14 +148,12 @@ export function createOceanSystem(skyUniforms) {
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vec3 p = wp.xyz;
+        vec2 modData = waveMod(p.xz, uTime);
         vec3 tang = vec3(1.0, 0.0, 0.0);
         vec3 bino = vec3(0.0, 0.0, 1.0);
 
         vec3 disp = vec3(0.0);
-        disp += gerstner(vec2(0.72, -0.69), 0.22, 28.0, p, tang, bino);
-        disp += gerstner(vec2(-0.52, -0.85), 0.18, 17.5, p, tang, bino);
-        disp += gerstner(vec2(0.91, 0.41), 0.14, 10.5, p, tang, bino);
-        disp += gerstner(vec2(-0.25, 0.96), 0.11, 6.2, p, tang, bino);
+${waveCalls}
 
         p += disp;
         vWorldPos = p;
@@ -105,6 +173,7 @@ export function createOceanSystem(skyUniforms) {
       uniform vec3 uBoatPos;
       uniform float uBoatHeading;
       uniform float uBoatSpeed;
+      uniform float uWaveRot;
       uniform float uMurk;
       uniform float uNightFactor;
       uniform float uFoam;
@@ -114,22 +183,54 @@ export function createOceanSystem(skyUniforms) {
       varying vec3 vNormal;
       varying float vCrest;
 
+      const mat2 OCT_ROT = mat2(0.80, -0.60, 0.60, 0.80);
+
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
       float noise(vec2 p) {
-        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 i = floor(p);
+        vec2 f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
       }
 
-      // Altura de micro-oleaje en 4 octavas rotadas para brillo especular fino.
+      vec2 rot2d(vec2 v, float a) {
+        float c = cos(a);
+        float s = sin(a);
+        return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+      }
+
+      // Oleaje corto analítico (3-9 m) + micro-rizos rotados con distorsión de dominio.
       float rippleHeight(vec2 xz) {
+        vec2 windP = rot2d(xz, -uWaveRot);
+
+        // 3 trenes cortos de marejadilla para evitar aliasing en la malla de vértices.
+        float chop = 0.0;
+        chop += sin(dot(windP, vec2(0.62, -0.41)) - uTime * 1.95) * 0.24;
+        chop += sin(dot(windP, vec2(-0.48, -0.91)) - uTime * 2.48 + 1.7) * 0.16;
+        chop += sin(dot(windP, vec2(1.24, 0.78)) - uTime * 3.12 + 3.4) * 0.10;
+
+        // Distorsión lenta del dominio para que los rizos giren de forma orgánica.
+        vec2 warp = vec2(
+          noise(windP * 0.14 + vec2(uTime * 0.11, -uTime * 0.08)),
+          noise(windP * 0.14 + vec2(-uTime * 0.09, uTime * 0.13) + vec2(5.2, 1.3))
+        ) - 0.5;
+
+        vec2 p = windP * 0.34 + warp * 1.15;
         float h = 0.0;
-        h += noise(xz * 0.38 + vec2(uTime * 0.42, -uTime * 0.28)) * 0.50;
-        h += noise(xz * 0.86 + vec2(-uTime * 0.34, uTime * 0.47)) * 0.28;
-        h += noise(xz * 1.95 + vec2(uTime * 0.61, uTime * 0.38)) * 0.14;
-        h += noise(xz * 4.10 + vec2(-uTime * 0.72, -uTime * 0.51)) * 0.08;
-        return h;
+        h += noise(p + vec2(uTime * 0.38, -uTime * 0.22)) * 0.44;
+        p = OCT_ROT * p * 2.13;
+        h += noise(p + vec2(-uTime * 0.46, uTime * 0.35)) * 0.27;
+        p = OCT_ROT * p * 2.07;
+        h += noise(p + vec2(uTime * 0.63, uTime * 0.41)) * 0.17;
+        p = OCT_ROT * p * 1.98;
+        h += noise(p + vec2(-uTime * 0.78, -uTime * 0.54)) * 0.12;
+
+        return h + chop * clamp(uAmp, 0.35, 1.4);
       }
 
       void main() {
@@ -170,9 +271,10 @@ export function createOceanSystem(skyUniforms) {
         float spec = pow(ndh, 520.0) * 4.5 + pow(ndh, 64.0) * 0.28;
         col += uSunColor * spec * (1.0 - uMurk * 0.8) * (1.0 - uNightFactor * 0.85);
 
-        // Espuma de crestas (whitecaps) modulada por ruido fino.
-        float foamNoise = noise(vWorldPos.xz * 1.6 + vec2(uTime * 0.2, -uTime * 0.15));
-        float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.95 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1 + (foamNoise - 0.5) * 0.25);
+        // Espuma de crestas (whitecaps) modulada por ruido multi-octava rotado.
+        vec2 foamUv = vWorldPos.xz * 1.35 + vec2(uTime * 0.18, -uTime * 0.14);
+        float foamNoise = noise(foamUv) * 0.62 + noise(OCT_ROT * foamUv * 2.25 + vec2(-uTime * 0.24, uTime * 0.19)) * 0.38;
+        float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.95 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1 + (foamNoise - 0.5) * 0.28);
         col = mix(col, vec3(0.89, 0.93, 0.95), whitecap * (0.48 + uFoam * 0.18));
 
         // Espuma de rompiente alineada con la costa real, moli del Uso, escolleras y puertos secundarios.
@@ -181,7 +283,10 @@ export function createOceanSystem(skyUniforms) {
         float inRiminiMouth = step(404.0, vWorldPos.x) * step(vWorldPos.x, 436.0);
         float inAnyMouth = clamp(inBellariaMouth + inCesenaticoMouth + inRiminiMouth, 0.0, 1.0);
 
-        float beachWave = sin(vWorldPos.z * 1.35 - uTime * 2.1 + foamNoise * 3.0) * 0.5 + 0.5;
+        float surfPhase = vWorldPos.x * 0.06 + foamNoise * 3.2;
+        float beachWave = 0.5
+          + 0.34 * sin(vWorldPos.z * 1.25 - uTime * 1.95 + surfPhase)
+          + 0.16 * sin(vWorldPos.z * 2.15 - uTime * 2.85 - surfPhase * 0.7);
         float beachBand = smoothstep(7.5, 0.0, abs(vWorldPos.z + 2.0)) * (1.0 - inAnyMouth);
         float moloBellariaW = smoothstep(3.0, 0.2, abs(vWorldPos.x + 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
         float moloBellariaE = smoothstep(3.0, 0.2, abs(vWorldPos.x - 18.5) - 3.6) * step(-74.0, vWorldPos.z) * step(vWorldPos.z, 14.0);
@@ -193,7 +298,8 @@ export function createOceanSystem(skyUniforms) {
 
         // Estela y bigote de proa del barco.
         vec2 rel = vWorldPos.xz - uBoatPos.xz;
-        float cs = cos(uBoatHeading); float sn = sin(uBoatHeading);
+        float cs = cos(uBoatHeading);
+        float sn = sin(uBoatHeading);
         vec2 localB = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
         float wakeCone = smoothstep(3.8, 0.2, abs(localB.x) - max(0.0, localB.y) * 0.26)
                        * smoothstep(0.0, 4.0, localB.y) * smoothstep(28.0, 3.0, localB.y);
@@ -212,6 +318,6 @@ export function createOceanSystem(skyUniforms) {
   });
 
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 0, -140);
+  mesh.position.set(0, 0, OCEAN_OFFSET_Z);
   return { mesh, uniforms };
 }
