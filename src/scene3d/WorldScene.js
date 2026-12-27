@@ -19,6 +19,7 @@ import { HarborLife } from './HarborLife.js';
 import { FlotillaManager } from './FlotillaManager.js';
 import { WorldPicker, PICK_KIND } from './WorldPicker.js';
 import { WaypointFx } from './WaypointFx.js';
+import { AssetLoader, MODEL_KEY } from './AssetLoader.js';
 import { SoundEngine } from '../audio/SoundEngine.js';
 
 export const NAV_MODE = Object.freeze({
@@ -172,9 +173,34 @@ export class World3D {
     );
 
     this.flotillaManager = new FlotillaManager(this.scene, this.textures);
+    this.assetLoader = new AssetLoader();
+    this.hydrateOptionalModels();
 
     this.clock = new THREE.Clock();
     this.animate();
+  }
+
+  hydrateOptionalModels() {
+    const dockMap = {};
+    this.pickables.forEach((p) => {
+      const pick = p?.userData?.pick;
+      if (pick?.kind !== PICK_KIND.DOCK) {
+        return;
+      }
+      if (pick.id === 'muelle') {
+        dockMap[MODEL_KEY.PESCHERIA] = p;
+      } else if (pick.id === 'squero') {
+        dockMap[MODEL_KEY.SQUERO] = p;
+      } else if (pick.id === 'veleria') {
+        dockMap[MODEL_KEY.VELERIA] = p;
+      }
+    });
+
+    this.assetLoader.hydrateScene({
+      teresinaRig: this.teresina3D,
+      sailTex: this.sailCtrl?.texture || null,
+      dockMap
+    });
   }
 
   buildHarbor() {
@@ -550,6 +576,7 @@ export class World3D {
     }
     this.seaLife.update(dt, t, G, this.boatPhys, weather, waveAmp);
     this.deckProps.update(dt, t, steerNow, weather.force);
+    this.assetLoader?.update(dt);
     this.sound?.update(dt, {
       waveAmp,
       windForce: weather.force,
@@ -655,6 +682,7 @@ export class World3D {
     this.waypointFx?.dispose();
     this.picker?.dispose();
     this.deckProps?.dispose();
+    this.assetLoader?.dispose();
     this.flotillaManager?.dispose();
     this.harborLights?.dispose();
     this.town?.dispose();
