@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // Dimensiones canónicas del Bragozzo chioggiotto (en metros).
 // Exportadas para que EraKit, DeckProps y cicatrices se anclen sin atravesar el casco.
@@ -738,31 +737,4 @@ export function flutterSails(rig, puff) {
     attr.needsUpdate = true;
     s.mesh.geometry.computeVertexNormals();
   });
-}
-
-/**
- * Carga opcional de modelo .glb exportado desde Blender en public/models/teresina.glb.
- * Si no existe el archivo, conserva automáticamente el Bragozzo procedural.
- */
-export function tryLoadBlenderModel(boatRig, url = '/models/teresina.glb') {
-  const loader = new GLTFLoader();
-  loader.load(
-    url,
-    (gltf) => {
-      const model = gltf.scene;
-      model.traverse((node) => {
-        if (node.isMesh) {
-          node.castShadow = true;
-          node.receiveShadow = true;
-        }
-      });
-      boatRig.proceduralRoot.visible = false;
-      boatRig.group.add(model);
-      console.info('Modelo Blender .glb cargado para Teresina:', url);
-    },
-    undefined,
-    () => {
-      // Silencioso: si aún no has exportado el .glb desde Blender, usa el Bragozzo procedural
-    }
-  );
 }

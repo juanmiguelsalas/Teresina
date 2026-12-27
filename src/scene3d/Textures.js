@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HERALDRY_COLORS } from '../data/gameData.js';
 
 const TEX_SIZE = 512;
+const SURFACE_TEX_SIZE = 256;
 const BUMP_SIZE = 256;
 const ANISO_LEVEL = 8;
 const NORMAL_CHANNEL_BIAS = 127.5;
@@ -313,7 +314,7 @@ function makeRoofTilePBR(seed, repX, repY) {
 
 // Superficies naturales (estuco, arena con ondas, pradera costera, corteza, roca, calzada).
 function makeSurfacePBR(cfg) {
-  const size = TEX_SIZE;
+  const size = SURFACE_TEX_SIZE;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;

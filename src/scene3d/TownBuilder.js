@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGlowSprite } from './HarborLights.js';
 
 const GROUND_Y = 2.7;
@@ -731,6 +732,61 @@ function buildCoastalFlora(root, mats, rand, disposables) {
   });
 }
 
+// Combina mallas estaticas por material y atributos para reducir draw calls (~2000 -> ~30).
+function mergeStaticMeshes(root, disposables) {
+  root.updateMatrixWorld(true);
+  const buckets = new Map();
+  const toRemove = [];
+  const origGeos = new Set();
+
+  root.traverse((node) => {
+    if (!node.isMesh || !node.geometry) {
+      return;
+    }
+    const geo = node.geometry;
+    const hasColor = Boolean(geo.attributes.color);
+    const hasUv = Boolean(geo.attributes.uv);
+    const key = `${node.material.uuid}|${hasColor ? 1 : 0}|${hasUv ? 1 : 0}|${node.castShadow ? 1 : 0}`;
+
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { mat: node.material, castShadow: node.castShadow, geos: [] };
+      buckets.set(key, bucket);
+    }
+
+    const baked = geo.index ? geo.toNonIndexed() : geo.clone();
+    baked.applyMatrix4(node.matrixWorld);
+    if (!baked.attributes.normal) {
+      baked.computeVertexNormals();
+    }
+    // Elimina atributos sobrantes para garantizar compatibilidad en mergeGeometries.
+    for (const attr of Object.keys(baked.attributes)) {
+      if (attr !== 'position' && attr !== 'normal' && attr !== 'uv' && attr !== 'color') {
+        baked.deleteAttribute(attr);
+      }
+    }
+    bucket.geos.push(baked);
+    toRemove.push(node);
+    origGeos.add(geo);
+  });
+
+  toRemove.forEach((m) => m.parent?.remove(m));
+  origGeos.forEach((g) => g.dispose());
+
+  buckets.forEach((bucket) => {
+    const merged = mergeGeometries(bucket.geos, false);
+    bucket.geos.forEach((g) => g.dispose());
+    if (!merged) {
+      return;
+    }
+    disposables.push(merged);
+    const mesh = new THREE.Mesh(merged, bucket.mat);
+    mesh.castShadow = bucket.castShadow;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  });
+}
+
 // Construye Bellaria-Igea Marina detrás del puerto: playas, canal del Uso, espigones, Torre Saracena, iglesia y pueblo.
 export function buildBellariaTown(parent, sharedMats, textures) {
   const root = new THREE.Group();
@@ -745,6 +801,7 @@ export function buildBellariaTown(parent, sharedMats, textures) {
   buildChurch(root, mats);
   buildTownHouses(root, mats, rand);
   buildCoastalFlora(root, mats, rand, disposables);
+  mergeStaticMeshes(root, disposables);
 
   parent.add(root);
 
@@ -761,6 +818,7 @@ export function buildBellariaTown(parent, sharedMats, textures) {
   }
 
   function dispose() {
+    beacons.forEach((b) => b.glow.material?.dispose());
     parent.remove(root);
     disposables.forEach((d) => d?.dispose?.());
     disposables.length = 0;

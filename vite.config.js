@@ -4,12 +4,12 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {
           three: ['three'],
-          react: ['react', 'react-dom'],
-          sculta: ['sculta-3d/edge']
+          react: ['react', 'react-dom']
         }
       }
     }

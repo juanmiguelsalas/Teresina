@@ -231,4 +231,139 @@ describe('GameEngine — regresión de auditoría', () => {
     assert.equal(G.money, 92);
     assert.equal(ended, true);
   });
+
+  it('C1: paintHeraldry y finishSeaDay suben recognition para desbloquear p2_respect', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.eraIdx = 1;
+    G.money = 50;
+    G.ship.recognition = 10;
+    G.ship.pintura = 60;
+    G.factions.Flotilla = 65;
+
+    engine.paintHeraldry({ base: 'azul', accent: 'blanco', geom: 'Diagonal', emblem: 'Media luna' });
+    assert.equal(G.ship.recognition, 18);
+
+    G.dayState.hold = [{ name: 'Sepia', size: 'M', qty: 1, unitValue: 10, freshness: 100 }];
+    engine.finishSeaDay();
+    assert.equal(G.ship.recognition, 20);
+    assert.equal(G.promises.p2_respect, true);
+  });
+
+  it('C2: bancarrota en Invierno transiciona a defeat en lugar de interlude', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.seasonIdx = 3;
+    G.money = 0;
+    G.heirlooms = [];
+    G.embargoWarnings = 2;
+    G.bills = [{ amount: 24, due: 'Invierno 1948', orig: true }];
+
+    let lastPhase = null;
+    engine.bind({ onPhaseChange: (p) => { lastPhase = p; } });
+
+    engine.runSeasonalSettlement();
+    assert.equal(G.stats.bankrupt, true);
+    assert.equal(G.phase, 'defeat');
+    assert.equal(lastPhase, 'defeat');
+    assert.equal(loadGame().phase, 'defeat');
+  });
+
+  it('H1: performCast, resolveCriba y advanceBlocks persisten en localStorage', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.phase = 'mar';
+    G.dayState.zoneId = 'sotto';
+    G.dayState.activeWeather = { id: 'maestral_1', name: 'Maestral F1', wind: 'Maestral', force: 1, fog: 0, bonus: 0 };
+
+    engine.advanceBlocks(2);
+    assert.equal(loadGame().block, 2);
+
+    engine.performCast();
+    assert.equal(loadGame().block, 3);
+    assert.ok(loadGame().dayState.hold.length > 0);
+
+    G.dayState.hold.push({ name: 'Sardina', size: 'S', qty: 1, unitValue: 4, freshness: 100, castId: G.dayState.lastCastId });
+    engine.resolveCriba(true, 1, 'sotto');
+    assert.equal(loadGame().stats.juvenilesTotal, 1);
+  });
+
+  it('H3 y H4: selectSeaTarget valida era/cierre y chargeNavLeg cobra solo una vez', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.phase = 'mar';
+    G.eraIdx = 0;
+    G.block = 0;
+    G.ship.hasMotor = true;
+    G.dayState.fuelBought = 3;
+
+    // En Era I no permite seleccionar banco de chirlas
+    assert.equal(engine.selectSeaTarget('uso'), null);
+    const largo = engine.selectSeaTarget('largo');
+    assert.equal(largo.id, 'largo');
+    assert.equal(G.dayState.zoneId, 'largo');
+
+    // Primera carga descuenta 1 bloque y 1 combustible; la segunda es no-op
+    assert.equal(engine.chargeNavLeg(largo), true);
+    assert.equal(G.block, 1);
+    assert.equal(G.dayState.fuelBought, 2);
+    assert.equal(engine.chargeNavLeg(largo), false);
+    assert.equal(G.block, 1);
+    assert.equal(G.dayState.fuelBought, 2);
+
+    // En bloque 8 (noche) no cobra combustible
+    G.block = 8;
+    const sotto = engine.selectSeaTarget('sotto');
+    assert.equal(engine.chargeNavLeg(sotto), false);
+    assert.equal(G.dayState.fuelBought, 2);
+
+    // En Era IV rechaza zonas de pesca y bancos cerrados
+    G.eraIdx = 3;
+    G.clamBanks[0].closed = true;
+    assert.equal(engine.selectSeaTarget('sotto'), null);
+    assert.equal(engine.selectSeaTarget('uso'), null);
+    assert.equal(engine.selectSeaTarget('cagnona').id, 'cagnona');
+  });
+
+  it('M2: hotel_etiquette solo bonifica vH y no vL ni vT', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.eraIdx = 2;
+    G.factions.Pescheria = 50;
+    G.factions.Pueblo = 50;
+    G.dayState.paranza = false;
+    G.dayState.hold = [{ name: 'Rombo', size: 'L', qty: 1, unitValue: 100, freshness: 100 }];
+
+    G.knowledge = [];
+    const base = engine.getLonjaPrices();
+    G.knowledge = ['hotel_etiquette'];
+    const withSaber = engine.getLonjaPrices();
+
+    assert.equal(withSaber.vL, base.vL);
+    assert.equal(withSaber.vT, base.vT);
+    assert.ok(withSaber.vH > base.vH);
+  });
+
+  it('M3: applyEffects soporta fx.saber', () => {
+    const engine = freshEngine();
+    engine.applyEffects({ saber: 'ansaldo_ear' });
+    assert.ok(engine.state.knowledge.includes('ansaldo_ear'));
+  });
+
+  it('M5: inspeccion resetea raciones, motor consume accion y Era IV sincroniza zoneId', () => {
+    const engine = freshEngine();
+    const G = engine.state;
+    G.money = 200;
+    G.dayState.tierraActionsLeft = 2;
+    engine.performSqueroAction('motor');
+    assert.equal(G.ship.hasMotor, true);
+    assert.equal(G.dayState.tierraActionsLeft, 1);
+
+    G.eraIdx = 2;
+    G.year = 1980;
+    G.dayState.zoneId = 'largo';
+    engine.advanceYear([]);
+    assert.equal(G.eraIdx, 3);
+    assert.equal(G.dayState.zoneId, 'uso');
+  });
 });

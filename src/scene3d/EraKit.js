@@ -342,6 +342,9 @@ export function updateEraLights(kit, lamps) {
   }
   kit.mats.portLamp.emissiveIntensity = lamps * 3;
   kit.mats.starLamp.emissiveIntensity = lamps * 3;
+  if (kit.hotel.tip?.material) {
+    kit.hotel.tip.material.emissiveIntensity = lamps * 2;
+  }
 }
 
 /** Humo del escape: sprites que suben, crecen y se desvanecen. */

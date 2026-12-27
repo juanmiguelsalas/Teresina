@@ -69,7 +69,12 @@ export const HARBOR_DOCKS = Object.freeze({
 
 export const HARBOR_OBSTACLES = Object.freeze([
   { id: 'pier', minX: -33, maxX: 33, minZ: 13.5, maxZ: 43 },
+  // Rampa sumergida y pantalan del Squero (deja libre HARBOR_DOCKS.squero en z=7.5)
+  { id: 'squero_ramp', minX: -22.7, maxX: -18.9, minZ: 10.2, maxZ: 16.0 },
+  { id: 'squero_jetty', minX: -25.2, maxX: -23.2, minZ: 10.8, maxZ: 15.2 },
   { id: 'veleria_quay', minX: 36, maxX: 53, minZ: -11.5, maxZ: 7.5 },
+  // Pantalan de madera de la Veleria (deja libre HARBOR_DOCKS.veleria en x=31.5)
+  { id: 'veleria_jetty', minX: 34.6, maxX: 37.0, minZ: -4.4, maxZ: 0.4 },
   { id: 'molo_ponente', minX: -56, maxX: -48, minZ: -36.5, maxZ: 43 },
   { id: 'molo_levante', minX: 43.5, maxX: 52, minZ: -36.5, maxZ: -11 }
 ]);

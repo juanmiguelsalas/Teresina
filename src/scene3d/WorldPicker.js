@@ -9,6 +9,7 @@ export const PICK_KIND = Object.freeze({
 
 const CLICK_DRAG_PX = 6;
 const WATER_PLANE_Y = 0;
+const HOVER_THROTTLE_MS = 40;
 
 // Sube por la jerarquía 3D hasta encontrar metadatos de objeto clicable.
 function findPickData(obj) {
@@ -40,6 +41,7 @@ export class WorldPicker {
     this._downPos = { x: 0, y: 0 };
     this._pointerDown = false;
     this._lastHoverId = null;
+    this._lastHoverTime = 0;
 
     this._bind();
   }
@@ -70,6 +72,12 @@ export class WorldPicker {
         this._clearHover();
         return;
       }
+
+      const now = performance.now();
+      if (now - this._lastHoverTime < HOVER_THROTTLE_MS) {
+        return;
+      }
+      this._lastHoverTime = now;
 
       const hit = this._pickObject(e.clientX, e.clientY);
       if (!hit) {
@@ -117,7 +125,10 @@ export class WorldPicker {
     const list = this.getPickables();
     if (!list || list.length === 0) { return null; }
 
-    const hits = this._raycaster.intersectObjects(list, true);
+    const visibleList = list.filter((obj) => obj.visible);
+    if (visibleList.length === 0) { return null; }
+
+    const hits = this._raycaster.intersectObjects(visibleList, true);
     for (const h of hits) {
       const data = findPickData(h.object);
       if (data) {

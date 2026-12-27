@@ -236,9 +236,25 @@ export class FlotillaManager {
   }
 
   dispose() {
+    const freeGroup = (root) => {
+      root.traverse((node) => {
+        if (node.isMesh || node.isSprite || node.isPoints) {
+          if (node.geometry) { node.geometry.dispose(); }
+          if (node.material) {
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            mats.forEach((m) => m.dispose());
+          }
+        }
+      });
+    };
+
     this.sailTextures.forEach((tex) => tex.dispose());
     this.sailTextures = [];
-    this.npcs.forEach((n) => this.scene.remove(n.rig.group));
+    this.npcs.forEach((n) => {
+      freeGroup(n.rig.group);
+      this.scene.remove(n.rig.group);
+    });
+    freeGroup(this.patrol.group);
     this.scene.remove(this.patrol.group);
   }
 
@@ -287,13 +303,15 @@ export class FlotillaManager {
     this.escortTargetIdx = -1;
   }
 
-  update(dt, t, waveAmp, G, playerPhys, onPatrolIntercept, lamps = 0, puff = 0.3) {
+  update(dt, t, waveAmp, G, playerPhys, onPatrolIntercept, lamps = 0, puff = 0.3, seaLocked = false) {
     if (G.phase !== 'mar') {
       this.hideAll();
       return;
     }
 
-    if (this.inspectionCooldown > 0) this.inspectionCooldown -= dt;
+    if (!seaLocked && this.inspectionCooldown > 0) {
+      this.inspectionCooldown -= dt;
+    }
 
     // 1. Actualizar barcos de la Flotilla
     this.npcs.forEach((npc, idx) => {
@@ -344,7 +362,7 @@ export class FlotillaManager {
     const p = this.patrolState;
     const distrust = G.factions.Capitaneria < 42;
     const nearClosedBank = G.eraIdx === 3 && G.clamBanks.some(b => b.closed && Math.hypot(b.x - playerPhys.x, b.z - playerPhys.z) < 35);
-    const shouldIntercept = (distrust || nearClosedBank) && this.inspectionCooldown <= 0;
+    const shouldIntercept = !seaLocked && (distrust || nearClosedBank) && this.inspectionCooldown <= 0;
 
     let pTx, pTz, pSpeed = 9.5;
     if (shouldIntercept) {

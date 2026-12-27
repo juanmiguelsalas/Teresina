@@ -128,7 +128,7 @@ export default function NauticalChart({ state: G, selectedId, onSelect, boatPos 
             <g
               key={node.id}
               transform={`translate(${cx}, ${cy})`}
-              className={`chart-node ${isSel ? 'selected' : ''} ${node.closed ? 'closed' : ''}`}
+              className={`chart-node ${isSel ? 'selected' : ''} ${node.closed ? 'closed' : ''} ${!onSelect ? 'readonly' : ''}`}
               onClick={() => { if (!node.closed && onSelect) { onSelect(node.id); } }}
             >
               {isSel && <circle r="18" fill="rgba(200,137,43,0.22)" stroke="#c8892b" strokeWidth="1.2" />}

@@ -42,15 +42,14 @@ const SeaCanvas = forwardRef(({ getState, onArrived, onSeaTick, onPatrolIntercep
     sailToPoint: (x, z) => worldRef.current?.sailToPoint(x, z),
     setDrawerOffset: (mode) => worldRef.current?.setDrawerOffset(mode),
     setHarborNav: (mode) => worldRef.current?.setHarborNav(mode),
+    setSeaLocked: (mode) => worldRef.current?.setSeaLocked(mode),
     sailToDock: (dockId) => worldRef.current?.sailToDock(dockId),
     previewHeraldry: (heraldry) => worldRef.current?.previewHeraldry(heraldry),
     isAutopilotActive: () => Boolean(worldRef.current?.boatPhys?.autopilot),
     resetBoatToPort: () => worldRef.current?.resetBoatToPort(),
     toggleCameraMode: () => worldRef.current?.toggleCameraMode() || 'Órbita',
     setKey: (k, down) => worldRef.current?.setKey(k, down),
-    setStormEscort: (active) => worldRef.current?.setStormEscort(active),
-    loadScultaModel: (code, position, opts) => worldRef.current?.loadScultaModel(code, position, opts),
-    loadScultaModelAtBoat: (code, opts) => worldRef.current?.loadScultaModelAtBoat(code, opts)
+    setStormEscort: (active) => worldRef.current?.setStormEscort(active)
   }));
 
   return <canvas id="canvas3d" ref={canvasRef} />;

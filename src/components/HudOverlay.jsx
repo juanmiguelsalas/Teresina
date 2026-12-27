@@ -12,6 +12,7 @@ export default function HudOverlay({
   camLabel,
   seaPhys,
   target,
+  seaLocked,
   harborNav,
   nearestDock,
   drawerOpen,
@@ -86,13 +87,20 @@ export default function HudOverlay({
         </div>
       )}
 
-      {G.phase === 'mar' && target && (
+      {G.phase === 'mar' && target && !seaLocked && (
         <div className="context-dock">
           <div className="dock-metric">
             <strong>{target.name}</strong>
             <span>{Math.round(dist)} m · Tensión {G.dayState.tension}/10</span>
           </div>
-          <button type="button" className="btn-ghost" onClick={onAutopilot}>Rumbo Automático</button>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={G.block >= 8 || inCastRange}
+            onClick={onAutopilot}
+          >
+            Rumbo Automático
+          </button>
           <button
             type="button"
             className={inCastRange ? 'btn-gold pulse-cta' : 'btn-primary'}

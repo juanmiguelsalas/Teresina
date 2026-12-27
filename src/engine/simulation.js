@@ -23,6 +23,9 @@ const ALGA_GEAR_WEAR = 2;
 const GULL_FLOTILLA_BONUS = 1;
 const HERALDRY_COST = 6;
 const HERALDRY_PAINT_GAIN = 25;
+const HERALDRY_RECOG_GAIN = 8;
+const SEA_RECOG_GAIN = 2;
+const SEA_RECOG_MIN_PAINT = 70;
 const SQUERO_TRAD_COST = 18;
 const SQUERO_FAST_COST = 9;
 const MOTOR_CASH_COST = 180;
@@ -35,6 +38,16 @@ const PATROL_DISTRUST_LIMIT = 42;
 const HI_PARTS = ['casco', 'jarcia', 'velas', 'pintura'];
 
 const clamp = (v, lo = 0, hi = STAT_MAX) => Math.min(hi, Math.max(lo, v));
+
+// Mezcla Fisher-Yates sin sesgo para el mazo de clima.
+function shuffleDeck(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 export class GameEngine {
   constructor() {
@@ -84,8 +97,9 @@ export class GameEngine {
     G.dayState.tension = 0;
     G.dayState.hold = [];
     G.dayState.stormCount = 0;
+    G.dayState.navChargedZoneId = null;
 
-    const shuffled = [...WEATHER_DECK].sort(() => Math.random() - 0.5);
+    const shuffled = shuffleDeck(WEATHER_DECK);
     G.dayState.forecast = shuffled.slice(0, 3);
     G.dayState.activeWeather = G.dayState.forecast[0];
     G.dayState.flotillaRatio = +(0.35 + Math.random() * 0.55).toFixed(2);
@@ -94,6 +108,7 @@ export class GameEngine {
       this.log('Inspección de Capitanería en el muelle: pierdes el día de faena.');
       G.phase = 'tierra';
       G.pendingModal = null;
+      G.dayState.rations = 'standard';
       G.dayState.tierraActionsLeft = 2;
       this.save();
       this.listeners.onPhaseChange('tierra', 'Inspección de Capitanería: hoy no puedes zarpar.');
@@ -169,6 +184,9 @@ export class GameEngine {
     if (fx.seaCall) G.heir.seaCall = clamp(G.heir.seaCall + fx.seaCall);
     if (fx.landCall) G.heir.landCall = clamp(G.heir.landCall + fx.landCall);
     if (fx.unity) G.heir.familyUnity = clamp(G.heir.familyUnity + fx.unity);
+    if (fx.saber && SABERES[fx.saber] && !G.knowledge.includes(fx.saber)) {
+      G.knowledge.push(fx.saber);
+    }
 
     if (fx.fishWorst) {
       const worst = Object.keys(G.fishBankHealth).sort((a, b) => G.fishBankHealth[a] - G.fishBankHealth[b])[0];
@@ -209,11 +227,53 @@ export class GameEngine {
     }
 
     G.dayState.activeWeather = G.dayState.forecast[0];
+    G.dayState.navChargedZoneId = null;
     G.phase = 'mar';
     G.stats.totalSailedDays++;
     this.log(`Zarpamos rumbo a ${this.getActiveTarget().name}.`);
     this.save();
     this.listeners.onPhaseChange('mar');
+  }
+
+  // Valida y cambia el caladero activo en mar segun era y estado del banco.
+  selectSeaTarget(zoneId) {
+    const G = this.state;
+    let target = null;
+
+    if (G.eraIdx === 3) {
+      const bank = G.clamBanks.find((b) => b.id === zoneId);
+      if (!bank || bank.closed) {
+        return null;
+      }
+      target = bank;
+    } else {
+      target = ZONES[zoneId] || null;
+      if (!target) {
+        return null;
+      }
+    }
+
+    G.dayState.zoneId = target.id;
+    this.save();
+    return target;
+  }
+
+  // Cobra los bloques y combustible del tramo de navegacion una sola vez por destino.
+  chargeNavLeg(target) {
+    const G = this.state;
+    if (!target || G.block >= 8 || G.dayState.navChargedZoneId === target.id) {
+      return false;
+    }
+
+    const useMotor = G.ship.hasMotor && G.dayState.fuelBought > 0;
+    const blocks = useMotor ? 1 : target.blocks;
+    if (useMotor) {
+      G.dayState.fuelBought--;
+    }
+
+    G.dayState.navChargedZoneId = target.id;
+    this.advanceBlocks(blocks);
+    return true;
   }
 
   advanceBlocks(n) {
@@ -223,6 +283,7 @@ export class GameEngine {
     if (nextW) {
       G.dayState.activeWeather = nextW;
     }
+    this.save();
   }
 
   performCast() {
@@ -274,6 +335,7 @@ export class GameEngine {
       }
       G.dayState.hold.push({ name:`Sacos chirlas (${target.id})`, size:'M', qty:sacks, unitValue:8, freshness:100, isClam:true, castId });
       this.log(`Draga: ${sacks} sacos. Biomasa restante: ${Math.round(target.biomass)}/${target.cap}.`);
+      this.save();
       return { status: G.dayState.tension >= 10 ? 'storm' : 'ok' };
     }
 
@@ -293,6 +355,7 @@ export class GameEngine {
     }
     G.fishBankHealth[target.id] = Math.max(25, G.fishBankHealth[target.id] - cardCount * 1.4);
     this.log(`Calada: ${cardCount} lotes capturados en ${target.name}.`);
+    this.save();
 
     if (juveniles > 0) { return { status: 'criba', juveniles, zoneId: target.id }; }
     return { status: G.dayState.tension >= 10 ? 'storm' : 'ok' };
@@ -312,6 +375,7 @@ export class GameEngine {
     } else {
       G.factions.Flotilla = Math.max(0, G.factions.Flotilla - 1);
     }
+    this.save();
     return G.dayState.tension >= 10 ? 'storm' : 'ok';
   }
 
@@ -378,6 +442,10 @@ export class GameEngine {
       G.ship.motor = Math.max(0, +(G.ship.motor - motorWear).toFixed(2));
     }
 
+    if (G.ship.pintura >= SEA_RECOG_MIN_PAINT && G.dayState.hold.length > 0) {
+      G.ship.recognition = clamp(G.ship.recognition + SEA_RECOG_GAIN);
+    }
+
     if (G.eraIdx === 1 && !G.promises.p2_respect) {
       if (G.factions.Flotilla >= RESPECT_FLOTILLA_MIN && G.ship.recognition >= RESPECT_RECOG_MIN) {
         G.promises.p2_respect = true;
@@ -408,8 +476,8 @@ export class GameEngine {
     let raw = G.dayState.hold.reduce((s, h) => s + h.qty * h.unitValue * (h.freshness / 100), 0);
     if (G.dayState.paranza) { raw *= 0.5; }
     const etiqMult = G.knowledge.includes('hotel_etiquette') ? SABER_HOTEL_MULT : 1;
-    const vL = Math.round(raw * (0.9 + G.factions.Pescheria / 250) * etiqMult);
-    const vT = Math.round(raw * (G.factions.Pueblo >= 60 ? 1.15 : 1.0) * etiqMult);
+    const vL = Math.round(raw * (0.9 + G.factions.Pescheria / 250));
+    const vT = Math.round(raw * (G.factions.Pueblo >= 60 ? 1.15 : 1.0));
     const vH = Math.round(raw * (G.eraIdx >= 2 && G.dayState.hotelContract ? 1.35 : 0.95) * etiqMult);
     return { vL, vT, vH };
   }
@@ -456,7 +524,7 @@ export class GameEngine {
       return true;
     }
     if (kind === 'motor') {
-      if (G.ship.hasMotor) { return false; }
+      if (G.ship.hasMotor || G.dayState.tierraActionsLeft <= 0) { return false; }
       if (G.money >= MOTOR_CASH_COST) {
         G.money -= MOTOR_CASH_COST;
       } else {
@@ -467,9 +535,8 @@ export class GameEngine {
       G.ship.hasMotor = true;
       G.ship.motor = STAT_MAX;
       G.promises.p1_tradition = false;
-      this.save();
       this.listeners.onVisualSync(G);
-      this.listeners.onPhaseChange('tierra', '');
+      this.consumeTierraAction();
       return true;
     }
     return false;
@@ -481,6 +548,7 @@ export class GameEngine {
     G.money -= HERALDRY_COST;
     G.ship.heraldry = { ...heraldry };
     G.ship.pintura = clamp(G.ship.pintura + HERALDRY_PAINT_GAIN);
+    G.ship.recognition = clamp(G.ship.recognition + HERALDRY_RECOG_GAIN);
     this.listeners.onVisualSync(G);
     this.consumeTierraAction();
     return true;
@@ -574,6 +642,14 @@ export class GameEngine {
 
   advanceYear(notes) {
     const G = this.state;
+    if (G.stats.bankrupt) {
+      G.phase = 'defeat';
+      G.pendingModal = null;
+      this.recordLegacy();
+      this.save();
+      this.listeners.onPhaseChange('defeat');
+      return;
+    }
     const cur = ERAS[G.eraIdx];
     const nextIdx = cur.years.indexOf(G.year) + 1;
     let targetYear, eraChanged = false;
@@ -618,6 +694,8 @@ export class GameEngine {
       G.ship.hasMotor = true;
       G.ship.motor = 90;
       G.ship.hasDredge = true;
+      const openBank = G.clamBanks.find((b) => !b.closed);
+      G.dayState.zoneId = openBank ? openBank.id : G.clamBanks[0].id;
     }
 
     const payload = { notes, skipped, net, eraChanged };

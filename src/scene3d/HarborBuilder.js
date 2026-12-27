@@ -555,9 +555,9 @@ function buildBricole(env, mats) {
 // Boyas marítimas con flotador troncocónico, torre de celosía, marca de tope y baliza.
 function buildBuoys(env, mats) {
   const buoyRoots = [];
-  const addBuoy = (x, z, color, id, label) => {
+  const addBuoy = (x, z, color, id, label, eraGroup) => {
     const g = new THREE.Group();
-    g.userData.pick = { kind: PICK_KIND.ZONE, id, label };
+    g.userData.pick = { kind: PICK_KIND.ZONE, id, label, eraGroup };
     const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 });
 
     addMesh(g, new THREE.CylinderGeometry(1.15, 0.9, 0.75, 12), paint, 0, 0.05, 0);
@@ -592,8 +592,8 @@ function buildBuoys(env, mats) {
     buoyRoots.push(g);
   };
 
-  Object.values(ZONES).forEach((z, i) => addBuoy(z.x, z.z, [0x4caf50, 0xff9800, 0xe53935][i], z.id, z.name));
-  CLAM_BANKS_INIT.forEach((c) => addBuoy(c.x, c.z, 0x00bcd4, c.id, c.name));
+  Object.values(ZONES).forEach((z, i) => addBuoy(z.x, z.z, [0x4caf50, 0xff9800, 0xe53935][i], z.id, z.name, 'fish'));
+  CLAM_BANKS_INIT.forEach((c) => addBuoy(c.x, c.z, 0x00bcd4, c.id, c.name, 'clam'));
   return buoyRoots;
 }
 
@@ -711,5 +711,5 @@ export function buildHarborEnvironment(scene, textures) {
   env.add(lighthouseBeacon, lighthouseBeacon.target);
 
   scene.add(env);
-  return { env, lighthouseBeacon, animatedSails, disposables, pickables, town };
+  return { env, lighthouseBeacon, animatedSails, disposables, pickables, buoys: buoyRoots, town };
 }

@@ -90,17 +90,17 @@ function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
   return { group: g, armL, armR, torso };
 }
 
-// Crea una caja listonada de pescado con piezas plateadas en su interior.
-function buildFishCrate(crateMat, darkMat, fishMat) {
+// Crea una caja listonada de pescado reutilizando geometrias compartidas (evita fugas GPU).
+function buildFishCrate(geos, crateMat, darkMat, fishMat) {
   const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.36), crateMat);
+  const base = new THREE.Mesh(geos.crateBase, crateMat);
   base.position.y = 0.015;
   g.add(base);
 
   // Esquinas y listones laterales
   [-0.22, 0.22].forEach((x) => {
     [-0.17, 0.17].forEach((z) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.035), darkMat);
+      const post = new THREE.Mesh(geos.cratePost, darkMat);
       post.position.set(x, 0.11, z);
       g.add(post);
     });
@@ -108,12 +108,12 @@ function buildFishCrate(crateMat, darkMat, fishMat) {
 
   [0.07, 0.17].forEach((sy) => {
     [-0.175, 0.175].forEach((z) => {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.065, 0.02), crateMat);
+      const slat = new THREE.Mesh(geos.crateSlatX, crateMat);
       slat.position.set(0, sy, z);
       g.add(slat);
     });
     [-0.225, 0.225].forEach((x) => {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.065, 0.36), crateMat);
+      const slat = new THREE.Mesh(geos.crateSlatZ, crateMat);
       slat.position.set(x, sy, 0);
       g.add(slat);
     });
@@ -121,7 +121,7 @@ function buildFishCrate(crateMat, darkMat, fishMat) {
 
   // Pescado brillante dentro de la caja
   [-0.1, 0, 0.1].forEach((fx, idx) => {
-    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), fishMat);
+    const fish = new THREE.Mesh(geos.fish, fishMat);
     fish.scale.set(0.65, 0.45, 2.3);
     fish.position.set(fx, 0.1, (idx % 2 === 0 ? -0.02 : 0.02));
     fish.rotation.y = (idx - 1) * 0.22;
@@ -136,18 +136,18 @@ function buildFishCrate(crateMat, darkMat, fishMat) {
   return g;
 }
 
-// Crea un saco de arpillera atado para almejas/chirlas.
-function buildClamSack(sackMat, ropeMat) {
+// Crea un saco de arpillera atado reutilizando geometrias compartidas.
+function buildClamSack(geos, sackMat, ropeMat) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), sackMat);
+  const body = new THREE.Mesh(geos.sackBody, sackMat);
   body.scale.set(1.05, 0.92, 0.95);
   body.position.y = 0.18;
 
-  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 6, 10), ropeMat);
+  const tie = new THREE.Mesh(geos.sackTie, ropeMat);
   tie.rotation.x = Math.PI / 2;
   tie.position.y = 0.35;
 
-  const ruffle = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.1, 8), sackMat);
+  const ruffle = new THREE.Mesh(geos.sackRuffle, sackMat);
   ruffle.rotation.x = Math.PI;
   ruffle.position.y = 0.4;
 
@@ -253,6 +253,18 @@ export function createDeckProps(boatGroup, textures) {
   const fishMat = new THREE.MeshStandardMaterial({ color: 0x9fb5c2, metalness: 0.65, roughness: 0.3 });
   const sackMat = new THREE.MeshStandardMaterial({ color: 0xc2b08d, roughness: 0.95 });
 
+  // Geometrias compartidas de carga para evitar asignaciones repetidas en syncDeckCargo.
+  const cargoGeos = {
+    crateBase: new THREE.BoxGeometry(0.46, 0.03, 0.36),
+    cratePost: new THREE.BoxGeometry(0.035, 0.22, 0.035),
+    crateSlatX: new THREE.BoxGeometry(0.47, 0.065, 0.02),
+    crateSlatZ: new THREE.BoxGeometry(0.02, 0.065, 0.36),
+    fish: new THREE.SphereGeometry(0.048, 8, 6),
+    sackBody: new THREE.SphereGeometry(0.2, 10, 8),
+    sackTie: new THREE.TorusGeometry(0.065, 0.016, 6, 10),
+    sackRuffle: new THREE.ConeGeometry(0.095, 0.1, 8)
+  };
+
   function syncDeckCargo(hold) {
     while (holdPropsGroup.children.length) {
       holdPropsGroup.remove(holdPropsGroup.children[0]);
@@ -261,8 +273,8 @@ export function createDeckProps(boatGroup, textures) {
     for (let i = 0; i < count; i++) {
       const item = hold[i];
       const prop = item.isClam
-        ? buildClamSack(sackMat, ropeMat)
-        : buildFishCrate(crateMat, darkWoodMat, fishMat);
+        ? buildClamSack(cargoGeos, sackMat, ropeMat)
+        : buildFishCrate(cargoGeos, crateMat, darkWoodMat, fishMat);
 
       const slot = i % 4;
       const layer = Math.floor(i / 4);
@@ -335,6 +347,7 @@ export function createDeckProps(boatGroup, textures) {
   }
 
   function dispose() {
+    Object.values(cargoGeos).forEach((g) => g.dispose());
     crateMat.dispose();
     darkWoodMat.dispose();
     fishMat.dispose();

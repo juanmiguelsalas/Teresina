@@ -138,6 +138,12 @@ export function createHarborLights(scene) {
   }
 
   function dispose() {
+    group.traverse((node) => {
+      if (node.isMesh || node.isSprite) {
+        if (node.geometry) { node.geometry.dispose(); }
+        if (node.isSprite && node.material) { node.material.dispose(); }
+      }
+    });
     scene.remove(group);
     windowMat.dispose();
     bulbMat.dispose();

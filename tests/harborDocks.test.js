@@ -11,12 +11,19 @@ test('todos los puntos de atraque quedan en agua libre sin colisión', () => {
   }
 });
 
-test('clampHarborPos impide atravesar el muelle principal y el muelle de la Veleria', () => {
+test('clampHarborPos impide atravesar el muelle principal, la Veleria y los pantalanes', () => {
   const intoPier = clampHarborPos(0, 16);
   assert.ok(intoPier.z <= 11, `debe frenar frente al muelle, z=${intoPier.z}`);
 
   const intoVeleria = clampHarborPos(42, -2);
   assert.ok(intoVeleria.x <= 34 || intoVeleria.z <= -14, `debe repeler fuera de la Veleria: (${intoVeleria.x}, ${intoVeleria.z})`);
+
+  // Rampa del Squero (x=-20.8, z=10.2..16) y pantalan de la Veleria (x=34.6..37, z=-4.4..0.4)
+  const intoRamp = clampHarborPos(-20.8, 11.5);
+  assert.ok(intoRamp.z <= 7.7, `debe frenar frente a la rampa del Squero, z=${intoRamp.z}`);
+
+  const intoVelJetty = clampHarborPos(35.0, -2.0);
+  assert.ok(intoVelJetty.x <= 32.1, `debe frenar frente al pantalan de la Veleria, x=${intoVelJetty.x}`);
 });
 
 test('getNearestDock detecta Squero, Veleria, Muelle y devuelve null en mar abierto', () => {

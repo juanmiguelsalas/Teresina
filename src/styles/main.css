@@ -345,6 +345,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .chart-node { cursor: pointer; transition: opacity 0.15s; }
 .chart-node:hover { opacity: 0.85; }
 .chart-node.closed { cursor: not-allowed; opacity: 0.55; }
+.chart-node.readonly { cursor: default; }
+.chart-node.readonly:hover { opacity: 1; }
 
 .chart-caption {
   display: flex;
@@ -599,8 +601,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .cine-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 @media (max-width: 780px) {
-  .bridge-bar { flex-direction: column; align-items: stretch; }
-  .logbook-drawer { top: 102px; width: calc(100vw - 24px); }
+  .bridge-bar { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 10px; font-size: 12px; }
+  .logbook-drawer { top: 126px; width: calc(100vw - 24px); }
   .context-dock { border-radius: 12px; }
   .cine-grid, .choice-grid, .tierra-grid { grid-template-columns: 1fr; }
 }

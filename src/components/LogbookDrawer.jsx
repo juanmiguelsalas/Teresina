@@ -274,7 +274,9 @@ export default function LogbookDrawer({
                 disabled={G.dayState.paranzaDaysUsed >= 2}
                 onClick={() => setPrepParanza((v) => !v)}
               >
-                <span>Paranza con la <em>Assunta</em></span>
+                <span>
+                  Paranza con la <em>Assunta</em> ({2 - G.dayState.paranzaDaysUsed}/2 · ×2 captura, 50% venta, ×1,5 temporal)
+                </span>
                 <strong>{prepParanza ? 'Activa' : 'No'}</strong>
               </button>
             )}
@@ -313,6 +315,7 @@ export default function LogbookDrawer({
 
       case 'event': {
         const ev = modal.payload;
+        if (!ev) { return null; }
         return (
           <div className="drawer-section">
             <div className="eyebrow">Crónica del Adriático</div>
@@ -328,6 +331,7 @@ export default function LogbookDrawer({
 
       case 'dilemma': {
         const d = modal.payload;
+        if (!d) { return null; }
         return (
           <div className="drawer-section">
             <div className="eyebrow">Dilema de Faena</div>
@@ -342,7 +346,7 @@ export default function LogbookDrawer({
       }
 
       case 'criba': {
-        const { juveniles, zoneId } = modal.payload;
+        const { juveniles = 0, zoneId = 'sotto' } = modal.payload || {};
         return (
           <div className="drawer-section">
             <div className="eyebrow">Criba en Cubierta</div>
@@ -361,7 +365,7 @@ export default function LogbookDrawer({
       }
 
       case 'storm': {
-        const { weather, baseDmg, hasEscort, escortName } = modal.payload;
+        const { weather = WEATHER_DECK[0], baseDmg = 0, hasEscort = false, escortName = null } = modal.payload || {};
         return (
           <div className="drawer-section">
             <div className="eyebrow danger-txt">Temporal en la Mar</div>
@@ -384,18 +388,20 @@ export default function LogbookDrawer({
         );
       }
 
-      case 'patrol':
+      case 'patrol': {
+        const { reason = 'Inspección en curso.', fine = 0 } = modal.payload || {};
         return (
           <div className="drawer-section">
             <div className="eyebrow">Capitanería de Puerto</div>
             <h2>Inspección en la Mar</h2>
-            <p className="story-text">{modal.payload.reason}</p>
-            <div className={`alert-strip ${modal.payload.fine > 0 ? 'bad' : 'ok'}`}>
-              {modal.payload.fine > 0 ? `Multa impuesta: –${modal.payload.fine} monedas` : 'Documentación y arte en regla'}
+            <p className="story-text">{reason}</p>
+            <div className={`alert-strip ${fine > 0 ? 'bad' : 'ok'}`}>
+              {fine > 0 ? `Multa impuesta: –${fine} monedas` : 'Documentación y arte en regla'}
             </div>
             <button type="button" className="btn-primary full-w" onClick={actions.closeModal}>Continuar</button>
           </div>
         );
+      }
 
       case 'lonja': {
         const { vL, vT, vH } = actions.getLonjaPrices();
@@ -519,8 +525,13 @@ export default function LogbookDrawer({
               </button>
 
               {G.eraIdx >= 1 && !G.ship.hasMotor && (
-                <button type="button" className="buyer-card highlight" onClick={() => actions.squeroAction('motor')}>
-                  <div><strong>Motor Ansaldo</strong><span>Propulsión diésel (o pagaré)</span></div>
+                <button
+                  type="button"
+                  className="buyer-card highlight"
+                  disabled={G.dayState.tierraActionsLeft <= 0}
+                  onClick={() => actions.squeroAction('motor')}
+                >
+                  <div><strong>Motor Ansaldo</strong><span>1 acc. · Propulsión diésel (o pagaré)</span></div>
                   <span className="price-tag">180 m.</span>
                 </button>
               )}
@@ -557,20 +568,22 @@ export default function LogbookDrawer({
         );
       }
 
-      case 'settlement':
+      case 'settlement': {
+        const notes = modal.payload?.notes || [];
         return (
           <div className="drawer-section">
             <div className="eyebrow">Cierre de Temporada</div>
             <h2>Liquidación Estacional</h2>
-            <ul className="bullet-list">{modal.payload.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+            <ul className="bullet-list">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
             <button type="button" className="btn-primary full-w" onClick={actions.nextSeason}>
               Comenzar {SEASONS[G.seasonIdx].name} {G.year}
             </button>
           </div>
         );
+      }
 
       case 'interlude': {
-        const { notes, skipped, net, eraChanged } = modal.payload;
+        const { notes = [], skipped = 0, net = 0, eraChanged = false } = modal.payload || {};
         return (
           <div className="drawer-section">
             <div className="eyebrow">{eraChanged ? 'Cambio de Generación' : 'Paso de los Años'}</div>
@@ -580,7 +593,7 @@ export default function LogbookDrawer({
               {notes.map((n, i) => <li key={i}>{n}</li>)}
               {skipped > 0 && <li>Auto-simulados {skipped} años: {net >= 0 ? '+' : ''}{net} mon.</li>}
             </ul>
-            <button type="button" className="btn-gold full-w" onClick={actions.startAlba}>Zarpar en {G.year}</button>
+            <button type="button" className="btn-gold full-w" onClick={actions.nextSeason}>Zarpar en {G.year}</button>
           </div>
         );
       }
@@ -620,6 +633,12 @@ export default function LogbookDrawer({
     }
   };
 
+  const phaseTabLabel = modal?.type === 'storm' ? 'Temporal'
+    : modal?.type === 'criba' ? 'Criba'
+    : modal?.type === 'patrol' ? 'Patrulla'
+    : G.phase === 'mar' ? 'Carta'
+    : 'Faena';
+
   return (
     <aside className={`logbook-drawer ${open ? 'open' : ''}`} aria-label="Cuaderno de bitácora">
       <div className="drawer-tabs">
@@ -628,7 +647,7 @@ export default function LogbookDrawer({
           className={activeTab === DRAWER_TAB.PHASE ? 'active' : ''}
           onClick={() => onTabChange(DRAWER_TAB.PHASE)}
         >
-          {G.phase === 'mar' ? 'Carta' : 'Faena'}
+          {phaseTabLabel}
         </button>
         <button
           type="button"
@@ -691,7 +710,12 @@ function renderCinematic(type, G, actions) {
         </div>
         {hasLegacyDebt(legacy) && (
           <div className="alert-strip warn">
-            Herencia del mar: bancos agotados por la dinastía anterior (sotto {legacy.fishDebt.sotto || 0}%, mezzo {legacy.fishDebt.mezzo || 0}%, largo {legacy.fishDebt.largo || 0}%).
+            Herencia del mar: bancos agotados por la dinastía anterior (
+            {[
+              ...Object.entries(legacy.fishDebt || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} –${v}%`),
+              ...Object.entries(legacy.clamDebt || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} –${v}`)
+            ].join(', ')}
+            ).
           </div>
         )}
         {legacy.runs > 0 && <p className="muted">Dinastías previas: {legacy.runs} · Mejor legado: {legacy.bestScore} pts</p>}

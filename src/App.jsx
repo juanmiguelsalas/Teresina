@@ -1,8 +1,8 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { GameEngine } from './engine/simulation.js';
-import { HARBOR_DOCKS, ZONES } from './data/gameData.js';
+import { HARBOR_DOCKS } from './data/gameData.js';
 import { getNearestDock, getDockDistances } from './engine/harborNav.js';
-import { NAV_MODE, DRAWER_OFFSET } from './scene3d/WorldScene.js';
+import { NAV_MODE, SEA_LOCK, DRAWER_OFFSET } from './scene3d/WorldScene.js';
 import { PICK_KIND } from './scene3d/WorldPicker.js';
 import SeaCanvas from './components/SeaCanvas.jsx';
 import HudOverlay from './components/HudOverlay.jsx';
@@ -10,6 +10,7 @@ import LogbookDrawer, { DRAWER_TAB, isCinematicModal, isDrawerLocked } from './c
 
 const CAST_RANGE_M = 24;
 const TOAST_MS = 2800;
+const PORT_SPAWN = Object.freeze({ x: 0, z: 4 });
 
 function resolveInitialModal(engine) {
   const G = engine.state;
@@ -18,8 +19,11 @@ function resolveInitialModal(engine) {
     const pending = engine.getPending();
     if (pending) { return { type: pending.kind, payload: pending.data }; }
   }
-  if ((G.phase === 'settlement' || G.phase === 'interlude') && G.pendingModal) {
-    return { type: G.phase, payload: G.pendingModal };
+  if (G.phase === 'settlement' || G.phase === 'interlude') {
+    if (G.pendingModal) {
+      return { type: G.phase, payload: G.pendingModal };
+    }
+    return { type: 'alba', payload: null };
   }
   return { type: G.phase, payload: null };
 }
@@ -87,9 +91,14 @@ export default function App() {
       onPhaseChange: (phase, payload = null) => {
         if (phase === 'mar') {
           worldRef.current?.resetBoatToPort();
+          setSeaPhys({ ...PORT_SPAWN });
           worldRef.current?.spawnFlotilla();
           openModalView('hidden', null);
         } else {
+          if (phase === 'tierra' && payload !== '') {
+            worldRef.current?.resetBoatToPort();
+            setSeaPhys({ ...PORT_SPAWN });
+          }
           openModalView(phase, payload);
         }
         refresh();
@@ -98,15 +107,20 @@ export default function App() {
     });
   }, [engine, refresh, openModalView, showToast]);
 
-  // Habilita navegación en puerto cuando estamos en tierra sin bloqueo.
+  // Habilita navegación en puerto cuando estamos en tierra sin bloqueo ni cuaderno abierto.
+  const seaLocked = engine.state.phase === 'mar' && isDrawerLocked(modal.type);
   const harborNav = engine.state.phase === 'tierra' && !drawerOpen && !isCinematicModal(modal.type);
 
   useEffect(() => {
-    const mode = engine.state.phase === 'tierra' && !isDrawerLocked(modal.type) && !isCinematicModal(modal.type)
+    const mode = harborNav && !isDrawerLocked(modal.type)
       ? NAV_MODE.HARBOR
       : NAV_MODE.LOCKED;
     worldRef.current?.setHarborNav(mode);
-  }, [engine.state.phase, modal.type]);
+  }, [harborNav, modal.type]);
+
+  useEffect(() => {
+    worldRef.current?.setSeaLocked(seaLocked ? SEA_LOCK.LOCKED : SEA_LOCK.OPEN);
+  }, [seaLocked]);
 
   // Desplaza suavemente el encuadre 3D cuando el cuaderno lateral está visible.
   useEffect(() => {
@@ -159,11 +173,18 @@ export default function App() {
     }
 
     if (hit.kind === PICK_KIND.ZONE && G.phase === 'mar') {
-      const zone = ZONES[hit.id] || G.clamBanks.find((b) => b.id === hit.id);
-      if (zone) {
-        worldRef.current?.setAutopilot(zone);
-        showToast(`Rumbo hacia ${zone.name}`);
+      const zone = engine.selectSeaTarget(hit.id);
+      if (!zone) {
+        showToast('Este caladero no está disponible en esta era o está cerrado.');
+        return;
       }
+      const dist = Math.hypot(zone.x - seaPhys.x, zone.z - seaPhys.z);
+      if (dist >= CAST_RANGE_M) {
+        engine.chargeNavLeg(zone);
+      }
+      worldRef.current?.setAutopilot(zone);
+      showToast(`Rumbo hacia ${zone.name}`);
+      refresh();
       return;
     }
 
@@ -171,6 +192,14 @@ export default function App() {
       worldRef.current?.sailToPoint(hit.x, hit.z);
     }
   }, [engine, modal.type, seaPhys.x, seaPhys.z, openModalView, showToast]);
+
+  // Revierte cualquier vista previa no pagada de Veleria al plegar el cuaderno.
+  const closeDrawerSafe = useCallback(() => {
+    if (modal.type === 'veleria') {
+      worldRef.current?.syncVisuals();
+    }
+    setDrawerOpen(false);
+  }, [modal.type]);
 
   const actions = {
     startAlba: () => engine.startAlba(),
@@ -283,30 +312,34 @@ export default function App() {
         camLabel={camLabel}
         seaPhys={seaPhys}
         target={engine.getActiveTarget()}
+        seaLocked={seaLocked}
         harborNav={harborNav}
         nearestDock={nearestDock}
         drawerOpen={drawerOpen}
         hoverHit={isCinematicModal(modal.type) ? null : hoverHit}
         onToggleDrawer={() => {
           if (isDrawerLocked(modal.type)) { return; }
-          setDrawerOpen((v) => !v);
+          if (drawerOpen) {
+            closeDrawerSafe();
+            return;
+          }
+          setDrawerOpen(true);
         }}
         onEnterDock={(dock) => openModalView(dock.modal, null)}
         onOpenTierraMenu={() => openModalView('tierra', '')}
         onToggleCam={() => setCamLabel(worldRef.current?.toggleCameraMode() || 'Órbita')}
         onReset={() => {
-          if (confirm('¿Reiniciar la campaña desde 1948?')) {
+          if (confirm('¿Reiniciar la campaña desde 1948? Se registrará el legado de la partida actual.')) {
             engine.resetCampaign();
           }
         }}
         onAutopilot={() => {
           const t = engine.getActiveTarget();
           const dist = Math.hypot(t.x - seaPhys.x, t.z - seaPhys.z);
-          if (worldRef.current?.isAutopilotActive() || dist < CAST_RANGE_M) { return; }
-          const G = engine.state;
-          const bNav = G.ship.hasMotor && G.dayState.fuelBought > 0 ? 1 : t.blocks;
-          if (G.ship.hasMotor && G.dayState.fuelBought > 0) { G.dayState.fuelBought--; }
-          engine.advanceBlocks(bNav);
+          if (engine.state.block >= 8 || worldRef.current?.isAutopilotActive() || dist < CAST_RANGE_M) {
+            return;
+          }
+          engine.chargeNavLeg(t);
           worldRef.current?.setAutopilot(t);
           refresh();
         }}
@@ -348,7 +381,7 @@ export default function App() {
         open={drawerOpen}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        onCloseDrawer={() => setDrawerOpen(false)}
+        onCloseDrawer={closeDrawerSafe}
         actions={actions}
       />
 

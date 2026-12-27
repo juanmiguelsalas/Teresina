@@ -117,7 +117,7 @@ function buildInitialState() {
       forecast: [], activeWeather: null, flotillaRatio: 0.7, zoneId: 'sotto',
       paranza: false, paranzaDaysUsed: 0, rations: 'standard', fuelBought: 0,
       hotelContract: false, tension: 0, stormCount: 0, hold: [],
-      tierraActionsLeft: 3, cribaMode: 'strict', lastCastId: 0
+      tierraActionsLeft: 3, cribaMode: 'strict', lastCastId: 0, navChargedZoneId: null
     },
     stats: {
       totalSailedDays: 0, totalEarned: 0, billsPaid: 0, stormsSurvived: 0,
@@ -141,6 +141,9 @@ function migrate(state) {
   }
   if (state.dayState && state.dayState.lastCastId === undefined) {
     state.dayState.lastCastId = 0;
+  }
+  if (state.dayState && state.dayState.navChargedZoneId === undefined) {
+    state.dayState.navChargedZoneId = null;
   }
   return state;
 }
