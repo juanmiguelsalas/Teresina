@@ -19,22 +19,25 @@ const BEACON_SIDE = Object.freeze({
 });
 
 const COLORS = Object.freeze({
-  SAND: 0xd9c296,
-  GRASS: 0x6b7c4a,
-  HILL_NEAR: 0x5c7045,
-  HILL_FAR: 0x5e7162,
-  ROAD: 0xb9ab93,
-  RIPRAP: 0x767067,
-  PINE_NEEDLE: 0x2c4b2b,
-  PINE_LIGHT: 0x3a5c32,
-  CYPRESS: 0x223c26,
-  BARK: 0x5a402c,
-  CHURCH_PLASTER: 0xe6d6bc,
-  ROSE_GLASS: 0xffc670,
+  SAND: 0xe6d3ae,
+  SAND_WET: 0x8b7757,
+  GRASS: 0x8a9c64,
+  HILL_VALLEY: 0x4b5f39,
+  HILL_RIDGE: 0x6f7f50,
+  HILL_FAR: 0x5c6e60,
+  ROAD: 0xc9bca5,
+  RIPRAP: 0x9b948a,
+  PINE_NEEDLE: 0x2a4a29,
+  PINE_LIGHT: 0x3b5e33,
+  PINE_DARK: 0x1f3820,
+  CYPRESS: 0x203b24,
+  BARK: 0x8f745c,
+  CHURCH_PLASTER: 0xeee2cc,
   CLOCK_FACE: 0xf4ebd6,
-  BELL_BRONZE: 0x6e5c38,
-  WINDOW_DARK: 0x1e1a15,
+  BELL_BRONZE: 0x7a653e,
+  WINDOW_DARK: 0x1b1916,
   WINDOW_GLOW: 0xffc266,
+  ROSE_GLASS: 0xffc670,
   BEACON_RED: 0xe03a2b,
   BEACON_GREEN: 0x27b05a,
   BOAT_HULL: 0x8b4a2b,
@@ -42,12 +45,12 @@ const COLORS = Object.freeze({
 });
 
 const HOUSE_PALETTE = Object.freeze([
-  0xe4c79c,
-  0xdca47a,
-  0xe8dcc4,
-  0xd28b6b,
-  0xd9b882,
-  0xc97b5d
+  0xe8cfa8,
+  0xdfa980,
+  0xeee3cc,
+  0xd69272,
+  0xdec08d,
+  0xcf8364
 ]);
 
 // Generador determinista simple para distribuir árboles, rocas y casas sin saltos entre sesiones.
@@ -59,6 +62,37 @@ function makeRng(seed) {
   };
 }
 
+// Ruido 2D suave determinista para esculpir colinas, playas, rocas y follaje.
+function noise2D(x, y) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const sx = xf * xf * (3 - 2 * xf);
+  const sy = yf * yf * (3 - 2 * yf);
+  const h = (ix, iy) => {
+    const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+  const n00 = h(xi, yi);
+  const n10 = h(xi + 1, yi);
+  const n01 = h(xi, yi + 1);
+  const n11 = h(xi + 1, yi + 1);
+  return (n00 + (n10 - n00) * sx) + ((n01 + (n11 - n01) * sx) - (n00 + (n10 - n00) * sx)) * sy;
+}
+
+function fbm2D(x, y, octaves = 4) {
+  let v = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    v += noise2D(x * freq, y * freq) * amp;
+    freq *= 2.05;
+    amp *= 0.5;
+  }
+  return v;
+}
+
 function putMesh(parent, geo, mat, x, y, z, shadowMode = SHADOW_MODE.CAST_AND_RECEIVE) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -68,125 +102,195 @@ function putMesh(parent, geo, mat, x, y, z, shadowMode = SHADOW_MODE.CAST_AND_RE
   return m;
 }
 
-// Crea materiales propios del pueblo y registra todo para limpieza en dispose().
-function createTownMats(sharedMats, disposables) {
+// Esculpe una malla esférica con ruido 3D para follaje orgánico o rocas fracturadas.
+function makeSculptedGeo(baseGeo, amp, freq, disposables) {
+  const geo = baseGeo.index ? baseGeo.toNonIndexed() : baseGeo;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const n = fbm2D(x * freq + z * freq * 0.7, y * freq - z * freq * 0.5, 3);
+    const disp = 1 + (n - 0.5) * 2 * amp;
+    pos.setXYZ(i, x * disp, y * disp, z * disp);
+  }
+  geo.computeVertexNormals();
+  disposables.push(geo);
+  return geo;
+}
+
+function pbrProps(set, normalScale = 1.0) {
+  if (!set) {
+    return {};
+  }
+  return {
+    map: set.map,
+    normalMap: set.normalMap,
+    normalScale: new THREE.Vector2(normalScale, normalScale),
+    roughnessMap: set.roughnessMap
+  };
+}
+
+// Crea materiales PBR del pueblo y registra todo para limpieza en dispose().
+function createTownMats(sharedMats, textures, disposables) {
   const makeStd = (opts) => {
     const m = new THREE.MeshStandardMaterial(opts);
     disposables.push(m);
     return m;
   };
 
-  const houseMats = HOUSE_PALETTE.map((color) => makeStd({ color, roughness: 0.86 }));
+  const plaster = pbrProps(textures?.plasterPBR, 0.75);
+  const houseMats = HOUSE_PALETTE.map((color) => makeStd({ ...plaster, color, roughness: 0.9 }));
 
   return {
     ...sharedMats,
-    sand: makeStd({ color: COLORS.SAND, roughness: 0.94 }),
-    grass: makeStd({ color: COLORS.GRASS, roughness: 0.95 }),
-    hillNear: makeStd({ color: COLORS.HILL_NEAR, roughness: 0.96 }),
-    hillFar: makeStd({ color: COLORS.HILL_FAR, roughness: 0.96 }),
-    road: makeStd({ color: COLORS.ROAD, roughness: 0.9 }),
-    riprap: makeStd({ color: COLORS.RIPRAP, roughness: 0.92 }),
+    sand: makeStd({ ...pbrProps(textures?.sandPBR, 0.9), color: COLORS.SAND, vertexColors: true, roughness: 0.95 }),
+    grass: makeStd({ ...pbrProps(textures?.grassPBR, 0.85), color: COLORS.GRASS, roughness: 0.96 }),
+    hills: makeStd({ ...pbrProps(textures?.grassPBR, 0.6), vertexColors: true, roughness: 0.97 }),
+    road: makeStd({ ...pbrProps(textures?.roadPBR, 0.9), color: COLORS.ROAD, roughness: 0.92 }),
+    riprap: makeStd({ ...pbrProps(textures?.rockPBR, 1.35), color: COLORS.RIPRAP, roughness: 0.93 }),
     pine: makeStd({ color: COLORS.PINE_NEEDLE, roughness: 0.88 }),
-    pineLight: makeStd({ color: COLORS.PINE_LIGHT, roughness: 0.88 }),
+    pineLight: makeStd({ color: COLORS.PINE_LIGHT, roughness: 0.86 }),
+    pineDark: makeStd({ color: COLORS.PINE_DARK, roughness: 0.92 }),
     cypress: makeStd({ color: COLORS.CYPRESS, roughness: 0.9 }),
-    bark: makeStd({ color: COLORS.BARK, roughness: 0.92 }),
-    churchPlaster: makeStd({ color: COLORS.CHURCH_PLASTER, roughness: 0.84 }),
+    bark: makeStd({ ...pbrProps(textures?.barkPBR, 1.25), color: COLORS.BARK, roughness: 0.95 }),
+    churchPlaster: makeStd({ ...plaster, color: COLORS.CHURCH_PLASTER, roughness: 0.86 }),
     clockFace: makeStd({ color: COLORS.CLOCK_FACE, roughness: 0.7 }),
-    bronze: makeStd({ color: COLORS.BELL_BRONZE, metalness: 0.65, roughness: 0.4 }),
+    bronze: makeStd({ color: COLORS.BELL_BRONZE, metalness: 0.72, roughness: 0.36 }),
     boatHull: makeStd({ color: COLORS.BOAT_HULL, roughness: 0.82 }),
     boatTrim: makeStd({ color: COLORS.BOAT_TRIM, roughness: 0.8 }),
     townWindow: makeStd({
       color: COLORS.WINDOW_DARK,
       emissive: COLORS.WINDOW_GLOW,
       emissiveIntensity: 0,
-      roughness: 0.5
+      roughness: 0.25,
+      metalness: 0.15
     }),
     roseWindow: makeStd({
       color: 0x3b2c1d,
       emissive: COLORS.ROSE_GLASS,
       emissiveIntensity: 0,
-      roughness: 0.4
+      roughness: 0.3
     }),
     beaconRed: makeStd({
       color: COLORS.BEACON_RED,
       emissive: COLORS.BEACON_RED,
       emissiveIntensity: 0.4,
-      roughness: 0.35
+      roughness: 0.3
     }),
     beaconGreen: makeStd({
       color: COLORS.BEACON_GREEN,
       emissive: COLORS.BEACON_GREEN,
       emissiveIntensity: 0.4,
-      roughness: 0.35
+      roughness: 0.3
     }),
     houses: houseMats
   };
 }
 
+// Playa ondulada con pendiente suave y gradiente de arena húmeda junto a la orilla.
+function addSculptedBeach(root, mats, xMin, xMax, seaZ, shoreZ, disposables) {
+  const w = xMax - xMin;
+  const cx = (xMin + xMax) / 2;
+  const depth = shoreZ - seaZ;
+  const geo = new THREE.PlaneGeometry(w, depth, 48, 12);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const dryCol = new THREE.Color(COLORS.SAND);
+  const wetCol = new THREE.Color(COLORS.SAND_WET);
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i);
+    const lz = pos.getZ(i);
+    // t = 0 en el agua (seaZ), t = 1 en el paseo marítimo (shoreZ).
+    const t = (lz + depth / 2) / depth;
+    const baseY = -0.55 + Math.pow(t, 0.82) * (GROUND_Y + 0.55);
+    const dune = (fbm2D((lx + cx) * 0.035, (lz + seaZ) * 0.08, 3) - 0.5) * 0.42 * Math.sin(t * Math.PI);
+    pos.setY(i, baseY + dune);
+
+    const wetFactor = Math.max(0, Math.min(1, (t - 0.06) / 0.28));
+    tmp.copy(wetCol).lerp(dryCol, wetFactor);
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  disposables.push(geo);
+
+  putMesh(root, geo, mats.sand, cx, 0, (seaZ + shoreZ) / 2, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(root, new THREE.BoxGeometry(w, 0.14, 7.5), mats.road, cx, GROUND_Y + 0.05, shoreZ + 3.5, SHADOW_MODE.RECEIVE_ONLY);
+}
+
+// Cadena continua de colinas de la Romaña esculpidas con fBm y coloración por altitud.
+function buildRomagnaHills(root, mats, disposables) {
+  const width = 820;
+  const depth = 240;
+  const geo = new THREE.PlaneGeometry(width, depth, 104, 34);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const colLow = new THREE.Color(COLORS.HILL_VALLEY);
+  const colHigh = new THREE.Color(COLORS.HILL_RIDGE);
+  const colFar = new THREE.Color(COLORS.HILL_FAR);
+  const tmp = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const nz = (z + depth / 2) / depth; // 0 frente al pueblo, 1 hacia el interior.
+    const edgeFade = Math.sin(Math.min(1, Math.max(0, (x + width / 2) / width)) * Math.PI);
+    const depthEnv = Math.sin(nz * Math.PI) * Math.pow(nz, 0.55);
+
+    const macro = fbm2D(x * 0.0055 + 3.1, z * 0.0085 + 1.7, 4);
+    const ridge = 1 - Math.abs(fbm2D(x * 0.011 - 2.4, z * 0.014 + 4.2, 3) * 2 - 1);
+    const h = (macro * 32 + ridge * 16) * depthEnv * (0.45 + 0.55 * edgeFade);
+    pos.setY(i, GROUND_Y - 1.2 + h);
+
+    const altT = Math.min(1, h / 34);
+    tmp.copy(colLow).lerp(colHigh, altT).lerp(colFar, nz * 0.45);
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  disposables.push(geo);
+
+  putMesh(root, geo, mats.hills, 0, 0, TOWN_BACK_Z + 95, SHADOW_MODE.RECEIVE_ONLY);
+}
+
 // Construye la costa de Bellaria (oeste) e Igea Marina (este) dejando abierto el canal del río Uso.
-function buildCoastline(root, mats) {
+function buildCoastline(root, mats, disposables) {
   const bankH = 4.2;
   const bankY = GROUND_Y - bankH / 2;
   const landDepth = TOWN_BACK_Z - SHORE_Z;
   const landCenterZ = SHORE_Z + landDepth / 2;
 
-  // Orilla oeste (Bellaria Ponente): x = -360 .. -48
   const westW = 312;
   const westCx = CANAL_WEST_X - westW / 2;
   putMesh(root, new THREE.BoxGeometry(westW, bankH, landDepth), mats.grass, westCx, bankY, landCenterZ, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Orilla este (Bellaria centro + Igea Marina): x = -32 .. +360
   const eastW = 392;
   const eastCx = CANAL_EAST_X + eastW / 2;
   putMesh(root, new THREE.BoxGeometry(eastW, bankH, landDepth), mats.grass, eastCx, bankY, landCenterZ, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Esquina de muelle entre Muelle Principal (x=32) y Veleria (x=37..52) para cerrar el frente este
   putMesh(root, new THREE.BoxGeometry(21, bankH, 34.5), mats.stone, 42, bankY, 24.2, SHADOW_MODE.RECEIVE_ONLY);
   putMesh(root, new THREE.BoxGeometry(21.4, 0.24, 1.1), mats.istrian, 42, GROUND_Y - 0.04, 7.4, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Playas de arena del Adriático con pendiente suave hacia el mar (sin bloquear el canal)
-  const addBeach = (xMin, xMax, seaZ, shoreZ) => {
-    const w = xMax - xMin;
-    const cx = (xMin + xMax) / 2;
-    const depth = shoreZ - seaZ;
-    const slope = Math.atan2(GROUND_Y + 0.45, depth);
-    const len = Math.hypot(depth, GROUND_Y + 0.45);
-    const beach = putMesh(
-      root,
-      new THREE.BoxGeometry(w, 0.8, len),
-      mats.sand,
-      cx,
-      (GROUND_Y - 0.45) / 2 - 0.32,
-      (seaZ + shoreZ) / 2,
-      SHADOW_MODE.RECEIVE_ONLY
-    );
-    beach.rotation.x = slope;
+  addSculptedBeach(root, mats, -360, -55, 16, SHORE_Z + 1, disposables);
+  addSculptedBeach(root, mats, 51, 360, 14, SHORE_Z + 1, disposables);
 
-    // Paseo marítimo (Lungomare) detrás de la playa
-    putMesh(root, new THREE.BoxGeometry(w, 0.14, 7.5), mats.road, cx, GROUND_Y + 0.05, shoreZ + 3.5, SHADOW_MODE.RECEIVE_ONLY);
-  };
-
-  addBeach(-360, -55, 16, SHORE_Z + 1);
-  addBeach(51, 360, 14, SHORE_Z + 1);
-
-  // Calzada de conexión detrás del muelle principal (Via Colombo / Borgata)
   putMesh(root, new THREE.BoxGeometry(84, 0.12, 8.5), mats.road, 10, GROUND_Y + 0.05, 45.5, SHADOW_MODE.RECEIVE_ONLY);
   putMesh(root, new THREE.BoxGeometry(10, 0.12, 145), mats.road, 2, GROUND_Y + 0.05, 118, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Colinas suaves de la Romaña en el horizonte interior (+Z)
-  const hills = [
-    { x: -210, z: 335, rx: 145, ry: 22, rz: 68, mat: mats.hillNear },
-    { x: -45, z: 350, rx: 165, ry: 28, rz: 74, mat: mats.hillFar },
-    { x: 130, z: 342, rx: 155, ry: 24, rz: 70, mat: mats.hillNear },
-    { x: 270, z: 355, rx: 140, ry: 20, rz: 65, mat: mats.hillFar },
-    { x: -295, z: 365, rx: 120, ry: 18, rz: 62, mat: mats.hillFar }
-  ];
-
-  hills.forEach((h) => {
-    const geo = new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const mesh = putMesh(root, geo, h.mat, h.x, GROUND_Y - 2.0, h.z, SHADOW_MODE.RECEIVE_ONLY);
-    mesh.scale.set(h.rx, h.ry, h.rz);
-  });
+  buildRomagnaHills(root, mats, disposables);
 }
 
 // Farola de bocana (rojo babor en Molo di Ponente, verde estribor en Molo di Levante).
@@ -198,56 +302,69 @@ function buildPierBeacon(root, mats, x, z, side, beacons) {
   const paintMat = isRed ? mats.beaconRed : mats.beaconGreen;
   const glowColor = isRed ? COLORS.BEACON_RED : COLORS.BEACON_GREEN;
 
-  putMesh(g, new THREE.CylinderGeometry(0.95, 1.15, 1.3, 10), mats.istrian, 0, 0.65, 0);
-  putMesh(g, new THREE.CylinderGeometry(0.55, 0.72, 3.6, 10), mats.plaster, 0, 3.1, 0);
-  putMesh(g, new THREE.CylinderGeometry(0.62, 0.62, 0.55, 10), paintMat, 0, 3.1, 0);
-  putMesh(g, new THREE.CylinderGeometry(0.74, 0.6, 0.24, 10), mats.istrian, 0, 5.0, 0);
-  putMesh(g, new THREE.CylinderGeometry(0.42, 0.42, 0.85, 8), paintMat, 0, 5.55, 0, SHADOW_MODE.RECEIVE_ONLY);
-  putMesh(g, new THREE.ConeGeometry(0.52, 0.55, 8), mats.iron, 0, 6.22, 0);
+  putMesh(g, new THREE.CylinderGeometry(0.95, 1.15, 1.3, 12), mats.istrian, 0, 0.65, 0);
+  putMesh(g, new THREE.CylinderGeometry(0.55, 0.72, 3.6, 12), mats.plaster, 0, 3.1, 0);
+  putMesh(g, new THREE.CylinderGeometry(0.62, 0.62, 0.55, 12), paintMat, 0, 3.1, 0);
+  putMesh(g, new THREE.CylinderGeometry(0.76, 0.6, 0.24, 12), mats.istrian, 0, 5.0, 0);
+  putMesh(g, new THREE.CylinderGeometry(0.42, 0.42, 0.85, 10), paintMat, 0, 5.55, 0, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(g, new THREE.ConeGeometry(0.54, 0.55, 10), mats.iron, 0, 6.22, 0);
 
   const glow = createGlowSprite(g, new THREE.Vector3(0, 5.6, 0), 7.5, glowColor);
   beacons.push({ glow, side });
   root.add(g);
 }
 
-// Escollera de rocas irregulares que protege el costado exterior de cada espigón.
-function buildRiprap(root, mats, x, zStart, zEnd, rand) {
-  const rockGeo = new THREE.DodecahedronGeometry(1.15, 0);
-  for (let z = zStart; z <= zEnd; z += 3.1) {
+// Escollera de bloques calizos esculpidos con ruido 3D.
+function buildRiprap(root, mats, x, zStart, zEnd, rand, rockGeo) {
+  for (let z = zStart; z <= zEnd; z += 2.7) {
     const r = putMesh(
       root,
       rockGeo,
       mats.riprap,
-      x + (rand() - 0.5) * 1.4,
-      0.35 + rand() * 0.75,
+      x + (rand() - 0.5) * 1.6,
+      0.3 + rand() * 0.8,
       z + (rand() - 0.5) * 0.9,
       SHADOW_MODE.RECEIVE_ONLY
     );
-    r.scale.set(1.1 + rand() * 0.7, 0.75 + rand() * 0.55, 1.0 + rand() * 0.7);
-    r.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    r.scale.set(1.0 + rand() * 0.85, 0.7 + rand() * 0.6, 0.95 + rand() * 0.8);
+    r.rotation.set(rand() * 3.1, rand() * 3.1, rand() * 3.1);
   }
 }
 
-// Puente de ladrillo con arcos sobre el río Uso conectando Bellaria e Igea Marina.
-function buildCanalBridge(root, mats, zCenter) {
+// Puente de ladrillo con 3 arcos rebajados sobre el río Uso.
+function buildCanalBridge(root, mats, zCenter, disposables) {
   const g = new THREE.Group();
   g.position.set((CANAL_WEST_X + CANAL_EAST_X) / 2, GROUND_Y, zCenter);
 
   const span = CANAL_EAST_X - CANAL_WEST_X + 4;
   const deckW = 6.2;
 
-  // Tablero y barandillas de piedra
-  putMesh(g, new THREE.BoxGeometry(span, 0.65, deckW), mats.brick, 0, 1.05, 0);
+  // Perfil frontal con 3 arcos huecos (ExtrudeGeometry) para el cuerpo de fábrica.
+  const bridgeShape = new THREE.Shape();
+  bridgeShape.moveTo(-span / 2, -2.6);
+  bridgeShape.lineTo(-span / 2, 1.35);
+  bridgeShape.lineTo(span / 2, 1.35);
+  bridgeShape.lineTo(span / 2, -2.6);
+
+  const archCenters = [6.2, 0, -6.2];
+  const archR = 2.35;
+  archCenters.forEach((ax) => {
+    bridgeShape.lineTo(ax + archR, -2.6);
+    bridgeShape.absarc(ax, -1.35, archR, 0, Math.PI, false);
+    bridgeShape.lineTo(ax - archR, -2.6);
+  });
+  bridgeShape.closePath();
+
+  const bodyGeo = new THREE.ExtrudeGeometry(bridgeShape, { depth: deckW, bevelEnabled: false });
+  bodyGeo.translate(0, 0, -deckW / 2);
+  disposables.push(bodyGeo);
+  putMesh(g, bodyGeo, mats.brick, 0, 0, 0);
+
   putMesh(g, new THREE.BoxGeometry(span, 0.14, deckW - 0.8), mats.road, 0, 1.42, 0, SHADOW_MODE.RECEIVE_ONLY);
 
   [-deckW / 2 + 0.25, deckW / 2 - 0.25].forEach((dz) => {
-    putMesh(g, new THREE.BoxGeometry(span, 0.95, 0.42), mats.brick, 0, 1.85, dz);
-    putMesh(g, new THREE.BoxGeometry(span + 0.2, 0.16, 0.52), mats.istrian, 0, 2.38, dz);
-  });
-
-  // Pilas de apoyo en el canal y rampas de acceso en ambas orillas
-  [-5.2, 5.2].forEach((px) => {
-    putMesh(g, new THREE.BoxGeometry(1.5, 4.4, deckW - 0.3), mats.stone, px, -1.1, 0);
+    putMesh(g, new THREE.BoxGeometry(span, 0.92, 0.42), mats.brick, 0, 1.85, dz);
+    putMesh(g, new THREE.BoxGeometry(span + 0.25, 0.18, 0.54), mats.istrian, 0, 2.38, dz);
   });
 
   [-1, 1].forEach((dir) => {
@@ -270,28 +387,26 @@ function buildMooredBoat(root, mats, x, z, rotY) {
 }
 
 // Espigones de bocana (Molo di Ponente y Levante), escolleras y canal interior del río Uso.
-function buildCanalAndMoli(root, mats, rand, beacons) {
+function buildCanalAndMoli(root, mats, rand, beacons, disposables) {
   const pierH = 4.2;
   const pierY = GROUND_Y - pierH / 2;
+  const rockGeo = makeSculptedGeo(new THREE.IcosahedronGeometry(1.15, 1), 0.28, 1.6, disposables);
 
-  // Molo di Ponente (oeste, x = -55..-48, z = -36..41)
   const westLen = SHORE_Z - MOLO_SEA_Z;
   const westCz = (MOLO_SEA_Z + SHORE_Z) / 2;
   putMesh(root, new THREE.BoxGeometry(7.0, pierH, westLen), mats.stone, -51.5, pierY, westCz);
   putMesh(root, new THREE.BoxGeometry(1.0, 0.24, westLen + 0.2), mats.istrian, -48.45, GROUND_Y - 0.04, westCz);
-  buildRiprap(root, mats, -56.2, MOLO_SEA_Z + 1, 22, rand);
+  buildRiprap(root, mats, -56.2, MOLO_SEA_Z + 1, 22, rand, rockGeo);
   buildPierBeacon(root, mats, -51.5, MOLO_SEA_Z + 1.5, BEACON_SIDE.PORT_RED, beacons);
 
-  // Molo di Levante (este, prolongación de la Veleria, x = 44..51, z = -36..-11)
   const eastStartZ = -11;
   const eastLen = eastStartZ - MOLO_SEA_Z;
   const eastCz = (MOLO_SEA_Z + eastStartZ) / 2;
   putMesh(root, new THREE.BoxGeometry(7.0, pierH, eastLen), mats.stone, 47.5, pierY, eastCz);
   putMesh(root, new THREE.BoxGeometry(1.0, 0.24, eastLen + 0.2), mats.istrian, 44.45, GROUND_Y - 0.04, eastCz);
-  buildRiprap(root, mats, 52.2, MOLO_SEA_Z + 1, 18, rand);
+  buildRiprap(root, mats, 52.2, MOLO_SEA_Z + 1, 18, rand, rockGeo);
   buildPierBeacon(root, mats, 47.5, MOLO_SEA_Z + 1.5, BEACON_SIDE.STARBOARD_GREEN, beacons);
 
-  // Bolardos a lo largo de ambos espigones
   for (let z = MOLO_SEA_Z + 6; z <= 8; z += 11) {
     putMesh(root, new THREE.CylinderGeometry(0.16, 0.2, 0.5, 8), mats.iron, -48.8, GROUND_Y + 0.25, z, SHADOW_MODE.RECEIVE_ONLY);
     if (z <= -13) {
@@ -299,7 +414,6 @@ function buildCanalAndMoli(root, mats, rand, beacons) {
     }
   }
 
-  // Banchine (muros de piedra) y pilotes de amarre a lo largo del canal interior del Uso
   const canalLen = TOWN_BACK_Z - SHORE_Z;
   const canalCz = SHORE_Z + canalLen / 2;
   putMesh(root, new THREE.BoxGeometry(1.1, 0.35, canalLen), mats.istrian, CANAL_WEST_X - 0.45, GROUND_Y - 0.02, canalCz, SHADOW_MODE.RECEIVE_ONLY);
@@ -313,9 +427,8 @@ function buildCanalAndMoli(root, mats, rand, beacons) {
     putMesh(root, new THREE.CylinderGeometry(0.14, 0.17, 3.8, 7), mats.oak, CANAL_EAST_X - 0.6, 1.3, z, SHADOW_MODE.RECEIVE_ONLY);
   }
 
-  // Puentes sobre el río Uso y barquitas amarradas
-  buildCanalBridge(root, mats, 74);
-  buildCanalBridge(root, mats, 165);
+  buildCanalBridge(root, mats, 74, disposables);
+  buildCanalBridge(root, mats, 165, disposables);
 
   buildMooredBoat(root, mats, CANAL_WEST_X + 2.2, 54, 0.05);
   buildMooredBoat(root, mats, CANAL_EAST_X - 2.2, 60, -0.06);
@@ -329,17 +442,14 @@ function buildTorreSaracena(root, mats) {
   const g = new THREE.Group();
   g.position.set(-14, GROUND_Y, 58);
 
-  // Basamento ataludado (scarpa) y cordón perimetral de piedra de Istria
   const baseGeo = new THREE.CylinderGeometry(5.6, 6.45, 3.8, 4);
   baseGeo.rotateY(Math.PI / 4);
   putMesh(g, baseGeo, mats.brick, 0, 1.9, 0);
   putMesh(g, new THREE.BoxGeometry(8.35, 0.38, 8.35), mats.istrian, 0, 3.9, 0);
 
-  // Fuste principal de tres plantas en ladrillo macizo
   putMesh(g, new THREE.BoxGeometry(7.9, 11.6, 7.9), mats.brick, 0, 9.7, 0);
   putMesh(g, new THREE.BoxGeometry(8.2, 0.28, 8.2), mats.istrian, 0, 10.2, 0);
 
-  // Cornisa saliente con ménsulas (beccatelli) y parapeto almenado
   putMesh(g, new THREE.BoxGeometry(8.9, 0.55, 8.9), mats.istrian, 0, 15.65, 0);
   putMesh(g, new THREE.BoxGeometry(8.6, 1.45, 8.6), mats.brick, 0, 16.6, 0);
 
@@ -350,12 +460,10 @@ function buildTorreSaracena(root, mats) {
     putMesh(g, new THREE.BoxGeometry(0.55, 0.8, 0.45), mats.brick, 4.15, 15.1, i);
   }
 
-  // Cubierta a cuatro aguas de teja y mástil superior
   const roof = putMesh(g, new THREE.ConeGeometry(6.3, 2.6, 4), mats.roof, 0, 18.55, 0);
   roof.rotation.y = Math.PI / 4;
   putMesh(g, new THREE.CylinderGeometry(0.05, 0.08, 3.6, 6), mats.iron, 0, 21.3, 0);
 
-  // Ventanas de vigilancia en fachada norte (-Z, mirando al puerto) y costados
   [7.4, 12.6].forEach((wy) => {
     putMesh(g, new THREE.BoxGeometry(1.15, 1.5, 0.14), mats.townWindow, 0, wy, -3.96, SHADOW_MODE.RECEIVE_ONLY);
     putMesh(g, new THREE.BoxGeometry(1.4, 0.2, 0.26), mats.istrian, 0, wy - 0.8, -4.02);
@@ -363,7 +471,6 @@ function buildTorreSaracena(root, mats) {
     putMesh(g, new THREE.BoxGeometry(0.14, 1.5, 1.15), mats.townWindow, 3.96, wy, 0, SHADOW_MODE.RECEIVE_ONLY);
   });
 
-  // Portal de acceso y muro bajo del jardín histórico
   putMesh(g, new THREE.BoxGeometry(1.8, 2.7, 0.28), mats.timber, 0, 5.25, -4.02);
   putMesh(g, new THREE.BoxGeometry(16, 0.9, 0.5), mats.istrian, 0, 0.45, -7.8, SHADOW_MODE.RECEIVE_ONLY);
 
@@ -379,11 +486,9 @@ function buildChurch(root, mats) {
   const naveH = 9.2;
   const naveD = 22.0;
 
-  // Nave principal y zócalo
   putMesh(g, new THREE.BoxGeometry(naveW + 0.4, 0.9, naveD + 0.4), mats.istrian, 0, 0.45, 0);
   putMesh(g, new THREE.BoxGeometry(naveW, naveH, naveD), mats.churchPlaster, 0, naveH / 2, 0);
 
-  // Tejado a dos aguas de la nave
   const gable = new THREE.Shape();
   gable.moveTo(-(naveW / 2 + 0.6), 0);
   gable.lineTo(0, 4.4);
@@ -397,7 +502,6 @@ function buildChurch(root, mats) {
   roof.receiveShadow = true;
   g.add(roof);
 
-  // Fachada principal mirando al puerto (-Z): pilastras, portal arqueado y rosetón
   const frontZ = -naveD / 2;
   [-5.8, -2.6, 2.6, 5.8].forEach((px) => {
     putMesh(g, new THREE.BoxGeometry(0.65, naveH, 0.35), mats.istrian, px, naveH / 2, frontZ - 0.14);
@@ -405,16 +509,13 @@ function buildChurch(root, mats) {
   putMesh(g, new THREE.BoxGeometry(3.2, 4.2, 0.32), mats.timber, 0, 2.1, frontZ - 0.12);
   putMesh(g, new THREE.BoxGeometry(4.0, 0.38, 0.5), mats.istrian, 0, 4.35, frontZ - 0.22);
 
-  // Rosetón iluminado de noche
   putMesh(g, new THREE.TorusGeometry(1.55, 0.22, 8, 20), mats.istrian, 0, 7.6, frontZ - 0.18);
   const rose = putMesh(g, new THREE.CircleGeometry(1.42, 18), mats.roseWindow, 0, 7.6, frontZ - 0.16, SHADOW_MODE.RECEIVE_ONLY);
   rose.rotation.y = Math.PI;
 
-  // Ábside semicircular en la parte posterior (+Z)
   putMesh(g, new THREE.CylinderGeometry(4.8, 4.8, 7.4, 14), mats.churchPlaster, 0, 3.7, naveD / 2 + 1.4);
   putMesh(g, new THREE.ConeGeometry(5.1, 2.6, 14), mats.roof, 0, 8.7, naveD / 2 + 1.4);
 
-  // Campanile (torre campanario) a la derecha de la nave
   const tx = naveW / 2 + 2.8;
   const tz = -5.5;
   putMesh(g, new THREE.BoxGeometry(4.6, 20.5, 4.6), mats.brick, tx, 10.25, tz);
@@ -422,19 +523,16 @@ function buildChurch(root, mats) {
     putMesh(g, new THREE.BoxGeometry(5.0, 0.32, 5.0), mats.istrian, tx, cy, tz);
   });
 
-  // Esfera del reloj mirando al puerto (-Z)
   const clock = putMesh(g, new THREE.CircleGeometry(1.15, 16), mats.clockFace, tx, 17.2, tz - 2.34, SHADOW_MODE.RECEIVE_ONLY);
   clock.rotation.y = Math.PI;
   putMesh(g, new THREE.TorusGeometry(1.18, 0.1, 6, 16), mats.iron, tx, 17.2, tz - 2.35, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Cella campanaria abierta con 4 pilares y campana de bronce
   [[-1.65, -1.65], [1.65, -1.65], [-1.65, 1.65], [1.65, 1.65]].forEach(([dx, dz]) => {
     putMesh(g, new THREE.BoxGeometry(0.78, 3.6, 0.78), mats.brick, tx + dx, 22.3, tz + dz);
   });
   putMesh(g, new THREE.CylinderGeometry(0.35, 0.85, 1.25, 10), mats.bronze, tx, 22.2, tz);
   putMesh(g, new THREE.BoxGeometry(5.1, 0.4, 5.1), mats.istrian, tx, 24.25, tz);
 
-  // Chapitel piramidal y cruz de hierro
   const spire = putMesh(g, new THREE.ConeGeometry(3.45, 5.8, 4), mats.roof, tx, 27.3, tz);
   spire.rotation.y = Math.PI / 4;
   putMesh(g, new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), mats.iron, tx, 31.1, tz);
@@ -443,7 +541,7 @@ function buildChurch(root, mats) {
   root.add(g);
 }
 
-// Casa tradicional romañola con tejado a dos aguas, contraventanas y ventanas iluminadas de noche.
+// Casa tradicional romañola con zócalo de piedra, cornisas, balcones y contraventanas.
 function addRomagnaHouse(root, mats, cfg) {
   const g = new THREE.Group();
   g.position.set(cfg.x, GROUND_Y, cfg.z);
@@ -452,31 +550,38 @@ function addRomagnaHouse(root, mats, cfg) {
   const { w, h, d } = cfg;
   const shadowMode = cfg.z < 125 ? SHADOW_MODE.CAST_AND_RECEIVE : SHADOW_MODE.RECEIVE_ONLY;
 
+  // Zócalo inferior de piedra de Istria + cuerpo de estuco + cornisa moldurada.
+  putMesh(g, new THREE.BoxGeometry(w + 0.18, 0.72, d + 0.18), mats.istrian, 0, 0.36, 0, SHADOW_MODE.RECEIVE_ONLY);
   putMesh(g, new THREE.BoxGeometry(w, h, d), cfg.wallMat, 0, h / 2, 0, shadowMode);
-  putMesh(g, new THREE.BoxGeometry(w + 0.35, 0.2, d + 0.35), mats.istrian, 0, h + 0.04, 0, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(g, new THREE.BoxGeometry(w + 0.45, 0.24, d + 0.45), mats.istrian, 0, h + 0.05, 0, SHADOW_MODE.RECEIVE_ONLY);
 
-  // Tejado piramidal/a cuatro aguas escalado a la planta de la casa
-  const roofH = Math.min(2.8, Math.min(w, d) * 0.34);
-  const roof = putMesh(g, new THREE.ConeGeometry(Math.SQRT1_2, roofH, 4), mats.roof, 0, h + roofH / 2 + 0.06, 0, shadowMode);
+  const roofH = Math.min(2.9, Math.min(w, d) * 0.35);
+  const roof = putMesh(g, new THREE.ConeGeometry(Math.SQRT1_2, roofH, 4), mats.roof, 0, h + roofH / 2 + 0.08, 0, shadowMode);
   roof.rotation.y = Math.PI / 4;
-  roof.scale.set(w + 0.9, 1, d + 0.9);
+  roof.scale.set(w + 1.0, 1, d + 1.0);
 
-  // Chimenea pequeña
   if (cfg.hasChimney) {
-    putMesh(g, new THREE.BoxGeometry(0.55, 1.4, 0.55), mats.brick, w * 0.25, h + roofH * 0.72, d * 0.15, SHADOW_MODE.RECEIVE_ONLY);
+    putMesh(g, new THREE.BoxGeometry(0.55, 1.45, 0.55), mats.brick, w * 0.25, h + roofH * 0.72, d * 0.15, SHADOW_MODE.RECEIVE_ONLY);
+    putMesh(g, new THREE.BoxGeometry(0.7, 0.14, 0.7), mats.istrian, w * 0.25, h + roofH * 0.72 + 0.76, d * 0.15, SHADOW_MODE.RECEIVE_ONLY);
   }
 
-  // Ventanas en la fachada que mira al mar (-Z)
   const floors = h >= 7.2 ? 2 : 1;
   const cols = w >= 10 ? 3 : 2;
   for (let f = 0; f < floors; f++) {
-    const wy = floors === 2 ? (f === 0 ? 2.4 : 5.6) : h * 0.56;
+    const wy = floors === 2 ? (f === 0 ? 2.45 : 5.65) : h * 0.56;
     for (let c = 0; c < cols; c++) {
       const wx = ((c + 0.5) / cols - 0.5) * (w - 2.2);
-      putMesh(g, new THREE.BoxGeometry(0.95, 1.25, 0.08), mats.townWindow, wx, wy, -d / 2 - 0.03, SHADOW_MODE.RECEIVE_ONLY);
-      putMesh(g, new THREE.BoxGeometry(0.32, 1.22, 0.06), mats.shutter, wx - 0.64, wy, -d / 2 - 0.04, SHADOW_MODE.RECEIVE_ONLY);
-      putMesh(g, new THREE.BoxGeometry(0.32, 1.22, 0.06), mats.shutter, wx + 0.64, wy, -d / 2 - 0.04, SHADOW_MODE.RECEIVE_ONLY);
+      putMesh(g, new THREE.BoxGeometry(0.96, 1.28, 0.08), mats.townWindow, wx, wy, -d / 2 - 0.03, SHADOW_MODE.RECEIVE_ONLY);
+      putMesh(g, new THREE.BoxGeometry(1.18, 0.12, 0.2), mats.istrian, wx, wy - 0.68, -d / 2 - 0.06, SHADOW_MODE.RECEIVE_ONLY);
+      putMesh(g, new THREE.BoxGeometry(0.32, 1.24, 0.07), mats.shutter, wx - 0.64, wy, -d / 2 - 0.05, SHADOW_MODE.RECEIVE_ONLY);
+      putMesh(g, new THREE.BoxGeometry(0.32, 1.24, 0.07), mats.shutter, wx + 0.64, wy, -d / 2 - 0.05, SHADOW_MODE.RECEIVE_ONLY);
     }
+  }
+
+  // Balcón pequeño de hierro en segunda planta de las casas cercanas al mar.
+  if (floors === 2 && cfg.hasBalcony) {
+    putMesh(g, new THREE.BoxGeometry(2.6, 0.16, 0.85), mats.istrian, 0, 4.78, -d / 2 - 0.42, SHADOW_MODE.RECEIVE_ONLY);
+    putMesh(g, new THREE.BoxGeometry(2.55, 0.78, 0.06), mats.iron, 0, 5.22, -d / 2 - 0.82, SHADOW_MODE.RECEIVE_ONLY);
   }
 
   root.add(g);
@@ -500,7 +605,6 @@ function buildTownHouses(root, mats, rand) {
     return false;
   };
 
-  // Filas ordenadas a lo largo del lungomare (primera línea) y calles interiores (Borgata Vecchia)
   const rows = [
     { z: 54, xMin: -210, xMax: 220, step: 15.5, jitterZ: 2.2 },
     { z: 74, xMin: -220, xMax: 230, step: 16.5, jitterZ: 3.0 },
@@ -530,63 +634,92 @@ function buildTownHouses(root, mats, rand) {
         d,
         rotY: (rand() - 0.5) * 0.12,
         wallMat,
-        hasChimney: rand() > 0.45
+        hasChimney: rand() > 0.45,
+        hasBalcony: rIdx <= 1 && rand() > 0.45
       });
     }
   });
 }
 
-// Pino piñonero mediterráneo (Pinus pinea), típico de Bellaria-Igea Marina y el Parco del Gelso.
-function addUmbrellaPine(root, mats, x, z, scale, rand) {
+// Pino piñonero mediterráneo (Pinus pinea) con ramas abiertas y copa orgánica multilobulada.
+function addUmbrellaPine(root, mats, x, z, scale, rand, canopyGeo) {
   const g = new THREE.Group();
   g.position.set(x, GROUND_Y, z);
 
-  const trunkH = 6.2 * scale;
-  const trunk = putMesh(g, new THREE.CylinderGeometry(0.24 * scale, 0.38 * scale, trunkH, 7), mats.bark, 0, trunkH / 2, 0, SHADOW_MODE.RECEIVE_ONLY);
-  trunk.rotation.z = (rand() - 0.5) * 0.08;
+  const trunkH = 6.0 * scale;
+  const trunk = putMesh(g, new THREE.CylinderGeometry(0.22 * scale, 0.39 * scale, trunkH, 8), mats.bark, 0, trunkH / 2, 0, SHADOW_MODE.RECEIVE_ONLY);
+  trunk.rotation.z = (rand() - 0.5) * 0.09;
+  trunk.rotation.x = (rand() - 0.5) * 0.07;
 
-  const canopyMat = rand() > 0.45 ? mats.pine : mats.pineLight;
-  const cap1 = putMesh(g, new THREE.SphereGeometry(2.6 * scale, 9, 7), canopyMat, 0, trunkH + 0.6 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  cap1.scale.set(1.35, 0.48, 1.3);
-  const cap2 = putMesh(g, new THREE.SphereGeometry(1.9 * scale, 8, 6), canopyMat, 0.8 * scale, trunkH + 1.0 * scale, -0.4 * scale, SHADOW_MODE.RECEIVE_ONLY);
-  cap2.scale.set(1.2, 0.42, 1.15);
+  // Tres ramas superiores inclinadas sosteniendo la copa aparasolada.
+  for (let b = 0; b < 3; b++) {
+    const ang = (b * Math.PI * 2) / 3 + rand() * 0.6;
+    const branch = putMesh(
+      g,
+      new THREE.CylinderGeometry(0.08 * scale, 0.15 * scale, 2.2 * scale, 6),
+      mats.bark,
+      Math.cos(ang) * 0.65 * scale,
+      trunkH - 0.3 * scale,
+      Math.sin(ang) * 0.65 * scale,
+      SHADOW_MODE.RECEIVE_ONLY
+    );
+    branch.rotation.z = -Math.cos(ang) * 0.58;
+    branch.rotation.x = Math.sin(ang) * 0.58;
+  }
+
+  const cMain = rand() > 0.45 ? mats.pine : mats.pineLight;
+  const cap1 = putMesh(g, canopyGeo, cMain, 0, trunkH + 0.7 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  cap1.scale.set(3.4 * scale, 1.15 * scale, 3.2 * scale);
+  cap1.rotation.y = rand() * Math.PI * 2;
+
+  const cap2 = putMesh(g, canopyGeo, mats.pineLight, 1.1 * scale, trunkH + 1.05 * scale, -0.6 * scale, SHADOW_MODE.RECEIVE_ONLY);
+  cap2.scale.set(2.3 * scale, 0.9 * scale, 2.2 * scale);
+
+  const cap3 = putMesh(g, canopyGeo, mats.pineDark, -1.0 * scale, trunkH + 0.55 * scale, 0.75 * scale, SHADOW_MODE.RECEIVE_ONLY);
+  cap3.scale.set(2.1 * scale, 0.85 * scale, 2.0 * scale);
 
   root.add(g);
 }
 
-// Ciprés esbelto junto a la iglesia, la Torre Saracena y las orillas del canal.
-function addCypress(root, mats, x, z, scale) {
+// Ciprés esbelto esculpido en lóbulos irregulares para perfil orgánico.
+function addCypress(root, mats, x, z, scale, cypressGeo) {
   const g = new THREE.Group();
   g.position.set(x, GROUND_Y, z);
-  putMesh(g, new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 1.6 * scale, 6), mats.bark, 0, 0.8 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
-  putMesh(g, new THREE.ConeGeometry(0.95 * scale, 7.6 * scale, 8), mats.cypress, 0, 4.9 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(g, new THREE.CylinderGeometry(0.16 * scale, 0.25 * scale, 1.6 * scale, 7), mats.bark, 0, 0.8 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+
+  const low = putMesh(g, cypressGeo, mats.cypress, 0, 3.3 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  low.scale.set(1.05 * scale, 2.6 * scale, 1.05 * scale);
+  const mid = putMesh(g, cypressGeo, mats.pineDark, 0, 5.5 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  mid.scale.set(0.82 * scale, 2.4 * scale, 0.82 * scale);
+  const top = putMesh(g, cypressGeo, mats.cypress, 0, 7.6 * scale, 0, SHADOW_MODE.RECEIVE_ONLY);
+  top.scale.set(0.48 * scale, 1.8 * scale, 0.48 * scale);
+
   root.add(g);
 }
 
 // Arbolado costero (pinares de Igea Marina, cipreses históricos y casetas de playa).
-function buildCoastalFlora(root, mats, rand) {
-  // Cipreses enmarcando la Torre Saracena y la Chiesa di Santa Margherita
+function buildCoastalFlora(root, mats, rand, disposables) {
+  const canopyGeo = makeSculptedGeo(new THREE.IcosahedronGeometry(1.0, 2), 0.22, 1.9, disposables);
+  const cypressGeo = makeSculptedGeo(new THREE.IcosahedronGeometry(1.0, 1), 0.2, 2.2, disposables);
+
   const heroCypress = [
     [-22.5, 53], [-21.5, 62], [-6.5, 53], [-5.8, 63],
     [8.5, 64], [8.5, 78], [30.5, 64], [31.5, 78]
   ];
-  heroCypress.forEach(([x, z]) => addCypress(root, mats, x, z, 0.95 + rand() * 0.25));
+  heroCypress.forEach(([x, z]) => addCypress(root, mats, x, z, 0.95 + rand() * 0.25, cypressGeo));
 
-  // Pinos mediterráneos en el lungomare, orillas del Uso y Parco del Gelso (este)
   for (let i = 0; i < 65; i++) {
     const side = i < 24 ? -1 : 1;
     const x = side < 0 ? (-62 - rand() * 210) : (60 + rand() * 230);
     const z = 46 + rand() * 145;
-    addUmbrellaPine(root, mats, x, z, 0.85 + rand() * 0.55, rand);
+    addUmbrellaPine(root, mats, x, z, 0.85 + rand() * 0.55, rand, canopyGeo);
   }
 
-  // Pinos bordeando las riberas interiores del río Uso
   for (let z = 84; z <= 220; z += 18) {
-    addUmbrellaPine(root, mats, CANAL_WEST_X - 4.5, z + rand() * 4, 0.85 + rand() * 0.35, rand);
-    addUmbrellaPine(root, mats, CANAL_EAST_X + 4.5, z + rand() * 4, 0.85 + rand() * 0.35, rand);
+    addUmbrellaPine(root, mats, CANAL_WEST_X - 4.5, z + rand() * 4, 0.85 + rand() * 0.35, rand, canopyGeo);
+    addUmbrellaPine(root, mats, CANAL_EAST_X + 4.5, z + rand() * 4, 0.85 + rand() * 0.35, rand, canopyGeo);
   }
 
-  // Pequeños capanni (casetas de playa) en la arena de Bellaria e Igea Marina
   const hutSpots = [-88, -112, -142, 78, 104, 136, 168];
   hutSpots.forEach((hx) => {
     const g = new THREE.Group();
@@ -599,19 +732,19 @@ function buildCoastalFlora(root, mats, rand) {
 }
 
 // Construye Bellaria-Igea Marina detrás del puerto: playas, canal del Uso, espigones, Torre Saracena, iglesia y pueblo.
-export function buildBellariaTown(parent, sharedMats) {
+export function buildBellariaTown(parent, sharedMats, textures) {
   const root = new THREE.Group();
   const disposables = [];
   const beacons = [];
   const rand = makeRng(1673);
-  const mats = createTownMats(sharedMats, disposables);
+  const mats = createTownMats(sharedMats, textures, disposables);
 
-  buildCoastline(root, mats);
-  buildCanalAndMoli(root, mats, rand, beacons);
+  buildCoastline(root, mats, disposables);
+  buildCanalAndMoli(root, mats, rand, beacons, disposables);
   buildTorreSaracena(root, mats);
   buildChurch(root, mats);
   buildTownHouses(root, mats, rand);
-  buildCoastalFlora(root, mats, rand);
+  buildCoastalFlora(root, mats, rand, disposables);
 
   parent.add(root);
 

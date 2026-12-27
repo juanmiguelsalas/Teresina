@@ -79,14 +79,21 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.05;
 
     this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0xc5dce8, 0.0014);
     this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 1600);
 
-    this.hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x203a4a, 0.85);
+    // IBL procedimental ligero para reflejos realistas en bronce, hierro, cobre y madera.
+    this.envRT = this.buildEnvMap();
+    this.scene.environment = this.envRT.texture;
+
+    this.hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x203a4a, 0.82);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffe7c2, 2.2);
+    this.sunLight = new THREE.DirectionalLight(0xffe7c2, 2.25);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.035;
     this.sunLight.shadow.camera.left = -105; this.sunLight.shadow.camera.right = 105;
     this.sunLight.shadow.camera.top = 115; this.sunLight.shadow.camera.bottom = -95;
     this.scene.add(this.sunLight);
@@ -468,7 +475,40 @@ export class World3D {
     }
 
     this.sky.mesh.position.copy(this.camera.position);
+    if (this.scene.fog) {
+      this.scene.fog.color.copy(this.sky.uniforms.uSkyHorizon.value);
+      this.scene.fog.density = this.ocean.uniforms.uFogDensity.value;
+    }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Genera un mapa de entorno (PMREM) desde una cúpula cielo/mar para iluminación PBR.
+  buildEnvMap() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const envScene = new THREE.Scene();
+    const domeGeo = new THREE.SphereGeometry(20, 24, 16);
+    const domeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        varying vec3 vDir;
+        void main() {
+          float y = vDir.y;
+          vec3 sky = mix(vec3(0.84, 0.88, 0.92), vec3(0.18, 0.42, 0.72), pow(max(y, 0.0), 0.55));
+          vec3 sea = mix(vec3(0.28, 0.36, 0.40), vec3(0.05, 0.14, 0.20), pow(max(-y, 0.0), 0.6));
+          vec3 col = y >= 0.0 ? sky : sea;
+          float sun = pow(max(dot(normalize(vDir), normalize(vec3(0.55, 0.48, -0.4))), 0.0), 24.0);
+          col += vec3(1.4, 1.25, 0.95) * sun;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    envScene.add(new THREE.Mesh(domeGeo, domeMat));
+    const rt = pmrem.fromScene(envScene, 0.04);
+    domeGeo.dispose();
+    domeMat.dispose();
+    pmrem.dispose();
+    return rt;
   }
 
   dispose() {
@@ -501,15 +541,9 @@ export class World3D {
     this.harborDisposables.forEach((d) => d?.dispose?.());
     this.harborDisposables = [];
     this.sailCtrl?.texture?.dispose();
+    this.envRT?.dispose();
     if (this.textures) {
-      this.textures.oakTex.map.dispose();
-      this.textures.oakTex.bumpMap.dispose();
-      this.textures.larchTex.map.dispose();
-      this.textures.larchTex.bumpMap.dispose();
-      this.textures.stoneTex.dispose();
-      this.textures.brickTex.dispose();
-      this.textures.roofTex.dispose();
-      this.textures.canvasBump.dispose();
+      this.textures.dispose();
     }
 
     window.removeEventListener('keydown', this._onKeyDown);

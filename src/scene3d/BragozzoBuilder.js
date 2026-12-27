@@ -531,11 +531,12 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
 
   const hullMat = new THREE.MeshStandardMaterial({
     map: textures.oakTex.map,
-    bumpMap: textures.oakTex.bumpMap,
-    bumpScale: 0.045,
+    normalMap: textures.oakTex.normalMap,
+    normalScale: new THREE.Vector2(1.05, 1.05),
+    roughnessMap: textures.oakTex.roughnessMap,
     color: isCompanion ? 0xa9856a : 0xffffff,
-    roughness: 0.74,
-    metalness: 0.04,
+    roughness: 0.76,
+    metalness: 0.05,
     side: THREE.DoubleSide
   });
   const hullMesh = new THREE.Mesh(createLoftedHullGeometry(), hullMat);
@@ -557,9 +558,10 @@ export function buildDetailedBragozzo({ textures, sailTex, isCompanion = false }
 
   const deckMat = new THREE.MeshStandardMaterial({
     map: textures.larchTex.map,
-    bumpMap: textures.larchTex.bumpMap,
-    bumpScale: 0.032,
-    roughness: 0.82
+    normalMap: textures.larchTex.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughnessMap: textures.larchTex.roughnessMap,
+    roughness: 0.86
   });
   const deck = new THREE.Mesh(createCamberedDeckGeometry(), deckMat);
   deck.receiveShadow = true;

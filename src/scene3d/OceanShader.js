@@ -48,7 +48,7 @@ export function createOceanSystem(skyUniforms) {
     uFlash: { value: 0 }
   };
 
-  const geo = new THREE.PlaneGeometry(1300, 1300, 170, 170);
+  const geo = new THREE.PlaneGeometry(1300, 1300, 210, 210);
   geo.rotateX(-Math.PI / 2);
 
   const mat = new THREE.ShaderMaterial({
@@ -118,60 +118,88 @@ export function createOceanSystem(skyUniforms) {
       float noise(vec2 p) {
         vec2 i = floor(p); vec2 f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
-                   mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+
+      // Altura de micro-oleaje en 4 octavas rotadas para brillo especular fino.
+      float rippleHeight(vec2 xz) {
+        float h = 0.0;
+        h += noise(xz * 0.38 + vec2(uTime * 0.42, -uTime * 0.28)) * 0.50;
+        h += noise(xz * 0.86 + vec2(-uTime * 0.34, uTime * 0.47)) * 0.28;
+        h += noise(xz * 1.95 + vec2(uTime * 0.61, uTime * 0.38)) * 0.14;
+        h += noise(xz * 4.10 + vec2(-uTime * 0.72, -uTime * 0.51)) * 0.08;
+        return h;
       }
 
       void main() {
-        // Micro-oleaje superficial (ripples)
-        vec2 uv1 = vWorldPos.xz * 0.42 + vec2(uTime * 0.35, -uTime * 0.25);
-        vec2 uv2 = vWorldPos.xz * 0.95 + vec2(-uTime * 0.28, uTime * 0.41);
-        float rx = (noise(uv1) - 0.5) * 0.14 + (noise(uv2) - 0.5) * 0.08;
-        float rz = (noise(uv1 + 13.7) - 0.5) * 0.14 + (noise(uv2 + 7.3) - 0.5) * 0.08;
+        float camDist = length(cameraPosition - vWorldPos);
+        float detailFade = clamp(1.0 - camDist / 340.0, 0.22, 1.0);
 
-        vec3 N = normalize(vNormal + vec3(rx, 0.0, rz));
+        float eps = 0.18;
+        float h0 = rippleHeight(vWorldPos.xz);
+        float hx = rippleHeight(vWorldPos.xz + vec2(eps, 0.0));
+        float hz = rippleHeight(vWorldPos.xz + vec2(0.0, eps));
+        vec2 grad = vec2(hx - h0, hz - h0) * (1.25 * detailFade);
+
+        vec3 N = normalize(vNormal + vec3(-grad.x, 0.0, -grad.y));
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = normalize(uSunDir);
 
-        float offshore = smoothstep(20.0, -140.0, vWorldPos.z);
-        vec3 shallowCol = vec3(0.05, 0.24, 0.245);
-        vec3 deepCol = vec3(0.014, 0.09, 0.17);
+        // Transición Beer-Lambert: turquesa costero del Adriático hacia azul profundo mar adentro.
+        float offshore = smoothstep(22.0, -145.0, vWorldPos.z);
+        vec3 shallowCol = vec3(0.045, 0.25, 0.255);
+        vec3 deepCol = vec3(0.011, 0.075, 0.155);
         vec3 waterBase = mix(shallowCol, deepCol, offshore);
-        // Temporal: agua turbia y plomiza
-        waterBase = mix(waterBase, vec3(0.10, 0.14, 0.15), uMurk * 0.65);
+        waterBase = mix(waterBase, vec3(0.09, 0.13, 0.14), uMurk * 0.65);
 
-        float sss = pow(max(dot(V, -L + N * 0.55), 0.0), 3.0) * clamp(vCrest * 0.9 + 0.12, 0.0, 1.0);
-        waterBase += vec3(0.04, 0.28, 0.26) * sss * 0.8;
+        // Dispersión subsuperficial (SSS) en crestas delgadas a contraluz.
+        float sss = pow(max(dot(V, -L + N * 0.58), 0.0), 3.0) * clamp(vCrest * 1.05 + 0.14, 0.0, 1.0);
+        waterBase += vec3(0.045, 0.31, 0.27) * sss * 0.88 * (1.0 - uNightFactor * 0.85);
 
-        float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+        // Fresnel físico (F0 = 0.02 para agua) + reflejo del cielo.
+        float ndv = max(dot(N, V), 0.0);
+        float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 4.8);
         vec3 R = reflect(-V, N);
-        vec3 reflCol = mix(uSkyHorizon, uSkyZenith, pow(clamp(R.y, 0.0, 1.0), 0.65));
-        vec3 col = mix(waterBase, reflCol, clamp(fresnel * 0.9, 0.0, 0.94));
+        vec3 reflCol = mix(uSkyHorizon, uSkyZenith, pow(clamp(R.y, 0.0, 1.0), 0.58));
+        vec3 col = mix(waterBase, reflCol, clamp(fresnel * 0.92, 0.0, 0.95));
 
+        // Destello solar (glitter agudo + halo especular amplio).
         vec3 H = normalize(L + V);
-        float spec = pow(max(dot(N, H), 0.0), 300.0) * 3.2 + pow(max(dot(N, H), 0.0), 42.0) * 0.22;
-        col += uSunColor * spec * (1.0 - uMurk * 0.8);
+        float ndh = max(dot(N, H), 0.0);
+        float spec = pow(ndh, 520.0) * 4.5 + pow(ndh, 64.0) * 0.28;
+        col += uSunColor * spec * (1.0 - uMurk * 0.8) * (1.0 - uNightFactor * 0.85);
 
-        float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.98 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1);
-        col = mix(col, vec3(0.88, 0.92, 0.94), whitecap * (0.44 + uFoam * 0.16));
+        // Espuma de crestas (whitecaps) modulada por ruido fino.
+        float foamNoise = noise(vWorldPos.xz * 1.6 + vec2(uTime * 0.2, -uTime * 0.15));
+        float whitecap = smoothstep(0.42 - uFoam * 0.1, 0.95 - uFoam * 0.12, vCrest / max(0.3, uAmp) + (1.0 - N.y) * 2.1 + (foamNoise - 0.5) * 0.25);
+        col = mix(col, vec3(0.89, 0.93, 0.95), whitecap * (0.48 + uFoam * 0.18));
 
-        // Relámpago: destello azulado sobre la superficie
+        // Espuma de rompiente y contacto junto al muelle principal, playas y espigones.
+        float pierDist = abs(vWorldPos.z - 15.0);
+        float pierBand = smoothstep(3.2, 0.2, pierDist) * step(-33.0, vWorldPos.x) * step(vWorldPos.x, 33.0);
+        float beachWave = sin(vWorldPos.z * 1.4 - uTime * 2.1 + foamNoise * 3.0) * 0.5 + 0.5;
+        float beachBand = smoothstep(5.5, 0.0, abs(vWorldPos.z - 17.5)) * (1.0 - step(-55.0, vWorldPos.x) * step(vWorldPos.x, 51.0));
+        float moloW = smoothstep(2.6, 0.2, abs(vWorldPos.x + 51.5) - 3.6) * step(-37.0, vWorldPos.z) * step(vWorldPos.z, 25.0);
+        float moloE = smoothstep(2.6, 0.2, abs(vWorldPos.x - 47.5) - 3.6) * step(-37.0, vWorldPos.z) * step(vWorldPos.z, 18.0);
+        float shoreFoam = clamp((pierBand * 0.65 + beachBand * (0.4 + 0.6 * beachWave) + (moloW + moloE) * 0.55) * (0.55 + 0.65 * foamNoise), 0.0, 0.82);
+        col = mix(col, vec3(0.88, 0.92, 0.94), shoreFoam * 0.72);
+
         col += vec3(0.55, 0.62, 0.85) * uFlash * (0.25 + fresnel);
 
+        // Estela y bigote de proa del barco.
         vec2 rel = vWorldPos.xz - uBoatPos.xz;
         float cs = cos(uBoatHeading); float sn = sin(uBoatHeading);
         vec2 localB = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
         float wakeCone = smoothstep(3.8, 0.2, abs(localB.x) - max(0.0, localB.y) * 0.26)
                        * smoothstep(0.0, 4.0, localB.y) * smoothstep(28.0, 3.0, localB.y);
         float bowRing = smoothstep(2.4, 0.6, length(localB * vec2(1.4, 0.42)));
-        float wakeFoam = wakeCone * clamp(uBoatSpeed / 8.0, 0.15, 1.0) + bowRing * 0.28;
-        col = mix(col, vec3(0.86, 0.91, 0.93), clamp(wakeFoam * 0.48, 0.0, 0.58));
+        float wakeFoam = (wakeCone * clamp(uBoatSpeed / 8.0, 0.15, 1.0) + bowRing * 0.28) * (0.65 + 0.45 * foamNoise);
+        col = mix(col, vec3(0.87, 0.92, 0.95), clamp(wakeFoam * 0.55, 0.0, 0.65));
 
-        // De noche el mar se apaga (salvo reflejos del cielo)
-        col *= mix(1.0, 0.38, uNightFactor);
+        col *= mix(1.0, 0.36, uNightFactor);
 
-        float dist = length(cameraPosition - vWorldPos);
-        float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+        float fogFactor = 1.0 - exp(-pow(camDist * uFogDensity, 2.0));
         col = mix(col, uSkyHorizon, clamp(fogFactor, 0.0, 1.0));
 
         gl_FragColor = vec4(col, 1.0);

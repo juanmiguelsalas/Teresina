@@ -37,6 +37,9 @@ function addMesh(parent, geo, mat, x, y, z, shadow = true) {
 function buildPier(env, textures, mats) {
   addMesh(env, new THREE.BoxGeometry(PIER_WIDTH, PIER_HEIGHT, PIER_DEPTH), mats.stone, 0, PIER_TOP_Y - PIER_HEIGHT / 2, 28, false);
 
+  // Franja de musgo y humedad en la línea de marea a lo largo del cantil del muelle.
+  addMesh(env, new THREE.BoxGeometry(PIER_WIDTH + 0.08, 0.95, 0.14), mats.algae, 0, 0.18, PIER_FRONT_Z - 0.02, false);
+
   // Losa superior de borde en piedra de Istria
   addMesh(env, new THREE.BoxGeometry(PIER_WIDTH + 0.3, 0.24, 1.1), mats.istrian, 0, PIER_TOP_Y - 0.04, PIER_FRONT_Z + 0.45);
 
@@ -618,19 +621,76 @@ export function buildHarborEnvironment(scene, textures) {
   const animatedSails = [];
   const disposables = [];
   const mats = {
-    stone: new THREE.MeshStandardMaterial({ map: textures.stoneTex, roughness: 0.88 }),
-    brick: new THREE.MeshStandardMaterial({ map: textures.brickTex, roughness: 0.85 }),
-    roof: new THREE.MeshStandardMaterial({ map: textures.roofTex, roughness: 0.82 }),
-    oak: new THREE.MeshStandardMaterial({ map: textures.oakTex.map, bumpMap: textures.oakTex.bumpMap, bumpScale: 0.03, roughness: 0.9 }),
-    larch: new THREE.MeshStandardMaterial({ map: textures.larchTex.map, bumpMap: textures.larchTex.bumpMap, bumpScale: 0.025, roughness: 0.85 }),
-    istrian: new THREE.MeshStandardMaterial({ color: ISTRIAN_STONE, roughness: 0.82 }),
-    plaster: new THREE.MeshStandardMaterial({ color: PLASTER_WARM, roughness: 0.84 }),
-    veleriaPlaster: new THREE.MeshStandardMaterial({ color: PLASTER_VELERIA, roughness: 0.84 }),
-    shutter: new THREE.MeshStandardMaterial({ color: SHUTTER_GREEN, roughness: 0.78 }),
-    iron: new THREE.MeshStandardMaterial({ color: IRON_DARK, metalness: 0.75, roughness: 0.42 }),
-    copper: new THREE.MeshStandardMaterial({ color: COPPER_PATINA, metalness: 0.55, roughness: 0.48 }),
-    timber: new THREE.MeshStandardMaterial({ color: TIMBER_DARK, roughness: 0.86 }),
-    algae: new THREE.MeshStandardMaterial({ color: ALGAE_GREEN, roughness: 0.95 }),
+    stone: new THREE.MeshStandardMaterial({
+      map: textures.stonePBR.map,
+      normalMap: textures.stonePBR.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: textures.stonePBR.roughnessMap,
+      roughness: 0.92
+    }),
+    brick: new THREE.MeshStandardMaterial({
+      map: textures.brickPBR.map,
+      normalMap: textures.brickPBR.normalMap,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      roughnessMap: textures.brickPBR.roughnessMap,
+      roughness: 0.9
+    }),
+    roof: new THREE.MeshStandardMaterial({
+      map: textures.roofPBR.map,
+      normalMap: textures.roofPBR.normalMap,
+      normalScale: new THREE.Vector2(1.3, 1.3),
+      roughnessMap: textures.roofPBR.roughnessMap,
+      roughness: 0.88
+    }),
+    oak: new THREE.MeshStandardMaterial({
+      map: textures.oakTex.map,
+      normalMap: textures.oakTex.normalMap,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughnessMap: textures.oakTex.roughnessMap,
+      roughness: 0.92
+    }),
+    larch: new THREE.MeshStandardMaterial({
+      map: textures.larchTex.map,
+      normalMap: textures.larchTex.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: textures.larchTex.roughnessMap,
+      roughness: 0.88
+    }),
+    istrian: new THREE.MeshStandardMaterial({
+      map: textures.plasterPBR.map,
+      normalMap: textures.plasterPBR.normalMap,
+      normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: textures.plasterPBR.roughnessMap,
+      color: ISTRIAN_STONE,
+      roughness: 0.86
+    }),
+    plaster: new THREE.MeshStandardMaterial({
+      map: textures.plasterPBR.map,
+      normalMap: textures.plasterPBR.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: textures.plasterPBR.roughnessMap,
+      color: PLASTER_WARM,
+      roughness: 0.88
+    }),
+    veleriaPlaster: new THREE.MeshStandardMaterial({
+      map: textures.plasterPBR.map,
+      normalMap: textures.plasterPBR.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: textures.plasterPBR.roughnessMap,
+      color: PLASTER_VELERIA,
+      roughness: 0.88
+    }),
+    shutter: new THREE.MeshStandardMaterial({ color: SHUTTER_GREEN, roughness: 0.76 }),
+    iron: new THREE.MeshStandardMaterial({ color: IRON_DARK, metalness: 0.8, roughness: 0.38 }),
+    copper: new THREE.MeshStandardMaterial({ color: COPPER_PATINA, metalness: 0.62, roughness: 0.42 }),
+    timber: new THREE.MeshStandardMaterial({
+      map: textures.oakTex.map,
+      normalMap: textures.oakTex.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      color: TIMBER_DARK,
+      roughness: 0.88
+    }),
+    algae: new THREE.MeshStandardMaterial({ color: ALGAE_GREEN, roughness: 0.45, metalness: 0.05 }),
     ember: new THREE.MeshStandardMaterial({ color: EMBER_GLOW, emissive: EMBER_GLOW, emissiveIntensity: 0.8, roughness: 0.6 })
   };
 
@@ -641,7 +701,7 @@ export function buildHarborEnvironment(scene, textures) {
   buildLighthouse(env, mats);
   buildBricole(env, mats);
   const buoyRoots = buildBuoys(env, mats);
-  const town = buildBellariaTown(env, mats);
+  const town = buildBellariaTown(env, mats, textures);
 
   const pickables = [squeroRoot, veleriaRoot, pescheriaRoot, ...buoyRoots];
 
