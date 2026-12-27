@@ -1,9 +1,71 @@
 import * as THREE from 'three';
 import { DECK_Y, hullBeamAt, hullSheerAt } from './BragozzoBuilder.js';
+import { createFishGeometry } from './SeaLife.js';
 
 const CAST_DURATION = 2.4;
-const SPLASH_COUNT = 30;
+const SPLASH_COUNT = 34;
 const DAVIT_Z = -0.35;
+
+// Textura procedural de red de rombos con transparencia real entre los cabos.
+function makeNetMeshTex() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#5a432b';
+  ctx.lineWidth = 4;
+  const step = 16;
+  for (let i = -size; i <= size * 2; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + size, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(i, size);
+    ctx.lineTo(i + size, 0);
+    ctx.stroke();
+  }
+
+  // Nudos pequeños en los cruces
+  ctx.fillStyle = '#3b2b1a';
+  for (let y = 0; y <= size; y += step / 2) {
+    for (let x = 0; x <= size; x += step / 2) {
+      if ((Math.round(x / (step / 2)) + Math.round(y / (step / 2))) % 2 === 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  return tex;
+}
+
+// Textura radial suave de rocío/gotas para salpicaduras al calar la red.
+function makeSplashTex() {
+  const size = 64;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const cx = size / 2;
+
+  const grad = ctx.createRadialGradient(cx, cx, 2, cx, cx, cx);
+  grad.addColorStop(0, 'rgba(248,253,255,0.95)');
+  grad.addColorStop(0.45, 'rgba(225,243,248,0.5)');
+  grad.addColorStop(1, 'rgba(210,235,244,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
 
 // Construye un marinero proporcionado con botas, pantalón, jersey/impermeable, cabeza con barba y gorra.
 function makeSailor({ shirtColor, vestColor, hatColor, isCap }) {
@@ -119,12 +181,12 @@ function buildFishCrate(geos, crateMat, darkMat, fishMat) {
     });
   });
 
-  // Pescado brillante dentro de la caja
-  [-0.1, 0, 0.1].forEach((fx, idx) => {
+  // Pescado brillante 3D dentro de la caja
+  [-0.11, 0, 0.11].forEach((fx, idx) => {
     const fish = new THREE.Mesh(geos.fish, fishMat);
-    fish.scale.set(0.65, 0.45, 2.3);
-    fish.position.set(fx, 0.1, (idx % 2 === 0 ? -0.02 : 0.02));
-    fish.rotation.y = (idx - 1) * 0.22;
+    fish.scale.setScalar(0.36);
+    fish.position.set(fx, 0.085, (idx % 2 === 0 ? -0.02 : 0.02));
+    fish.rotation.set(0, (idx - 1) * 0.25, Math.PI / 2);
     g.add(fish);
   });
 
@@ -224,11 +286,22 @@ export function createDeckProps(boatGroup, textures) {
   const netBag = new THREE.Group();
   netBag.position.set(0.95, -0.05, 0);
 
-  const netMesh = new THREE.Mesh(
-    new THREE.ConeGeometry(0.42, 1.1, 10, 4, true),
-    new THREE.MeshStandardMaterial({ color: 0x4a3925, wireframe: true })
-  );
-  netMesh.position.y = -0.35;
+  // Copo de la red torneado con malla romboidal alfa (sin wireframe)
+  const netTex = makeNetMeshTex();
+  const netMat = new THREE.MeshStandardMaterial({
+    map: netTex,
+    transparent: true,
+    alphaTest: 0.25,
+    side: THREE.DoubleSide,
+    roughness: 0.92
+  });
+  const netProfile = [
+    new THREE.Vector2(0.06, -0.9),
+    new THREE.Vector2(0.16, -0.72),
+    new THREE.Vector2(0.31, -0.32),
+    new THREE.Vector2(0.41, 0.16)
+  ];
+  const netMesh = new THREE.Mesh(new THREE.LatheGeometry(netProfile, 14), netMat);
   netBag.add(netMesh);
 
   // Boyas de corcho alrededor de la boca de la red
@@ -259,7 +332,7 @@ export function createDeckProps(boatGroup, textures) {
     cratePost: new THREE.BoxGeometry(0.035, 0.22, 0.035),
     crateSlatX: new THREE.BoxGeometry(0.47, 0.065, 0.02),
     crateSlatZ: new THREE.BoxGeometry(0.02, 0.065, 0.36),
-    fish: new THREE.SphereGeometry(0.048, 8, 6),
+    fish: createFishGeometry(),
     sackBody: new THREE.SphereGeometry(0.2, 10, 8),
     sackTie: new THREE.TorusGeometry(0.065, 0.016, 6, 10),
     sackRuffle: new THREE.ConeGeometry(0.095, 0.1, 8)
@@ -286,13 +359,28 @@ export function createDeckProps(boatGroup, textures) {
     }
   }
 
-  // --- 4. Partículas de salpicadura al calar la red ---
+  // --- 4. Partículas de salpicadura suaves al calar la red ---
+  const splashTex = makeSplashTex();
+  const splashSeeds = Array.from({ length: SPLASH_COUNT }, (_, i) => ({
+    ang: (i / SPLASH_COUNT) * Math.PI * 2 + Math.random() * 0.4,
+    rad: 0.35 + Math.random() * 0.85,
+    peak: 0.45 + Math.random() * 0.7,
+    phase: Math.random()
+  }));
   const splashPos = new Float32Array(SPLASH_COUNT * 3);
   const splashGeo = new THREE.BufferGeometry();
   splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPos, 3));
   const splashPoints = new THREE.Points(
     splashGeo,
-    new THREE.PointsMaterial({ color: 0xe6f2f5, size: 0.45, transparent: true, opacity: 0.8 })
+    new THREE.PointsMaterial({
+      map: splashTex,
+      color: 0xeaf6fa,
+      size: 0.72,
+      transparent: true,
+      opacity: 0.85,
+      alphaTest: 0.01,
+      depthWrite: false
+    })
   );
   splashPoints.visible = false;
   propsGroup.add(splashPoints);
@@ -326,11 +414,15 @@ export function createDeckProps(boatGroup, textures) {
       if (splashPoints.visible) {
         const sp = splashGeo.attributes.position;
         for (let i = 0; i < SPLASH_COUNT; i++) {
+          const s = splashSeeds[i];
+          const u = (t * 1.9 + s.phase) % 1;
+          const dist = s.rad * (0.25 + u * 0.95);
+          const arcY = -0.25 + Math.sin(u * Math.PI) * s.peak;
           sp.setXYZ(
             i,
-            davitX + 0.95 + (Math.random() - 0.5) * 1.4,
-            -0.3 + Math.random() * 0.85,
-            DAVIT_Z + (Math.random() - 0.5) * 1.4
+            davitX + 0.95 + Math.cos(s.ang) * dist,
+            arcY,
+            DAVIT_Z + Math.sin(s.ang) * dist
           );
         }
         sp.needsUpdate = true;
@@ -356,8 +448,11 @@ export function createDeckProps(boatGroup, textures) {
     ironMat.dispose();
     ropeMat.dispose();
     corkMat.dispose();
+    netMat.dispose();
+    netTex.dispose();
     splashGeo.dispose();
     splashPoints.material.dispose();
+    splashTex.dispose();
   }
 
   return { syncDeckCargo, triggerCastAnimation, update, dispose };

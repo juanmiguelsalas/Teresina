@@ -376,14 +376,52 @@ function buildCanalBridge(root, mats, zCenter, disposables) {
   root.add(g);
 }
 
-// Pequeño barchino amarrado en las orillas del canal interior del Uso.
+// Pequeño barchino tradicional (casco apuntado en proa, regala hueca y bancos) en el canal del Uso.
 function buildMooredBoat(root, mats, x, z, rotY) {
   const b = new THREE.Group();
-  b.position.set(x, 0.18, z);
+  b.position.set(x, 0.16, z);
   b.rotation.y = rotY;
-  putMesh(b, new THREE.BoxGeometry(1.45, 0.55, 4.4), mats.boatHull, 0, 0.1, 0, SHADOW_MODE.RECEIVE_ONLY);
-  putMesh(b, new THREE.BoxGeometry(1.52, 0.12, 4.5), mats.boatTrim, 0, 0.4, 0, SHADOW_MODE.RECEIVE_ONLY);
-  putMesh(b, new THREE.BoxGeometry(1.2, 0.1, 0.45), mats.larch, 0, 0.32, 0, SHADOW_MODE.RECEIVE_ONLY);
+
+  // Planta del casco con proa afilada (-Z) y espejo estrecho (+Z)
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(0, -2.25);
+  hullShape.quadraticCurveTo(0.82, -1.1, 0.78, 0.35);
+  hullShape.quadraticCurveTo(0.72, 1.55, 0.44, 2.15);
+  hullShape.lineTo(-0.44, 2.15);
+  hullShape.quadraticCurveTo(-0.72, 1.55, -0.78, 0.35);
+  hullShape.quadraticCurveTo(-0.82, -1.1, 0, -2.25);
+
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.48, bevelEnabled: false });
+  hullGeo.rotateX(Math.PI / 2);
+  putMesh(b, hullGeo, mats.boatHull, 0, 0.36, 0, SHADOW_MODE.RECEIVE_ONLY);
+
+  // Regala perimetral con hueco interior para perfil de barca abierta
+  const rimShape = new THREE.Shape();
+  rimShape.moveTo(0, -2.32);
+  rimShape.quadraticCurveTo(0.88, -1.12, 0.84, 0.35);
+  rimShape.quadraticCurveTo(0.77, 1.58, 0.48, 2.2);
+  rimShape.lineTo(-0.48, 2.2);
+  rimShape.quadraticCurveTo(-0.77, 1.58, -0.84, 0.35);
+  rimShape.quadraticCurveTo(-0.88, -1.12, 0, -2.32);
+
+  const innerHole = new THREE.Path();
+  innerHole.moveTo(0, -1.96);
+  innerHole.quadraticCurveTo(0.68, -0.95, 0.65, 0.35);
+  innerHole.quadraticCurveTo(0.6, 1.42, 0.36, 1.96);
+  innerHole.lineTo(-0.36, 1.96);
+  innerHole.quadraticCurveTo(-0.6, 1.42, -0.65, 0.35);
+  innerHole.quadraticCurveTo(-0.68, -0.95, 0, -1.96);
+  rimShape.holes.push(innerHole);
+
+  const rimGeo = new THREE.ExtrudeGeometry(rimShape, { depth: 0.14, bevelEnabled: false });
+  rimGeo.rotateX(Math.PI / 2);
+  putMesh(b, rimGeo, mats.boatTrim, 0, 0.48, 0, SHADOW_MODE.RECEIVE_ONLY);
+
+  // Bancos transversales (banchi) y roda de proa
+  putMesh(b, new THREE.BoxGeometry(1.26, 0.08, 0.36), mats.larch, 0, 0.39, -0.45, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(b, new THREE.BoxGeometry(1.18, 0.08, 0.36), mats.larch, 0, 0.39, 0.72, SHADOW_MODE.RECEIVE_ONLY);
+  putMesh(b, new THREE.CylinderGeometry(0.045, 0.055, 0.42, 6), mats.oak, 0, 0.56, -2.18, SHADOW_MODE.RECEIVE_ONLY);
+
   root.add(b);
 }
 

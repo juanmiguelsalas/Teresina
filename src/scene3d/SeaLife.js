@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ZONES } from '../data/gameData.js';
 import { getOceanHeightJS } from './OceanShader.js';
 
@@ -10,10 +11,12 @@ const GULL_FOLLOW_RATE = 1.1;
 const PORT_CENTER = { x: 0, z: 22 };
 const BANK_ALT = 7;
 const FREE_ALT = 14;
-const SCHOOL_PARTICLES = 70;
-const SCHOOL_RADIUS = 7;
+const SCHOOL_FISH_COUNT = 70;
+const SCHOOL_RADIUS = 7.2;
 const SCHOOL_BOOST = 1.25;
 const SCHOOL_MAX_FORCE = 2;
+const FISH_WIGGLE_FREQ = 9.5;
+const FISH_WIGGLE_AMP = 0.2;
 const DOLPHIN_COUNT = 2;
 const DOLPHIN_JUMPS = 3;
 const JUMP_DURATION = 1.7;
@@ -23,12 +26,108 @@ const DOLPHIN_DELAY_MIN = 18;
 const DOLPHIN_DELAY_SPAN = 30;
 const SEA_PHASE = 'mar';
 
+// Normaliza atributos para fusionar varias geometrías en un solo BufferGeometry.
+function prepForMerge(geo) {
+  const out = geo.index ? geo.toNonIndexed() : geo.clone();
+  if (!out.attributes.normal) {
+    out.computeVertexNormals();
+  }
+  for (const attr of Object.keys(out.attributes)) {
+    if (attr !== 'position' && attr !== 'normal') {
+      out.deleteAttribute(attr);
+    }
+  }
+  return out;
+}
+
+// Geometría 3D de pez fusiforme con aleta dorsal y cola ahorquillada (proa en -Z).
+export function createFishGeometry() {
+  const profile = [
+    new THREE.Vector2(0.001, -0.34),
+    new THREE.Vector2(0.055, -0.26),
+    new THREE.Vector2(0.105, -0.1),
+    new THREE.Vector2(0.095, 0.08),
+    new THREE.Vector2(0.052, 0.21),
+    new THREE.Vector2(0.022, 0.3)
+  ];
+  const body = new THREE.LatheGeometry(profile, 8);
+  body.rotateX(Math.PI / 2);
+  body.scale(0.46, 0.9, 1);
+
+  // Cola ahorquillada vertical
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(0.26, 0.022);
+  tailShape.lineTo(0.45, 0.13);
+  tailShape.lineTo(0.39, 0);
+  tailShape.lineTo(0.45, -0.13);
+  tailShape.lineTo(0.26, -0.022);
+  tailShape.closePath();
+  const tail = new THREE.ExtrudeGeometry(tailShape, { depth: 0.022, bevelEnabled: false });
+  tail.translate(0, 0, -0.011);
+  tail.rotateY(-Math.PI / 2);
+
+  // Aleta dorsal pequeña
+  const dorsalShape = new THREE.Shape();
+  dorsalShape.moveTo(-0.08, 0.075);
+  dorsalShape.quadraticCurveTo(0.02, 0.16, 0.1, 0.13);
+  dorsalShape.lineTo(0.08, 0.065);
+  dorsalShape.closePath();
+  const dorsal = new THREE.ExtrudeGeometry(dorsalShape, { depth: 0.018, bevelEnabled: false });
+  dorsal.translate(0, 0, -0.009);
+  dorsal.rotateY(-Math.PI / 2);
+
+  const parts = [prepForMerge(body), prepForMerge(tail), prepForMerge(dorsal)];
+  body.dispose();
+  tail.dispose();
+  dorsal.dispose();
+
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// Geometrías esculpidas de ala interior, punta primaria y abanico caudal de gaviota.
+function createGullWingGeos() {
+  const innerShape = new THREE.Shape();
+  innerShape.moveTo(0, -0.18);
+  innerShape.quadraticCurveTo(0.38, -0.21, 0.74, -0.14);
+  innerShape.lineTo(0.74, 0.15);
+  innerShape.quadraticCurveTo(0.36, 0.22, 0, 0.18);
+  innerShape.closePath();
+  const inner = new THREE.ExtrudeGeometry(innerShape, { depth: 0.032, bevelEnabled: false });
+  inner.rotateX(Math.PI / 2);
+  inner.translate(0, 0.016, 0);
+
+  const outerShape = new THREE.Shape();
+  outerShape.moveTo(0, -0.14);
+  outerShape.quadraticCurveTo(0.42, -0.1, 0.76, 0.05);
+  outerShape.quadraticCurveTo(0.36, 0.14, 0, 0.15);
+  outerShape.closePath();
+  const outer = new THREE.ExtrudeGeometry(outerShape, { depth: 0.024, bevelEnabled: false });
+  outer.rotateX(Math.PI / 2);
+  outer.translate(0, 0.012, 0);
+
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(-0.07, 0);
+  tailShape.lineTo(-0.22, 0.34);
+  tailShape.quadraticCurveTo(0, 0.39, 0.22, 0.34);
+  tailShape.lineTo(0.07, 0);
+  tailShape.closePath();
+  const tail = new THREE.ExtrudeGeometry(tailShape, { depth: 0.024, bevelEnabled: false });
+  tail.rotateX(Math.PI / 2);
+  tail.translate(0, 0.012, 0);
+
+  return { inner, outer, tail };
+}
+
 function makeGull() {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.78 });
   const mantleMat = new THREE.MeshStandardMaterial({ color: 0x9aa6b0, roughness: 0.75, side: THREE.DoubleSide });
   const tipMat = new THREE.MeshStandardMaterial({ color: 0x1d2126, roughness: 0.7, side: THREE.DoubleSide });
   const beakMat = new THREE.MeshStandardMaterial({ color: 0xe3a82b, roughness: 0.55 });
+  const wingGeos = createGullWingGeos();
 
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bodyMat);
   body.scale.set(0.68, 0.62, 2.05);
@@ -40,22 +139,20 @@ function makeGull() {
   beak.rotation.x = -Math.PI / 2;
   beak.position.set(0, 0.06, -0.58);
 
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4), bodyMat);
-  tail.rotation.x = Math.PI / 2;
-  tail.scale.set(1.2, 1, 0.18);
-  tail.position.set(0, 0.02, 0.48);
+  const tail = new THREE.Mesh(wingGeos.tail, bodyMat);
+  tail.position.set(0, 0.02, 0.32);
 
-  // Ala acodada en 2 tramos (manto gris + punta primaria negra)
+  // Ala acodada en 2 tramos esculpidos (manto gris + punta primaria negra afilada)
   const makeWing = (mirror) => {
     const pivot = new THREE.Group();
-    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.035, 0.36), mantleMat);
-    inner.position.set(0.37, 0.04, 0.02);
+    const inner = new THREE.Mesh(wingGeos.inner, mantleMat);
+    inner.position.set(0.04, 0.03, 0.02);
     inner.rotation.z = 0.14;
 
-    const outer = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.028, 0.24), tipMat);
-    outer.position.set(1.02, 0.02, 0.08);
+    const outer = new THREE.Mesh(wingGeos.outer, tipMat);
+    outer.position.set(0.76, 0.12, 0.02);
     outer.rotation.z = -0.18;
-    outer.rotation.y = -0.14;
+    outer.rotation.y = -0.1;
 
     pivot.add(inner, outer);
     pivot.scale.x = mirror;
@@ -106,23 +203,39 @@ function makeDolphin() {
   const fin = new THREE.Mesh(finGeo, skin);
   fin.position.set(0, 0.28, -0.15);
 
-  // Aletas pectorales barridas hacia atrás
+  // Aletas pectorales esculpidas en flecha
+  const flipShape = new THREE.Shape();
+  flipShape.moveTo(0, -0.12);
+  flipShape.quadraticCurveTo(0.36, -0.04, 0.62, 0.26);
+  flipShape.quadraticCurveTo(0.32, 0.24, 0.04, 0.14);
+  flipShape.closePath();
+  const flipGeo = new THREE.ExtrudeGeometry(flipShape, { depth: 0.036, bevelEnabled: false });
+  flipGeo.rotateX(Math.PI / 2);
+  flipGeo.translate(0, 0.018, 0);
+
   [-1, 1].forEach((side) => {
-    const flip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.2), skin);
-    flip.position.set(side * 0.36, -0.12, -0.35);
-    flip.rotation.set(0.15, side * -0.45, side * -0.32);
+    const flip = new THREE.Mesh(flipGeo, skin);
+    flip.position.set(side * 0.24, -0.12, -0.4);
+    flip.scale.x = side;
+    flip.rotation.set(0.12, 0, side * -0.34);
     g.add(flip);
   });
 
-  // Cola bilobulada
-  [-1, 1].forEach((side) => {
-    const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.045, 0.26), skin);
-    fluke.position.set(side * 0.24, 0, 1.52);
-    fluke.rotation.y = side * -0.34;
-    g.add(fluke);
-  });
+  // Cola caudal bilobulada en media luna
+  const flukeShape = new THREE.Shape();
+  flukeShape.moveTo(0, -0.14);
+  flukeShape.quadraticCurveTo(0.38, -0.08, 0.68, 0.24);
+  flukeShape.quadraticCurveTo(0.3, 0.16, 0, 0.06);
+  flukeShape.quadraticCurveTo(-0.3, 0.16, -0.68, 0.24);
+  flukeShape.quadraticCurveTo(-0.38, -0.08, 0, -0.14);
+  flukeShape.closePath();
+  const flukeGeo = new THREE.ExtrudeGeometry(flukeShape, { depth: 0.04, bevelEnabled: false });
+  flukeGeo.rotateX(Math.PI / 2);
+  flukeGeo.translate(0, 0.02, 0);
+  const fluke = new THREE.Mesh(flukeGeo, skin);
+  fluke.position.set(0, 0, 1.48);
 
-  g.add(body, under, fin);
+  g.add(body, under, fin, fluke);
   g.visible = false;
   g.traverse((m) => {
     if (m.isMesh) {
@@ -134,8 +247,8 @@ function makeDolphin() {
 
 /**
  * Vida marina y aérea: gaviotas que siguen al barco (o se agolpan sobre el
- * banco si hay cardumen), sombras de cardúmenes proporcionales a la salud
- * del banco y delfines que saltan de vez en cuando.
+ * banco si hay cardumen), cardúmenes 3D proporcionales a la salud del banco
+ * y delfines que saltan de vez en cuando.
  */
 export class SeaLife {
   constructor(scene) {
@@ -144,6 +257,14 @@ export class SeaLife {
     this.schools = [];
     this.dolphins = [];
     this._prev = new THREE.Vector3();
+    this._dummy = new THREE.Object3D();
+
+    this.fishGeo = createFishGeometry();
+    this.fishMat = new THREE.MeshStandardMaterial({
+      color: 0x1b455e,
+      metalness: 0.55,
+      roughness: 0.28
+    });
 
     this.buildGulls();
     this.buildSchools();
@@ -171,23 +292,19 @@ export class SeaLife {
 
   buildSchools() {
     Object.values(ZONES).forEach((zone) => {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SCHOOL_PARTICLES * 3), 3));
-      const mat = new THREE.PointsMaterial({
-        color: 0x08202e, size: 1.1, transparent: true, opacity: 0.6, depthWrite: false
-      });
-      const points = new THREE.Points(geo, mat);
-      points.frustumCulled = false;
-      points.visible = false;
-      this.scene.add(points);
+      const mesh = new THREE.InstancedMesh(this.fishGeo, this.fishMat, SCHOOL_FISH_COUNT);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      this.scene.add(mesh);
 
-      const seeds = Array.from({ length: SCHOOL_PARTICLES }, () => ({
+      const seeds = Array.from({ length: SCHOOL_FISH_COUNT }, () => ({
         a: Math.random() * Math.PI * 2,
         r: 0.3 + Math.random() * 0.7,
         w: 0.25 + Math.random() * 0.45,
-        p: Math.random() * 10
+        p: Math.random() * 10,
+        s: 0.95 + Math.random() * 0.55
       }));
-      this.schools.push({ zone, points, geo, seeds });
+      this.schools.push({ zone, mesh, seeds });
     });
   }
 
@@ -216,10 +333,12 @@ export class SeaLife {
     const visible = bankSignal ? GULL_COUNT : GULLS_CALM;
     const stormy = weather.force >= 3;
 
-    let cx = PORT_CENTER.x, cz = PORT_CENTER.z;
+    let cx = PORT_CENTER.x;
+    let cz = PORT_CENTER.z;
     if (atSea) {
       const c = bankSignal ? this.getTarget(G) : boat;
-      cx = c.x; cz = c.z;
+      cx = c.x;
+      cz = c.z;
     }
 
     const k = 1 - Math.exp(-dt * GULL_FOLLOW_RATE);
@@ -227,7 +346,9 @@ export class SeaLife {
 
     this.gulls.forEach((gull, i) => {
       gull.group.visible = i < visible && !stormy;
-      if (!gull.group.visible) { return; }
+      if (!gull.group.visible) {
+        return;
+      }
 
       gull.angle += gull.speed * dt;
       const orbit = bankSignal ? 6 + (gull.orbit - GULL_ORBIT_MIN) * 0.4 : gull.orbit;
@@ -257,28 +378,42 @@ export class SeaLife {
   updateSchools(t, G, weather, amp) {
     const atSea = G.phase === SEA_PHASE && G.eraIdx !== 3;
     const boost = weather.special === 'bank' ? SCHOOL_BOOST : 1;
+    const dummy = this._dummy;
 
     this.schools.forEach((s) => {
-      s.points.visible = atSea;
-      if (!atSea) { return; }
+      s.mesh.visible = atSea;
+      if (!atSea) {
+        return;
+      }
 
       const health = (G.fishBankHealth[s.zone.id] ?? 100) / 100;
       const density = Math.min(1, health * boost);
-      const count = Math.round(SCHOOL_PARTICLES * density);
-      s.geo.setDrawRange(0, count);
-      s.points.material.opacity = 0.35 + 0.35 * density;
+      const count = Math.round(SCHOOL_FISH_COUNT * density);
+      s.mesh.count = count;
 
-      const pos = s.geo.attributes.position;
       const swirl = Math.min(weather.force, SCHOOL_MAX_FORCE) * 0.04 + 1;
       for (let i = 0; i < count; i++) {
         const d = s.seeds[i];
-        const a = d.a + t * d.w * swirl;
+        const omega = d.w * swirl;
+        const a = d.a + t * omega;
         const r = SCHOOL_RADIUS * d.r * (1 + Math.sin(t * 0.6 + d.p) * 0.18);
         const x = s.zone.x + Math.cos(a) * r;
         const z = s.zone.z + Math.sin(a * 1.3) * r * 0.7;
-        pos.setXYZ(i, x, getOceanHeightJS(x, z, t, amp) + 0.1, z);
+
+        // Tangente de nado para orientar la proa del pez (-Z) + coleo
+        const vx = -Math.sin(a) * r * omega;
+        const vz = Math.cos(a * 1.3) * 1.3 * r * 0.7 * omega;
+        const heading = Math.atan2(-vx, -vz);
+        const wiggle = Math.sin(t * FISH_WIGGLE_FREQ + d.p) * FISH_WIGGLE_AMP;
+        const y = getOceanHeightJS(x, z, t, amp) - 0.04 + Math.sin(t * 2.4 + d.p) * 0.08;
+
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, heading + wiggle, 0);
+        dummy.scale.setScalar(d.s);
+        dummy.updateMatrix();
+        s.mesh.setMatrixAt(i, dummy.matrix);
       }
-      pos.needsUpdate = true;
+      s.mesh.instanceMatrix.needsUpdate = true;
     });
   }
 
@@ -300,9 +435,13 @@ export class SeaLife {
     this.dolphins.forEach((d) => {
       if (d.t < 0) {
         d.group.visible = false;
-        if (!allowed) { return; }
+        if (!allowed) {
+          return;
+        }
         d.wait -= dt;
-        if (d.wait <= 0) { this.startJump(d, boat); }
+        if (d.wait <= 0) {
+          this.startJump(d, boat);
+        }
         return;
       }
 
@@ -334,13 +473,35 @@ export class SeaLife {
   }
 
   dispose() {
-    const free = (obj) => obj.traverse((n) => {
-      if (!n.isMesh && !n.isPoints) { return; }
-      n.geometry.dispose();
-      n.material.dispose();
+    const geos = new Set();
+    const mats = new Set();
+    const collect = (obj) => obj.traverse((n) => {
+      if (!n.isMesh && !n.isPoints) {
+        return;
+      }
+      if (n.geometry) {
+        geos.add(n.geometry);
+      }
+      if (n.material) {
+        mats.add(n.material);
+      }
     });
-    this.gulls.forEach((g) => { this.scene.remove(g.group); free(g.group); });
-    this.schools.forEach((s) => { this.scene.remove(s.points); free(s.points); });
-    this.dolphins.forEach((d) => { this.scene.remove(d.group); free(d.group); });
+
+    this.gulls.forEach((g) => {
+      this.scene.remove(g.group);
+      collect(g.group);
+    });
+    this.schools.forEach((s) => {
+      this.scene.remove(s.mesh);
+    });
+    this.dolphins.forEach((d) => {
+      this.scene.remove(d.group);
+      collect(d.group);
+    });
+
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+    this.fishGeo.dispose();
+    this.fishMat.dispose();
   }
 }
