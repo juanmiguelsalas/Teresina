@@ -88,6 +88,24 @@ const EraGradeShader = {
   `
 };
 
+// Excluye sprites y mallas transparentes sin depthWrite del G-buffer de GTAO para evitar cuadros negros alrededor de luces.
+function shouldHideFromGtao(object) {
+  if (object.isPoints || object.isLine || object.isSprite) {
+    return true;
+  }
+
+  const mat = object.material;
+  if (!mat) {
+    return false;
+  }
+
+  if (Array.isArray(mat)) {
+    return mat.every((m) => m.transparent && !m.depthWrite);
+  }
+
+  return Boolean(mat.transparent && !mat.depthWrite);
+}
+
 /**
  * Pipeline WebGL de postprocesado: RenderPass -> UnrealBloomPass -> EraGrade GPU -> OutputPass.
  * Incluye fallback directo a renderer.render si el contexto no soporta EffectComposer.
@@ -120,6 +138,16 @@ export class PostProcess {
         samples: AO_SAMPLES,
         distanceFallOff: 1.0
       });
+      this.gtaoPass.overrideVisibility = () => {
+        const cache = this.gtaoPass._visibilityCache;
+
+        this.scene.traverse((object) => {
+          cache.set(object, object.visible);
+          if (shouldHideFromGtao(object)) {
+            object.visible = false;
+          }
+        });
+      };
       this.composer.addPass(this.gtaoPass);
 
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_DAY, BLOOM_RADIUS, BLOOM_THRESHOLD);
