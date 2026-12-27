@@ -209,7 +209,12 @@ export class WeatherFx {
   }
 
   update(dt, weather, anchor, dayLight) {
-    const p = profileOf(weather);
+    const wKey = weather?.id || 'default';
+    if (this._lastWeatherKey !== wKey) {
+      this._lastWeatherKey = wKey;
+      this._cachedProfile = profileOf(weather);
+    }
+    const p = this._cachedProfile;
     this.storm = p.storm;
 
     this.smooth('amp', p.amp, dt);

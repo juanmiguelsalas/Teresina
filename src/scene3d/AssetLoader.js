@@ -178,6 +178,10 @@ export class AssetLoader {
       import('three/examples/jsm/loaders/DRACOLoader.js')
     ]);
 
+    if (this.disposed) {
+      return null;
+    }
+
     const draco = new DRACOLoader();
     draco.setDecoderPath(dracoDecoderPath || DEFAULT_DRACO_PATH);
 
@@ -191,6 +195,9 @@ export class AssetLoader {
 
   async loadModel(url, dracoDecoderPath) {
     const loader = await this.initLoaders(dracoDecoderPath);
+    if (!loader) {
+      return null;
+    }
     return new Promise((resolve, reject) => {
       loader.load(url, resolve, undefined, reject);
     });
@@ -212,6 +219,9 @@ export class AssetLoader {
 
       try {
         const gltf = await this.loadModel(entry.url, manifest.dracoDecoderPath);
+        if (!gltf) {
+          return loaded;
+        }
         if (this.disposed) {
           disposeObject3D(gltf.scene);
           return loaded;
@@ -221,6 +231,9 @@ export class AssetLoader {
           bindBoatGlb(teresinaRig, gltf, entry, sailTex);
         } else if (dockMap[key]) {
           bindDockGlb(dockMap[key], gltf, entry);
+        } else {
+          disposeObject3D(gltf.scene);
+          continue;
         }
 
         if (gltf.animations?.length) {

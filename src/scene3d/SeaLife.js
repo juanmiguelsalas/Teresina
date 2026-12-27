@@ -512,6 +512,7 @@ export class SeaLife {
     });
     this.schools.forEach((s) => {
       this.scene.remove(s.mesh);
+      s.mesh.dispose();
     });
     this.dolphins.forEach((d) => {
       this.scene.remove(d.group);

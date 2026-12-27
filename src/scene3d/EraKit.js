@@ -134,7 +134,8 @@ function buildHotelKit(mats) {
   // Toldo de popa con puntales anclados a la regala real (nunca flotan fuera del casco)
   const zFore = 3.38;
   const zAft = 4.42;
-  const awningY = DECK_Y + 2.02;
+  // Despeje suficiente sobre la cámara de caña (y = 2.75) para evitar clipping de near plane.
+  const awningY = DECK_Y + 2.38;
   const wFore = hullBeamAt(zFore) * 2 - 0.14;
   const wAft = hullBeamAt(zAft) * 2 - 0.14;
 

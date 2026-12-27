@@ -213,11 +213,17 @@ export class WakeTrail {
   reset() {
     this.nodes.length = 0;
     this.ribbonGeo.setDrawRange(0, 0);
-    this.puffAge.fill(999);
-    const alphaAttr = this.puffGeo?.attributes?.aAlpha;
-    if (alphaAttr) {
-      alphaAttr.array.fill(0);
-      alphaAttr.needsUpdate = true;
+    this.puffAcc = 0;
+    this.sprayAcc = 0;
+    this.puffAge.fill(PUFF_LIFE);
+    this.puffCol.fill(0);
+    if (this.puffGeo?.attributes?.color) {
+      this.puffGeo.attributes.color.needsUpdate = true;
+    }
+    this.sprayAge.fill(SPRAY_LIFE);
+    this.sprayCol.fill(0);
+    if (this.sprayGeo?.attributes?.color) {
+      this.sprayGeo.attributes.color.needsUpdate = true;
     }
   }
 

@@ -281,16 +281,29 @@ export default function LogbookDrawer({
               </button>
             )}
 
-            {G.ship.hasMotor && (
-              <div className="stepper-row">
-                <span>Combustible (blq)</span>
-                <div className="stepper-ctrl">
-                  <button type="button" onClick={() => setPrepFuel((f) => Math.max(0, f - 1))}>−</button>
-                  <strong>{prepFuel}</strong>
-                  <button type="button" onClick={() => setPrepFuel((f) => Math.min(MAX_FUEL, f + 1))}>+</button>
+            {G.ship.hasMotor && (() => {
+              const motorBroken = G.ship.motor <= 10;
+              const maxFuel = motorBroken ? 0 : Math.min(MAX_FUEL, Math.floor(G.money));
+              const shownFuel = Math.min(prepFuel, maxFuel);
+              return (
+                <div className="stepper-row">
+                  <span>{motorBroken ? 'Motor averiado (≤10%)' : 'Combustible (1 m./blq)'}</span>
+                  <div className="stepper-ctrl">
+                    <button
+                      type="button"
+                      disabled={motorBroken || shownFuel <= 0}
+                      onClick={() => setPrepFuel((f) => Math.max(0, Math.min(f, maxFuel) - 1))}
+                    >−</button>
+                    <strong>{shownFuel}</strong>
+                    <button
+                      type="button"
+                      disabled={motorBroken || shownFuel >= maxFuel}
+                      onClick={() => setPrepFuel((f) => Math.min(maxFuel, f + 1))}
+                    >+</button>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             <div className="action-row">
               <button type="button" className="btn-ghost" onClick={actions.backToAlba}>Volver</button>
@@ -383,7 +396,12 @@ export default function LogbookDrawer({
               <div className="alert-strip ok">Escolta: {escortName || 'Flotilla'} (–50% daño)</div>
             )}
             <div className="action-stack">
-              <button type="button" className="btn-gold" onClick={() => actions.resolveStorm(baseDmg, true, weather.wind)}>
+              <button
+                type="button"
+                className="btn-gold"
+                disabled={G.dayState.hold.length === 0}
+                onClick={() => actions.resolveStorm(baseDmg, true, weather.wind)}
+              >
                 Aligerar Bodega (–50% daño)
               </button>
               <button type="button" className="btn-danger" onClick={() => actions.resolveStorm(baseDmg, false, weather.wind)}>
@@ -507,6 +525,7 @@ export default function LogbookDrawer({
               <span>Jarcia <strong>{Math.round(G.ship.jarcia)}%</strong></span>
               <span>Velas <strong>{Math.round(G.ship.velas)}%</strong></span>
               <span>Pintura <strong>{Math.round(G.ship.pintura)}%</strong></span>
+              {G.ship.hasMotor && <span>Motor <strong>{Math.round(G.ship.motor)}%</strong></span>}
             </div>
 
             <div className="action-stack">
@@ -516,7 +535,10 @@ export default function LogbookDrawer({
                 disabled={G.money < 18 || G.dayState.tierraActionsLeft <= 0}
                 onClick={() => actions.squeroAction('trad')}
               >
-                <div><strong>Reparación Tradicional</strong><span>1 acc. · +25 a todo</span></div>
+                <div>
+                  <strong>Reparación Tradicional</strong>
+                  <span>1 acc. · +25 casco/jarcia/velas/pintura{G.ship.hasMotor ? ' (+30 motor)' : ''}</span>
+                </div>
                 <span className="price-tag">18 m.</span>
               </button>
 
@@ -704,7 +726,12 @@ export default function LogbookDrawer({
     : 'Faena';
 
   return (
-    <aside className={`logbook-drawer ${open ? 'open' : ''}`} aria-label="Cuaderno de bitácora">
+    <aside
+      className={`logbook-drawer ${open ? 'open' : ''}`}
+      aria-label="Cuaderno de bitácora"
+      aria-hidden={!open}
+      inert={!open ? '' : undefined}
+    >
       <div className="drawer-tabs">
         <button
           type="button"

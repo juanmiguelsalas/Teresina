@@ -78,21 +78,28 @@ export class World3D {
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.autopilotDockId = null;
     this.autopilotPortId = null;
+    this.autopilotQueue = [];
     this.harborAnimatedSails = [];
     this.harborDisposables = [];
     this.pickables = [];
     this.buoys = [];
     this.drawerOffsetTarget = 0;
     this.drawerOffsetCur = 0;
+    this._lastDrawerOffset = 0;
+    this._drawerOffsetDirty = false;
     this.flotillaManager = null;
     this.animating = true;
     this._rafId = 0;
 
-    // Vectores reutilizables de cámara y recursos compartidos para cicatrices del casco.
+    // Vectores y objetos scratch reutilizables para evitar asignaciones por frame.
     this._camTarget = new THREE.Vector3();
     this._camDesired = new THREE.Vector3();
     this._helmPos = new THREE.Vector3();
     this._bowLook = new THREE.Vector3();
+    this._dayLightArg = { sunLight: null, hemiLight: null };
+    this._smokeWindArg = { x: 0, z: 0 };
+    this._soundStateArg = { waveAmp: 0, windForce: 0, speed: 0, motorOn: false, fog: 0, flash: 0, nearShore: true };
+    this._sailInputArg = { heading: 0, windX: 0, windZ: 0, windForce: 0, sailCond: 100, motorActive: false, trimMode: TRIM_MODE.AUTO, manualTrim: 0 };
     this._scarGeo = null;
     this._scarMat = null;
   }
@@ -127,6 +134,7 @@ export class World3D {
     this.sunLight.shadow.camera.left = -125; this.sunLight.shadow.camera.right = 125;
     this.sunLight.shadow.camera.top = 125; this.sunLight.shadow.camera.bottom = -115;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
 
     this.sky = createSkyDome();
     this.scene.add(this.sky.mesh);
@@ -202,6 +210,10 @@ export class World3D {
       teresinaRig: this.teresina3D,
       sailTex: this.sailCtrl?.texture || null,
       dockMap
+    }).then((loaded) => {
+      if (loaded?.length && this.animating) {
+        this.syncVisuals();
+      }
     });
   }
 
@@ -218,6 +230,8 @@ export class World3D {
 
   bindInput() {
     this._onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+      if (typeof document !== 'undefined' && document.activeElement?.closest?.('.logbook-drawer')) { return; }
       this.sound?.unlock();
       this.keys[e.key.toLowerCase()] = true;
     };
@@ -245,6 +259,7 @@ export class World3D {
     };
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointercancel', this._onPointerUp);
     window.addEventListener('pointermove', this._onPointerMove);
     this.canvas.addEventListener('wheel', this._onWheel, { passive: true });
     this._onResize = () => {
@@ -252,6 +267,7 @@ export class World3D {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.postProcess?.setSize(window.innerWidth, window.innerHeight);
+      this._drawerOffsetDirty = true;
     };
     window.addEventListener('resize', this._onResize);
   }
@@ -282,6 +298,7 @@ export class World3D {
     };
     this.autopilotDockId = null;
     this.autopilotPortId = null;
+    this.autopilotQueue = [];
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.waypointFx?.clear();
     this.wake?.reset?.();
@@ -294,11 +311,15 @@ export class World3D {
     this.autopilotStopDist = SEA_ARRIVE_DIST;
     this.autopilotDockId = null;
     this.autopilotPortId = null;
+    this.autopilotQueue = [];
     this.waypointFx?.setTarget(target.x, target.z);
   }
 
   sailToPoint(x, z) {
     const G = this.getState();
+    if (G.phase === 'mar' && this.seaLockMode === SEA_LOCK.LOCKED) {
+      return;
+    }
     const isHarbor = G.phase === 'tierra';
     if (isHarbor) {
       this.harborNavMode = NAV_MODE.HARBOR;
@@ -310,6 +331,7 @@ export class World3D {
     this.autopilotStopDist = WATER_ARRIVE_DIST;
     this.autopilotDockId = null;
     this.autopilotPortId = null;
+    this.autopilotQueue = [];
     this.waypointFx?.setTarget(clamped.x, clamped.z);
   }
 
@@ -322,6 +344,7 @@ export class World3D {
     if (mode === NAV_MODE.LOCKED) {
       this.boatPhys.autopilot = false;
       this.boatPhys.speed = 0;
+      this.autopilotQueue = [];
       this.waypointFx?.clear();
     }
   }
@@ -332,6 +355,7 @@ export class World3D {
     if (mode === SEA_LOCK.LOCKED) {
       this.boatPhys.autopilot = false;
       this.boatPhys.speed = 0;
+      this.autopilotQueue = [];
       this.waypointFx?.clear();
     }
   }
@@ -350,14 +374,33 @@ export class World3D {
   }
 
   sailToPort(portId) {
+    const G = this.getState();
+    if (G.phase === 'mar' && this.seaLockMode === SEA_LOCK.LOCKED) {
+      return;
+    }
     const port = PORTS[portId];
     if (!port) {
       return;
     }
-    this.boatPhys.targetX = port.x;
-    this.boatPhys.targetZ = port.z;
+
+    // Ruta en etapas: primero salir a mar libre (z <= -82) si cruza escolleras, luego bocana (entryX/entryZ) y dársena.
+    const route = [];
+    const needsSeaClearance = this.boatPhys.z > -72 && Math.abs(this.boatPhys.x - port.x) > 25;
+    if (needsSeaClearance) {
+      route.push({ x: this.boatPhys.x, z: -82, stopDist: 14 });
+    }
+    const outsideCanal = Math.abs(this.boatPhys.x - port.x) > 14 || this.boatPhys.z < port.entryZ;
+    if (outsideCanal && port.entryX !== undefined && port.entryZ !== undefined) {
+      route.push({ x: port.entryX, z: port.entryZ, stopDist: 14 });
+    }
+    route.push({ x: port.x, z: port.z, stopDist: Math.max(12, port.radius * 0.72) });
+
+    const first = route.shift();
+    this.autopilotQueue = route;
+    this.boatPhys.targetX = first.x;
+    this.boatPhys.targetZ = first.z;
     this.boatPhys.autopilot = true;
-    this.autopilotStopDist = Math.max(12, port.radius * 0.72);
+    this.autopilotStopDist = first.stopDist;
     this.autopilotDockId = null;
     this.autopilotPortId = port.isHome ? null : port.id;
     this.waypointFx?.setTarget(port.x, port.z);
@@ -375,6 +418,7 @@ export class World3D {
     this.autopilotStopDist = DOCK_ARRIVE_DIST;
     this.autopilotDockId = dockId;
     this.autopilotPortId = null;
+    this.autopilotQueue = [];
     this.waypointFx?.setTarget(dock.x, dock.z);
   }
 
@@ -443,8 +487,10 @@ export class World3D {
 
     const weather = G.dayState.activeWeather || WEATHER_DECK[0];
 
-    this.dayCycle.update(dt, G);
-    this.weatherFx.update(dt, weather, this.boatPhys, { sunLight: this.sunLight, hemiLight: this.hemiLight });
+    this.dayCycle.update(dt, G, this.boatPhys);
+    this._dayLightArg.sunLight = this.sunLight;
+    this._dayLightArg.hemiLight = this.hemiLight;
+    this.weatherFx.update(dt, weather, this.boatPhys, this._dayLightArg);
     const waveAmp = this.weatherFx.waveAmp;
     const lamps = this.dayCycle.lamps;
     this.ocean.uniforms.uTime.value = t;
@@ -478,16 +524,16 @@ export class World3D {
     const canSail = (G.phase === 'mar' && !seaLocked) || isHarborNav;
 
     const motorOk = G.ship.hasMotor && G.ship.motor > 10 && G.dayState.fuelBought > 0;
-    const sailState = computeSailState({
-      heading: this.boatPhys.heading,
-      windX: this.weatherFx.cur?.dx || 0,
-      windZ: this.weatherFx.cur?.dz || 0,
-      windForce: weather.force,
-      sailCond: G.ship.velas,
-      motorActive: motorOk,
-      trimMode: this.trimMode,
-      manualTrim: this.manualTrim
-    });
+    const sailIn = this._sailInputArg;
+    sailIn.heading = this.boatPhys.heading;
+    sailIn.windX = this.weatherFx.cur?.dx || 0;
+    sailIn.windZ = this.weatherFx.cur?.dz || 0;
+    sailIn.windForce = weather.force;
+    sailIn.sailCond = G.ship.velas;
+    sailIn.motorActive = motorOk;
+    sailIn.trimMode = this.trimMode;
+    sailIn.manualTrim = this.manualTrim;
+    const sailState = computeSailState(sailIn);
 
     this.boatPhys.sailPoint = sailState.point;
     this.boatPhys.sailEfficiency = sailState.efficiency;
@@ -503,6 +549,7 @@ export class World3D {
         this.boatPhys.autopilot = false;
         this.autopilotDockId = null;
         this.autopilotPortId = null;
+        this.autopilotQueue = [];
         this.waypointFx?.clear();
       }
 
@@ -510,17 +557,24 @@ export class World3D {
         const dx = this.boatPhys.targetX - this.boatPhys.x;
         const dz = this.boatPhys.targetZ - this.boatPhys.z;
         if (Math.hypot(dx, dz) < this.autopilotStopDist) {
-          const arrivedDock = this.autopilotDockId;
-          const arrivedPort = this.autopilotPortId;
-          const wasSeaTarget = this.autopilotStopDist === SEA_ARRIVE_DIST;
-          this.boatPhys.autopilot = false;
-          this.boatPhys.speed = 0;
-          this.autopilotDockId = null;
-          this.autopilotPortId = null;
-          this.autopilotStopDist = SEA_ARRIVE_DIST;
-          this.waypointFx?.clear();
-          if (arrivedDock || arrivedPort || wasSeaTarget) {
-            this.callbacks.onArrived(arrivedDock, arrivedPort);
+          if (this.autopilotQueue.length > 0) {
+            const nextWp = this.autopilotQueue.shift();
+            this.boatPhys.targetX = nextWp.x;
+            this.boatPhys.targetZ = nextWp.z;
+            this.autopilotStopDist = nextWp.stopDist;
+          } else {
+            const arrivedDock = this.autopilotDockId;
+            const arrivedPort = this.autopilotPortId;
+            const wasSeaTarget = this.autopilotStopDist === SEA_ARRIVE_DIST;
+            this.boatPhys.autopilot = false;
+            this.boatPhys.speed = 0;
+            this.autopilotDockId = null;
+            this.autopilotPortId = null;
+            this.autopilotStopDist = SEA_ARRIVE_DIST;
+            this.waypointFx?.clear();
+            if (arrivedDock || arrivedPort || wasSeaTarget) {
+              this.callbacks.onArrived(arrivedDock, arrivedPort);
+            }
           }
         } else {
           let diff = Math.atan2(-dx, -dz) - this.boatPhys.heading;
@@ -598,7 +652,9 @@ export class World3D {
 
     const atSea = G.phase === 'mar';
     this.wake.update(dt, t, waveAmp, this.boatPhys, canSail);
-    this.smoke.update(dt, this.teresina3D, this.boatPhys.speed, (atSea || isHarborNav) && G.ship.hasMotor, { x: this.weatherFx.cur.dx, z: this.weatherFx.cur.dz });
+    this._smokeWindArg.x = this.weatherFx.cur.dx;
+    this._smokeWindArg.z = this.weatherFx.cur.dz;
+    this.smoke.update(dt, this.teresina3D, this.boatPhys.speed, (atSea || isHarborNav) && G.ship.hasMotor, this._smokeWindArg);
     if (this.waypointFx?.active) {
       const wy = getOceanHeightJS(this.waypointFx.group.position.x, this.waypointFx.group.position.z, t, waveAmp);
       this.waypointFx.update(t, wy);
@@ -606,20 +662,20 @@ export class World3D {
     this.seaLife.update(dt, t, G, this.boatPhys, weather, waveAmp);
     this.deckProps.update(dt, t, steerNow, weather.force);
     this.assetLoader?.update(dt);
-    this.sound?.update(dt, {
-      waveAmp,
-      windForce: weather.force,
-      speed: this.boatPhys.speed,
-      motorOn: (atSea || isHarborNav) && motorOk,
-      fog: weather.fog || 0,
-      flash: this.weatherFx.flash || 0,
-      nearShore: this.boatPhys.z > -120
-    });
+    const snd = this._soundStateArg;
+    snd.waveAmp = waveAmp;
+    snd.windForce = weather.force;
+    snd.speed = this.boatPhys.speed;
+    snd.motorOn = (atSea || isHarborNav) && motorOk;
+    snd.fog = weather.fog || 0;
+    snd.flash = this.weatherFx.flash || 0;
+    snd.nearShore = this.boatPhys.z > -120;
+    this.sound?.update(dt, snd);
 
     this.assunta3D.group.visible = (atSea && G.dayState.paranza);
     if (this.assunta3D.group.visible) {
-      const ax = this.boatPhys.x + 12, az = this.boatPhys.z + 3;
-      this.assunta3D.group.position.set(ax, getOceanHeightJS(ax, az, t, waveAmp) - 0.16, az);
+      const ac = clampHarborPos(this.boatPhys.x + 12, this.boatPhys.z + 3);
+      this.assunta3D.group.position.set(ac.x, getOceanHeightJS(ac.x, ac.z, t, waveAmp) - 0.16, ac.z);
       this.assunta3D.group.rotation.copy(this.teresina3D.group.rotation);
       flutterSails(this.assunta3D, puff);
     }
@@ -634,23 +690,28 @@ export class World3D {
       const dist = this.camMode === 2 ? 44 : this.camDist;
       const pitch = this.camMode === 2 ? 0.52 : this.camPitch;
       this._camTarget.set(this.boatPhys.x, 1.9, this.boatPhys.z);
-      this._camDesired.set(
-        this._camTarget.x + Math.sin(this.camYaw) * Math.cos(pitch) * dist,
-        Math.max(1.5, this._camTarget.y + Math.sin(pitch) * dist),
-        this._camTarget.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist
-      );
+      const cx = this._camTarget.x + Math.sin(this.camYaw) * Math.cos(pitch) * dist;
+      const cz = this._camTarget.z + Math.cos(this.camYaw) * Math.cos(pitch) * dist;
+      const waveFloor = getOceanHeightJS(cx, cz, t, waveAmp) + 1.4;
+      const landFloor = (Math.abs(cx) > 14 && cz > -6) ? 3.9 : 1.5;
+      const cy = Math.max(landFloor, waveFloor, this._camTarget.y + Math.sin(pitch) * dist);
+      this._camDesired.set(cx, cy, cz);
       this.camera.position.lerp(this._camDesired, 1 - Math.exp(-7.5 * dt));
       this.camera.lookAt(this._camTarget);
     }
 
-    // Desplaza suavemente el frustum hacia la derecha cuando el Cuaderno lateral está abierto.
+    // Desplaza suavemente el frustum hacia la derecha solo cuando el offset cambia o al redimensionar.
     this.drawerOffsetCur += (this.drawerOffsetTarget - this.drawerOffsetCur) * Math.min(1, dt * 7);
-    if (Math.abs(this.drawerOffsetCur) > 0.001) {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      this.camera.setViewOffset(w, h, -w * this.drawerOffsetCur, 0, w, h);
-    } else if (this.camera.view && this.camera.view.enabled) {
-      this.camera.clearViewOffset();
+    if (Math.abs(this.drawerOffsetCur - this._lastDrawerOffset) > 0.0005 || this._drawerOffsetDirty) {
+      this._drawerOffsetDirty = false;
+      this._lastDrawerOffset = this.drawerOffsetCur;
+      if (Math.abs(this.drawerOffsetCur) > 0.001) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        this.camera.setViewOffset(w, h, -w * this.drawerOffsetCur, 0, w, h);
+      } else if (this.camera.view && this.camera.view.enabled) {
+        this.camera.clearViewOffset();
+      }
     }
 
     this.sky.mesh.position.copy(this.camera.position);
@@ -732,6 +793,7 @@ export class World3D {
     window.removeEventListener('resize', this._onResize);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
     window.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('wheel', this._onWheel);
 
@@ -745,6 +807,10 @@ export class World3D {
               m.map?.dispose?.();
               m.normalMap?.dispose?.();
               m.roughnessMap?.dispose?.();
+              m.metalnessMap?.dispose?.();
+              m.emissiveMap?.dispose?.();
+              m.aoMap?.dispose?.();
+              m.bumpMap?.dispose?.();
               m.dispose();
             });
           }

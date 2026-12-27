@@ -143,12 +143,25 @@ export class SoundEngine {
 
   // Campanada de iglesia / muelle en puerto.
   playBell() {
-    if (!this.muted) {
-      this.unlock();
-    }
-    if (!this._isRunning()) {
+    if (this.muted) {
       return;
     }
+    this.unlock();
+    if (!this.ctx) {
+      return;
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().then(() => {
+        if (this._isRunning()) { this._triggerBell(); }
+      }).catch(() => {});
+      return;
+    }
+    if (this._isRunning()) {
+      this._triggerBell();
+    }
+  }
+
+  _triggerBell() {
     const now = this.ctx.currentTime;
     [520, 1046].forEach((freq, idx) => {
       const osc = this.ctx.createOscillator();
@@ -282,9 +295,17 @@ export class SoundEngine {
 
   dispose() {
     if (this.ctx) {
-      this.ctx.close().catch(() => {});
+      Promise.resolve(this.ctx.close()).catch(() => {});
       this.ctx = null;
     }
+    this.master = null;
+    this.seaFilter = null;
+    this.seaGain = null;
+    this.windFilter = null;
+    this.windGain = null;
+    this.engineOsc = null;
+    this.engineFilter = null;
+    this.engineGain = null;
     this.ready = false;
   }
 }

@@ -140,11 +140,12 @@ export const HARBOR_OBSTACLES = Object.freeze([
   { id: 'molo_bellaria', minX: -22, maxX: -15, minZ: -72, maxZ: 12 },
   { id: 'molo_igea', minX: 15, maxX: 22, minZ: -72, maxZ: 12 },
   // Orillas banchinadas y playas entre Cesenatico (-420), Bellaria (0) y Rimini (+420)
-  { id: 'bellaria_coast', minX: -404, maxX: -15, minZ: 4, maxZ: 90 },
-  { id: 'igea_coast', minX: 15, maxX: 404, minZ: 4, maxZ: 90 },
+  // minZ = -7 alinea la colisión con el frente real de arena 3D (RivieraBuilder/TownBuilder).
+  { id: 'bellaria_coast', minX: -404, maxX: -15, minZ: -7, maxZ: 90 },
+  { id: 'igea_coast', minX: 15, maxX: 404, minZ: -7, maxZ: 90 },
   // Costas exteriores más allá de Cesenatico y Rimini
-  { id: 'cesenatico_outer_coast', minX: -560, maxX: -436, minZ: 4, maxZ: 90 },
-  { id: 'rimini_outer_coast', minX: 436, maxX: 560, minZ: 4, maxZ: 90 },
+  { id: 'cesenatico_outer_coast', minX: -560, maxX: -436, minZ: -7, maxZ: 90 },
+  { id: 'rimini_outer_coast', minX: 436, maxX: 560, minZ: -7, maxZ: 90 },
   // Espigones de bocana de Cesenatico (canal libre x = -434..-406) y fondo de dársena
   { id: 'molo_cesenatico_w', minX: -442, maxX: -435, minZ: -58, maxZ: 10 },
   { id: 'molo_cesenatico_e', minX: -405, maxX: -398, minZ: -58, maxZ: 10 },

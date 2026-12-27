@@ -342,5 +342,7 @@ ${waveCalls}
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(0, 0, OCEAN_OFFSET_Z);
+  // Excluido del pase G-buffer de GTAO porque las olas Gerstner se desplazan solo en shader.
+  mesh.userData.noGtao = true;
   return { mesh, uniforms };
 }

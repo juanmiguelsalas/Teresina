@@ -88,8 +88,12 @@ const EraGradeShader = {
   `
 };
 
-// Excluye sprites y mallas transparentes sin depthWrite del G-buffer de GTAO para evitar cuadros negros alrededor de luces.
+// Excluye sprites, océano desplazado y mallas transparentes sin depthWrite del G-buffer de GTAO.
 function shouldHideFromGtao(object) {
+  if (object.userData?.noGtao) {
+    return true;
+  }
+
   if (object.isPoints || object.isLine || object.isSprite) {
     return true;
   }
@@ -122,12 +126,15 @@ export class PostProcess {
     try {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
+      const bw = Math.max(1, Math.round(w * dpr));
+      const bh = Math.max(1, Math.round(h * dpr));
       this.composer = new EffectComposer(renderer);
       this.renderPass = new RenderPass(scene, camera);
       this.composer.addPass(this.renderPass);
 
       // Oclusión ambiental en pantalla para dar volumen a uniones de casco, cubierta y muelles.
-      this.gtaoPass = new GTAOPass(scene, camera, w, h);
+      this.gtaoPass = new GTAOPass(scene, camera, bw, bh);
       this.gtaoPass.output = GTAOPass.OUTPUT.Default;
       this.gtaoPass.blendIntensity = AO_INTENSITY;
       this.gtaoPass.updateGtaoMaterial({
@@ -150,7 +157,7 @@ export class PostProcess {
       };
       this.composer.addPass(this.gtaoPass);
 
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_DAY, BLOOM_RADIUS, BLOOM_THRESHOLD);
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(bw, bh), BLOOM_DAY, BLOOM_RADIUS, BLOOM_THRESHOLD);
       this.composer.addPass(this.bloomPass);
 
       this.gradePass = new ShaderPass(EraGradeShader);

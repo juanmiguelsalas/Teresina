@@ -314,7 +314,8 @@ export function createDeckProps(boatGroup, textures) {
     hatStyle: HAT_STYLE.BEANIE,
     beardStyle: BEARD_STYLE.NONE
   });
-  heirSailor.group.position.set(-0.55, DECK_Y + 0.03, 1.85);
+  // Adelantada fuera de la timonera de Eras II-IV (que comienza en z = 1.85).
+  heirSailor.group.position.set(-0.62, DECK_Y + 0.03, 1.32);
   heirSailor.group.scale.setScalar(0.92);
   heirSailor.group.visible = false;
   propsGroup.add(heirSailor.group);

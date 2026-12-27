@@ -85,7 +85,7 @@ export class DayCycle {
     this.elevation = 0;
   }
 
-  update(dt, G) {
+  update(dt, G, anchor) {
     const season = Math.min(3, Math.max(0, G.seasonIdx));
     const target = SUN_START + (SUN_END - SUN_START) * (G.block / BLOCKS_PER_DAY);
 
@@ -106,7 +106,7 @@ export class DayCycle {
     this.lamps = 1 - smoothstep(0.1, 0.35, e);
 
     this.updateSky(season, e, dt);
-    this.updateLights(season, e);
+    this.updateLights(season, e, anchor);
   }
 
   updateSky(season, e, dt) {
@@ -127,18 +127,28 @@ export class DayCycle {
     this.sky.uniforms.uNightFactor.value += (this.night - this.sky.uniforms.uNightFactor.value) * k;
   }
 
-  updateLights(season, e) {
+  updateLights(season, e, anchor) {
     const dayAmt = smoothstep(-0.05, 0.18, e);
     const moonAmt = smoothstep(-0.05, -0.18, e);
     const isDay = e >= -0.05;
 
+    // Ancla el frustum de sombras a la posición del barco (snapped a rejilla de 4 m para evitar shimmer).
+    let ax = 0;
+    let az = 0;
+    if (anchor && this.sunLight.target) {
+      ax = Math.round(anchor.x / 4) * 4;
+      az = Math.round(anchor.z / 4) * 4;
+      this.sunLight.target.position.set(ax, 0, az);
+      this.sunLight.target.updateMatrixWorld();
+    }
+
     // El sol se atenúa hasta 0 en e = -0.05 antes de conmutar a la luna para evitar parpadeo de sombras.
     if (isDay) {
-      this.sunLight.position.copy(this.sunDir).multiplyScalar(120);
+      this.sunLight.position.copy(this.sunDir).multiplyScalar(120).add(this.sunLight.target ? this.sunLight.target.position : tmpA.set(0, 0, 0));
       this.sunLight.color.copy(this.sunColor);
       this.sunLight.intensity = SEASON_SUN_POWER[season] * dayAmt;
     } else {
-      this.sunLight.position.copy(this.moonDir).multiplyScalar(120);
+      this.sunLight.position.copy(this.moonDir).multiplyScalar(120).add(this.sunLight.target ? this.sunLight.target.position : tmpA.set(0, 0, 0));
       this.sunLight.color.setHex(MOON_COLOR);
       this.sunLight.intensity = 0.9 * moonAmt;
     }

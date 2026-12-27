@@ -16,7 +16,12 @@ const PORT_SPAWN = Object.freeze({ x: 0, z: 26 });
 
 function resolveInitialModal(engine) {
   const G = engine.state;
-  if (G.phase === 'mar') { return { type: 'hidden', payload: null }; }
+  if (G.phase === 'mar') {
+    if (G.pendingModal && (G.pendingModal.type === 'criba' || G.pendingModal.type === 'storm')) {
+      return G.pendingModal;
+    }
+    return { type: 'hidden', payload: null };
+  }
   if (G.phase === 'alba') {
     const pending = engine.getPending();
     if (pending) { return { type: pending.kind, payload: pending.data }; }
@@ -66,6 +71,7 @@ export default function App() {
   }, []);
 
   const openModalView = useCallback((type, payload = null) => {
+    setHoverHit(null);
     setModal({ type, payload });
     if (type === 'hidden') {
       setDrawerOpen(false);
@@ -102,7 +108,10 @@ export default function App() {
           worldRef.current?.spawnFlotilla();
           openModalView('hidden', null);
         } else {
-          if (phase === 'tierra' && payload !== '') {
+          const shouldResetBoat =
+            (phase === 'tierra' && payload !== '') ||
+            phase === 'lonja' || phase === 'prologue' || phase === 'defeat' || phase === 'epilogue';
+          if (shouldResetBoat) {
             worldRef.current?.resetBoatToPort();
             setSeaPhys({ ...PORT_SPAWN });
           }
@@ -115,7 +124,7 @@ export default function App() {
   }, [engine, refresh, openModalView, showToast, pushLog]);
 
   // Habilita navegación en puerto cuando estamos en tierra sin bloqueo ni cuaderno abierto.
-  const seaLocked = engine.state.phase === 'mar' && isDrawerLocked(modal.type);
+  const seaLocked = engine.state.phase === 'mar' && (isDrawerLocked(modal.type) || modal.type === 'secondary_port');
   const harborNav = engine.state.phase === 'tierra' && !drawerOpen && !isCinematicModal(modal.type);
 
   useEffect(() => {
@@ -148,6 +157,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) { return; }
       if (e.key.toLowerCase() !== 'e') { return; }
       if (harborNav && nearestDock) {
         openModalView(nearestDock.modal, null);
@@ -172,6 +182,9 @@ export default function App() {
     }
 
     if (hit.kind === PICK_KIND.DOCK && G.phase === 'tierra') {
+      if (modal.type === 'veleria') {
+        worldRef.current?.syncVisuals();
+      }
       const dock = HARBOR_DOCKS[hit.id];
       if (!dock) { return; }
 
@@ -257,9 +270,7 @@ export default function App() {
       worldRef.current?.syncVisuals();
       if (st === 'storm') {
         const info = engine.prepareStorm();
-        if (info.fatal) {
-          openModalView('defeat', null);
-        } else {
+        if (!info.fatal) {
           openModalView('storm', {
             ...info,
             escortName: info.hasEscort ? worldRef.current?.setStormEscort(true) : null
@@ -393,7 +404,14 @@ export default function App() {
         nearestPort={nearestPort}
         drawerOpen={drawerOpen}
         drawerLocked={isDrawerLocked(modal.type)}
-        hoverHit={isCinematicModal(modal.type) || isDrawerLocked(modal.type) ? null : hoverHit}
+        cinematicOpen={isCinematicModal(modal.type)}
+        hoverHit={(() => {
+          if (!hoverHit || isCinematicModal(modal.type) || isDrawerLocked(modal.type)) { return null; }
+          const phase = engine.state.phase;
+          if (hoverHit.kind === PICK_KIND.DOCK && phase !== 'tierra') { return null; }
+          if ((hoverHit.kind === PICK_KIND.ZONE || hoverHit.kind === PICK_KIND.PORT) && phase !== 'mar') { return null; }
+          return hoverHit;
+        })()}
         muted={muted}
         onToggleDrawer={() => {
           if (isDrawerLocked(modal.type)) { return; }
@@ -437,9 +455,7 @@ export default function App() {
             openModalView('criba', res);
           } else if (res.status === 'storm') {
             const info = engine.prepareStorm();
-            if (info.fatal) {
-              openModalView('defeat', null);
-            } else {
+            if (!info.fatal) {
               openModalView('storm', {
                 ...info,
                 escortName: info.hasEscort ? worldRef.current?.setStormEscort(true) : null

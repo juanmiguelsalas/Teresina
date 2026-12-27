@@ -88,11 +88,11 @@ function buildCanalQuays(env, mats) {
   buildQuayBank(env, mats, CANAL_WEST_X, FACING_DIR.EAST);
   buildQuayBank(env, mats, CANAL_EAST_X, FACING_DIR.WEST);
 
-  // Escalera de piedra al agua junto a la Pescheria (orilla Bellaria).
+  // Escalera de piedra al agua junto a la Pescheria (retranqueada contra el muro para no rozar el casco).
   for (let s = 0; s < 5; s++) {
     const sy = PIER_TOP_Y - 0.32 - s * 0.42;
-    const sx = CANAL_WEST_X + 0.25 + s * 0.42;
-    addMesh(env, new THREE.BoxGeometry(0.48, 0.38, 3.2), mats.istrian, sx, sy, 26);
+    const sx = CANAL_WEST_X + 0.18 + s * 0.22;
+    addMesh(env, new THREE.BoxGeometry(0.32, 0.38, 3.2), mats.istrian, sx, sy, 26);
   }
 
   // Barriles y cajas de pescado estibados junto a las banchine.

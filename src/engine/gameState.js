@@ -119,7 +119,7 @@ function buildInitialState() {
       recognition: 18
     },
     factions: { Flotilla: 52, Squero: 55, Pescheria: 50, Pueblo: 55, Capitaneria: 60, Hoteleros: 30 },
-    fishBankHealth: { sotto: 95, mezzo: 100, largo: 100 },
+    fishBankHealth: { sotto: 100, mezzo: 100, largo: 100 },
     bankCapPenalty: { sotto: 0, mezzo: 0, largo: 0 },
     resolvedEvents: [],
     dilemmaState: { sinceLast: 99, seen: {}, pending: null },

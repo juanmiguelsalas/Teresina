@@ -121,7 +121,8 @@ export function computeSailState({
   const sailSpeed = BASE_SAIL_SPEED * windScale * condFactor * eff;
   const maxSpeed = motorActive ? Math.max(MOTOR_BASE_SPEED, sailSpeed + 3.5) : sailSpeed;
 
-  const heelAngle = clamp(cross * windForce * 0.055 * (point === SAIL_POINT.IN_IRONS ? 0.35 : 1), -MAX_HEEL_RAD, MAX_HEEL_RAD);
+  // Signo negativo: viento hacia +X (estribor) inclina el mástil a sotavento (rotation.z < 0).
+  const heelAngle = clamp(-cross * windForce * 0.055 * (point === SAIL_POINT.IN_IRONS ? 0.35 : 1), -MAX_HEEL_RAD, MAX_HEEL_RAD);
 
   // Dirección local del Penelo (veleta) apuntando hacia donde fluye el viento.
   const peneloYaw = Math.atan2(wx, wz) - heading;

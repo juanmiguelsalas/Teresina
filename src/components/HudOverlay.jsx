@@ -19,6 +19,7 @@ export default function HudOverlay({
   nearestPort,
   drawerOpen,
   drawerLocked,
+  cinematicOpen,
   hoverHit,
   muted,
   onToggleDrawer,
@@ -40,7 +41,7 @@ export default function HudOverlay({
   const hourStr = `${String(4 + G.block * 2).padStart(2, '0')}:00`;
 
   return (
-    <>
+    <div inert={cinematicOpen ? '' : undefined}>
       <header className="bridge-bar">
         <div className="bridge-stats">
           <span className="era-tag">{era.name}</span>
@@ -109,10 +110,10 @@ export default function HudOverlay({
       )}
 
       {G.phase === 'mar' && target && !seaLocked && (
-        <div className="context-dock">
+        <div className={`context-dock ${drawerOpen ? 'drawer-shifted' : ''}`}>
           <div className="dock-metric">
             <strong>{nearestPort ? nearestPort.name : target.name}</strong>
-            <span>{Math.round(dist)} m · Tensión {G.dayState.tension}/10</span>
+            <span>{Math.round(nearestPort ? nearestPort.dist : dist)} m · Tensión {G.dayState.tension}/10</span>
           </div>
           {nearestPort && (
             <button type="button" className="btn-gold pulse-cta" onClick={() => onEnterPort(nearestPort)}>
@@ -138,6 +139,6 @@ export default function HudOverlay({
           <button type="button" className="btn-ghost" onClick={onReturn}>Volver a Puerto</button>
         </div>
       )}
-    </>
+    </div>
   );
 }
